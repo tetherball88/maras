@@ -84,6 +84,22 @@ namespace MARAS::App {
         void SetLanguage(std::string_view code);
         void ReloadLocalization();
 
+        // Global onboarding preferences (persisted in MARAS.ini [Onboarding]) & per-save intro flag
+        [[nodiscard]] bool GetSuppressIntroOnNewSaves() const {
+            return Snapshot()->suppressIntroOnNewSaves;
+        }
+        void SetSuppressIntroOnNewSaves(bool value);
+
+        [[nodiscard]] bool GetDashboardTourCompleted() const {
+            return Snapshot()->dashboardTourCompleted;
+        }
+        void SetDashboardTourCompleted(bool value);
+
+        [[nodiscard]] bool GetIntroModalShownOnSave() const {
+            return Snapshot()->introModalShown;
+        }
+        void SetIntroModalShownOnSave(bool value);
+
         // Post-load engine sync and runtime revert helpers
         void ApplyPostLoadEngineSideEffects();
         void RevertGameSettings();

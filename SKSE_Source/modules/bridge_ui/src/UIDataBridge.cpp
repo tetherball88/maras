@@ -570,6 +570,14 @@ namespace MARAS::Bridge::Ui {
             UIManager::GetSingleton().Hide();
         } else if (type == "setGamePaused") {
             UIManager::GetSingleton().SetDashboardPaused(GetJsonBool(payload, "paused", false));
+        } else if (type == "setDashboardTourCompleted") {
+            MARAS::App::SettingsCoordinator::GetSingleton().SetDashboardTourCompleted(
+                GetJsonBool(payload, "completed", true));
+            SendSettingsData();
+        } else if (type == "setSuppressIntroOnNewSaves") {
+            MARAS::App::SettingsCoordinator::GetSingleton().SetSuppressIntroOnNewSaves(
+                GetJsonBool(payload, "suppress", false));
+            SendSettingsData();
         } else if (type == "setAffection") {
             ProcessSetAffection(payload);
         } else if (type == "setSocialClass") {
@@ -1318,6 +1326,13 @@ namespace MARAS::Bridge::Ui {
             j["uiScale"] = RoundFloat(settings.uiScale);
             j["autoPauseOnOpen"] = settings.autoPauseOnOpen;
             j["language"] = settings.language;
+            j["suppressIntroOnNewSaves"] = settings.suppressIntroOnNewSaves;
+            j["dashboardTourCompleted"] = settings.dashboardTourCompleted;
+            auto& formCache = MARAS::FormCache::GetSingleton();
+            j["hasFmr"] = (formCache.GetFmrMcmQuest() != nullptr || formCache.GetFmrHandlerQuest() != nullptr);
+            j["hasBeeingFemale"] = (formCache.GetBeeingFemaleMcmQuest() != nullptr);
+            j["hasOStim"] = formCache.HasOStim();
+            j["hasSexLab"] = formCache.HasSexLab();
             j["resolvedLanguage"] =
                 MARAS::Engine::LocalizationService::GetSingleton().Snapshot()->GetResolvedCode();
             j["enableScenes"] = settings.enableScenes;

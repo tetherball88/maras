@@ -569,6 +569,9 @@ video {
 .pointer-events-none {
   pointer-events: none;
 }
+.pointer-events-auto {
+  pointer-events: auto;
+}
 .static {
   position: static;
 }
@@ -697,6 +700,9 @@ video {
 .ml-2 {
   margin-left: 0.5rem;
 }
+.ml-\[0\.125rem\] {
+  margin-left: 0.125rem;
+}
 .ml-\[0\.25rem\] {
   margin-left: 0.25rem;
 }
@@ -720,6 +726,9 @@ video {
 }
 .mr-\[0\.25rem\] {
   margin-right: 0.25rem;
+}
+.mr-\[0\.375rem\] {
+  margin-right: 0.375rem;
 }
 .mt-1 {
   margin-top: 0.25rem;
@@ -850,11 +859,17 @@ video {
 .h-\[1\.15rem\] {
   height: 1.15rem;
 }
+.h-\[1\.1rem\] {
+  height: 1.1rem;
+}
 .h-\[1\.25em\] {
   height: 1.25em;
 }
 .h-\[1\.25rem\] {
   height: 1.25rem;
+}
+.h-\[1\.375em\] {
+  height: 1.375em;
 }
 .h-\[1\.375rem\] {
   height: 1.375rem;
@@ -930,6 +945,9 @@ video {
 }
 .max-h-\[44rem\] {
   max-height: 44rem;
+}
+.max-h-\[82vh\] {
+  max-height: 82vh;
 }
 .max-h-\[85vh\] {
   max-height: 85vh;
@@ -1024,11 +1042,17 @@ video {
 .w-\[1\.15rem\] {
   width: 1.15rem;
 }
+.w-\[1\.1rem\] {
+  width: 1.1rem;
+}
 .w-\[1\.25em\] {
   width: 1.25em;
 }
 .w-\[1\.25rem\] {
   width: 1.25rem;
+}
+.w-\[1\.375em\] {
+  width: 1.375em;
 }
 .w-\[1\.375rem\] {
   width: 1.375rem;
@@ -1335,11 +1359,17 @@ video {
      -moz-user-select: all;
           user-select: all;
 }
+.resize {
+  resize: both;
+}
 .grid-cols-1 {
   grid-template-columns: repeat(1, minmax(0, 1fr));
 }
 .grid-cols-2 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.grid-cols-\[11rem_1fr\] {
+  grid-template-columns: 11rem 1fr;
 }
 .flex-row {
   flex-direction: row;
@@ -1458,6 +1488,11 @@ video {
   margin-top: calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));
   margin-bottom: calc(0.75rem * var(--tw-space-y-reverse));
 }
+.space-y-\[0\.875rem\] > :not([hidden]) ~ :not([hidden]) {
+  --tw-space-y-reverse: 0;
+  margin-top: calc(0.875rem * calc(1 - var(--tw-space-y-reverse)));
+  margin-bottom: calc(0.875rem * var(--tw-space-y-reverse));
+}
 .space-y-\[1\.25rem\] > :not([hidden]) ~ :not([hidden]) {
   --tw-space-y-reverse: 0;
   margin-top: calc(1.25rem * calc(1 - var(--tw-space-y-reverse)));
@@ -1467,6 +1502,14 @@ video {
   --tw-space-y-reverse: 0;
   margin-top: calc(1rem * calc(1 - var(--tw-space-y-reverse)));
   margin-bottom: calc(1rem * var(--tw-space-y-reverse));
+}
+.divide-y > :not([hidden]) ~ :not([hidden]) {
+  --tw-divide-y-reverse: 0;
+  border-top-width: calc(1px * calc(1 - var(--tw-divide-y-reverse)));
+  border-bottom-width: calc(1px * var(--tw-divide-y-reverse));
+}
+.divide-border-divider > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--border-divider);
 }
 .self-end {
   align-self: flex-end;
@@ -1739,6 +1782,9 @@ video {
 .bg-amber-950\/60 {
   background-color: rgb(69 26 3 / 0.6);
 }
+.bg-black\/65 {
+  background-color: rgb(0 0 0 / 0.65);
+}
 .bg-black\/70 {
   background-color: rgb(0 0 0 / 0.7);
 }
@@ -1950,11 +1996,17 @@ video {
 .p-\[0\.125rem\] {
   padding: 0.125rem;
 }
+.p-\[0\.1875rem\] {
+  padding: 0.1875rem;
+}
 .p-\[0\.25rem\] {
   padding: 0.25rem;
 }
 .p-\[0\.375rem\] {
   padding: 0.375rem;
+}
+.p-\[0\.4375rem\] {
+  padding: 0.4375rem;
 }
 .p-\[0\.5rem\] {
   padding: 0.5rem;
@@ -2623,6 +2675,9 @@ video {
   --tw-backdrop-blur: blur(4px);
   backdrop-filter: var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);
 }
+.backdrop-filter {
+  backdrop-filter: var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);
+}
 .transition {
   transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
@@ -2769,6 +2824,12 @@ html {
   --tw-shadow: var(--shadow-glow);
   --tw-shadow-colored: var(--shadow-glow);
   box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+
+.hover\:scale-105:hover {
+  --tw-scale-x: 1.05;
+  --tw-scale-y: 1.05;
+  transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));
 }
 
 .hover\:border-accent:hover {

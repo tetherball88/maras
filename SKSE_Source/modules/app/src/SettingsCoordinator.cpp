@@ -71,6 +71,11 @@ namespace MARAS::App {
         baseline.defaultLogLevel = iniLogLevel;
         baseline.logLevel = iniLogLevel;
 
+        baseline.suppressIntroOnNewSaves =
+            GetPrivateProfileIntA("Onboarding", "SuppressIntroOnNewSaves", 0, iniPath.string().c_str()) != 0;
+        baseline.dashboardTourCompleted =
+            GetPrivateProfileIntA("Onboarding", "DashboardTourCompleted", 0, iniPath.string().c_str()) != 0;
+
         Engine::ApplyLogLevel(iniLogLevel);
 
         auto& store = State::WorldStore::GetSingleton();
@@ -82,6 +87,8 @@ namespace MARAS::App {
             s.toggleUIModShift = baseline.toggleUIModShift;
             s.toggleUIModAlt = baseline.toggleUIModAlt;
             s.language = baseline.language;
+            s.suppressIntroOnNewSaves = baseline.suppressIntroOnNewSaves;
+            s.dashboardTourCompleted = baseline.dashboardTourCompleted;
             s.defaultLogLevel = iniLogLevel;
             s.logLevel = iniLogLevel;
         });
@@ -224,6 +231,49 @@ namespace MARAS::App {
         MARAS_LOG_INFO("[SettingsCoordinator] Reloaded localization (selected='{}', resolved='{}')",
                        selected,
                        Engine::LocalizationService::GetSingleton().Snapshot()->GetResolvedCode());
+    }
+
+    void SettingsCoordinator::SetSuppressIntroOnNewSaves(bool value) {
+        auto& store = State::WorldStore::GetSingleton();
+        State::SettingsData baseline = store.GetIniBaselineSettings();
+        baseline.suppressIntroOnNewSaves = value;
+        store.SetIniBaselineSettings(baseline);
+
+        store.Modify([value](State::WorldState& ws) {
+            ws.settings.Write().suppressIntroOnNewSaves = value;
+        });
+
+        const std::filesystem::path iniPath = std::filesystem::current_path() / "Data/SKSE/Plugins/MARAS.ini";
+        std::error_code ec;
+        std::filesystem::create_directories(iniPath.parent_path(), ec);
+        WritePrivateProfileStringA("Onboarding", "SuppressIntroOnNewSaves", value ? "1" : "0", iniPath.string().c_str());
+
+        MARAS_LOG_INFO("[SettingsCoordinator] SetSuppressIntroOnNewSaves -> {}", value);
+    }
+
+    void SettingsCoordinator::SetDashboardTourCompleted(bool value) {
+        auto& store = State::WorldStore::GetSingleton();
+        State::SettingsData baseline = store.GetIniBaselineSettings();
+        baseline.dashboardTourCompleted = value;
+        store.SetIniBaselineSettings(baseline);
+
+        store.Modify([value](State::WorldState& ws) {
+            ws.settings.Write().dashboardTourCompleted = value;
+        });
+
+        const std::filesystem::path iniPath = std::filesystem::current_path() / "Data/SKSE/Plugins/MARAS.ini";
+        std::error_code ec;
+        std::filesystem::create_directories(iniPath.parent_path(), ec);
+        WritePrivateProfileStringA("Onboarding", "DashboardTourCompleted", value ? "1" : "0", iniPath.string().c_str());
+
+        MARAS_LOG_INFO("[SettingsCoordinator] SetDashboardTourCompleted -> {}", value);
+    }
+
+    void SettingsCoordinator::SetIntroModalShownOnSave(bool value) {
+        State::WorldStore::GetSingleton().Modify([value](State::WorldState& ws) {
+            ws.settings.Write().introModalShown = value;
+        });
+        MARAS_LOG_INFO("[SettingsCoordinator] SetIntroModalShownOnSave -> {}", value);
     }
 
     void SettingsCoordinator::ApplyPostLoadEngineSideEffects() {

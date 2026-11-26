@@ -41,6 +41,9 @@ Architecture docs live in `docs/modder/` (`ARCHITECTURE.md`, `SKYRIMNET_AND_AI_I
 - **Pair Symmetry vs. Directional Asymmetry**:
   - Romantic statuses (`Dating`, `Lover`, `Engaged`, `Married`, `ExDating`, `ExLover`, `Jilted`, `Divorced`) live on canonical `PairKey(min(A,B), max(A,B))`.
   - Cheating/infidelity flags, open-relationship consent, and paternity secrets (`trueFatherID` vs. `deceivedPartnerID`) are **directional/role-specific**—never assume symmetry across a pair.
+- **No Linear Relationship Progression Chain**:
+  - `Lover`, `Dating`, `Engaged`, and `Married` are **independent relationship types, NOT a linear progression chain** (`Lover -> Dating -> Engaged -> Married` is false). An actor can become `Engaged` (or `Dating`, `Lover`, `Married`) directly without ever having been `Lover` or `Dating` first.
+  - `Candidate` is a **technical registration state**, not a real player-facing relationship stage—never describe or chain it as part of a progression ladder in UI copy, docs, prompts, or code comments.
 - **Guardian, Parental & Adoption Semantics**:
   - **Strict Slot Neutrality**: `guardianA/B`, `guardianAID/BID`, `parentA/B`, `parentAID/BID` are interchangeable neutral slots—never infer sex or maternal/paternal roles from slot position (inspect `bioMotherID`/`bioFatherID` or actor sex).
   - **Guardians vs. Bio Parents vs. Adoption**: Guardians = custodial caretakers; Bio Parents = genetic lineage (never conflate). `isAdopted` marks an explicit household adoption process—never infer `isAdopted` from guardian presence or count.

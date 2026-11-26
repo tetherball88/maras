@@ -90,6 +90,7 @@ export const Sidebar: React.FC = () => {
 
   return (
     <aside
+      data-tour="sidebar-nav"
       className={`flex-shrink-0 bg-panel border-r border-border-divider flex flex-col justify-between transition-all duration-300 ease-in-out ${isCollapsed ? 'w-[3.5rem] p-[0.375rem]' : 'w-[13.5rem] p-[0.75rem]'
         }`}
     >

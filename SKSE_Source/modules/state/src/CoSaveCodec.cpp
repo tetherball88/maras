@@ -3311,6 +3311,8 @@ namespace MARAS::State {
                 staged.defaultLogLevel = prev.defaultLogLevel;
                 staged.enablePlayerPolygamy = prev.enablePlayerPolygamy;
                 staged.language = prev.language;
+                staged.suppressIntroOnNewSaves = prev.suppressIntroOnNewSaves;
+                staged.dashboardTourCompleted = prev.dashboardTourCompleted;
             }
 
             bool isFirstField = true;
@@ -3334,6 +3336,9 @@ namespace MARAS::State {
                         streamEnded = true;
                         return;
                     }
+                }
+                if (subVersion < 5u && key == "introModalShown") {
+                    return;
                 }
 
                 auto& field = staged.*memberPtr;

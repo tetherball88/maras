@@ -1,6 +1,9 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useMarasStore } from '../../store/useMarasStore'
+import { useOnboardingStore } from '../../store/useOnboardingStore'
 import { Sidebar, mainNavTabs, subNavConfig } from './Sidebar'
+import { DashboardGuideModal } from '../onboarding/DashboardGuideModal'
+import { DashboardTourOverlay } from '../onboarding/DashboardTourOverlay'
 import {
   Baby,
   Sparkles,
@@ -14,6 +17,7 @@ import {
   Minimize2,
   Minus,
   Plus,
+  HelpCircle,
 } from 'lucide-react'
 import { AppTooltip } from '../shared/AppTooltip'
 import { useTranslation } from '../../i18n'
@@ -39,8 +43,19 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, styl
   const revealSecretsInUI = useMarasStore((s) => Boolean(s.settings.revealSecretsInUI))
   const uiFullScreen = useMarasStore((s) => Boolean(s.settings.uiFullScreen))
   const uiScale = useMarasStore((s) => s.settings.uiScale ?? 1)
+  const dashboardTourCompleted = useMarasStore((s) => s.settings.dashboardTourCompleted)
   const updateSetting = useMarasStore((s) => s.updateSetting)
+  const openGuide = useOnboardingStore((s) => s.openGuide)
+  const startTour = useOnboardingStore((s) => s.startTour)
   const [isSpinningRefresh, setIsSpinningRefresh] = useState(false)
+  const autoTourTriggeredRef = useRef(false)
+
+  useEffect(() => {
+    if (isInGame && dashboardTourCompleted === false && !autoTourTriggeredRef.current) {
+      autoTourTriggeredRef.current = true
+      startTour()
+    }
+  }, [isInGame, dashboardTourCompleted, startTour])
 
   const handleRefresh = () => {
     setIsSpinningRefresh(true)
@@ -90,7 +105,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, styl
               </span>
             </div>
 
-            <div className="flex items-center gap-[0.5rem]">
+            <div className="flex items-center gap-[0.5rem]" data-tour="header-actions">
               <AppTooltip
                 side="bottom"
                 content={
@@ -266,6 +281,18 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, styl
               </button>
             </AppTooltip>
 
+            <AppTooltip side="bottom" content={t('layout.header.guideTooltip')}>
+              <button
+                type="button"
+                data-tour="header-guide-btn"
+                onClick={() => openGuide()}
+                className="w-[2rem] h-[2rem] rounded-full border border-border-accent bg-accent-soft text-accent-bright shadow-glow hover:bg-accent/30 hover:scale-105 transition-all cursor-pointer flex items-center justify-center"
+                aria-label={t('layout.header.guideTooltip')}
+              >
+                <HelpCircle className="w-[1.1rem] h-[1.1rem]" />
+              </button>
+            </AppTooltip>
+
             <AppTooltip content={t('layout.header.closeTooltip')}>
               <button
                 type="button"
@@ -281,7 +308,10 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, styl
         {/* Main Body */}
         <div className="flex-1 flex overflow-hidden">
           <Sidebar />
-          <main className="flex-1 bg-window relative h-full min-h-0 overflow-hidden p-[1.25rem]">
+          <main
+            data-tour="main-content"
+            className="flex-1 bg-window relative h-full min-h-0 overflow-hidden p-[1.25rem]"
+          >
             {children}
           </main>
         </div>
@@ -308,6 +338,8 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, styl
           </div>
         </footer>
       </div>
+      <DashboardGuideModal />
+      <DashboardTourOverlay />
     </div>
   )
 }

@@ -597,6 +597,10 @@ namespace MARAS::Tests {
             MARAS_REQUIRE(writer.WritePod(static_cast<std::uint32_t>(1u))); // subVersion 1
 
             ForEachPersistedSettingField([&](std::string_view key, auto memberPtr, bool) {
+                if (key == "introModalShown") {
+                    // Added in subVersion 5
+                    return;
+                }
                 if (key == "matchmakingUseLLM") {
                     // Legacy removed bool present in subVersion < 4
                     (void)writer.WritePod(static_cast<std::uint8_t>(1u));
@@ -2213,6 +2217,89 @@ namespace MARAS::Tests {
             MARAS_CHECK_EQ(badRep.failedChunkCount, 1u);
             MARAS_CHECK_EQ(state.settings->logLevel, 1);
         }
+    }
+
+    MARAS_TEST(CoSave, OnboardingFlagsRoundTripAndIniPreservation) {
+        MockFormIdResolver resolver{};
+
+        // 0. Guardrail: fail immediately if ForEachPersistedSettingField changes without bumping kSettingsSubVersion.
+        //    Real saves append a 'VER1' trailer after settings, so un-versioned tail additions corrupt older saves!
+        static_assert(CoSaveConstants::kSettingsSubVersion == 5u,
+                      "Update expected CNFG byte size and add a sub-version + VER1 migration test below.");
+        std::size_t currentSettingsBodyBytes = 0;
+        SettingsData sample{};
+        ForEachPersistedSettingField([&](std::string_view, auto memberPtr, bool) {
+            using FieldT = std::decay_t<decltype(sample.*memberPtr)>;
+            if constexpr (std::is_same_v<FieldT, bool> || std::is_enum_v<FieldT>) {
+                currentSettingsBodyBytes += sizeof(std::uint8_t);
+            } else {
+                currentSettingsBodyBytes += sizeof(FieldT);
+            }
+        });
+        MARAS_CHECK_EQ(currentSettingsBodyBytes, std::size_t{ 268u });
+
+        // 1. introModalShown round-trips through v7 'CNFG' (sub-v5) with 'VER1' trailer, while INI flags survive load.
+        WorldState saved{};
+        saved.settings.Write().introModalShown = true;
+        saved.settings.Write().suppressIntroOnNewSaves = false;
+        saved.settings.Write().dashboardTourCompleted = false;
+
+        InMemoryCoSaveWriter writer{};
+        MARAS_REQUIRE(SaveWorldState(saved, writer, "v2.6.3.alpha"));
+
+        WorldState loaded{};
+        loaded.settings.Write().suppressIntroOnNewSaves = true;
+        loaded.settings.Write().dashboardTourCompleted = true;
+
+        InMemoryCoSaveReader reader(writer.Records());
+        const CoSaveLoadReport rep = LoadWorldState(loaded, reader, resolver);
+        MARAS_REQUIRE(rep.allChunksSucceeded);
+        MARAS_CHECK_EQ(rep.cnfgSubVersion, 5u);
+        MARAS_CHECK_EQ(rep.savedModVersion, "v2.6.3.alpha");
+        MARAS_CHECK(loaded.settings->introModalShown);
+        MARAS_CHECK(loaded.settings->suppressIntroOnNewSaves);
+        MARAS_CHECK(loaded.settings->dashboardTourCompleted);
+
+        // 2. Older sub-v4 save WITH 'VER1' trailer (missing introModalShown) loads cleanly and preserves 'VER1'.
+        InMemoryCoSaveWriter subV4Writer{};
+        MARAS_REQUIRE(subV4Writer.OpenRecord(CoSaveConstants::kChunkCNFG, CoSaveConstants::kDataVersion));
+        MARAS_REQUIRE(subV4Writer.WritePod(CoSaveConstants::kSettingsVersionMarker));
+        MARAS_REQUIRE(subV4Writer.WritePod(static_cast<std::uint32_t>(4u)));
+        SettingsData subV4Src{};
+        subV4Src.skipWedding = true;
+        subV4Src.childTrainingCost = 1234;
+        ForEachPersistedSettingField([&](std::string_view key, auto memberPtr, bool) {
+            if (key == "introModalShown") {
+                return;
+            }
+            const auto& field = subV4Src.*memberPtr;
+            using FieldT = std::decay_t<decltype(field)>;
+            if constexpr (std::is_same_v<FieldT, bool>) {
+                MARAS_REQUIRE(subV4Writer.WritePod(static_cast<std::uint8_t>(field ? 1u : 0u)));
+            } else if constexpr (std::is_enum_v<FieldT>) {
+                MARAS_REQUIRE(subV4Writer.WritePod(static_cast<std::uint8_t>(field)));
+            } else {
+                MARAS_REQUIRE(subV4Writer.WritePod(field));
+            }
+        });
+        MARAS_REQUIRE(subV4Writer.WritePod(CoSaveConstants::kExtSaveMetadataVER1));
+        const std::string verStr = "v2.6.3.alpha";
+        MARAS_REQUIRE(subV4Writer.WritePod(static_cast<std::uint32_t>(verStr.size())));
+        MARAS_REQUIRE(subV4Writer.WriteBytes(verStr.data(), static_cast<std::uint32_t>(verStr.size())));
+
+        WorldState olderLoaded{};
+        olderLoaded.settings.Write().suppressIntroOnNewSaves = true;
+        olderLoaded.settings.Write().dashboardTourCompleted = true;
+        InMemoryCoSaveReader olderReader(subV4Writer.Records());
+        const CoSaveLoadReport olderRep = LoadWorldState(olderLoaded, olderReader, resolver);
+        MARAS_REQUIRE(olderRep.allChunksSucceeded);
+        MARAS_CHECK_EQ(olderRep.cnfgSubVersion, 4u);
+        MARAS_CHECK_EQ(olderRep.savedModVersion, "v2.6.3.alpha");
+        MARAS_CHECK(olderLoaded.settings->skipWedding);
+        MARAS_CHECK_EQ(olderLoaded.settings->childTrainingCost, 1234);
+        MARAS_CHECK(!olderLoaded.settings->introModalShown);
+        MARAS_CHECK(olderLoaded.settings->suppressIntroOnNewSaves);
+        MARAS_CHECK(olderLoaded.settings->dashboardTourCompleted);
     }
 
 }  // namespace MARAS::Tests

@@ -10,6 +10,7 @@
 #include "maras/app/HouseholdUseCases.h"
 #include "maras/app/LineageUseCases.h"
 #include "maras/app/MigrationDiagnosticsCoordinator.h"
+#include "maras/app/OnboardingCoordinator.h"
 #include "maras/app/PaternityWorkflowCoordinator.h"
 #include "maras/app/RelationshipUseCases.h"
 #include "maras/app/SettingsCoordinator.h"
@@ -485,6 +486,7 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse) {
                         MARAS::App::PaternityWorkflowCoordinator::GetSingleton().Revert();
                         MARAS::App::AgencyWorkflowCoordinator::GetSingleton().Revert();
                         MARAS::App::SkyrimNetActionCoordinator::GetSingleton().Revert();
+                        MARAS::App::OnboardingCoordinator::GetSingleton().Revert();
                         break;
 
                     case SKSE::MessagingInterface::kPostLoadGame:
@@ -534,6 +536,7 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse) {
                         }
 
                         MARAS::App::RelationshipUseCases::GetSingleton().LogStatistics();
+                        MARAS::App::OnboardingCoordinator::GetSingleton().SchedulePostLoadCheck();
                         if (!isNewGame && MARAS::App::GetSkyrimNetGateway().IsAvailable()) {
                             MARAS::AddCurrentEpochTask("PostLoad::SyncSpawnedChildrenSkyrimNetUuids", []() {
                                 std::lock_guard lock(MARAS::GetPapyrusMutex());

@@ -7329,6 +7329,7 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       pauseButton: "Pause",
       windowedModeTooltip: "Windowed Mode — Restore centered dashboard window",
       fullScreenModeTooltip: "Full Screen Mode — Expand dashboard to fill the screen",
+      guideTooltip: "M.A.R.A.S Feature Guide & Dashboard Tour",
       closeTooltip: "Close UI (Esc)"
     },
     footer: {
@@ -8168,6 +8169,143 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       refreshedStandalone: "Dashboard data refreshed (Standalone Mode)."
     }
   };
+  const onboarding = {
+    welcome: {
+      title: "Welcome to M.A.R.A.S",
+      subtitle: "Marriage, Affairs, Relationships, Ancestry & Society",
+      hotkeyTitle: "Open the M.A.R.A.S Dashboard Anytime",
+      noMcmNote: "M.A.R.A.S does not use SkyUI MCM on new games — all settings, partners, households, and children are managed inside the Dashboard.",
+      featureRomanceTitle: "Dynamic Romance, Polygamy & Society",
+      featureRomanceDesc: "Romance any adult NPC via (M) dialogue lines. Track affection, lovers, dating, engagement, marriage, spouse hierarchy, open relationships, and NPC matchmaking across Skyrim.",
+      featureRomanceDescSkyrimNet: "Talk naturally with any adult NPC through SkyrimNet to flirt, date, propose, negotiate open relationships, or break up — no (M) romance menus needed. (M) dialogue is only needed for household management like moving homes, collecting store income, or meals.",
+      featureHouseholdTitle: "Unlimited Children, Homes & Household Buffs",
+      featureHouseholdDesc: "Adopt unlimited orphans, raise biological children, assign pets and critters per child, move spouses into your homes, and unlock up to 14 unique household and follower buffs.",
+      featureIntrigueTitle: "Intrigue Mode Is Active by Default",
+      featureIntrigueDesc: "Undiscovered affairs, secret paternity, and unannounced pregnancies stay hidden in the Dashboard until revealed in-game. Toggle the Secrets eye icon in the header anytime to reveal or mask them.",
+      fertilityWarningTitle: "Important: {mods} Detected",
+      fertilityWarningDesc: "Do NOT use the child spawning, adoption, training, or grow-up buttons inside your fertility mod's MCM. Manage all biological children (Spawn Child, Send to Training, Spawn Adult, relocation, pets) directly inside the M.A.R.A.S Dashboard (My Household -> Children).",
+      fertilityVersionNote: "Requires Fertility Mode Reloaded v1.0.7+ or Beeing Female NG v3.6.4+ for full lifecycle integration.",
+      adultFrameworkDetectedTitle: "{mods} Integration Active",
+      adultFrameworkDetectedDesc: "Intimate scenes automatically award partner affection, detect infidelity and walk-ins (respecting Open Relationships & Polygamy), send nearby children out of the cell, and allow autonomous NPC couple scenes (configurable under Settings -> NPC Scenes).",
+      skyrimNetDetectedTitle: "SkyrimNet AI Integration Active",
+      skyrimNetDetectedDesc: "Natural AI romance, autonomous NPC actions, episodic memories, and LLM Matchmaking are enabled.",
+      stayAtHomeTip: "Tip: Married a shopkeeper, Jarl, or quest NPC? Uncheck 'Stay at Home' on their Dashboard profile so they keep their normal daytime routine. You can also open the circular '?' Guide icon in the Dashboard anytime.",
+      dontShowNewSaves: "Don't show this welcome screen on new saves",
+      gotItBtn: "Got It",
+      openDashboardTourBtn: "Open Dashboard & Start Tour"
+    },
+    tour: {
+      stepCounter: "{current} / {total}",
+      skipBtn: "Skip Tour",
+      backBtn: "Back",
+      nextBtn: "Next",
+      finishBtn: "Finish",
+      step1Title: "Main Navigation",
+      step1Desc: "Switch between your four core workspaces here: Overview, My Household, Matchmaking, and Settings. You can collapse the sidebar anytime for extra space.",
+      step2Title: "Quick Header Actions",
+      step2Desc: "Use Secrets to toggle Intrigue Mode (hide or reveal undiscovered affairs and paternity), Reload to refresh live data, and Send Kids to clear children from the current cell before intimate scenes.",
+      step3Title: "World Overview",
+      step3Desc: "Your live command center: household stats, spouse hierarchy, recent activity feed, and full browsers for every tracked NPC and couple across Skyrim.",
+      step4Title: "My Household",
+      step4Desc: "Manage your Partners, Children, and Household Buffs. Click any NPC or child row to open their full detail profile.",
+      stepAdultDetailTitle: "Adult NPC Profile Page",
+      stepAdultDetailDesc: "Clicking any adult NPC opens their full profile: adjust Affection, inspect or override Traits (Social Class, Skill Type, Temperament), set Spouse Hierarchy, assign a Player House, toggle 'Stay at Home' (for shopkeepers/quest NPCs), review tracked relationships, or use Teleport & Matchmaking actions.",
+      stepChildDetailTitle: "Child Profile Page",
+      stepChildDetailDesc: "Clicking any child opens their full profile: view Guardians and Biological Parents, assign a Player House, manage Pets & Woodland Critters, run lifecycle actions (Spawn Child, Send to Training, Spawn Adult), or evaluate Paternity Secrets.",
+      stepChildDetailDescEmpty: "Once you adopt or have children, clicking any child here opens their full profile: view Guardians and Biological Parents, assign a Player House, manage Pets & Woodland Critters, run lifecycle actions (Spawn Child, Send to Training, Spawn Adult), or evaluate Paternity Secrets.",
+      step5Title: "Matchmaking & Adoption",
+      step5Desc: "Manually assign relationships between any NPCs or adopt orphans for yourself or NPC couples in one click.",
+      step5DescSkyrimNet: "Manually pair NPCs, adopt orphans for yourself or NPC couples, or run SkyrimNet LLM Matchmaking to discover lore-friendly couples across Skyrim.",
+      step6Title: "Settings & Always-Available Guide",
+      step6Desc: "Every M.A.R.A.S rule and integration option lives under Settings (no MCM needed). Click this highlighted '?' button anytime to open the Feature Guide or replay this tour."
+    },
+    guide: {
+      title: "M.A.R.A.S Feature Guide",
+      subtitle: "Quick reference for gameplay, households, children, and integrations",
+      replayTourBtn: "Replay Dashboard Tour",
+      closeBtn: "Close",
+      common: {
+        detectedBadge: "Detected",
+        optionalBadge: "Optional"
+      },
+      topics: {
+        gettingStarted: "Getting Started",
+        relationships: "Relationships & Affection",
+        households: "Households & Buffs",
+        children: "Children & Fertility",
+        intrigue: "Intrigue & Secrets",
+        intimateScenes: "OStim / SexLab",
+        skyrimNet: "SkyrimNet AI"
+      },
+      gettingStarted: {
+        hotkeyHeading: "Opening the Dashboard (No SkyUI MCM)",
+        hotkeyDesc: "Press this hotkey during gameplay to open or close M.A.R.A.S. You can rebind it in Settings -> General.",
+        cheatSheetHeading: "Quick 'How Do I...?' Cheat Sheet",
+        rowSkyrimNetRomanceAction: "Romance, propose, or break up",
+        rowSkyrimNetRomanceHow: "Just talk naturally in SkyrimNet — no (M) dialogue menus needed to start, change, or end relationships. You can also assign relationships manually in Matchmaking -> Manual Match.",
+        rowSkyrimNetManageAction: "Move homes, store income & meals",
+        rowSkyrimNetManageHow: "Use (M) dialogue with your spouse for household management (moving to a different house, collecting shop income, home-cooked meals, or home sharing), or adjust housing on their Dashboard profile.",
+        rowRomanceAction: "Start romancing an NPC",
+        rowRomanceHow: "Say '(M) Ever think we could be something more?' in dialogue, or use Matchmaking -> Manual Match.",
+        rowProposeAction: "Date, hook up, or propose",
+        rowProposeHow: "Say '(M) May I have a word with you?' after starting romance with an NPC, or assign directly in Matchmaking.",
+        rowPolygamyAction: "Unlock Player Polygamy",
+        rowPolygamyHow: "Be married, absorb 1 Dragon Soul, and sleep to start 'The Flame Divides Not' — or enable directly in Settings -> General.",
+        rowAdoptAction: "Adopt unlimited children",
+        rowAdoptHow: "Adopt urchins/orphans through dialogue or assign them in one click under Matchmaking -> Child Adoption.",
+        rowSendKidsAction: "Send kids away before scenes",
+        rowSendKidsHow: "Click the 'Send Kids' button in the top-left header, use child dialogue, or let it trigger automatically on OStim/SexLab start."
+      },
+      relationships: {
+        stagesTitle: "Relationship Types & Exclusivity",
+        stagesDesc: "Lover, Dating, Engaged, and Married are independent relationship types — not a forced ladder. You can propose engagement directly without being Lovers or Dating first. Casual Lovers allow multiple partners with low decay (25%), while Dating, Engaged, and Married are exclusive unless Polygamy or Open Relationship is active.",
+        affectionTitle: "Affection, Gifts & Neglect",
+        affectionDesc: "Raise Affection (0-100) by talking daily, giving gifts suited to their Social Class, sleeping in the same home, traveling together as followers, or sharing intimacy. Daily gains are capped to keep progression natural; prolonged neglect lowers affection over time.",
+        polygamyOpenTitle: "Hierarchy, Open Relationships & Infidelity",
+        polygamyOpenDesc: "Rank multiple spouses (1st-4th+) in My Household -> Partners. Negotiate Open Relationships via (M) dialogue or toggle them in the Dashboard. Secret affairs, partner agency, and breakups can all be tuned under Settings -> Partner Agency."
+      },
+      households: {
+        housingTitle: "Player Houses & Spouse Home-Sharing",
+        housingDesc: "Move spouses into any owned Player House via dialogue or their Dashboard profile. With Affection > 50, you can also ask to share a spouse's personal home to gain legal access and bed ownership without trespassing.",
+        stayAtHomeTitle: "Important: 'Stay at Home' Toggle for Shopkeepers & Quest NPCs",
+        stayAtHomeDesc: "Moving a spouse into your house assigns a home living package. If you married a Jarl, blacksmith, merchant, or quest-critical NPC, uncheck 'Stay at Home' on their Dashboard profile so they stay part of your household while keeping their normal daytime schedule.",
+        buffsTitle: "Store Income & Archetype Buffs",
+        buffsDesc: "Housed spouses (Affection > 50) generate up to 500 gold in daily store income and offer 9 specialized merchant inventories. Spouses also grant passive Social Class household buffs and active Skill Type follower buffs (viewable under My Household -> Household Buffs)."
+      },
+      children: {
+        fertilityWarningTitle: "Fertility Mode Reloaded / Beeing Female NG — Do Not Use Their MCM Child Buttons",
+        fertilityWarningDesc: "Always spawn, train, grow up, or relocate biological children from the M.A.R.A.S Dashboard (My Household -> Children -> Child Profile). Avoid clicking child spawning, adoption, or training buttons in FMR or Beeing Female MCMs. Minimum versions: FMR v1.0.7+ / Beeing Female NG v3.6.4+.",
+        adoptionTitle: "Paper Kids vs. Real Walking Kids & Unlimited Adoptions",
+        adoptionDesc: "M.A.R.A.S removes the vanilla 2-child limit. Unborn and infant records ('Paper Kids') are tracked in the Dashboard and known by SkyrimNet AI; once they reach Child stage, click Spawn Child on their profile to bring them into the world, send them to guild training, and later Spawn Adult to recruit them as followers.",
+        petsAndLimitsTitle: "Pets, Custody & The 20-Kid-Per-House Rule",
+        petsAndLimitsDesc: "Every child can own 1 Dog and 1 Woodland Critter (manage or ban them per child or globally in Settings -> Children & Pets). Up to 20 children per house receive full interactive Hearthfire scenes; additional kids sandbox peacefully. Divorce custody rules are configurable under Settings -> Children & Pets."
+      },
+      intrigue: {
+        whatIsHiddenTitle: "What Intrigue Mode Masks",
+        whatIsHiddenDesc: "When Intrigue Mode is active (default), undiscovered affairs, secret paternity, secret werewolf bloodlines, and unannounced NPC pregnancies are masked across the Dashboard and exports until discovered in-game.",
+        howToToggleTitle: "Revealing or Re-Masking Secrets",
+        howToToggleDesc: "Click the Secrets eye icon in the top-left header (or toggle Reveal Secrets in UI in Settings) anytime to switch between spoiler-free Intrigue Mode and omniscient visibility."
+      },
+      intimateScenes: {
+        statusActive: "{mods} detected and integrated",
+        statusInactive: "OStim / SexLab not currently detected",
+        affectionCheatingTitle: "Affection, Infidelity & Walk-In Reactions",
+        affectionCheatingDesc: "Sharing intimacy with a partner boosts Affection. Being intimate with someone outside an exclusive relationship records infidelity — and if a committed partner walks in on a scene, M.A.R.A.S triggers walk-in reactions (or open-relationship reactions when the pair is open).",
+        kidsEvacTitle: "Automatic Child Evacuation",
+        kidsEvacDesc: "When an OStim or SexLab scene starts in a cell containing children, M.A.R.A.S automatically sends children out of the cell for you. You can also trigger this manually anytime via the 'Send Kids' button in the top-left header.",
+        npcScenesTitle: "Autonomous NPC Couple Scenes",
+        npcScenesDesc: "Tracked NPC couples (Dating, Lovers, Engaged, Married, or secret affair pairs) can initiate autonomous intimate scenes in appropriate locations. Customize allowed relationship types, locations, and cooldowns under Settings -> NPC Scenes."
+      },
+      skyrimNet: {
+        statusActive: "SkyrimNet AI is detected and active",
+        statusInactive: "SkyrimNet AI is not currently detected",
+        capabilitiesTitle: "What SkyrimNet Adds to M.A.R.A.S",
+        capabilitiesDesc: "With SkyrimNet installed, NPCs can flirt, propose, negotiate open relationships, confess or investigate secret paternity, form episodic memories of relationship milestones, and be paired via LLM Matchmaking.",
+        withoutTitle: "Playing Without SkyrimNet",
+        withoutDesc: "All core M.A.R.A.S features work standalone without SkyrimNet using (M) dialogue menus, deterministic daily rolls (Settings -> Fertility & Partner Agency), and Manual Matchmaking."
+      }
+    }
+  };
   const enDashboard = {
     bridge,
     enums,
@@ -8182,7 +8320,8 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
     npcDetail,
     utils,
     statusAvailability,
-    store
+    store,
+    onboarding
   };
   const settings = {
     general: {
@@ -18945,6 +19084,62 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       (_a2 = window.log) == null ? void 0 : _a2.call(window, `Test signal dispatched from MARAS UI Store [Status: ${statusMsg}]`);
     }
   }));
+  const DASHBOARD_TOUR_STEP_COUNT = 8;
+  const useOnboardingStore = create((set, get) => ({
+    isGuideOpen: false,
+    guideTopic: "gettingStarted",
+    isTourActive: false,
+    tourStep: 0,
+    openGuide: (topic) => set((state) => ({
+      isGuideOpen: true,
+      isTourActive: false,
+      guideTopic: topic ?? state.guideTopic
+    })),
+    closeGuide: () => set({ isGuideOpen: false }),
+    setGuideTopic: (guideTopic) => set({ guideTopic }),
+    startTour: () => {
+      const maras = useMarasStore.getState();
+      if (maras.npcDetailId) {
+        maras.closeNpcDetail();
+      }
+      maras.setActiveTab("overview");
+      set({
+        isGuideOpen: false,
+        isTourActive: true,
+        tourStep: 0
+      });
+    },
+    nextTourStep: () => {
+      const { tourStep, finishTour } = get();
+      if (tourStep + 1 >= DASHBOARD_TOUR_STEP_COUNT) {
+        finishTour(true);
+        return;
+      }
+      set({ tourStep: tourStep + 1 });
+    },
+    prevTourStep: () => {
+      const { tourStep } = get();
+      if (tourStep <= 0) return;
+      set({ tourStep: tourStep - 1 });
+    },
+    setTourStep: (step) => {
+      const clamped = Math.max(0, Math.min(DASHBOARD_TOUR_STEP_COUNT - 1, step));
+      set({ tourStep: clamped });
+    },
+    finishTour: (persist = true) => {
+      const maras = useMarasStore.getState();
+      if (maras.npcDetailId) {
+        maras.closeNpcDetail();
+      }
+      set({ isTourActive: false, tourStep: 0 });
+      if (persist) {
+        useMarasStore.setState((state) => ({
+          settings: { ...state.settings, dashboardTourCompleted: true }
+        }));
+        sendMarasAction("setDashboardTourCompleted", { completed: true });
+      }
+    }
+  }));
   /**
    * @license lucide-react v0.460.0 - ISC
    *
@@ -19219,6 +19414,15 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
    * This source code is licensed under the ISC license.
    * See the LICENSE file in the root directory of this source tree.
    */
+  const ChevronLeft = createLucideIcon("ChevronLeft", [
+    ["path", { d: "m15 18-6-6 6-6", key: "1wnfg3" }]
+  ]);
+  /**
+   * @license lucide-react v0.460.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   */
   const ChevronRight = createLucideIcon("ChevronRight", [
     ["path", { d: "m9 18 6-6-6-6", key: "mthhwq" }]
   ]);
@@ -19259,6 +19463,17 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
   const CircleCheck = createLucideIcon("CircleCheck", [
     ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
     ["path", { d: "m9 12 2 2 4-4", key: "dzmm74" }]
+  ]);
+  /**
+   * @license lucide-react v0.460.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   */
+  const CircleHelp = createLucideIcon("CircleHelp", [
+    ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+    ["path", { d: "M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3", key: "1u773s" }],
+    ["path", { d: "M12 17h.01", key: "p32p05" }]
   ]);
   /**
    * @license lucide-react v0.460.0 - ISC
@@ -19307,6 +19522,22 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
     ["path", { d: "M18.09 10.37A6 6 0 1 1 10.34 18", key: "t5s6rm" }],
     ["path", { d: "M7 6h1v4", key: "1obek4" }],
     ["path", { d: "m16.71 13.88.7.71-2.82 2.82", key: "1rbuyh" }]
+  ]);
+  /**
+   * @license lucide-react v0.460.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   */
+  const Compass = createLucideIcon("Compass", [
+    [
+      "path",
+      {
+        d: "m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z",
+        key: "9ktpf1"
+      }
+    ],
+    ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }]
   ]);
   /**
    * @license lucide-react v0.460.0 - ISC
@@ -19601,6 +19832,23 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
     ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
     ["path", { d: "M12 16v-4", key: "1dtifu" }],
     ["path", { d: "M12 8h.01", key: "e9boi3" }]
+  ]);
+  /**
+   * @license lucide-react v0.460.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   */
+  const Keyboard = createLucideIcon("Keyboard", [
+    ["path", { d: "M10 8h.01", key: "1r9ogq" }],
+    ["path", { d: "M12 12h.01", key: "1mp3jc" }],
+    ["path", { d: "M14 8h.01", key: "1primd" }],
+    ["path", { d: "M16 12h.01", key: "1l6xoz" }],
+    ["path", { d: "M18 8h.01", key: "emo2bl" }],
+    ["path", { d: "M6 8h.01", key: "x9i8wu" }],
+    ["path", { d: "M7 16h10", key: "wp8him" }],
+    ["path", { d: "M8 12h.01", key: "czm47f" }],
+    ["rect", { width: "20", height: "16", x: "2", y: "4", rx: "2", key: "18n3k1" }]
   ]);
   /**
    * @license lucide-react v0.460.0 - ISC
@@ -20149,6 +20397,7 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
     return /* @__PURE__ */ jsxRuntimeExports.jsx(
       "aside",
       {
+        "data-tour": "sidebar-nav",
         className: `flex-shrink-0 bg-panel border-r border-border-divider flex flex-col justify-between transition-all duration-300 ease-in-out ${isCollapsed ? "w-[3.5rem] p-[0.375rem]" : "w-[13.5rem] p-[0.75rem]"}`,
         children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col gap-[0.375rem]", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between px-[0.25rem] mb-[0.25rem]", children: [
@@ -20214,264 +20463,6 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       }
     );
   };
-  const DashboardLayout = ({ children, style }) => {
-    var _a2;
-    const { t: t2 } = useTranslation();
-    const closeUi = useMarasStore((s) => s.closeUi);
-    const refreshData = useMarasStore((s) => s.refreshData);
-    const fleeChildrenFromCell = useMarasStore((s) => s.fleeChildrenFromCell);
-    const hasChildren = useMarasStore((s) => s.children.size > 0);
-    const statusMsg = useMarasStore((s) => s.statusMsg);
-    const isInGame2 = useMarasStore((s) => s.isInGame);
-    const isGamePaused = useMarasStore((s) => s.isGamePaused);
-    const toggleGamePaused = useMarasStore((s) => s.toggleGamePaused);
-    const logTestSignal = useMarasStore((s) => s.logTestSignal);
-    const activeTab = useMarasStore((s) => s.activeTab);
-    const activeSubSection = useMarasStore((s) => s.activeSubSection);
-    const revealSecretsInUI = useMarasStore((s) => Boolean(s.settings.revealSecretsInUI));
-    const uiFullScreen = useMarasStore((s) => Boolean(s.settings.uiFullScreen));
-    const uiScale = useMarasStore((s) => s.settings.uiScale ?? 1);
-    const updateSetting = useMarasStore((s) => s.updateSetting);
-    const [isSpinningRefresh, setIsSpinningRefresh] = reactExports.useState(false);
-    const handleRefresh = () => {
-      setIsSpinningRefresh(true);
-      refreshData();
-      setTimeout(() => setIsSpinningRefresh(false), 500);
-    };
-    const handleScaleStep = (delta) => {
-      const next = Math.round(Math.min(1.5, Math.max(0.75, uiScale + delta)) * 100) / 100;
-      updateSetting("uiScale", next);
-    };
-    const currentTabObj = mainNavTabs.find((tab) => tab.id === activeTab);
-    const currentSubObj = (_a2 = subNavConfig[activeTab]) == null ? void 0 : _a2.find((s) => s.id === activeSubSection);
-    const ActiveTabIcon = (currentTabObj == null ? void 0 : currentTabObj.icon) || Sparkles;
-    const resolvedStatusMsg = statusMsg === "M.A.R.A.S Core Active" ? t2("layout.footer.statusCoreActive") : statusMsg === "UI Dev Mode" ? t2("layout.footer.statusDevMode") : statusMsg || t2("layout.footer.statusReady");
-    return /* @__PURE__ */ jsxRuntimeExports.jsx(
-      "div",
-      {
-        className: `ui-container h-full w-full flex items-center justify-center ${uiFullScreen ? "p-0" : "p-[1rem]"} bg-overlay select-none font-ui bg-cover bg-center bg-no-repeat overflow-hidden`,
-        style,
-        children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
-          "div",
-          {
-            className: `prism-panel w-full h-full ${uiFullScreen ? "max-w-none max-h-none rounded-none border-0" : "max-w-[68rem] max-h-[44rem] rounded-lg border border-border-strong"} bg-window shadow-window flex flex-col overflow-hidden relative`,
-            children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: "header flex items-center justify-between px-[1.25rem] py-[0.75rem] border-b border-border-divider bg-panel", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[1rem]", children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col", children: [
-                    /* @__PURE__ */ jsxRuntimeExports.jsxs("h1", { className: "text-xl font-bold tracking-wide text-accent-bright flex items-center gap-[0.375rem] leading-tight", children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsx(Sparkles, { className: "w-[0.875em] h-[0.875em] text-accent" }),
-                      " ",
-                      t2("layout.header.brandTitle")
-                    ] }),
-                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs text-foreground-secondary leading-tight", children: t2("layout.header.brandSubtitle") })
-                  ] }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.5rem]", children: [
-                    /* @__PURE__ */ jsxRuntimeExports.jsx(
-                      AppTooltip,
-                      {
-                        side: "bottom",
-                        content: revealSecretsInUI ? t2("layout.header.secretsRevealedTooltip") : t2("layout.header.secretsHiddenTooltip"),
-                        children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                          "button",
-                          {
-                            type: "button",
-                            onClick: () => updateSetting("revealSecretsInUI", !revealSecretsInUI),
-                            className: `h-[2rem] px-[0.625rem] rounded-md border transition-all cursor-pointer flex items-center justify-center gap-[0.3125rem] text-xs font-semibold shadow-raised ${revealSecretsInUI ? "text-accent-bright bg-accent/25 border-border-accent shadow-glow hover:bg-accent/35" : "text-foreground-primary bg-panel-raised border-border-strong hover:text-accent-bright hover:border-border-accent hover:bg-accent-soft"}`,
-                            children: [
-                              revealSecretsInUI ? /* @__PURE__ */ jsxRuntimeExports.jsx(Eye, { className: "w-[1rem] h-[1rem] text-accent-bright shrink-0" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(EyeOff, { className: "w-[1rem] h-[1rem] text-accent shrink-0" }),
-                              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("layout.header.secretsButton") })
-                            ]
-                          }
-                        )
-                      }
-                    ),
-                    /* @__PURE__ */ jsxRuntimeExports.jsx(
-                      AppTooltip,
-                      {
-                        side: "bottom",
-                        content: t2("layout.header.reloadTooltip"),
-                        children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                          "button",
-                          {
-                            type: "button",
-                            onClick: handleRefresh,
-                            className: "h-[2rem] px-[0.625rem] rounded-md border transition-all cursor-pointer flex items-center justify-center gap-[0.3125rem] text-xs font-semibold text-foreground-primary bg-panel-raised border-border-strong shadow-raised hover:text-accent-bright hover:border-border-accent hover:bg-accent-soft",
-                            children: [
-                              /* @__PURE__ */ jsxRuntimeExports.jsx(
-                                RefreshCw,
-                                {
-                                  className: `w-[1rem] h-[1rem] text-accent shrink-0 transition-transform duration-500 ${isSpinningRefresh ? "rotate-180 text-accent-bright" : ""}`
-                                }
-                              ),
-                              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("layout.header.reloadButton") })
-                            ]
-                          }
-                        )
-                      }
-                    ),
-                    /* @__PURE__ */ jsxRuntimeExports.jsx(
-                      AppTooltip,
-                      {
-                        side: "bottom",
-                        content: hasChildren ? t2("layout.header.sendKidsTooltip") : t2("layout.header.sendKidsEmptyTooltip"),
-                        children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                          "button",
-                          {
-                            type: "button",
-                            onClick: fleeChildrenFromCell,
-                            disabled: !hasChildren,
-                            className: "h-[2rem] px-[0.625rem] rounded-md border transition-all cursor-pointer flex items-center justify-center gap-[0.3125rem] text-xs font-semibold text-foreground-primary bg-panel-raised border-border-strong shadow-raised hover:text-accent-bright hover:border-border-accent hover:bg-accent-soft disabled:opacity-55 disabled:cursor-not-allowed disabled:hover:text-foreground-primary disabled:hover:border-border-strong disabled:hover:bg-panel-raised",
-                            children: [
-                              /* @__PURE__ */ jsxRuntimeExports.jsx(Baby, { className: "w-[1rem] h-[1rem] text-accent shrink-0" }),
-                              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("layout.header.sendKidsButton") })
-                            ]
-                          }
-                        ) })
-                      }
-                    )
-                  ] })
-                ] }),
-                currentTabObj && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "h-[2rem] flex items-center gap-[0.5rem] bg-panel-inset px-[0.75rem] rounded-md border border-border-subtle text-xs font-medium", children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx(ActiveTabIcon, { className: "w-[1em] h-[1em] text-accent" }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-primary font-semibold", children: t2(currentTabObj.labelKey, void 0, currentTabObj.label) }),
-                  currentSubObj && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-muted", children: "/" }),
-                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-secondary", children: t2(currentSubObj.labelKey, void 0, currentSubObj.label) })
-                  ] })
-                ] }),
-                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.5rem]", children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "h-[2rem] flex items-center bg-panel-raised border border-border-strong rounded-md p-[0.125rem] shadow-raised", children: [
-                    /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { side: "bottom", content: t2("layout.header.scaleDecreaseTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx(
-                      "button",
-                      {
-                        type: "button",
-                        onClick: () => handleScaleStep(-0.05),
-                        disabled: uiScale <= 0.75,
-                        className: "h-full px-[0.4375rem] rounded-sm text-xs text-foreground-primary hover:text-accent-bright hover:bg-accent-soft disabled:opacity-40 disabled:pointer-events-none cursor-pointer transition-colors flex items-center",
-                        children: /* @__PURE__ */ jsxRuntimeExports.jsx(Minus, { className: "w-[0.95rem] h-[0.95rem] text-accent" })
-                      }
-                    ) }),
-                    /* @__PURE__ */ jsxRuntimeExports.jsx(
-                      AppTooltip,
-                      {
-                        side: "bottom",
-                        content: t2("layout.header.scaleResetTooltip"),
-                        children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                          "button",
-                          {
-                            type: "button",
-                            onClick: () => updateSetting("uiScale", 1),
-                            className: `h-full px-[0.4375rem] rounded-sm text-xs font-semibold cursor-pointer transition-colors flex items-center ${Math.round(uiScale * 100) !== 100 ? "text-accent-bright bg-accent/20" : "text-foreground-primary hover:text-accent-bright"}`,
-                            children: [
-                              Math.round(uiScale * 100),
-                              "%"
-                            ]
-                          }
-                        )
-                      }
-                    ),
-                    /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { side: "bottom", content: t2("layout.header.scaleIncreaseTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx(
-                      "button",
-                      {
-                        type: "button",
-                        onClick: () => handleScaleStep(0.05),
-                        disabled: uiScale >= 1.5,
-                        className: "h-full px-[0.4375rem] rounded-sm text-xs text-foreground-primary hover:text-accent-bright hover:bg-accent-soft disabled:opacity-40 disabled:pointer-events-none cursor-pointer transition-colors flex items-center",
-                        children: /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { className: "w-[0.95rem] h-[0.95rem] text-accent" })
-                      }
-                    ) })
-                  ] }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx(
-                    AppTooltip,
-                    {
-                      side: "bottom",
-                      content: isGamePaused ? t2("layout.header.gamePausedTooltip") : t2("layout.header.pauseGameTooltip"),
-                      children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                        "button",
-                        {
-                          type: "button",
-                          onClick: toggleGamePaused,
-                          className: `h-[2rem] px-[0.625rem] rounded-md border transition-all cursor-pointer flex items-center justify-center gap-[0.3125rem] text-xs font-semibold shadow-raised ${isGamePaused ? "text-accent-bright bg-accent/25 border-border-accent shadow-glow hover:bg-accent/35" : "text-foreground-primary bg-panel-raised border-border-strong hover:text-accent-bright hover:border-border-accent hover:bg-accent-soft"}`,
-                          children: [
-                            /* @__PURE__ */ jsxRuntimeExports.jsx(
-                              Pause,
-                              {
-                                className: `w-[1rem] h-[1rem] shrink-0 ${isGamePaused ? "text-accent-bright" : "text-accent"}`
-                              }
-                            ),
-                            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isGamePaused ? t2("layout.header.pausedButton") : t2("layout.header.pauseButton") })
-                          ]
-                        }
-                      )
-                    }
-                  ),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx(
-                    AppTooltip,
-                    {
-                      side: "bottom",
-                      content: uiFullScreen ? t2("layout.header.windowedModeTooltip") : t2("layout.header.fullScreenModeTooltip"),
-                      children: /* @__PURE__ */ jsxRuntimeExports.jsx(
-                        "button",
-                        {
-                          type: "button",
-                          onClick: () => updateSetting("uiFullScreen", !uiFullScreen),
-                          className: `w-[2rem] h-[2rem] rounded-md border transition-all cursor-pointer flex items-center justify-center shadow-raised ${uiFullScreen ? "text-accent-bright bg-accent/25 border-border-accent shadow-glow hover:bg-accent/35" : "text-foreground-primary bg-panel-raised border-border-strong hover:text-accent-bright hover:border-border-accent hover:bg-accent-soft"}`,
-                          children: uiFullScreen ? /* @__PURE__ */ jsxRuntimeExports.jsx(Minimize2, { className: "w-[1.05rem] h-[1.05rem] text-accent-bright" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Maximize2, { className: "w-[1.05rem] h-[1.05rem] text-accent" })
-                        }
-                      )
-                    }
-                  ),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("layout.header.closeTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx(
-                    "button",
-                    {
-                      type: "button",
-                      onClick: closeUi,
-                      className: "w-[2rem] h-[2rem] rounded-md border border-border-strong bg-panel-raised text-foreground-primary shadow-raised hover:text-status-danger hover:border-status-danger hover:bg-status-danger-soft transition-all cursor-pointer flex items-center justify-center",
-                      children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "w-[1.15rem] h-[1.15rem]" })
-                    }
-                  ) })
-                ] })
-              ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 flex overflow-hidden", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(Sidebar, {}),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("main", { className: "flex-1 bg-window relative h-full min-h-0 overflow-hidden p-[1.25rem]", children })
-              ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("footer", { className: "px-[1.25rem] py-[0.5rem] bg-panel border-t border-border-divider flex items-center justify-between text-xs text-foreground-muted", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.5rem]", children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `w-[0.5rem] h-[0.5rem] rounded-full inline-block ${isInGame2 ? "bg-status-success" : "bg-accent"}` }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: resolvedStatusMsg }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-border-divider", children: "|" }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: isInGame2 ? "text-status-success font-semibold" : "text-accent-bright", children: isInGame2 ? t2("layout.footer.liveSkseMode") : t2("layout.footer.standaloneMockMode") })
-                ] }),
-                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.75rem]", children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                    "button",
-                    {
-                      onClick: logTestSignal,
-                      className: "flex items-center gap-[0.25rem] hover:text-accent cursor-pointer transition-colors",
-                      children: [
-                        /* @__PURE__ */ jsxRuntimeExports.jsx(Terminal, { className: "w-[1em] h-[1em]" }),
-                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("layout.footer.logTestSignal") })
-                      ]
-                    }
-                  ),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("layout.footer.version", { version: "1.0.0" }) })
-                ] })
-              ] })
-            ]
-          }
-        )
-      }
-    );
-  };
-  const modalTemplateRegistry = /* @__PURE__ */ new Map();
-  function getModalTemplate(modalType) {
-    if (!modalType || modalType === "generic") {
-      return void 0;
-    }
-    return modalTemplateRegistry.get(modalType);
-  }
   const buttonVariants = cva(
     "inline-flex items-center justify-center whitespace-nowrap rounded-md text-base font-medium transition-colors focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-accent-bright focus-visible:ring-2 focus-visible:ring-accent-bright focus:shadow-glow disabled:pointer-events-none disabled:opacity-50 border cursor-pointer",
     {
@@ -20509,6 +20500,1335 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
     }
   );
   Button.displayName = "Button";
+  const NUMPAD_CODE_TO_VK = {
+    Numpad0: 96,
+    Numpad1: 97,
+    Numpad2: 98,
+    Numpad3: 99,
+    Numpad4: 100,
+    Numpad5: 101,
+    Numpad6: 102,
+    Numpad7: 103,
+    Numpad8: 104,
+    Numpad9: 105,
+    NumpadMultiply: 106,
+    NumpadAdd: 107,
+    NumpadSubtract: 109,
+    NumpadDecimal: 110,
+    NumpadDivide: 111,
+    NumpadEnter: 13
+  };
+  const DOM_CODE_TO_DX_SCANCODE = {
+    Escape: 1,
+    Digit1: 2,
+    Digit2: 3,
+    Digit3: 4,
+    Digit4: 5,
+    Digit5: 6,
+    Digit6: 7,
+    Digit7: 8,
+    Digit8: 9,
+    Digit9: 10,
+    Digit0: 11,
+    Minus: 12,
+    Equal: 13,
+    Backspace: 14,
+    Tab: 15,
+    KeyQ: 16,
+    KeyW: 17,
+    KeyE: 18,
+    KeyR: 19,
+    KeyT: 20,
+    KeyY: 21,
+    KeyU: 22,
+    KeyI: 23,
+    KeyO: 24,
+    KeyP: 25,
+    BracketLeft: 26,
+    BracketRight: 27,
+    Enter: 28,
+    ControlLeft: 29,
+    KeyA: 30,
+    KeyS: 31,
+    KeyD: 32,
+    KeyF: 33,
+    KeyG: 34,
+    KeyH: 35,
+    KeyJ: 36,
+    KeyK: 37,
+    KeyL: 38,
+    Semicolon: 39,
+    Quote: 40,
+    Backquote: 41,
+    ShiftLeft: 42,
+    Backslash: 43,
+    KeyZ: 44,
+    KeyX: 45,
+    KeyC: 46,
+    KeyV: 47,
+    KeyB: 48,
+    KeyN: 49,
+    KeyM: 50,
+    Comma: 51,
+    Period: 52,
+    Slash: 53,
+    ShiftRight: 54,
+    NumpadMultiply: 55,
+    AltLeft: 56,
+    Space: 57,
+    CapsLock: 58,
+    F1: 59,
+    F2: 60,
+    F3: 61,
+    F4: 62,
+    F5: 63,
+    F6: 64,
+    F7: 65,
+    F8: 66,
+    F9: 67,
+    F10: 68,
+    NumLock: 69,
+    ScrollLock: 70,
+    Numpad7: 71,
+    Numpad8: 72,
+    Numpad9: 73,
+    NumpadSubtract: 74,
+    Numpad4: 75,
+    Numpad5: 76,
+    Numpad6: 77,
+    NumpadAdd: 78,
+    Numpad1: 79,
+    Numpad2: 80,
+    Numpad3: 81,
+    Numpad0: 82,
+    NumpadDecimal: 83,
+    F11: 87,
+    F12: 88,
+    NumpadEnter: 156,
+    ControlRight: 157,
+    NumpadDivide: 181,
+    AltRight: 184,
+    Pause: 197,
+    Home: 199,
+    ArrowUp: 200,
+    PageUp: 201,
+    ArrowLeft: 203,
+    ArrowRight: 205,
+    End: 207,
+    ArrowDown: 208,
+    PageDown: 209,
+    Insert: 210,
+    Delete: 211
+  };
+  const VK_TO_DX_SCANCODE = {
+    8: 14,
+    // Backspace
+    9: 15,
+    // Tab
+    13: 28,
+    // Enter
+    16: 42,
+    // Shift
+    17: 29,
+    // Ctrl
+    18: 56,
+    // Alt
+    19: 197,
+    // Pause
+    20: 58,
+    // CapsLock
+    27: 1,
+    // Escape
+    32: 57,
+    // Space
+    33: 201,
+    // PageUp
+    34: 209,
+    // PageDown
+    35: 207,
+    // End
+    36: 199,
+    // Home
+    37: 203,
+    // ArrowLeft
+    38: 200,
+    // ArrowUp
+    39: 205,
+    // ArrowRight
+    40: 208,
+    // ArrowDown
+    45: 210,
+    // Insert
+    46: 211,
+    // Delete
+    48: 11,
+    // 0
+    49: 2,
+    // 1
+    50: 3,
+    // 2
+    51: 4,
+    // 3
+    52: 5,
+    // 4
+    53: 6,
+    // 5
+    54: 7,
+    // 6
+    55: 8,
+    // 7
+    56: 9,
+    // 8
+    57: 10,
+    // 9
+    65: 30,
+    // A
+    66: 48,
+    // B
+    67: 46,
+    // C
+    68: 32,
+    // D
+    69: 18,
+    // E
+    70: 33,
+    // F
+    71: 34,
+    // G
+    72: 35,
+    // H
+    73: 23,
+    // I
+    74: 36,
+    // J
+    75: 37,
+    // K
+    76: 38,
+    // L
+    77: 50,
+    // M
+    78: 49,
+    // N
+    79: 24,
+    // O
+    80: 25,
+    // P
+    81: 16,
+    // Q
+    82: 19,
+    // R
+    83: 31,
+    // S
+    84: 20,
+    // T
+    85: 22,
+    // U
+    86: 47,
+    // V
+    87: 17,
+    // W
+    88: 45,
+    // X
+    89: 21,
+    // Y
+    90: 44,
+    // Z
+    96: 82,
+    // Numpad0
+    97: 79,
+    // Numpad1
+    98: 80,
+    // Numpad2
+    99: 81,
+    // Numpad3
+    100: 75,
+    // Numpad4
+    101: 76,
+    // Numpad5
+    102: 77,
+    // Numpad6
+    103: 71,
+    // Numpad7
+    104: 72,
+    // Numpad8
+    105: 73,
+    // Numpad9
+    106: 55,
+    // NumpadMultiply
+    107: 78,
+    // NumpadAdd
+    109: 74,
+    // NumpadSubtract
+    110: 83,
+    // NumpadDecimal
+    111: 181,
+    // NumpadDivide
+    112: 59,
+    // F1
+    113: 60,
+    // F2
+    114: 61,
+    // F3
+    115: 62,
+    // F4
+    116: 63,
+    // F5
+    117: 64,
+    // F6
+    118: 65,
+    // F7
+    119: 66,
+    // F8
+    120: 67,
+    // F9
+    121: 68,
+    // F10
+    122: 87,
+    // F11
+    123: 88,
+    // F12
+    144: 69,
+    // NumLock
+    145: 70,
+    // ScrollLock
+    186: 39,
+    // ;
+    187: 13,
+    // =
+    188: 51,
+    // ,
+    189: 12,
+    // -
+    190: 52,
+    // .
+    191: 53,
+    // /
+    192: 41,
+    // `
+    219: 26,
+    // [
+    220: 43,
+    // \
+    221: 27,
+    // ]
+    222: 40
+    // '
+  };
+  function getNormalizedKeyCode(e) {
+    if (e.code === "NumpadEnter" || e.key === "Enter" && e.location === 3) {
+      return 13;
+    }
+    if (e.code && NUMPAD_CODE_TO_VK[e.code] !== void 0) {
+      return NUMPAD_CODE_TO_VK[e.code];
+    }
+    return e.keyCode || e.which || 0;
+  }
+  function isEnterKey(e) {
+    return e.key === "Enter" || e.code === "NumpadEnter" || getNormalizedKeyCode(e) === 13;
+  }
+  function isEscapeKey(e) {
+    return e.key === "Escape" || e.code === "Escape" || getNormalizedKeyCode(e) === 27;
+  }
+  function convertKeyboardEventToScanCode(e) {
+    if (e.code && DOM_CODE_TO_DX_SCANCODE[e.code] !== void 0) {
+      return DOM_CODE_TO_DX_SCANCODE[e.code];
+    }
+    const keyCode = getNormalizedKeyCode(e);
+    if (keyCode === 13 && e.location === 3) {
+      return 156;
+    }
+    return VK_TO_DX_SCANCODE[keyCode] ?? 0;
+  }
+  function isEditableTarget(target) {
+    if (!(target instanceof HTMLElement)) {
+      return false;
+    }
+    const tag = target.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
+      return true;
+    }
+    return target.isContentEditable || target.closest('[contenteditable="true"]') !== null;
+  }
+  const DX_SCANCODE_TO_LABEL = (() => {
+    const map = {};
+    for (const [code, scan] of Object.entries(DOM_CODE_TO_DX_SCANCODE)) {
+      if (map[scan]) continue;
+      if (code.startsWith("Key")) {
+        map[scan] = code.slice(3);
+      } else if (code.startsWith("Digit")) {
+        map[scan] = code.slice(5);
+      } else if (code === "Backquote") {
+        map[scan] = "`";
+      } else if (code === "BracketLeft") {
+        map[scan] = "[";
+      } else if (code === "BracketRight") {
+        map[scan] = "]";
+      } else if (code === "Backslash") {
+        map[scan] = "\\";
+      } else if (code === "Semicolon") {
+        map[scan] = ";";
+      } else if (code === "Quote") {
+        map[scan] = "'";
+      } else if (code === "Comma") {
+        map[scan] = ",";
+      } else if (code === "Period") {
+        map[scan] = ".";
+      } else if (code === "Slash") {
+        map[scan] = "/";
+      } else if (code === "Minus") {
+        map[scan] = "-";
+      } else if (code === "Equal") {
+        map[scan] = "=";
+      } else {
+        map[scan] = code;
+      }
+    }
+    return map;
+  })();
+  function formatHotkeyTokens(scanCode, ctrl, shift2, alt) {
+    if (!scanCode || scanCode <= 0) {
+      return ["Alt", "B"];
+    }
+    const tokens = [];
+    if (ctrl) tokens.push("Ctrl");
+    if (shift2) tokens.push("Shift");
+    if (alt) tokens.push("Alt");
+    tokens.push(DX_SCANCODE_TO_LABEL[scanCode] || `0x${scanCode.toString(16).toUpperCase()}`);
+    return tokens;
+  }
+  const GUIDE_TOPICS = [
+    { id: "gettingStarted", labelKey: "onboarding.guide.topics.gettingStarted", icon: Sparkles },
+    { id: "relationships", labelKey: "onboarding.guide.topics.relationships", icon: HeartHandshake },
+    { id: "households", labelKey: "onboarding.guide.topics.households", icon: House },
+    { id: "children", labelKey: "onboarding.guide.topics.children", icon: Baby },
+    { id: "intrigue", labelKey: "onboarding.guide.topics.intrigue", icon: EyeOff },
+    { id: "intimateScenes", labelKey: "onboarding.guide.topics.intimateScenes", icon: Clapperboard },
+    { id: "skyrimNet", labelKey: "onboarding.guide.topics.skyrimNet", icon: Bot }
+  ];
+  const DashboardGuideModal = () => {
+    const { t: t2 } = useTranslation();
+    const isGuideOpen = useOnboardingStore((s) => s.isGuideOpen);
+    const guideTopic = useOnboardingStore((s) => s.guideTopic);
+    const setGuideTopic = useOnboardingStore((s) => s.setGuideTopic);
+    const closeGuide = useOnboardingStore((s) => s.closeGuide);
+    const startTour = useOnboardingStore((s) => s.startTour);
+    const settings2 = useMarasStore((s) => s.settings);
+    if (!isGuideOpen) return null;
+    const hotkeyTokens = formatHotkeyTokens(
+      settings2.toggleUIKey,
+      settings2.toggleUIModCtrl,
+      settings2.toggleUIModShift,
+      settings2.toggleUIModAlt
+    );
+    const hasSkyrimNet = Boolean(settings2.hasSkyrimNet);
+    const hasFmr = Boolean(settings2.hasFmr);
+    const hasBeeingFemale = Boolean(settings2.hasBeeingFemale);
+    const hasOStim = Boolean(settings2.hasOStim);
+    const hasSexLab = Boolean(settings2.hasSexLab);
+    const hasAdultFramework = hasOStim || hasSexLab;
+    const adultFrameworkNames = [
+      hasOStim ? "OStim" : null,
+      hasSexLab ? "SexLab" : null
+    ].filter(Boolean).join(" & ");
+    const renderTopicContent = () => {
+      switch (guideTopic) {
+        case "gettingStarted":
+          return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[0.875rem]", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.875rem] rounded-md border border-border-accent bg-accent-faint flex items-center justify-between gap-[1rem]", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start gap-[0.625rem]", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Keyboard, { className: "w-[1.125em] h-[1.125em] text-accent-bright shrink-0 mt-[0.125rem]" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs font-bold text-foreground-primary", children: t2("onboarding.guide.gettingStarted.hotkeyHeading") }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-foreground-secondary mt-[0.125rem] leading-relaxed", children: t2("onboarding.guide.gettingStarted.hotkeyDesc") })
+                ] })
+              ] }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex items-center gap-[0.25rem] shrink-0", children: hotkeyTokens.map((tok, idx) => /* @__PURE__ */ jsxRuntimeExports.jsxs(React$2.Fragment, { children: [
+                idx > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs text-foreground-muted font-bold", children: "+" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("kbd", { className: "px-[0.5rem] py-[0.25rem] rounded border border-border-accent bg-panel-raised text-xs font-bold text-accent-bright shadow-raised", children: tok })
+              ] }, `${tok}-${idx}`)) })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[0.5rem]", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("h4", { className: "text-xs uppercase tracking-wider font-semibold text-foreground-muted", children: t2("onboarding.guide.gettingStarted.cheatSheetHeading") }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "rounded-md border border-border-subtle overflow-hidden divide-y divide-border-divider text-xs", children: (hasSkyrimNet ? [
+                [
+                  "skyrimNetRomance",
+                  "onboarding.guide.gettingStarted.rowSkyrimNetRomanceAction",
+                  "onboarding.guide.gettingStarted.rowSkyrimNetRomanceHow"
+                ],
+                [
+                  "skyrimNetManage",
+                  "onboarding.guide.gettingStarted.rowSkyrimNetManageAction",
+                  "onboarding.guide.gettingStarted.rowSkyrimNetManageHow"
+                ]
+              ] : [
+                [
+                  "startRomance",
+                  "onboarding.guide.gettingStarted.rowRomanceAction",
+                  "onboarding.guide.gettingStarted.rowRomanceHow"
+                ],
+                [
+                  "propose",
+                  "onboarding.guide.gettingStarted.rowProposeAction",
+                  "onboarding.guide.gettingStarted.rowProposeHow"
+                ]
+              ]).concat([
+                [
+                  "polygamy",
+                  "onboarding.guide.gettingStarted.rowPolygamyAction",
+                  "onboarding.guide.gettingStarted.rowPolygamyHow"
+                ],
+                [
+                  "adopt",
+                  "onboarding.guide.gettingStarted.rowAdoptAction",
+                  "onboarding.guide.gettingStarted.rowAdoptHow"
+                ],
+                [
+                  "sendKids",
+                  "onboarding.guide.gettingStarted.rowSendKidsAction",
+                  "onboarding.guide.gettingStarted.rowSendKidsHow"
+                ]
+              ]).map(([key, actionKey, howKey]) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "div",
+                {
+                  className: "grid grid-cols-[11rem_1fr] gap-[0.75rem] p-[0.625rem] bg-panel-inset",
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-foreground-primary", children: t2(actionKey) }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-secondary leading-relaxed", children: t2(howKey) })
+                  ]
+                },
+                key
+              )) })
+            ] })
+          ] });
+        case "relationships":
+          return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[0.75rem] text-xs text-foreground-secondary leading-relaxed", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.875rem] rounded-md border border-border-subtle bg-panel-inset space-y-[0.375rem]", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-semibold text-foreground-primary", children: t2("onboarding.guide.relationships.stagesTitle") }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { children: t2("onboarding.guide.relationships.stagesDesc") })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.875rem] rounded-md border border-border-subtle bg-panel-inset space-y-[0.375rem]", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-semibold text-foreground-primary", children: t2("onboarding.guide.relationships.affectionTitle") }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { children: t2("onboarding.guide.relationships.affectionDesc") })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.875rem] rounded-md border border-border-subtle bg-panel-inset space-y-[0.375rem]", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-semibold text-foreground-primary", children: t2("onboarding.guide.relationships.polygamyOpenTitle") }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { children: t2("onboarding.guide.relationships.polygamyOpenDesc") })
+            ] })
+          ] });
+        case "households":
+          return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[0.75rem] text-xs text-foreground-secondary leading-relaxed", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.875rem] rounded-md border border-border-subtle bg-panel-inset space-y-[0.375rem]", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-semibold text-foreground-primary", children: t2("onboarding.guide.households.housingTitle") }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { children: t2("onboarding.guide.households.housingDesc") })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.875rem] rounded-md border border-border-accent bg-accent-faint space-y-[0.375rem]", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-semibold text-accent-bright", children: t2("onboarding.guide.households.stayAtHomeTitle") }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-foreground-primary", children: t2("onboarding.guide.households.stayAtHomeDesc") })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.875rem] rounded-md border border-border-subtle bg-panel-inset space-y-[0.375rem]", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-semibold text-foreground-primary", children: t2("onboarding.guide.households.buffsTitle") }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { children: t2("onboarding.guide.households.buffsDesc") })
+            ] })
+          ] });
+        case "children":
+          return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[0.75rem] text-xs text-foreground-secondary leading-relaxed", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.875rem] rounded-md border border-status-warning bg-status-warning-soft flex items-start gap-[0.625rem]", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "w-[1.125em] h-[1.125em] text-status-warning shrink-0 mt-[0.125rem]" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[0.25rem]", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "font-bold text-status-warning", children: [
+                  t2("onboarding.guide.children.fertilityWarningTitle"),
+                  (hasFmr || hasBeeingFemale) && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "ml-[0.375rem] px-[0.375rem] py-[0.0625rem] rounded bg-panel-raised border border-status-warning text-[0.6875rem]", children: t2("onboarding.guide.common.detectedBadge") })
+                ] }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-foreground-primary", children: t2("onboarding.guide.children.fertilityWarningDesc") })
+              ] })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.875rem] rounded-md border border-border-subtle bg-panel-inset space-y-[0.375rem]", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-semibold text-foreground-primary", children: t2("onboarding.guide.children.adoptionTitle") }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { children: t2("onboarding.guide.children.adoptionDesc") })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.875rem] rounded-md border border-border-subtle bg-panel-inset space-y-[0.375rem]", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-semibold text-foreground-primary", children: t2("onboarding.guide.children.petsAndLimitsTitle") }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { children: t2("onboarding.guide.children.petsAndLimitsDesc") })
+            ] })
+          ] });
+        case "intrigue":
+          return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[0.75rem] text-xs text-foreground-secondary leading-relaxed", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.875rem] rounded-md border border-border-subtle bg-panel-inset space-y-[0.375rem]", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-semibold text-foreground-primary", children: t2("onboarding.guide.intrigue.whatIsHiddenTitle") }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { children: t2("onboarding.guide.intrigue.whatIsHiddenDesc") })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.875rem] rounded-md border border-border-subtle bg-panel-inset space-y-[0.375rem]", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-semibold text-foreground-primary", children: t2("onboarding.guide.intrigue.howToToggleTitle") }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { children: t2("onboarding.guide.intrigue.howToToggleDesc") })
+            ] })
+          ] });
+        case "intimateScenes":
+          return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[0.75rem] text-xs text-foreground-secondary leading-relaxed", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "div",
+              {
+                className: `p-[0.875rem] rounded-md border flex items-center justify-between gap-[0.75rem] ${hasAdultFramework ? "border-border-accent bg-accent-faint" : "border-border-subtle bg-panel-inset"}`,
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.5rem]", children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(
+                      Clapperboard,
+                      {
+                        className: `w-[1.125em] h-[1.125em] ${hasAdultFramework ? "text-accent-bright" : "text-foreground-muted"}`
+                      }
+                    ),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-foreground-primary", children: hasAdultFramework ? t2("onboarding.guide.intimateScenes.statusActive", { mods: adultFrameworkNames }) : t2("onboarding.guide.intimateScenes.statusInactive") })
+                  ] }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    "span",
+                    {
+                      className: `px-[0.5rem] py-[0.125rem] rounded-sm text-[0.6875rem] font-semibold border ${hasAdultFramework ? "bg-status-success-soft text-status-success border-status-success" : "bg-panel-raised text-foreground-muted border-border-subtle"}`,
+                      children: hasAdultFramework ? t2("onboarding.guide.common.detectedBadge") : t2("onboarding.guide.common.optionalBadge")
+                    }
+                  )
+                ]
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.875rem] rounded-md border border-border-subtle bg-panel-inset space-y-[0.375rem]", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-semibold text-foreground-primary", children: t2("onboarding.guide.intimateScenes.affectionCheatingTitle") }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { children: t2("onboarding.guide.intimateScenes.affectionCheatingDesc") })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.875rem] rounded-md border border-border-subtle bg-panel-inset space-y-[0.375rem]", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-semibold text-foreground-primary", children: t2("onboarding.guide.intimateScenes.kidsEvacTitle") }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { children: t2("onboarding.guide.intimateScenes.kidsEvacDesc") })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.875rem] rounded-md border border-border-subtle bg-panel-inset space-y-[0.375rem]", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-semibold text-foreground-primary", children: t2("onboarding.guide.intimateScenes.npcScenesTitle") }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { children: t2("onboarding.guide.intimateScenes.npcScenesDesc") })
+            ] })
+          ] });
+        case "skyrimNet":
+          return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[0.75rem] text-xs text-foreground-secondary leading-relaxed", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "div",
+              {
+                className: `p-[0.875rem] rounded-md border flex items-center justify-between gap-[0.75rem] ${hasSkyrimNet ? "border-border-accent bg-accent-faint" : "border-border-subtle bg-panel-inset"}`,
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.5rem]", children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(
+                      Bot,
+                      {
+                        className: `w-[1.125em] h-[1.125em] ${hasSkyrimNet ? "text-accent-bright" : "text-foreground-muted"}`
+                      }
+                    ),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-foreground-primary", children: hasSkyrimNet ? t2("onboarding.guide.skyrimNet.statusActive") : t2("onboarding.guide.skyrimNet.statusInactive") })
+                  ] }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    "span",
+                    {
+                      className: `px-[0.5rem] py-[0.125rem] rounded-sm text-[0.6875rem] font-semibold border ${hasSkyrimNet ? "bg-status-success-soft text-status-success border-status-success" : "bg-panel-raised text-foreground-muted border-border-subtle"}`,
+                      children: hasSkyrimNet ? t2("onboarding.guide.common.detectedBadge") : t2("onboarding.guide.common.optionalBadge")
+                    }
+                  )
+                ]
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.875rem] rounded-md border border-border-subtle bg-panel-inset space-y-[0.375rem]", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-semibold text-foreground-primary", children: t2("onboarding.guide.skyrimNet.capabilitiesTitle") }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { children: t2("onboarding.guide.skyrimNet.capabilitiesDesc") })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.875rem] rounded-md border border-border-subtle bg-panel-inset space-y-[0.375rem]", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-semibold text-foreground-primary", children: t2("onboarding.guide.skyrimNet.withoutTitle") }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { children: t2("onboarding.guide.skyrimNet.withoutDesc") })
+            ] })
+          ] });
+      }
+    };
+    return /* @__PURE__ */ jsxRuntimeExports.jsx(
+      "div",
+      {
+        className: "fixed inset-0 z-modal bg-black/65 flex items-center justify-center p-[1.25rem] select-none font-ui",
+        onClick: closeGuide,
+        role: "dialog",
+        "aria-modal": "true",
+        "aria-label": t2("onboarding.guide.title"),
+        children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "div",
+          {
+            className: "w-full max-w-[54rem] max-h-[82vh] rounded-lg border border-border-strong bg-window shadow-window flex flex-col overflow-hidden",
+            onClick: (e) => e.stopPropagation(),
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "px-[1.25rem] py-[0.875rem] border-b border-border-divider bg-panel flex items-center justify-between gap-[1rem] shrink-0", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.625rem]", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "p-[0.4375rem] rounded-full border border-border-accent bg-accent-soft text-accent-bright", children: /* @__PURE__ */ jsxRuntimeExports.jsx(BookOpen, { className: "w-[1.125em] h-[1.125em]" }) }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "text-base font-bold text-accent-bright leading-tight", children: t2("onboarding.guide.title") }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-foreground-secondary", children: t2("onboarding.guide.subtitle") })
+                  ] })
+                ] }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  "button",
+                  {
+                    type: "button",
+                    onClick: closeGuide,
+                    className: "w-[2rem] h-[2rem] rounded-md border border-border-strong bg-panel-raised text-foreground-primary hover:text-status-danger hover:border-status-danger hover:bg-status-danger-soft transition-colors cursor-pointer flex items-center justify-center",
+                    "aria-label": t2("onboarding.guide.closeBtn"),
+                    children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "w-[1rem] h-[1rem]" })
+                  }
+                )
+              ] }),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 flex min-h-0 overflow-hidden", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("nav", { className: "w-[13.5rem] shrink-0 border-r border-border-divider bg-panel p-[0.625rem] flex flex-col gap-[0.25rem] overflow-y-auto", children: GUIDE_TOPICS.map((topic) => {
+                  const Icon2 = topic.icon;
+                  const active = guideTopic === topic.id;
+                  return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                    "button",
+                    {
+                      type: "button",
+                      onClick: () => setGuideTopic(topic.id),
+                      className: `flex items-center gap-[0.5rem] px-[0.75rem] py-[0.5rem] rounded-md text-xs font-medium text-left transition-colors cursor-pointer ${active ? "bg-accent-soft text-accent-bright font-semibold border-l-2 border-accent" : "text-foreground-secondary hover:text-foreground-primary hover:bg-interactive-hover"}`,
+                      children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(
+                          Icon2,
+                          {
+                            className: `w-[1em] h-[1em] shrink-0 ${active ? "text-accent-bright" : "text-foreground-muted"}`
+                          }
+                        ),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate", children: t2(topic.labelKey) })
+                      ]
+                    },
+                    topic.id
+                  );
+                }) }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex-1 p-[1.25rem] overflow-y-auto min-w-0", children: renderTopicContent() })
+              ] }),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "px-[1.25rem] py-[0.75rem] border-t border-border-divider bg-panel flex items-center justify-between gap-[0.75rem] shrink-0", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { variant: "secondary", size: "sm", onClick: startTour, children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(Compass, { className: "w-[1em] h-[1em] mr-[0.375rem] text-accent" }),
+                  t2("onboarding.guide.replayTourBtn")
+                ] }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "default", size: "sm", onClick: closeGuide, children: t2("onboarding.guide.closeBtn") })
+              ] })
+            ]
+          }
+        )
+      }
+    );
+  };
+  const TOUR_STEPS = [
+    {
+      selector: '[data-tour="sidebar-nav"]',
+      tab: "overview",
+      titleKey: "onboarding.tour.step1Title",
+      descKey: "onboarding.tour.step1Desc",
+      preferredSide: "right"
+    },
+    {
+      selector: '[data-tour="header-actions"]',
+      tab: "overview",
+      titleKey: "onboarding.tour.step2Title",
+      descKey: "onboarding.tour.step2Desc",
+      preferredSide: "bottom"
+    },
+    {
+      selector: '[data-tour="main-content"]',
+      tab: "overview",
+      titleKey: "onboarding.tour.step3Title",
+      descKey: "onboarding.tour.step3Desc",
+      preferredSide: "center"
+    },
+    {
+      selector: '[data-tour="main-content"]',
+      tab: "household",
+      subSection: "all",
+      titleKey: "onboarding.tour.step4Title",
+      descKey: "onboarding.tour.step4Desc",
+      preferredSide: "center"
+    },
+    {
+      selector: '[data-tour="main-content"]',
+      detailKind: "adult",
+      titleKey: "onboarding.tour.stepAdultDetailTitle",
+      descKey: "onboarding.tour.stepAdultDetailDesc",
+      preferredSide: "bottomRight"
+    },
+    {
+      selector: '[data-tour="main-content"]',
+      detailKind: "child",
+      titleKey: "onboarding.tour.stepChildDetailTitle",
+      descKey: "onboarding.tour.stepChildDetailDesc",
+      preferredSide: "bottomRight"
+    },
+    {
+      selector: '[data-tour="main-content"]',
+      tab: "matchmaking",
+      titleKey: "onboarding.tour.step5Title",
+      descKey: "onboarding.tour.step5Desc",
+      preferredSide: "center"
+    },
+    {
+      selector: '[data-tour="header-guide-btn"]',
+      tab: "settings",
+      titleKey: "onboarding.tour.step6Title",
+      descKey: "onboarding.tour.step6Desc",
+      preferredSide: "left"
+    }
+  ];
+  const DashboardTourOverlay = () => {
+    const { t: t2 } = useTranslation();
+    const isTourActive = useOnboardingStore((s) => s.isTourActive);
+    const tourStep = useOnboardingStore((s) => s.tourStep);
+    const nextTourStep = useOnboardingStore((s) => s.nextTourStep);
+    const prevTourStep = useOnboardingStore((s) => s.prevTourStep);
+    const finishTour = useOnboardingStore((s) => s.finishTour);
+    const setActiveTab = useMarasStore((s) => s.setActiveTab);
+    const setActiveSubSection = useMarasStore((s) => s.setActiveSubSection);
+    const openNpcDetail = useMarasStore((s) => s.openNpcDetail);
+    const closeNpcDetail = useMarasStore((s) => s.closeNpcDetail);
+    const hasSkyrimNet = useMarasStore((s) => Boolean(s.settings.hasSkyrimNet));
+    const hasChildren = useMarasStore((s) => s.children.size > 0);
+    const [targetRect, setTargetRect] = reactExports.useState(null);
+    const [viewport, setViewport] = reactExports.useState({ w: window.innerWidth, h: window.innerHeight });
+    const stepConfig = TOUR_STEPS[tourStep] || TOUR_STEPS[0];
+    reactExports.useEffect(() => {
+      if (!isTourActive || !stepConfig) return;
+      const state = useMarasStore.getState();
+      if (stepConfig.detailKind === "adult") {
+        let sampleAdultId = null;
+        for (const rel of state.relationships) {
+          if (areSameFormId(rel.actorA, PLAYER_FORM_ID) && !state.children.has(rel.actorB)) {
+            sampleAdultId = rel.actorB;
+            break;
+          }
+          if (areSameFormId(rel.actorB, PLAYER_FORM_ID) && !state.children.has(rel.actorA)) {
+            sampleAdultId = rel.actorA;
+            break;
+          }
+        }
+        if (!sampleAdultId) {
+          for (const [id2, prof] of state.npcProfiles.entries()) {
+            if (!areSameFormId(id2, PLAYER_FORM_ID) && !prof.isChild && !state.children.has(id2)) {
+              sampleAdultId = id2;
+              break;
+            }
+          }
+        }
+        openNpcDetail(sampleAdultId || PLAYER_FORM_ID);
+        return;
+      }
+      if (stepConfig.detailKind === "child") {
+        let sampleChildId = null;
+        for (const [id2, child] of state.children.entries()) {
+          if (areSameFormId(child.guardianAId, PLAYER_FORM_ID) || areSameFormId(child.guardianBId, PLAYER_FORM_ID)) {
+            sampleChildId = id2;
+            break;
+          }
+        }
+        if (!sampleChildId) {
+          const first = state.children.keys().next();
+          if (!first.done) {
+            sampleChildId = first.value;
+          }
+        }
+        if (sampleChildId) {
+          openNpcDetail(sampleChildId);
+        } else {
+          if (state.npcDetailId) {
+            closeNpcDetail();
+          }
+          setActiveTab("household");
+          setActiveSubSection("children");
+        }
+        return;
+      }
+      if (state.npcDetailId) {
+        closeNpcDetail();
+      }
+      if (stepConfig.tab) {
+        setActiveTab(stepConfig.tab);
+      }
+      if (stepConfig.subSection) {
+        setActiveSubSection(stepConfig.subSection);
+      }
+    }, [isTourActive, tourStep, stepConfig, setActiveTab, setActiveSubSection, openNpcDetail, closeNpcDetail]);
+    const measureTarget = reactExports.useCallback(() => {
+      if (!isTourActive || !stepConfig) return;
+      setViewport({ w: window.innerWidth, h: window.innerHeight });
+      const el2 = document.querySelector(stepConfig.selector);
+      if (!el2) {
+        setTargetRect(null);
+        return;
+      }
+      const r2 = el2.getBoundingClientRect();
+      const pad = 4;
+      setTargetRect({
+        top: Math.max(0, r2.top - pad),
+        left: Math.max(0, r2.left - pad),
+        width: Math.min(window.innerWidth, r2.width + pad * 2),
+        height: Math.min(window.innerHeight, r2.height + pad * 2)
+      });
+    }, [isTourActive, stepConfig]);
+    reactExports.useLayoutEffect(() => {
+      if (!isTourActive) return;
+      measureTarget();
+      const raf = window.requestAnimationFrame(measureTarget);
+      window.addEventListener("resize", measureTarget);
+      return () => {
+        window.cancelAnimationFrame(raf);
+        window.removeEventListener("resize", measureTarget);
+      };
+    }, [isTourActive, tourStep, measureTarget]);
+    if (!isTourActive || !stepConfig) return null;
+    const isLastStep = tourStep === DASHBOARD_TOUR_STEP_COUNT - 1;
+    const rootFontSize = typeof window !== "undefined" ? parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16 : 16;
+    const cardWidth = Math.min(Math.round(28 * rootFontSize), viewport.w - 32);
+    const cardEstHeight = Math.round(14 * rootFontSize);
+    const margin = Math.round(1 * rootFontSize);
+    let cardTop = Math.max(margin, (viewport.h - cardEstHeight) / 2);
+    let cardLeft = Math.max(margin, (viewport.w - cardWidth) / 2);
+    if (targetRect && stepConfig.preferredSide === "bottomRight") {
+      cardLeft = Math.max(
+        margin,
+        Math.min(viewport.w - cardWidth - margin, targetRect.left + targetRect.width - cardWidth - margin)
+      );
+      cardTop = Math.max(
+        margin,
+        Math.min(viewport.h - cardEstHeight - margin, targetRect.top + targetRect.height - cardEstHeight - margin)
+      );
+    } else if (targetRect && stepConfig.preferredSide !== "center") {
+      if (stepConfig.preferredSide === "right") {
+        cardLeft = Math.min(viewport.w - cardWidth - margin, targetRect.left + targetRect.width + 14);
+        cardTop = Math.min(
+          viewport.h - cardEstHeight - margin,
+          Math.max(margin, targetRect.top + 16)
+        );
+      } else if (stepConfig.preferredSide === "bottom") {
+        cardLeft = Math.min(viewport.w - cardWidth - margin, Math.max(margin, targetRect.left));
+        cardTop = Math.min(viewport.h - cardEstHeight - margin, targetRect.top + targetRect.height + 14);
+      } else if (stepConfig.preferredSide === "left") {
+        cardLeft = Math.max(margin, targetRect.left - cardWidth - 14);
+        cardTop = Math.min(
+          viewport.h - cardEstHeight - margin,
+          Math.max(margin, targetRect.top + targetRect.height + 10)
+        );
+      }
+    } else if (targetRect && stepConfig.preferredSide === "center") {
+      cardLeft = Math.min(
+        viewport.w - cardWidth - margin,
+        Math.max(margin, targetRect.left + (targetRect.width - cardWidth) / 2)
+      );
+      cardTop = Math.min(
+        viewport.h - cardEstHeight - margin,
+        Math.max(margin, targetRect.top + 24)
+      );
+    }
+    const descText = stepConfig.descKey === "onboarding.tour.step5Desc" && hasSkyrimNet ? t2("onboarding.tour.step5DescSkyrimNet") : stepConfig.descKey === "onboarding.tour.stepChildDetailDesc" && !hasChildren ? t2("onboarding.tour.stepChildDetailDescEmpty") : t2(stepConfig.descKey);
+    const scrimStyle = "fixed bg-black/65 pointer-events-auto transition-opacity duration-150";
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+      "div",
+      {
+        className: "fixed inset-0 z-modal pointer-events-none select-none font-ui",
+        role: "dialog",
+        "aria-modal": "true",
+        "aria-label": t2(stepConfig.titleKey),
+        children: [
+          targetRect ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "div",
+              {
+                className: scrimStyle,
+                style: { top: 0, left: 0, width: "100%", height: `${targetRect.top}px` }
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "div",
+              {
+                className: scrimStyle,
+                style: {
+                  top: `${targetRect.top}px`,
+                  left: 0,
+                  width: `${targetRect.left}px`,
+                  height: `${targetRect.height}px`
+                }
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "div",
+              {
+                className: scrimStyle,
+                style: {
+                  top: `${targetRect.top}px`,
+                  left: `${targetRect.left + targetRect.width}px`,
+                  right: 0,
+                  height: `${targetRect.height}px`
+                }
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "div",
+              {
+                className: scrimStyle,
+                style: {
+                  top: `${targetRect.top + targetRect.height}px`,
+                  left: 0,
+                  width: "100%",
+                  bottom: 0
+                }
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "div",
+              {
+                className: "fixed rounded-md border-2 border-accent shadow-glow pointer-events-none",
+                style: {
+                  top: `${targetRect.top}px`,
+                  left: `${targetRect.left}px`,
+                  width: `${targetRect.width}px`,
+                  height: `${targetRect.height}px`
+                }
+              }
+            )
+          ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "fixed inset-0 bg-black/65 pointer-events-auto" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "div",
+            {
+              className: "fixed pointer-events-auto rounded-lg border border-border-accent bg-window shadow-window overflow-hidden flex flex-col",
+              style: {
+                top: `${cardTop}px`,
+                left: `${cardLeft}px`,
+                width: `${cardWidth}px`
+              },
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "px-[1rem] py-[0.75rem] border-b border-border-divider bg-panel flex items-center justify-between gap-[0.5rem]", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.5rem] min-w-0", children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(Sparkles, { className: "w-[1em] h-[1em] text-accent-bright shrink-0" }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-sm font-bold text-accent-bright truncate", children: t2(stepConfig.titleKey) })
+                  ] }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.5rem] shrink-0", children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-semibold text-foreground-muted", children: t2("onboarding.tour.stepCounter", {
+                      current: tourStep + 1,
+                      total: DASHBOARD_TOUR_STEP_COUNT
+                    }) }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(
+                      "button",
+                      {
+                        type: "button",
+                        onClick: () => finishTour(true),
+                        className: "p-[0.1875rem] rounded text-foreground-muted hover:text-foreground-primary hover:bg-interactive-hover cursor-pointer transition-colors",
+                        "aria-label": t2("onboarding.tour.skipBtn"),
+                        children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "w-[0.95rem] h-[0.95rem]" })
+                      }
+                    )
+                  ] })
+                ] }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "p-[1rem] text-xs text-foreground-secondary leading-relaxed", children: descText }),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "px-[1rem] py-[0.75rem] border-t border-border-divider bg-panel flex items-center justify-between gap-[0.5rem] flex-wrap", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "ghost", size: "sm", className: "shrink-0 whitespace-nowrap", onClick: () => finishTour(true), children: t2("onboarding.tour.skipBtn") }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.375rem] ml-auto shrink-0", children: [
+                    tourStep > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { variant: "secondary", size: "sm", className: "shrink-0 whitespace-nowrap", onClick: prevTourStep, children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronLeft, { className: "w-[1em] h-[1em] mr-[0.125rem]" }),
+                      t2("onboarding.tour.backBtn")
+                    ] }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { variant: "default", size: "sm", className: "shrink-0 whitespace-nowrap", onClick: nextTourStep, children: [
+                      isLastStep ? t2("onboarding.tour.finishBtn") : t2("onboarding.tour.nextBtn"),
+                      !isLastStep && /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "w-[1em] h-[1em] ml-[0.125rem]" })
+                    ] })
+                  ] })
+                ] })
+              ]
+            }
+          )
+        ]
+      }
+    );
+  };
+  const DashboardLayout = ({ children, style }) => {
+    var _a2;
+    const { t: t2 } = useTranslation();
+    const closeUi = useMarasStore((s) => s.closeUi);
+    const refreshData = useMarasStore((s) => s.refreshData);
+    const fleeChildrenFromCell = useMarasStore((s) => s.fleeChildrenFromCell);
+    const hasChildren = useMarasStore((s) => s.children.size > 0);
+    const statusMsg = useMarasStore((s) => s.statusMsg);
+    const isInGame2 = useMarasStore((s) => s.isInGame);
+    const isGamePaused = useMarasStore((s) => s.isGamePaused);
+    const toggleGamePaused = useMarasStore((s) => s.toggleGamePaused);
+    const logTestSignal = useMarasStore((s) => s.logTestSignal);
+    const activeTab = useMarasStore((s) => s.activeTab);
+    const activeSubSection = useMarasStore((s) => s.activeSubSection);
+    const revealSecretsInUI = useMarasStore((s) => Boolean(s.settings.revealSecretsInUI));
+    const uiFullScreen = useMarasStore((s) => Boolean(s.settings.uiFullScreen));
+    const uiScale = useMarasStore((s) => s.settings.uiScale ?? 1);
+    const dashboardTourCompleted = useMarasStore((s) => s.settings.dashboardTourCompleted);
+    const updateSetting = useMarasStore((s) => s.updateSetting);
+    const openGuide = useOnboardingStore((s) => s.openGuide);
+    const startTour = useOnboardingStore((s) => s.startTour);
+    const [isSpinningRefresh, setIsSpinningRefresh] = reactExports.useState(false);
+    const autoTourTriggeredRef = reactExports.useRef(false);
+    reactExports.useEffect(() => {
+      if (isInGame2 && dashboardTourCompleted === false && !autoTourTriggeredRef.current) {
+        autoTourTriggeredRef.current = true;
+        startTour();
+      }
+    }, [isInGame2, dashboardTourCompleted, startTour]);
+    const handleRefresh = () => {
+      setIsSpinningRefresh(true);
+      refreshData();
+      setTimeout(() => setIsSpinningRefresh(false), 500);
+    };
+    const handleScaleStep = (delta) => {
+      const next = Math.round(Math.min(1.5, Math.max(0.75, uiScale + delta)) * 100) / 100;
+      updateSetting("uiScale", next);
+    };
+    const currentTabObj = mainNavTabs.find((tab) => tab.id === activeTab);
+    const currentSubObj = (_a2 = subNavConfig[activeTab]) == null ? void 0 : _a2.find((s) => s.id === activeSubSection);
+    const ActiveTabIcon = (currentTabObj == null ? void 0 : currentTabObj.icon) || Sparkles;
+    const resolvedStatusMsg = statusMsg === "M.A.R.A.S Core Active" ? t2("layout.footer.statusCoreActive") : statusMsg === "UI Dev Mode" ? t2("layout.footer.statusDevMode") : statusMsg || t2("layout.footer.statusReady");
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+      "div",
+      {
+        className: `ui-container h-full w-full flex items-center justify-center ${uiFullScreen ? "p-0" : "p-[1rem]"} bg-overlay select-none font-ui bg-cover bg-center bg-no-repeat overflow-hidden`,
+        style,
+        children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "div",
+            {
+              className: `prism-panel w-full h-full ${uiFullScreen ? "max-w-none max-h-none rounded-none border-0" : "max-w-[68rem] max-h-[44rem] rounded-lg border border-border-strong"} bg-window shadow-window flex flex-col overflow-hidden relative`,
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: "header flex items-center justify-between px-[1.25rem] py-[0.75rem] border-b border-border-divider bg-panel", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[1rem]", children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col", children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsxs("h1", { className: "text-xl font-bold tracking-wide text-accent-bright flex items-center gap-[0.375rem] leading-tight", children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(Sparkles, { className: "w-[0.875em] h-[0.875em] text-accent" }),
+                        " ",
+                        t2("layout.header.brandTitle")
+                      ] }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs text-foreground-secondary leading-tight", children: t2("layout.header.brandSubtitle") })
+                    ] }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.5rem]", "data-tour": "header-actions", children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(
+                        AppTooltip,
+                        {
+                          side: "bottom",
+                          content: revealSecretsInUI ? t2("layout.header.secretsRevealedTooltip") : t2("layout.header.secretsHiddenTooltip"),
+                          children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                            "button",
+                            {
+                              type: "button",
+                              onClick: () => updateSetting("revealSecretsInUI", !revealSecretsInUI),
+                              className: `h-[2rem] px-[0.625rem] rounded-md border transition-all cursor-pointer flex items-center justify-center gap-[0.3125rem] text-xs font-semibold shadow-raised ${revealSecretsInUI ? "text-accent-bright bg-accent/25 border-border-accent shadow-glow hover:bg-accent/35" : "text-foreground-primary bg-panel-raised border-border-strong hover:text-accent-bright hover:border-border-accent hover:bg-accent-soft"}`,
+                              children: [
+                                revealSecretsInUI ? /* @__PURE__ */ jsxRuntimeExports.jsx(Eye, { className: "w-[1rem] h-[1rem] text-accent-bright shrink-0" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(EyeOff, { className: "w-[1rem] h-[1rem] text-accent shrink-0" }),
+                                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("layout.header.secretsButton") })
+                              ]
+                            }
+                          )
+                        }
+                      ),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(
+                        AppTooltip,
+                        {
+                          side: "bottom",
+                          content: t2("layout.header.reloadTooltip"),
+                          children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                            "button",
+                            {
+                              type: "button",
+                              onClick: handleRefresh,
+                              className: "h-[2rem] px-[0.625rem] rounded-md border transition-all cursor-pointer flex items-center justify-center gap-[0.3125rem] text-xs font-semibold text-foreground-primary bg-panel-raised border-border-strong shadow-raised hover:text-accent-bright hover:border-border-accent hover:bg-accent-soft",
+                              children: [
+                                /* @__PURE__ */ jsxRuntimeExports.jsx(
+                                  RefreshCw,
+                                  {
+                                    className: `w-[1rem] h-[1rem] text-accent shrink-0 transition-transform duration-500 ${isSpinningRefresh ? "rotate-180 text-accent-bright" : ""}`
+                                  }
+                                ),
+                                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("layout.header.reloadButton") })
+                              ]
+                            }
+                          )
+                        }
+                      ),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(
+                        AppTooltip,
+                        {
+                          side: "bottom",
+                          content: hasChildren ? t2("layout.header.sendKidsTooltip") : t2("layout.header.sendKidsEmptyTooltip"),
+                          children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                            "button",
+                            {
+                              type: "button",
+                              onClick: fleeChildrenFromCell,
+                              disabled: !hasChildren,
+                              className: "h-[2rem] px-[0.625rem] rounded-md border transition-all cursor-pointer flex items-center justify-center gap-[0.3125rem] text-xs font-semibold text-foreground-primary bg-panel-raised border-border-strong shadow-raised hover:text-accent-bright hover:border-border-accent hover:bg-accent-soft disabled:opacity-55 disabled:cursor-not-allowed disabled:hover:text-foreground-primary disabled:hover:border-border-strong disabled:hover:bg-panel-raised",
+                              children: [
+                                /* @__PURE__ */ jsxRuntimeExports.jsx(Baby, { className: "w-[1rem] h-[1rem] text-accent shrink-0" }),
+                                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("layout.header.sendKidsButton") })
+                              ]
+                            }
+                          ) })
+                        }
+                      )
+                    ] })
+                  ] }),
+                  currentTabObj && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "h-[2rem] flex items-center gap-[0.5rem] bg-panel-inset px-[0.75rem] rounded-md border border-border-subtle text-xs font-medium", children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(ActiveTabIcon, { className: "w-[1em] h-[1em] text-accent" }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-primary font-semibold", children: t2(currentTabObj.labelKey, void 0, currentTabObj.label) }),
+                    currentSubObj && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-muted", children: "/" }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-secondary", children: t2(currentSubObj.labelKey, void 0, currentSubObj.label) })
+                    ] })
+                  ] }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.5rem]", children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "h-[2rem] flex items-center bg-panel-raised border border-border-strong rounded-md p-[0.125rem] shadow-raised", children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { side: "bottom", content: t2("layout.header.scaleDecreaseTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                        "button",
+                        {
+                          type: "button",
+                          onClick: () => handleScaleStep(-0.05),
+                          disabled: uiScale <= 0.75,
+                          className: "h-full px-[0.4375rem] rounded-sm text-xs text-foreground-primary hover:text-accent-bright hover:bg-accent-soft disabled:opacity-40 disabled:pointer-events-none cursor-pointer transition-colors flex items-center",
+                          children: /* @__PURE__ */ jsxRuntimeExports.jsx(Minus, { className: "w-[0.95rem] h-[0.95rem] text-accent" })
+                        }
+                      ) }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(
+                        AppTooltip,
+                        {
+                          side: "bottom",
+                          content: t2("layout.header.scaleResetTooltip"),
+                          children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                            "button",
+                            {
+                              type: "button",
+                              onClick: () => updateSetting("uiScale", 1),
+                              className: `h-full px-[0.4375rem] rounded-sm text-xs font-semibold cursor-pointer transition-colors flex items-center ${Math.round(uiScale * 100) !== 100 ? "text-accent-bright bg-accent/20" : "text-foreground-primary hover:text-accent-bright"}`,
+                              children: [
+                                Math.round(uiScale * 100),
+                                "%"
+                              ]
+                            }
+                          )
+                        }
+                      ),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { side: "bottom", content: t2("layout.header.scaleIncreaseTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                        "button",
+                        {
+                          type: "button",
+                          onClick: () => handleScaleStep(0.05),
+                          disabled: uiScale >= 1.5,
+                          className: "h-full px-[0.4375rem] rounded-sm text-xs text-foreground-primary hover:text-accent-bright hover:bg-accent-soft disabled:opacity-40 disabled:pointer-events-none cursor-pointer transition-colors flex items-center",
+                          children: /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { className: "w-[0.95rem] h-[0.95rem] text-accent" })
+                        }
+                      ) })
+                    ] }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(
+                      AppTooltip,
+                      {
+                        side: "bottom",
+                        content: isGamePaused ? t2("layout.header.gamePausedTooltip") : t2("layout.header.pauseGameTooltip"),
+                        children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                          "button",
+                          {
+                            type: "button",
+                            onClick: toggleGamePaused,
+                            className: `h-[2rem] px-[0.625rem] rounded-md border transition-all cursor-pointer flex items-center justify-center gap-[0.3125rem] text-xs font-semibold shadow-raised ${isGamePaused ? "text-accent-bright bg-accent/25 border-border-accent shadow-glow hover:bg-accent/35" : "text-foreground-primary bg-panel-raised border-border-strong hover:text-accent-bright hover:border-border-accent hover:bg-accent-soft"}`,
+                            children: [
+                              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                                Pause,
+                                {
+                                  className: `w-[1rem] h-[1rem] shrink-0 ${isGamePaused ? "text-accent-bright" : "text-accent"}`
+                                }
+                              ),
+                              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isGamePaused ? t2("layout.header.pausedButton") : t2("layout.header.pauseButton") })
+                            ]
+                          }
+                        )
+                      }
+                    ),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(
+                      AppTooltip,
+                      {
+                        side: "bottom",
+                        content: uiFullScreen ? t2("layout.header.windowedModeTooltip") : t2("layout.header.fullScreenModeTooltip"),
+                        children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                          "button",
+                          {
+                            type: "button",
+                            onClick: () => updateSetting("uiFullScreen", !uiFullScreen),
+                            className: `w-[2rem] h-[2rem] rounded-md border transition-all cursor-pointer flex items-center justify-center shadow-raised ${uiFullScreen ? "text-accent-bright bg-accent/25 border-border-accent shadow-glow hover:bg-accent/35" : "text-foreground-primary bg-panel-raised border-border-strong hover:text-accent-bright hover:border-border-accent hover:bg-accent-soft"}`,
+                            children: uiFullScreen ? /* @__PURE__ */ jsxRuntimeExports.jsx(Minimize2, { className: "w-[1.05rem] h-[1.05rem] text-accent-bright" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Maximize2, { className: "w-[1.05rem] h-[1.05rem] text-accent" })
+                          }
+                        )
+                      }
+                    ),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { side: "bottom", content: t2("layout.header.guideTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                      "button",
+                      {
+                        type: "button",
+                        "data-tour": "header-guide-btn",
+                        onClick: () => openGuide(),
+                        className: "w-[2rem] h-[2rem] rounded-full border border-border-accent bg-accent-soft text-accent-bright shadow-glow hover:bg-accent/30 hover:scale-105 transition-all cursor-pointer flex items-center justify-center",
+                        "aria-label": t2("layout.header.guideTooltip"),
+                        children: /* @__PURE__ */ jsxRuntimeExports.jsx(CircleHelp, { className: "w-[1.1rem] h-[1.1rem]" })
+                      }
+                    ) }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("layout.header.closeTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                      "button",
+                      {
+                        type: "button",
+                        onClick: closeUi,
+                        className: "w-[2rem] h-[2rem] rounded-md border border-border-strong bg-panel-raised text-foreground-primary shadow-raised hover:text-status-danger hover:border-status-danger hover:bg-status-danger-soft transition-all cursor-pointer flex items-center justify-center",
+                        children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "w-[1.15rem] h-[1.15rem]" })
+                      }
+                    ) })
+                  ] })
+                ] }),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 flex overflow-hidden", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(Sidebar, {}),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    "main",
+                    {
+                      "data-tour": "main-content",
+                      className: "flex-1 bg-window relative h-full min-h-0 overflow-hidden p-[1.25rem]",
+                      children
+                    }
+                  )
+                ] }),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("footer", { className: "px-[1.25rem] py-[0.5rem] bg-panel border-t border-border-divider flex items-center justify-between text-xs text-foreground-muted", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.5rem]", children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `w-[0.5rem] h-[0.5rem] rounded-full inline-block ${isInGame2 ? "bg-status-success" : "bg-accent"}` }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: resolvedStatusMsg }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-border-divider", children: "|" }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: isInGame2 ? "text-status-success font-semibold" : "text-accent-bright", children: isInGame2 ? t2("layout.footer.liveSkseMode") : t2("layout.footer.standaloneMockMode") })
+                  ] }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.75rem]", children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                      "button",
+                      {
+                        onClick: logTestSignal,
+                        className: "flex items-center gap-[0.25rem] hover:text-accent cursor-pointer transition-colors",
+                        children: [
+                          /* @__PURE__ */ jsxRuntimeExports.jsx(Terminal, { className: "w-[1em] h-[1em]" }),
+                          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("layout.footer.logTestSignal") })
+                        ]
+                      }
+                    ),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("layout.footer.version", { version: "1.0.0" }) })
+                  ] })
+                ] })
+              ]
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(DashboardGuideModal, {}),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(DashboardTourOverlay, {})
+        ]
+      }
+    );
+  };
+  const modalTemplateRegistry = /* @__PURE__ */ new Map();
+  function registerModalTemplate(modalType, component) {
+    modalTemplateRegistry.set(modalType, component);
+  }
+  function getModalTemplate(modalType) {
+    if (!modalType || modalType === "generic") {
+      return void 0;
+    }
+    return modalTemplateRegistry.get(modalType);
+  }
   const checkboxVariants = cva(
     "inline-flex items-center justify-center shrink-0 rounded-sm border transition-colors focus:outline-none focus:ring-2 focus:ring-accent-bright focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer",
     {
@@ -23523,355 +24843,6 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       )
     ] });
   };
-  const NUMPAD_CODE_TO_VK = {
-    Numpad0: 96,
-    Numpad1: 97,
-    Numpad2: 98,
-    Numpad3: 99,
-    Numpad4: 100,
-    Numpad5: 101,
-    Numpad6: 102,
-    Numpad7: 103,
-    Numpad8: 104,
-    Numpad9: 105,
-    NumpadMultiply: 106,
-    NumpadAdd: 107,
-    NumpadSubtract: 109,
-    NumpadDecimal: 110,
-    NumpadDivide: 111,
-    NumpadEnter: 13
-  };
-  const DOM_CODE_TO_DX_SCANCODE = {
-    Escape: 1,
-    Digit1: 2,
-    Digit2: 3,
-    Digit3: 4,
-    Digit4: 5,
-    Digit5: 6,
-    Digit6: 7,
-    Digit7: 8,
-    Digit8: 9,
-    Digit9: 10,
-    Digit0: 11,
-    Minus: 12,
-    Equal: 13,
-    Backspace: 14,
-    Tab: 15,
-    KeyQ: 16,
-    KeyW: 17,
-    KeyE: 18,
-    KeyR: 19,
-    KeyT: 20,
-    KeyY: 21,
-    KeyU: 22,
-    KeyI: 23,
-    KeyO: 24,
-    KeyP: 25,
-    BracketLeft: 26,
-    BracketRight: 27,
-    Enter: 28,
-    ControlLeft: 29,
-    KeyA: 30,
-    KeyS: 31,
-    KeyD: 32,
-    KeyF: 33,
-    KeyG: 34,
-    KeyH: 35,
-    KeyJ: 36,
-    KeyK: 37,
-    KeyL: 38,
-    Semicolon: 39,
-    Quote: 40,
-    Backquote: 41,
-    ShiftLeft: 42,
-    Backslash: 43,
-    KeyZ: 44,
-    KeyX: 45,
-    KeyC: 46,
-    KeyV: 47,
-    KeyB: 48,
-    KeyN: 49,
-    KeyM: 50,
-    Comma: 51,
-    Period: 52,
-    Slash: 53,
-    ShiftRight: 54,
-    NumpadMultiply: 55,
-    AltLeft: 56,
-    Space: 57,
-    CapsLock: 58,
-    F1: 59,
-    F2: 60,
-    F3: 61,
-    F4: 62,
-    F5: 63,
-    F6: 64,
-    F7: 65,
-    F8: 66,
-    F9: 67,
-    F10: 68,
-    NumLock: 69,
-    ScrollLock: 70,
-    Numpad7: 71,
-    Numpad8: 72,
-    Numpad9: 73,
-    NumpadSubtract: 74,
-    Numpad4: 75,
-    Numpad5: 76,
-    Numpad6: 77,
-    NumpadAdd: 78,
-    Numpad1: 79,
-    Numpad2: 80,
-    Numpad3: 81,
-    Numpad0: 82,
-    NumpadDecimal: 83,
-    F11: 87,
-    F12: 88,
-    NumpadEnter: 156,
-    ControlRight: 157,
-    NumpadDivide: 181,
-    AltRight: 184,
-    Pause: 197,
-    Home: 199,
-    ArrowUp: 200,
-    PageUp: 201,
-    ArrowLeft: 203,
-    ArrowRight: 205,
-    End: 207,
-    ArrowDown: 208,
-    PageDown: 209,
-    Insert: 210,
-    Delete: 211
-  };
-  const VK_TO_DX_SCANCODE = {
-    8: 14,
-    // Backspace
-    9: 15,
-    // Tab
-    13: 28,
-    // Enter
-    16: 42,
-    // Shift
-    17: 29,
-    // Ctrl
-    18: 56,
-    // Alt
-    19: 197,
-    // Pause
-    20: 58,
-    // CapsLock
-    27: 1,
-    // Escape
-    32: 57,
-    // Space
-    33: 201,
-    // PageUp
-    34: 209,
-    // PageDown
-    35: 207,
-    // End
-    36: 199,
-    // Home
-    37: 203,
-    // ArrowLeft
-    38: 200,
-    // ArrowUp
-    39: 205,
-    // ArrowRight
-    40: 208,
-    // ArrowDown
-    45: 210,
-    // Insert
-    46: 211,
-    // Delete
-    48: 11,
-    // 0
-    49: 2,
-    // 1
-    50: 3,
-    // 2
-    51: 4,
-    // 3
-    52: 5,
-    // 4
-    53: 6,
-    // 5
-    54: 7,
-    // 6
-    55: 8,
-    // 7
-    56: 9,
-    // 8
-    57: 10,
-    // 9
-    65: 30,
-    // A
-    66: 48,
-    // B
-    67: 46,
-    // C
-    68: 32,
-    // D
-    69: 18,
-    // E
-    70: 33,
-    // F
-    71: 34,
-    // G
-    72: 35,
-    // H
-    73: 23,
-    // I
-    74: 36,
-    // J
-    75: 37,
-    // K
-    76: 38,
-    // L
-    77: 50,
-    // M
-    78: 49,
-    // N
-    79: 24,
-    // O
-    80: 25,
-    // P
-    81: 16,
-    // Q
-    82: 19,
-    // R
-    83: 31,
-    // S
-    84: 20,
-    // T
-    85: 22,
-    // U
-    86: 47,
-    // V
-    87: 17,
-    // W
-    88: 45,
-    // X
-    89: 21,
-    // Y
-    90: 44,
-    // Z
-    96: 82,
-    // Numpad0
-    97: 79,
-    // Numpad1
-    98: 80,
-    // Numpad2
-    99: 81,
-    // Numpad3
-    100: 75,
-    // Numpad4
-    101: 76,
-    // Numpad5
-    102: 77,
-    // Numpad6
-    103: 71,
-    // Numpad7
-    104: 72,
-    // Numpad8
-    105: 73,
-    // Numpad9
-    106: 55,
-    // NumpadMultiply
-    107: 78,
-    // NumpadAdd
-    109: 74,
-    // NumpadSubtract
-    110: 83,
-    // NumpadDecimal
-    111: 181,
-    // NumpadDivide
-    112: 59,
-    // F1
-    113: 60,
-    // F2
-    114: 61,
-    // F3
-    115: 62,
-    // F4
-    116: 63,
-    // F5
-    117: 64,
-    // F6
-    118: 65,
-    // F7
-    119: 66,
-    // F8
-    120: 67,
-    // F9
-    121: 68,
-    // F10
-    122: 87,
-    // F11
-    123: 88,
-    // F12
-    144: 69,
-    // NumLock
-    145: 70,
-    // ScrollLock
-    186: 39,
-    // ;
-    187: 13,
-    // =
-    188: 51,
-    // ,
-    189: 12,
-    // -
-    190: 52,
-    // .
-    191: 53,
-    // /
-    192: 41,
-    // `
-    219: 26,
-    // [
-    220: 43,
-    // \
-    221: 27,
-    // ]
-    222: 40
-    // '
-  };
-  function getNormalizedKeyCode(e) {
-    if (e.code === "NumpadEnter" || e.key === "Enter" && e.location === 3) {
-      return 13;
-    }
-    if (e.code && NUMPAD_CODE_TO_VK[e.code] !== void 0) {
-      return NUMPAD_CODE_TO_VK[e.code];
-    }
-    return e.keyCode || e.which || 0;
-  }
-  function isEnterKey(e) {
-    return e.key === "Enter" || e.code === "NumpadEnter" || getNormalizedKeyCode(e) === 13;
-  }
-  function isEscapeKey(e) {
-    return e.key === "Escape" || e.code === "Escape" || getNormalizedKeyCode(e) === 27;
-  }
-  function convertKeyboardEventToScanCode(e) {
-    if (e.code && DOM_CODE_TO_DX_SCANCODE[e.code] !== void 0) {
-      return DOM_CODE_TO_DX_SCANCODE[e.code];
-    }
-    const keyCode = getNormalizedKeyCode(e);
-    if (keyCode === 13 && e.location === 3) {
-      return 156;
-    }
-    return VK_TO_DX_SCANCODE[keyCode] ?? 0;
-  }
-  function isEditableTarget(target) {
-    if (!(target instanceof HTMLElement)) {
-      return false;
-    }
-    const tag = target.tagName;
-    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
-      return true;
-    }
-    return target.isContentEditable || target.closest('[contenteditable="true"]') !== null;
-  }
   const modalContainerVariants = cva(
     "w-full max-h-[86vh] rounded-lg border border-border-strong bg-window shadow-window flex flex-col overflow-hidden relative text-foreground-primary font-ui focus:outline-none",
     {
@@ -24489,6 +25460,147 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       }
     );
   };
+  const WelcomeIntroModal = ({ modal, onSubmit }) => {
+    const { t: t2 } = useTranslation();
+    const data = modal.customData || {};
+    const hotkeyTokens = formatHotkeyTokens(
+      typeof data.toggleUIKey === "number" ? data.toggleUIKey : 48,
+      Boolean(data.toggleUIModCtrl),
+      Boolean(data.toggleUIModShift),
+      data.toggleUIModAlt !== void 0 ? Boolean(data.toggleUIModAlt) : true
+    );
+    const hasSkyrimNet = Boolean(data.hasSkyrimNet);
+    const hasFmr = Boolean(data.hasFmr);
+    const hasBeeingFemale = Boolean(data.hasBeeingFemale);
+    const hasFertilityMod = hasFmr || hasBeeingFemale;
+    const hasOStim = Boolean(data.hasOStim);
+    const hasSexLab = Boolean(data.hasSexLab);
+    const hasAdultFramework = hasOStim || hasSexLab;
+    const [suppressOnNewSaves, setSuppressOnNewSaves] = reactExports.useState(
+      Boolean(data.suppressIntroDefault)
+    );
+    const fertilityModNames = [
+      hasFmr ? "Fertility Mode Reloaded" : null,
+      hasBeeingFemale ? "Beeing Female NG" : null
+    ].filter(Boolean).join(" & ");
+    const adultFrameworkNames = [
+      hasOStim ? "OStim" : null,
+      hasSexLab ? "SexLab" : null
+    ].filter(Boolean).join(" & ");
+    const handleSubmit = (buttonId, buttonIndex) => {
+      onSubmit(buttonId, buttonIndex, {
+        suppressIntroOnNewSaves: suppressOnNewSaves
+      });
+    };
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col max-h-[86vh] overflow-hidden", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "px-[1.25rem] py-[1rem] border-b border-border-divider bg-panel flex items-center gap-[0.875rem] shrink-0", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "p-[0.625rem] rounded-full border bg-accent-soft text-accent-bright border-border-accent shrink-0 shadow-glow", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Sparkles, { className: "w-[1.375em] h-[1.375em]" }) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "text-lg font-bold tracking-wide text-accent-bright leading-tight", children: t2("onboarding.welcome.title") }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-foreground-secondary mt-[0.125rem]", children: t2("onboarding.welcome.subtitle") })
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[1.25rem] overflow-y-auto space-y-[0.875rem] flex-1 min-h-0", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.875rem] rounded-md border border-border-accent bg-accent-faint flex items-center justify-between gap-[1rem]", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start gap-[0.625rem] min-w-0", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Keyboard, { className: "w-[1.125em] h-[1.125em] text-accent-bright shrink-0 mt-[0.125rem]" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-sm font-semibold text-foreground-primary", children: t2("onboarding.welcome.hotkeyTitle") }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-foreground-secondary mt-[0.125rem] leading-relaxed", children: t2("onboarding.welcome.noMcmNote") })
+            ] })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex items-center gap-[0.25rem] shrink-0", children: hotkeyTokens.map((tok, idx) => /* @__PURE__ */ jsxRuntimeExports.jsxs(React$2.Fragment, { children: [
+            idx > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs text-foreground-muted font-bold", children: "+" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("kbd", { className: "px-[0.5rem] py-[0.25rem] rounded border border-border-accent bg-panel-raised text-xs font-bold text-accent-bright shadow-raised", children: tok })
+          ] }, `${tok}-${idx}`)) })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-1 gap-[0.5rem]", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.75rem] rounded-md border border-border-subtle bg-panel-inset flex items-start gap-[0.625rem]", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(HeartHandshake, { className: "w-[1.125em] h-[1.125em] text-accent shrink-0 mt-[0.125rem]" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs font-semibold text-foreground-primary", children: t2("onboarding.welcome.featureRomanceTitle") }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-foreground-secondary mt-[0.125rem] leading-relaxed", children: hasSkyrimNet ? t2("onboarding.welcome.featureRomanceDescSkyrimNet") : t2("onboarding.welcome.featureRomanceDesc") })
+            ] })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.75rem] rounded-md border border-border-subtle bg-panel-inset flex items-start gap-[0.625rem]", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(House, { className: "w-[1.125em] h-[1.125em] text-accent shrink-0 mt-[0.125rem]" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs font-semibold text-foreground-primary", children: t2("onboarding.welcome.featureHouseholdTitle") }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-foreground-secondary mt-[0.125rem] leading-relaxed", children: t2("onboarding.welcome.featureHouseholdDesc") })
+            ] })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.75rem] rounded-md border border-border-subtle bg-panel-inset flex items-start gap-[0.625rem]", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(EyeOff, { className: "w-[1.125em] h-[1.125em] text-accent shrink-0 mt-[0.125rem]" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs font-semibold text-foreground-primary", children: t2("onboarding.welcome.featureIntrigueTitle") }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-foreground-secondary mt-[0.125rem] leading-relaxed", children: t2("onboarding.welcome.featureIntrigueDesc") })
+            ] })
+          ] })
+        ] }),
+        hasFertilityMod && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.875rem] rounded-md border border-status-warning bg-status-warning-soft flex items-start gap-[0.625rem]", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "w-[1.125em] h-[1.125em] text-status-warning shrink-0 mt-[0.125rem]" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[0.25rem]", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs font-bold text-status-warning", children: t2("onboarding.welcome.fertilityWarningTitle", { mods: fertilityModNames }) }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-foreground-primary leading-relaxed", children: t2("onboarding.welcome.fertilityWarningDesc") }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-foreground-secondary leading-relaxed", children: t2("onboarding.welcome.fertilityVersionNote") })
+          ] })
+        ] }),
+        hasAdultFramework && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.75rem] rounded-md border border-border-accent bg-accent-faint flex items-start gap-[0.625rem]", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Clapperboard, { className: "w-[1.125em] h-[1.125em] text-accent-bright shrink-0 mt-[0.125rem]" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs font-semibold text-accent-bright", children: t2("onboarding.welcome.adultFrameworkDetectedTitle", { mods: adultFrameworkNames }) }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-foreground-secondary mt-[0.125rem] leading-relaxed", children: t2("onboarding.welcome.adultFrameworkDetectedDesc") })
+          ] })
+        ] }),
+        hasSkyrimNet && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.75rem] rounded-md border border-border-accent bg-accent-faint flex items-start gap-[0.625rem]", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Bot, { className: "w-[1.125em] h-[1.125em] text-accent-bright shrink-0 mt-[0.125rem]" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs font-semibold text-accent-bright", children: t2("onboarding.welcome.skyrimNetDetectedTitle") }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-foreground-secondary mt-[0.125rem] leading-relaxed", children: t2("onboarding.welcome.skyrimNetDetectedDesc") })
+          ] })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.75rem] rounded-md border border-border-divider bg-panel flex items-start gap-[0.625rem]", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Info, { className: "w-[1em] h-[1em] text-accent shrink-0 mt-[0.125rem]" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-foreground-secondary leading-relaxed", children: t2("onboarding.welcome.stayAtHomeTip") })
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "px-[1.25rem] py-[0.875rem] border-t border-border-divider bg-panel flex items-center justify-between gap-[1rem] shrink-0 flex-wrap", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "flex items-center gap-[0.5rem] cursor-pointer text-xs text-foreground-secondary hover:text-foreground-primary transition-colors", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            Checkbox,
+            {
+              checked: suppressOnNewSaves,
+              onCheckedChange: (checked) => setSuppressOnNewSaves(Boolean(checked))
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("onboarding.welcome.dontShowNewSaves") })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.5rem]", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            Button,
+            {
+              variant: "secondary",
+              size: "sm",
+              "data-modal-footer-btn": "true",
+              onClick: () => handleSubmit("got_it", 1),
+              children: t2("onboarding.welcome.gotItBtn")
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            Button,
+            {
+              variant: "default",
+              size: "sm",
+              "data-modal-footer-btn": "true",
+              onClick: () => handleSubmit("open_dashboard_tour", 0),
+              children: t2("onboarding.welcome.openDashboardTourBtn")
+            }
+          )
+        ] })
+      ] })
+    ] });
+  };
+  registerModalTemplate("maras_welcome", WelcomeIntroModal);
   const StatCards = () => {
     const { t: t2 } = useTranslation();
     const relationships = useMarasStore((s) => s.relationships);
@@ -37983,6 +39095,17 @@ Defaulting to \`null\`.`;
         if (e.defaultPrevented) return;
         if (isEscapeKey(e)) {
           if (document.querySelector('[role="listbox"], [role="menu"]')) {
+            return;
+          }
+          const onboarding2 = useOnboardingStore.getState();
+          if (onboarding2.isGuideOpen) {
+            e.preventDefault();
+            onboarding2.closeGuide();
+            return;
+          }
+          if (onboarding2.isTourActive) {
+            e.preventDefault();
+            onboarding2.finishTour(true);
             return;
           }
           e.preventDefault();

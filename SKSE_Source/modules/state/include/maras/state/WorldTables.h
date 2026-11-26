@@ -984,6 +984,8 @@ namespace MARAS::State {
         bool toggleUIModShift{ false };
         bool toggleUIModAlt{ true };
         std::string language{ "auto" };
+        bool suppressIntroOnNewSaves{ false };
+        bool dashboardTourCompleted{ false };
 
         bool enableConfirmationModal{ true };
         std::int32_t actionsCooldown{ 10 };
@@ -1017,6 +1019,7 @@ namespace MARAS::State {
         bool disablePolygamyQuest{ false };
         bool migratedFromStorageUtil{ false };
         bool initialRelationshipScanDone{ false };
+        bool introModalShown{ false };
         bool simulateNoSkyrimNet{ false };
 
         ChildCustodyGenderPolicy childCustodyGenderPolicy{ ChildCustodyGenderPolicy::StayWithMother };
@@ -1183,6 +1186,10 @@ namespace MARAS::State {
     };
 
     // Visits every co-save persisted field in exact 'CNFG' subVersion 4 binary stream order
+    // IMPORTANT: 'CNFG' appends a trailing 'VER1' metadata trailer in real saves.
+    // Never add, remove, or reorder fields here without bumping CoSaveConstants::kSettingsSubVersion,
+    // gating the field on subVersion in LoadChunkCNFG (CoSaveCodec.cpp), and updating the frozen
+    // 'CNFG' schema byte-size / 'VER1' migration test in test_cosave_migrations.cpp.
     template <typename Visitor>
     void ForEachPersistedSettingField(Visitor&& visit) {
         // Required initial v4 header block (10 fields)
@@ -1311,6 +1318,7 @@ namespace MARAS::State {
         visit("childTrainingDurationDays", &SettingsData::childTrainingDurationDays, false);
         visit("childTrainingCost", &SettingsData::childTrainingCost, false);
         visit("childTrainingRequireFaction", &SettingsData::childTrainingRequireFaction, false);
+        visit("introModalShown", &SettingsData::introModalShown, false);
     }
 
 }  // namespace MARAS::State

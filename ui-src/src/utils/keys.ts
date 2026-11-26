@@ -266,3 +266,57 @@ export function isEditableTarget(target: EventTarget | null): boolean {
   }
   return target.isContentEditable || target.closest('[contenteditable="true"]') !== null
 }
+
+const DX_SCANCODE_TO_LABEL: Record<number, string> = (() => {
+  const map: Record<number, string> = {}
+  for (const [code, scan] of Object.entries(DOM_CODE_TO_DX_SCANCODE)) {
+    if (map[scan]) continue
+    if (code.startsWith('Key')) {
+      map[scan] = code.slice(3)
+    } else if (code.startsWith('Digit')) {
+      map[scan] = code.slice(5)
+    } else if (code === 'Backquote') {
+      map[scan] = '`'
+    } else if (code === 'BracketLeft') {
+      map[scan] = '['
+    } else if (code === 'BracketRight') {
+      map[scan] = ']'
+    } else if (code === 'Backslash') {
+      map[scan] = '\\'
+    } else if (code === 'Semicolon') {
+      map[scan] = ';'
+    } else if (code === 'Quote') {
+      map[scan] = "'"
+    } else if (code === 'Comma') {
+      map[scan] = ','
+    } else if (code === 'Period') {
+      map[scan] = '.'
+    } else if (code === 'Slash') {
+      map[scan] = '/'
+    } else if (code === 'Minus') {
+      map[scan] = '-'
+    } else if (code === 'Equal') {
+      map[scan] = '='
+    } else {
+      map[scan] = code
+    }
+  }
+  return map
+})()
+
+export function formatHotkeyTokens(
+  scanCode?: number,
+  ctrl?: boolean,
+  shift?: boolean,
+  alt?: boolean,
+): string[] {
+  if (!scanCode || scanCode <= 0) {
+    return ['Alt', 'B']
+  }
+  const tokens: string[] = []
+  if (ctrl) tokens.push('Ctrl')
+  if (shift) tokens.push('Shift')
+  if (alt) tokens.push('Alt')
+  tokens.push(DX_SCANCODE_TO_LABEL[scanCode] || `0x${scanCode.toString(16).toUpperCase()}`)
+  return tokens
+}

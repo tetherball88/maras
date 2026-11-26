@@ -20,12 +20,13 @@ All persistent mod state lives under SKSE serialization UID `'MARS'` (implemente
 - `'DCSD'` — Deceased actor registry (`RefId` primary key; dynamic `0xFF` actors must never index by shared template `BaseId`), plus optional trailing `'DCS1'` extension (`kExtDeceasedSecrecyDCS1`, omitted when empty) persisting `DeceasedPartnerEntry::{isSecretAffair, publicStatusAtDeath}` and `DeceasedChildMetadata::{hasUndiscoveredPaternitySecret, publicBioFatherBaseId}`.
 - `'BNTR'` — Couple banter cooldowns, plus optional trailing `'BNT1'` extension (`kExtBanterSceneStateBNT1`, omitted when empty) for moved scene markers (`movedSceneActors`) and `skyrimNetMutedActors`.
 - `'ACTR'` — Stage 4 Adult Child travel states, home/destination assignments, return timers.
-- `'CNFG'` — Co-save persisted `SettingsData` (with internal sub-version header, sub-version `4`).
+- `'CNFG'` — Co-save persisted `SettingsData` (with internal sub-version header, sub-version `5`, plus optional trailing `'VER1'` mod-version trailer `kExtSaveMetadataVER1`).
 
 ## 2. Mandatory Co-Save Serialization Rules
 
 1. **Save-Game Backward Compatibility (`v1`–`v7`):**
    - Bump `kDataVersion` (or chunk sub-version / trailing tagged extensions such as `'FRT1'`, `'PLC1'`, `'REL1'`, `'DCS1'`, `'BNT1'`) and guard new reads behind version/extension checks with safe defaults for older saves.
+   - **`'CNFG'` + `'VER1'` Rule:** Because real saves append `'VER1'` immediately after `ForEachPersistedSettingField`, **never** append a new setting to `'CNFG'` relying on EOF—always bump `CoSaveConstants::kSettingsSubVersion`, gate the new field on `subVersion >= N` in `LoadChunkCNFG`, and test loading the previous sub-version **with `savedModVersion` (`'VER1'`) present** (enforced by the frozen byte-size guardrail in `test_cosave_migrations.cpp`).
 2. **Bounded Counts & Atomic Rollback:**
    - Validate `count <= kMaxEntries` before `.resize(count)` / `.reserve(count)`.
    - Check every `Read*` return value and guard trailing extensions with `chunk.HasRemaining(1u)` plus a final trailing-bytes check so 1–3 byte corruptions roll back cleanly. **Never** `break;` mid-loop on a truncated stream—immediately discard staging state (`Revert()`) and `return false;` so misaligned trailing bytes never corrupt live tables.

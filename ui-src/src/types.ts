@@ -338,6 +338,12 @@ export interface MarasSettings {
   autoPauseOnOpen?: boolean
   language?: string
   resolvedLanguage?: string
+  hasFmr?: boolean
+  hasBeeingFemale?: boolean
+  hasOStim?: boolean
+  hasSexLab?: boolean
+  dashboardTourCompleted?: boolean
+  suppressIntroOnNewSaves?: boolean
 }
 
 export interface LocaleMeta {

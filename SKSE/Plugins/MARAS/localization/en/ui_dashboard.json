@@ -132,6 +132,7 @@
       "pauseButton": "Pause",
       "windowedModeTooltip": "Windowed Mode — Restore centered dashboard window",
       "fullScreenModeTooltip": "Full Screen Mode — Expand dashboard to fill the screen",
+      "guideTooltip": "M.A.R.A.S Feature Guide & Dashboard Tour",
       "closeTooltip": "Close UI (Esc)"
     },
     "footer": {
@@ -969,6 +970,143 @@
       "secretsHiddenIntrigue": "Undiscovered secrets hidden (Intrigue Mode).",
       "refreshedSkse": "Dashboard data refreshed from SKSE.",
       "refreshedStandalone": "Dashboard data refreshed (Standalone Mode)."
+    }
+  },
+  "onboarding": {
+    "welcome": {
+      "title": "Welcome to M.A.R.A.S",
+      "subtitle": "Marriage, Affairs, Relationships, Ancestry & Society",
+      "hotkeyTitle": "Open the M.A.R.A.S Dashboard Anytime",
+      "noMcmNote": "M.A.R.A.S does not use SkyUI MCM on new games — all settings, partners, households, and children are managed inside the Dashboard.",
+      "featureRomanceTitle": "Dynamic Romance, Polygamy & Society",
+      "featureRomanceDesc": "Romance any adult NPC via (M) dialogue lines. Track affection, lovers, dating, engagement, marriage, spouse hierarchy, open relationships, and NPC matchmaking across Skyrim.",
+      "featureRomanceDescSkyrimNet": "Talk naturally with any adult NPC through SkyrimNet to flirt, date, propose, negotiate open relationships, or break up — no (M) romance menus needed. (M) dialogue is only needed for household management like moving homes, collecting store income, or meals.",
+      "featureHouseholdTitle": "Unlimited Children, Homes & Household Buffs",
+      "featureHouseholdDesc": "Adopt unlimited orphans, raise biological children, assign pets and critters per child, move spouses into your homes, and unlock up to 14 unique household and follower buffs.",
+      "featureIntrigueTitle": "Intrigue Mode Is Active by Default",
+      "featureIntrigueDesc": "Undiscovered affairs, secret paternity, and unannounced pregnancies stay hidden in the Dashboard until revealed in-game. Toggle the Secrets eye icon in the header anytime to reveal or mask them.",
+      "fertilityWarningTitle": "Important: {mods} Detected",
+      "fertilityWarningDesc": "Do NOT use the child spawning, adoption, training, or grow-up buttons inside your fertility mod's MCM. Manage all biological children (Spawn Child, Send to Training, Spawn Adult, relocation, pets) directly inside the M.A.R.A.S Dashboard (My Household -> Children).",
+      "fertilityVersionNote": "Requires Fertility Mode Reloaded v1.0.7+ or Beeing Female NG v3.6.4+ for full lifecycle integration.",
+      "adultFrameworkDetectedTitle": "{mods} Integration Active",
+      "adultFrameworkDetectedDesc": "Intimate scenes automatically award partner affection, detect infidelity and walk-ins (respecting Open Relationships & Polygamy), send nearby children out of the cell, and allow autonomous NPC couple scenes (configurable under Settings -> NPC Scenes).",
+      "skyrimNetDetectedTitle": "SkyrimNet AI Integration Active",
+      "skyrimNetDetectedDesc": "Natural AI romance, autonomous NPC actions, episodic memories, and LLM Matchmaking are enabled.",
+      "stayAtHomeTip": "Tip: Married a shopkeeper, Jarl, or quest NPC? Uncheck 'Stay at Home' on their Dashboard profile so they keep their normal daytime routine. You can also open the circular '?' Guide icon in the Dashboard anytime.",
+      "dontShowNewSaves": "Don't show this welcome screen on new saves",
+      "gotItBtn": "Got It",
+      "openDashboardTourBtn": "Open Dashboard & Start Tour"
+    },
+    "tour": {
+      "stepCounter": "{current} / {total}",
+      "skipBtn": "Skip Tour",
+      "backBtn": "Back",
+      "nextBtn": "Next",
+      "finishBtn": "Finish",
+      "step1Title": "Main Navigation",
+      "step1Desc": "Switch between your four core workspaces here: Overview, My Household, Matchmaking, and Settings. You can collapse the sidebar anytime for extra space.",
+      "step2Title": "Quick Header Actions",
+      "step2Desc": "Use Secrets to toggle Intrigue Mode (hide or reveal undiscovered affairs and paternity), Reload to refresh live data, and Send Kids to clear children from the current cell before intimate scenes.",
+      "step3Title": "World Overview",
+      "step3Desc": "Your live command center: household stats, spouse hierarchy, recent activity feed, and full browsers for every tracked NPC and couple across Skyrim.",
+      "step4Title": "My Household",
+      "step4Desc": "Manage your Partners, Children, and Household Buffs. Click any NPC or child row to open their full detail profile.",
+      "stepAdultDetailTitle": "Adult NPC Profile Page",
+      "stepAdultDetailDesc": "Clicking any adult NPC opens their full profile: adjust Affection, inspect or override Traits (Social Class, Skill Type, Temperament), set Spouse Hierarchy, assign a Player House, toggle 'Stay at Home' (for shopkeepers/quest NPCs), review tracked relationships, or use Teleport & Matchmaking actions.",
+      "stepChildDetailTitle": "Child Profile Page",
+      "stepChildDetailDesc": "Clicking any child opens their full profile: view Guardians and Biological Parents, assign a Player House, manage Pets & Woodland Critters, run lifecycle actions (Spawn Child, Send to Training, Spawn Adult), or evaluate Paternity Secrets.",
+      "stepChildDetailDescEmpty": "Once you adopt or have children, clicking any child here opens their full profile: view Guardians and Biological Parents, assign a Player House, manage Pets & Woodland Critters, run lifecycle actions (Spawn Child, Send to Training, Spawn Adult), or evaluate Paternity Secrets.",
+      "step5Title": "Matchmaking & Adoption",
+      "step5Desc": "Manually assign relationships between any NPCs or adopt orphans for yourself or NPC couples in one click.",
+      "step5DescSkyrimNet": "Manually pair NPCs, adopt orphans for yourself or NPC couples, or run SkyrimNet LLM Matchmaking to discover lore-friendly couples across Skyrim.",
+      "step6Title": "Settings & Always-Available Guide",
+      "step6Desc": "Every M.A.R.A.S rule and integration option lives under Settings (no MCM needed). Click this highlighted '?' button anytime to open the Feature Guide or replay this tour."
+    },
+    "guide": {
+      "title": "M.A.R.A.S Feature Guide",
+      "subtitle": "Quick reference for gameplay, households, children, and integrations",
+      "replayTourBtn": "Replay Dashboard Tour",
+      "closeBtn": "Close",
+      "common": {
+        "detectedBadge": "Detected",
+        "optionalBadge": "Optional"
+      },
+      "topics": {
+        "gettingStarted": "Getting Started",
+        "relationships": "Relationships & Affection",
+        "households": "Households & Buffs",
+        "children": "Children & Fertility",
+        "intrigue": "Intrigue & Secrets",
+        "intimateScenes": "OStim / SexLab",
+        "skyrimNet": "SkyrimNet AI"
+      },
+      "gettingStarted": {
+        "hotkeyHeading": "Opening the Dashboard (No SkyUI MCM)",
+        "hotkeyDesc": "Press this hotkey during gameplay to open or close M.A.R.A.S. You can rebind it in Settings -> General.",
+        "cheatSheetHeading": "Quick 'How Do I...?' Cheat Sheet",
+        "rowSkyrimNetRomanceAction": "Romance, propose, or break up",
+        "rowSkyrimNetRomanceHow": "Just talk naturally in SkyrimNet — no (M) dialogue menus needed to start, change, or end relationships. You can also assign relationships manually in Matchmaking -> Manual Match.",
+        "rowSkyrimNetManageAction": "Move homes, store income & meals",
+        "rowSkyrimNetManageHow": "Use (M) dialogue with your spouse for household management (moving to a different house, collecting shop income, home-cooked meals, or home sharing), or adjust housing on their Dashboard profile.",
+        "rowRomanceAction": "Start romancing an NPC",
+        "rowRomanceHow": "Say '(M) Ever think we could be something more?' in dialogue, or use Matchmaking -> Manual Match.",
+        "rowProposeAction": "Date, hook up, or propose",
+        "rowProposeHow": "Say '(M) May I have a word with you?' after starting romance with an NPC, or assign directly in Matchmaking.",
+        "rowPolygamyAction": "Unlock Player Polygamy",
+        "rowPolygamyHow": "Be married, absorb 1 Dragon Soul, and sleep to start 'The Flame Divides Not' — or enable directly in Settings -> General.",
+        "rowAdoptAction": "Adopt unlimited children",
+        "rowAdoptHow": "Adopt urchins/orphans through dialogue or assign them in one click under Matchmaking -> Child Adoption.",
+        "rowSendKidsAction": "Send kids away before scenes",
+        "rowSendKidsHow": "Click the 'Send Kids' button in the top-left header, use child dialogue, or let it trigger automatically on OStim/SexLab start."
+      },
+      "relationships": {
+        "stagesTitle": "Relationship Types & Exclusivity",
+        "stagesDesc": "Lover, Dating, Engaged, and Married are independent relationship types — not a forced ladder. You can propose engagement directly without being Lovers or Dating first. Casual Lovers allow multiple partners with low decay (25%), while Dating, Engaged, and Married are exclusive unless Polygamy or Open Relationship is active.",
+        "affectionTitle": "Affection, Gifts & Neglect",
+        "affectionDesc": "Raise Affection (0-100) by talking daily, giving gifts suited to their Social Class, sleeping in the same home, traveling together as followers, or sharing intimacy. Daily gains are capped to keep progression natural; prolonged neglect lowers affection over time.",
+        "polygamyOpenTitle": "Hierarchy, Open Relationships & Infidelity",
+        "polygamyOpenDesc": "Rank multiple spouses (1st-4th+) in My Household -> Partners. Negotiate Open Relationships via (M) dialogue or toggle them in the Dashboard. Secret affairs, partner agency, and breakups can all be tuned under Settings -> Partner Agency."
+      },
+      "households": {
+        "housingTitle": "Player Houses & Spouse Home-Sharing",
+        "housingDesc": "Move spouses into any owned Player House via dialogue or their Dashboard profile. With Affection > 50, you can also ask to share a spouse's personal home to gain legal access and bed ownership without trespassing.",
+        "stayAtHomeTitle": "Important: 'Stay at Home' Toggle for Shopkeepers & Quest NPCs",
+        "stayAtHomeDesc": "Moving a spouse into your house assigns a home living package. If you married a Jarl, blacksmith, merchant, or quest-critical NPC, uncheck 'Stay at Home' on their Dashboard profile so they stay part of your household while keeping their normal daytime schedule.",
+        "buffsTitle": "Store Income & Archetype Buffs",
+        "buffsDesc": "Housed spouses (Affection > 50) generate up to 500 gold in daily store income and offer 9 specialized merchant inventories. Spouses also grant passive Social Class household buffs and active Skill Type follower buffs (viewable under My Household -> Household Buffs)."
+      },
+      "children": {
+        "fertilityWarningTitle": "Fertility Mode Reloaded / Beeing Female NG — Do Not Use Their MCM Child Buttons",
+        "fertilityWarningDesc": "Always spawn, train, grow up, or relocate biological children from the M.A.R.A.S Dashboard (My Household -> Children -> Child Profile). Avoid clicking child spawning, adoption, or training buttons in FMR or Beeing Female MCMs. Minimum versions: FMR v1.0.7+ / Beeing Female NG v3.6.4+.",
+        "adoptionTitle": "Paper Kids vs. Real Walking Kids & Unlimited Adoptions",
+        "adoptionDesc": "M.A.R.A.S removes the vanilla 2-child limit. Unborn and infant records ('Paper Kids') are tracked in the Dashboard and known by SkyrimNet AI; once they reach Child stage, click Spawn Child on their profile to bring them into the world, send them to guild training, and later Spawn Adult to recruit them as followers.",
+        "petsAndLimitsTitle": "Pets, Custody & The 20-Kid-Per-House Rule",
+        "petsAndLimitsDesc": "Every child can own 1 Dog and 1 Woodland Critter (manage or ban them per child or globally in Settings -> Children & Pets). Up to 20 children per house receive full interactive Hearthfire scenes; additional kids sandbox peacefully. Divorce custody rules are configurable under Settings -> Children & Pets."
+      },
+      "intrigue": {
+        "whatIsHiddenTitle": "What Intrigue Mode Masks",
+        "whatIsHiddenDesc": "When Intrigue Mode is active (default), undiscovered affairs, secret paternity, secret werewolf bloodlines, and unannounced NPC pregnancies are masked across the Dashboard and exports until discovered in-game.",
+        "howToToggleTitle": "Revealing or Re-Masking Secrets",
+        "howToToggleDesc": "Click the Secrets eye icon in the top-left header (or toggle Reveal Secrets in UI in Settings) anytime to switch between spoiler-free Intrigue Mode and omniscient visibility."
+      },
+      "intimateScenes": {
+        "statusActive": "{mods} detected and integrated",
+        "statusInactive": "OStim / SexLab not currently detected",
+        "affectionCheatingTitle": "Affection, Infidelity & Walk-In Reactions",
+        "affectionCheatingDesc": "Sharing intimacy with a partner boosts Affection. Being intimate with someone outside an exclusive relationship records infidelity — and if a committed partner walks in on a scene, M.A.R.A.S triggers walk-in reactions (or open-relationship reactions when the pair is open).",
+        "kidsEvacTitle": "Automatic Child Evacuation",
+        "kidsEvacDesc": "When an OStim or SexLab scene starts in a cell containing children, M.A.R.A.S automatically sends children out of the cell for you. You can also trigger this manually anytime via the 'Send Kids' button in the top-left header.",
+        "npcScenesTitle": "Autonomous NPC Couple Scenes",
+        "npcScenesDesc": "Tracked NPC couples (Dating, Lovers, Engaged, Married, or secret affair pairs) can initiate autonomous intimate scenes in appropriate locations. Customize allowed relationship types, locations, and cooldowns under Settings -> NPC Scenes."
+      },
+      "skyrimNet": {
+        "statusActive": "SkyrimNet AI is detected and active",
+        "statusInactive": "SkyrimNet AI is not currently detected",
+        "capabilitiesTitle": "What SkyrimNet Adds to M.A.R.A.S",
+        "capabilitiesDesc": "With SkyrimNet installed, NPCs can flirt, propose, negotiate open relationships, confess or investigate secret paternity, form episodic memories of relationship milestones, and be paired via LLM Matchmaking.",
+        "withoutTitle": "Playing Without SkyrimNet",
+        "withoutDesc": "All core M.A.R.A.S features work standalone without SkyrimNet using (M) dialogue menus, deterministic daily rolls (Settings -> Fertility & Partner Agency), and Manual Matchmaking."
+      }
     }
   }
 }

@@ -268,6 +268,7 @@ add_library(maras_app OBJECT
     modules/app/src/MatchmakingContextBuilder.cpp
     modules/app/src/MigrationDiagnosticsCoordinator.cpp
     modules/app/src/ModalTypes.cpp
+    modules/app/src/OnboardingCoordinator.cpp
     modules/app/src/PaternityWorkflowCoordinator.cpp
     modules/app/src/RelationshipInteractionCoordinator.cpp
     modules/app/src/RelationshipUseCases.cpp

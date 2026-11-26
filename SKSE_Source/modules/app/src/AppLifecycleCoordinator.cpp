@@ -8,6 +8,7 @@
 #include "maras/app/HouseholdUseCases.h"
 #include "maras/app/LineageUseCases.h"
 #include "maras/app/MigrationDiagnosticsCoordinator.h"
+#include "maras/app/OnboardingCoordinator.h"
 #include "maras/app/PaternityWorkflowCoordinator.h"
 #include "maras/app/RelationshipInteractionCoordinator.h"
 #include "maras/app/RelationshipUseCases.h"
@@ -162,6 +163,7 @@ namespace MARAS::App {
         HouseholdUseCases::GetSingleton().Revert();
         AgencyWorkflowCoordinator::GetSingleton().Revert();
         SkyrimNetActionCoordinator::GetSingleton().Revert();
+        OnboardingCoordinator::GetSingleton().Revert();
 
         MARAS_LOG_INFO("[AppLifecycleCoordinator] OnCoSaveRevert: reverted all gateways and Layer 4 coordinators");
     }
@@ -172,6 +174,7 @@ namespace MARAS::App {
 
     void AppLifecycleCoordinator::OnPollingFastTick(float deltaSeconds) {
         SkyrimNetActionCoordinator::GetSingleton().TickPendingNarrations(deltaSeconds);
+        OnboardingCoordinator::GetSingleton().Tick(deltaSeconds);
 
         if (pendingDailyAgencyStep_.load(std::memory_order_acquire) == 0) {
             return;

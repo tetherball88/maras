@@ -253,6 +253,8 @@ namespace MARAS {
                     uiExtListMenuQuest_ = Utils::LookupForm<RE::TESQuest>(
                         0x000E05, UIEXTENSIONS_ESP, "UIListMenu");
                 }
+                hasOStim_ = (dataHandler->LookupModByName("OStim.esp") != nullptr);
+                hasSexLab_ = (dataHandler->LookupModByName("SexLab.esm") != nullptr);
             }
         }
     }

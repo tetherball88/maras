@@ -159,6 +159,8 @@ namespace MARAS {
         [[nodiscard]] RE::TESQuest* GetFmrHandlerQuest();
         [[nodiscard]] RE::TESQuest* GetBeeingFemaleMcmQuest();
         [[nodiscard]] RE::TESQuest* GetUiExtListMenuQuest();
+        [[nodiscard]] bool HasOStim() const noexcept { return hasOStim_; }
+        [[nodiscard]] bool HasSexLab() const noexcept { return hasSexLab_; }
         RE::SpellItem* GetLoversRadianceAbility();
         RE::TESQuest* GetPlayerSleepQuest();
         RE::SpellItem* GetRestedSpell();
@@ -351,6 +353,8 @@ namespace MARAS {
         RE::TESQuest* fmrHandlerQuest_{ nullptr };
         RE::TESQuest* beeingFemaleMcmQuest_{ nullptr };
         RE::TESQuest* uiExtListMenuQuest_{ nullptr };
+        bool hasOStim_{ false };
+        bool hasSexLab_{ false };
         bool optionalMcmQuestsProbed_{ false };
         RE::SpellItem* loversRadianceAbility_{ nullptr };
         RE::TESQuest* playerSleepQuest_{ nullptr };

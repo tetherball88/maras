@@ -1,9 +1,11 @@
 import React, { CSSProperties, useEffect } from 'react'
 import { useMarasStore } from '@/store/useMarasStore'
 import { useModalStore } from '@/store/useModalStore'
+import { useOnboardingStore } from '@/store/useOnboardingStore'
 import { sendMarasAction } from '@/store/uiBridge'
 import { DashboardLayout } from '@/components/layout/DashboardLayout'
 import { ModalHost } from '@/components/modals/ModalHost'
+import '@/components/onboarding/WelcomeIntroModal'
 import { OverviewPage } from '@/components/pages/OverviewPage'
 import { MyHouseholdPage } from '@/components/pages/MyHouseholdPage'
 import { MatchmakingPage } from '@/components/pages/MatchmakingPage'
@@ -42,6 +44,17 @@ export const App: React.FC = () => {
 
       if (isEscapeKey(e)) {
         if (document.querySelector('[role="listbox"], [role="menu"]')) {
+          return
+        }
+        const onboarding = useOnboardingStore.getState()
+        if (onboarding.isGuideOpen) {
+          e.preventDefault()
+          onboarding.closeGuide()
+          return
+        }
+        if (onboarding.isTourActive) {
+          e.preventDefault()
+          onboarding.finishTour(true)
           return
         }
         e.preventDefault()
