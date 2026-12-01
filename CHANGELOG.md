@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.6.4.alpha - 2026-11-30
+
+### Added
+- **First-Load Welcome Modal, Interactive Dashboard Tour & In-Game Guide**:
+  - Added a first-load **Welcome to M.A.R.A.S** pop-up showing your configured Dashboard hotkey, detected integrations (**SkyrimNet**, **Fertility Mode Reloaded**, **Beeing Female NG**, **OStim**, and **SexLab**), a quick reminder to manage biological children through the M.A.R.A.S Dashboard instead of fertility-mod MCM menus, and a persistent option to skip the intro on future saves.
+  - Added a guided interactive **Dashboard Tour** walking through the main panels and controls, plus a searchable-style tabbed **Help & Guide** modal (`?` button in the Dashboard header) covering Getting Started, Relationships, Households & Buffs, Children & Fertility, Intrigue & Secrets, OStim / SexLab, and SkyrimNet AI.
+
+### Fixed
+- **Playable-Child & Killable-Child Mod Compatibility (Child Adoption & Adult Guards)**:
+  - Added read-only fallback child recognition so Skyrim orphans and modded children still appear on **Matchmaking -> Child Adoption** and remain excluded from adult-only romance, matchmaking, banter, and paternity flows—and protected by child cell evacuation—even when a Playable-Child, Killable-Child, or child-overhaul mod strips Skyrim's `Child` flag from child races, without modifying race flags in memory or interfering with Playable-Child player characters.
+  - Added a startup warning in `MARAS.log` identifying any child races missing the `Child` flag along with the plugin overwriting them.
+
 ## 2.6.3.alpha - 2026-11-24
 
 ### Fixed
