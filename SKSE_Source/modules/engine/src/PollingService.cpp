@@ -3,6 +3,7 @@
 #include "RE/A/AIProcess.h"
 #include "maras/engine/ActorEngineUtils.h"
 #include "maras/engine/BuffReconciler.h"
+#include "maras/engine/ChildIdentityClassifier.h"
 #include "maras/engine/ChildrenFleeService.h"
 #include "maras/engine/EngineEventHooks.h"
 #include "maras/engine/EngineLogging.h"
@@ -189,7 +190,7 @@ namespace MARAS {
             sample.SetFlag(State::LoadedActorFlags::IsDead, actor->IsDead());
             sample.SetFlag(State::LoadedActorFlags::IsDisabled, actor->IsDisabled());
             sample.SetFlag(State::LoadedActorFlags::IsDeleted, isDeleted);
-            sample.SetFlag(State::LoadedActorFlags::IsChild, actor->IsChild());
+            sample.SetFlag(State::LoadedActorFlags::IsChild, IsEffectiveChild(actor));
             sample.SetFlag(State::LoadedActorFlags::IsInCombat, actor->IsInCombat());
             sample.SetFlag(State::LoadedActorFlags::IsInScene, actor->GetCurrentScene() != nullptr);
             sample.SetFlag(State::LoadedActorFlags::IsMannequin, Utils::IsMannequin(actor));

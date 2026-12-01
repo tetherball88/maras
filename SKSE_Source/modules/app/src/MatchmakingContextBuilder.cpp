@@ -5,6 +5,7 @@
 #include "maras/domain/agency/MatchmakingValidationRules.h"
 #include "maras/engine/ActorEngineUtils.h"
 #include "maras/engine/ActorService.h"
+#include "maras/engine/ChildIdentityClassifier.h"
 #include "maras/engine/EngineLogging.h"
 #include "maras/engine/FormCache.h"
 #include "maras/engine/FormUtils.h"
@@ -519,7 +520,7 @@ namespace MARAS::App {
             return false;
         }
         if (auto* actor = RE::TESForm::LookupByID<RE::Actor>(id)) {
-            if (actor->IsDead() || actor->IsDeleted() || actor->IsChild()) {
+            if (actor->IsDead() || actor->IsDeleted() || IsEffectiveChild(actor)) {
                 return false;
             }
             return true;

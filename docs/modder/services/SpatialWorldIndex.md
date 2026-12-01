@@ -1,6 +1,6 @@
 # SpatialWorldIndex
 
-**Sources**: [SpatialWorldIndex.h](../../../SKSE_Source/modules/engine/include/maras/engine/SpatialWorldIndex.h) · [SpatialWorldIndex.cpp](../../../SKSE_Source/modules/engine/src/SpatialWorldIndex.cpp) · [SpatialActorSnapshot.h](../../../SKSE_Source/modules/state/include/maras/state/SpatialActorSnapshot.h) · [SpatialActorSnapshot.cpp](../../../SKSE_Source/modules/state/src/SpatialActorSnapshot.cpp) · [npc_index_overrides.ini](../../../SKSE/Plugins/MARAS/npc_index_overrides.ini)  
+**Sources**: [SpatialWorldIndex.h](../../../SKSE_Source/modules/engine/include/maras/engine/SpatialWorldIndex.h) · [SpatialWorldIndex.cpp](../../../SKSE_Source/modules/engine/src/SpatialWorldIndex.cpp) · [ChildIdentityClassifier.h](../../../SKSE_Source/modules/engine/include/maras/engine/ChildIdentityClassifier.h) · [ChildIdentityRules.h](../../../SKSE_Source/modules/domain_lineage/include/maras/domain/lineage/ChildIdentityRules.h) · [SpatialActorSnapshot.h](../../../SKSE_Source/modules/state/include/maras/state/SpatialActorSnapshot.h) · [SpatialActorSnapshot.cpp](../../../SKSE_Source/modules/state/src/SpatialActorSnapshot.cpp) · [npc_index_overrides.ini](../../../SKSE/Plugins/MARAS/npc_index_overrides.ini)  
 **Cross-References**: [HomeCellDetector.md](HomeCellDetector.md) · [WorldStoreAndCoSave.md](WorldStoreAndCoSave.md) · [PollingService.md](PollingService.md) · [ARCHITECTURE.md](../ARCHITECTURE.md)
 
 ## Overview
@@ -34,6 +34,15 @@ Spatial awareness in M.A.R.A.S is intentionally split into two complementary str
 3. **Placed Reference Upgrade**: Walks `TESWorldSpace::persistentCell` and `interiorCells` to upgrade unique (or `[Include]`-promoted non-unique) base NPCs to their persistent placed `ActorCharacter` / `Reference` `FormID`, skipping dynamic `0xFF` refs and leveled spawns. Any remaining unplaced base-only entries lacking a valid placed reference are pruned.
 
 When `settings->logLevel <= 1`, `NPCIndexReportWriter::WriteReport` writes the promotions/exclusions diagnostic report **outside** `m_mutex` so disk I/O never blocks index readers.
+
+### Read-Only Effective Child Classification (`ChildIdentityClassifier` & `ChildIdentityRules`)
+
+Some Playable-Child, Killable-Child, and child race overhaul mods strip Skyrim's `RACE_DATA::Flag::kChild` flag from vanilla or custom child `TESRace` records. To keep Child Adoption indexing and adult-only romance/banter/matchmaking/flee guards working without mutating `TESRace::data.flags` in memory (which could break a Playable-Child Player character):
+
+- **Startup Cache (`kDataLoaded`)**: `ChildIdentityClassifier::InitializeAtDataLoaded()` runs right after `FormCache::Initialize()` and before `SpatialWorldIndex::BuildIndex()`, scanning `TESRace` forms once into an immutable lock-free set evaluated by pure `Domain::Lineage::IsEffectiveChildRaceRecord`.
+- **Race-Level Signals**: Recognizes a race as a child race when `Flag::kChild` is set, when it is one of the 5 canonical `Skyrim.esm` child races (`ImperialRaceChild`, `RedguardRaceChild`, `NordRaceChild`, `BretonRaceChild`, `BretonRaceChildVampire`), when its default voice is `MaleChild`/`FemaleChild`, when it uses `SkinNakedChild` or a non-adult `NordRaceChild` skin, when its `armorParentRace` is an effective child race, when its skeleton path contains `child`, or when juvenile male/female heights (`<= 0.88`) are corroborated by a `child`/`kidmer` EditorID marker.
+- **NPC-Level Guard**: `IsEffectiveChild` always returns `false` for the Player (`0x14` / `0x07`), falls back to `MaleChild`/`FemaleChild` base voice or corroborated `Child` class + `BYOHRelationshipAdoptableFaction` for non-standard races, and is shared across `SpatialWorldIndex`, `PollingService` (`LoadedActorFlags::IsChild`), `RelationshipUseCases`, `ChildrenFleeService`, `BanterSceneStarter`, `MatchmakingContextBuilder`, and `PaternityWorkflowCoordinator`.
+- **Diagnostics**: When any detected child race is missing `Flag::kChild`, startup emits a `WARN` listing each race's EditorID, FormID, and last-winning plugin so users can identify the offending ESP.
 
 ### Inn Travel Destination Indexing
 

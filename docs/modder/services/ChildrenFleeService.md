@@ -29,7 +29,7 @@ flowchart LR
 
 - **Threat Provider Integration**: `IntimateThreadService::Initialize()` registers `CollectSceneThreats` via `SetThreatProvider`, decoupling scene storage from flee execution.
 - **Manual Cell Flee**: Dashboard/script requests call `FleeFromPlayerCell()`, queuing a `sourceMutex_`-guarded threat entry at the player's current cell and position. `StopFleeing()` clears `manualThreats_` and queues an immediate refresh.
-- **Child Eligibility (`IsFleeCandidate`)**: Alive (`!IsDead()`), awake (`!IsSleeping()`), and identified as a non-adult child via `WorldStateSnapshot::lineage` (`stage != ChildStage::Adult`), `actor->IsChild()`, `SpatialWorldIndex` child flag, child race flag, or pending child base IDs.
+- **Child Eligibility (`IsFleeCandidate`)**: Alive (`!IsDead()`), awake (`!IsSleeping()`), and identified as a non-adult child via `WorldStateSnapshot::lineage` (`stage != ChildStage::Adult`), read-only `ChildIdentityClassifier` (`IsEffectiveChild`, covering both `kChild`-flagged and stripped Playable/Killable-Child races), `SpatialWorldIndex` child flag, or pending child base IDs.
 - **Locking & Threading**:
   - `sourceMutex_` guards `threatProvider_` and `manualThreats_`.
   - `fleeMutex_` guards `fleeingChildren_` (paired with an acquire/release atomic fast-path `fleeActive_` for `IsFleeing()`).

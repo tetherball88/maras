@@ -1,6 +1,7 @@
 #include "maras/engine/ChildrenFleeService.h"
 
 #include "maras/engine/ActorService.h"
+#include "maras/engine/ChildIdentityClassifier.h"
 #include "maras/engine/EngineLogging.h"
 #include "maras/engine/FormCache.h"
 #include "maras/engine/ProcessUtils.h"
@@ -33,7 +34,7 @@ namespace MARAS {
                 }
             }
 
-            if (actor->IsChild()) {
+            if (IsEffectiveChild(actor)) {
                 return true;
             }
 
@@ -42,7 +43,7 @@ namespace MARAS {
                     return true;
                 }
             } else if (auto* npcBase = actor->GetActorBase()) {
-                if (npcBase->race && npcBase->race->data.flags.any(RE::RACE_DATA::Flag::kChild)) {
+                if (IsEffectiveChild(npcBase)) {
                     return true;
                 }
             }

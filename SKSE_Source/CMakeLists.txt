@@ -119,6 +119,7 @@ add_library(maras_domain_lineage STATIC
     modules/domain_lineage/src/LineageRules.cpp
     modules/domain_lineage/src/FertilityRules.cpp
     modules/domain_lineage/src/ChildGrowthRules.cpp
+    modules/domain_lineage/src/ChildIdentityRules.cpp
     modules/domain_lineage/src/TrainingCatalog.cpp
     modules/domain_lineage/src/NamePool.cpp
     modules/domain_lineage/src/PaternityActionRules.cpp
@@ -193,6 +194,7 @@ add_library(maras_engine OBJECT
     modules/engine/src/BonusesConfigLoader.cpp
     modules/engine/src/BuffReconciler.cpp
     modules/engine/src/ChildrenFleeService.cpp
+    modules/engine/src/ChildIdentityClassifier.cpp
     modules/engine/src/ChildSpawnService.cpp
     modules/engine/src/ChildVisualReconciler.cpp
     modules/engine/src/DeathEventHandler.cpp

@@ -16,6 +16,7 @@
 #include "maras/engine/ActorService.h"
 #include "maras/engine/BedOwnershipReconciler.h"
 #include "maras/engine/BuffReconciler.h"
+#include "maras/engine/ChildIdentityClassifier.h"
 #include "maras/engine/DeferredActorResolver.h"
 #include "maras/engine/EngineLogging.h"
 #include "maras/engine/FactionReconciler.h"
@@ -1195,7 +1196,7 @@ namespace MARAS::App {
             return entry->isChild;
         }
         if (auto* base = ActorSvc::GetActorBase(formID)) {
-            if (auto* race = base->GetRace(); race && race->data.flags.any(RE::RACE_DATA::Flag::kChild)) {
+            if (IsEffectiveChild(base)) {
                 return true;
             }
         }
@@ -1297,10 +1298,8 @@ namespace MARAS::App {
             const auto entry1 = idx.FindByFormID(baseID1);
             const auto entry2 = idx.FindByFormID(baseID2);
 
-            const bool isChild1 = entry1 ? entry1->isChild
-                                         : (npc1Base->GetRace() && npc1Base->GetRace()->data.flags.any(RE::RACE_DATA::Flag::kChild));
-            const bool isChild2 = entry2 ? entry2->isChild
-                                         : (npc2Base->GetRace() && npc2Base->GetRace()->data.flags.any(RE::RACE_DATA::Flag::kChild));
+            const bool isChild1 = entry1 ? entry1->isChild : IsEffectiveChild(npc1Base);
+            const bool isChild2 = entry2 ? entry2->isChild : IsEffectiveChild(npc2Base);
 
             if (isChild1 || isChild2) {
                 if (isNewGame && isPlayerPair) {

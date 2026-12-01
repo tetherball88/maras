@@ -1,5 +1,6 @@
 #include "maras/engine/SpatialWorldIndex.h"
 
+#include "maras/engine/ChildIdentityClassifier.h"
 #include "maras/engine/FormCache.h"
 #include "maras/engine/FormUtils.h"
 #include "maras/engine/NPCIndexReportWriter.h"
@@ -78,8 +79,7 @@ namespace MARAS {
         }
 
         bool IsChildNpcBase(const RE::TESNPC* base) {
-            if (!base || !base->race) return false;
-            return base->race->data.flags.any(RE::RACE_DATA::Flag::kChild);
+            return IsEffectiveChild(base);
         }
 
         bool IsNpcBaseInFaction(const RE::TESNPC* base, const RE::TESFaction* faction) {
@@ -589,7 +589,7 @@ namespace MARAS {
                 }
                 const std::string nameDisplay =
                     (nameStr && nameStr[0] != '\0' && std::strcmp(nameStr, "None") != 0) ? nameStr : "(No Name)";
-                const bool isChild = npc->race ? npc->race->data.flags.any(RE::RACE_DATA::Flag::kChild) : false;
+                const bool isChild = IsEffectiveChild(npc);
                 const bool isUnique = npc->IsUnique();
 
                 std::string reason;
@@ -702,7 +702,7 @@ namespace MARAS {
                         const std::string nameLower = Foundation::StringUtils::ToLowerStd(nameDisplay);
                         const char* edid = base->GetFormEditorID();
                         const std::string edidStr = (edid && edid[0] != '\0') ? edid : "";
-                        const bool isChild = (base->race && base->race->data.flags.any(RE::RACE_DATA::Flag::kChild));
+                        const bool isChild = IsEffectiveChild(base);
                         const std::string raceName =
                             (base->race && base->race->GetFullName()) ? base->race->GetFullName() : kDefaultRaceName;
 
@@ -1072,7 +1072,7 @@ namespace MARAS {
             entry.editorID = (edid && edid[0] != '\0') ? edid : "";
             entry.nameDisplay = displayName;
             entry.nameLower = lowerName;
-            entry.isChild = actor->IsChild();
+            entry.isChild = IsEffectiveChild(actor);
             entry.isUnique = base->IsUnique();
             entry.sex = static_cast<std::uint8_t>(base->GetSex());
             const auto* race = actor->GetRace();

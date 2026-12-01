@@ -23,6 +23,7 @@
 #include "maras/engine/BedOwnershipReconciler.h"
 #include "maras/engine/BonusesConfigLoader.h"
 #include "maras/engine/BuffReconciler.h"
+#include "maras/engine/ChildIdentityClassifier.h"
 #include "maras/engine/ChildVisualReconciler.h"
 #include "maras/engine/ChildrenFleeService.h"
 #include "maras/engine/DeathEventHandler.h"
@@ -550,6 +551,7 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse) {
                         MARAS_LOG_INFO("Data loaded successfully.");
 
                         MARAS::FormCache::GetSingleton().Initialize();
+                        MARAS::ChildIdentityClassifier::GetSingleton().InitializeAtDataLoaded();
                         MARAS::PlayerMiscStatsTracker::GetSingleton()->Initialize();
 
                         if (auto* holder = RE::ScriptEventSourceHolder::GetSingleton()) {

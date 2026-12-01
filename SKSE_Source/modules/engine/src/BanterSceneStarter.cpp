@@ -2,6 +2,7 @@
 
 #include "maras/domain/agency/BanterPlanner.h"
 #include "maras/engine/ActorEngineUtils.h"
+#include "maras/engine/ChildIdentityClassifier.h"
 #include "maras/engine/EngineLogging.h"
 #include "maras/engine/FormCache.h"
 #include "maras/engine/ActorService.h"
@@ -113,7 +114,7 @@ namespace MARAS {
             return false;
         }
 
-        if (actor->IsChild() || IsSyntheticChildID(formID)) {
+        if (IsEffectiveChild(actor) || IsSyntheticChildID(formID)) {
             MARAS_LOG_TRACE("BanterSceneStarter: Actor {:08X} ('{}') is child/synthetic child", formID, actor->GetName());
             return false;
         }

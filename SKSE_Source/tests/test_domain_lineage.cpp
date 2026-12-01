@@ -1,6 +1,7 @@
 #include "TestHarness.h"
 
 #include "maras/domain/lineage/ChildGrowthRules.h"
+#include "maras/domain/lineage/ChildIdentityRules.h"
 #include "maras/domain/lineage/ChildProfileGuidance.h"
 #include "maras/domain/lineage/FertilityLifecycleRules.h"
 #include "maras/domain/lineage/FertilityRules.h"
@@ -1722,6 +1723,49 @@ namespace MARAS::Tests {
 
         const auto planStage2 = PlanDashboardInfantGrowth(ws.lineage.Read(), physChild, true);
         MARAS_CHECK_EQ(planStage2.mode, DashboardInfantGrowthMode::None);
+    }
+
+    MARAS_TEST(DomainLineage, EffectiveChildRaceAndNpcIdentityRules) {
+        // 1. Standard kChild race flag and all canonical Skyrim.esm child race FormIDs (even when kChild is stripped)
+        MARAS_CHECK(IsEffectiveChildRaceRecord({ .hasChildFlag = true }));
+        for (const std::uint32_t id : {
+                 kImperialRaceChildSkyrimLocalId,
+                 kRedguardRaceChildSkyrimLocalId,
+                 kNordRaceChildSkyrimLocalId,
+                 kBretonRaceChildSkyrimLocalId,
+                 kBretonRaceChildVampireSkyrimLocalId }) {
+            MARAS_CHECK(IsCanonicalSkyrimChildRaceLocalId(id));
+            MARAS_CHECK(IsEffectiveChildRaceRecord({ .ownSkyrimLocalId = id }));
+        }
+        MARAS_CHECK(!IsCanonicalSkyrimChildRaceLocalId(kNordAdultRaceSkyrimLocalId));
+        MARAS_CHECK(!IsEffectiveChildRaceRecord({ .ownSkyrimLocalId = kNordAdultRaceSkyrimLocalId, .editorId = "NordRace" }));
+
+        // 2. Non-vanilla child race fallbacks (Playable-Child / RS Children / TKAA / Kidmer with kChild stripped)
+        MARAS_CHECK(IsEffectiveChildRaceRecord({ .hasDefaultChildVoice = true }));
+        MARAS_CHECK(IsEffectiveChildRaceRecord({ .sharesCanonicalChildSkin = true }));
+        MARAS_CHECK(IsEffectiveChildRaceRecord({ .hasChildArmorParent = true }));
+        MARAS_CHECK(IsEffectiveChildRaceRecord({ .hasChildSkeleton = true }));
+        MARAS_CHECK(HasChildSkeletonPathMarker("Actors\\Character\\Character Assets\\skeletonchild.nif"));
+        MARAS_CHECK(HasChildSkeletonPathMarker("Actors\\RSChildren\\skeleton.nif"));
+        MARAS_CHECK(!HasChildSkeletonPathMarker("Actors\\Character\\Character Assets\\skeleton.nif"));
+
+        // 3. Corroborated juvenile stature + EditorID marker (rejects uncorroborated adult names & short adult races)
+        MARAS_CHECK(IsEffectiveChildRaceRecord({ .maleHeight = 0.80f, .femaleHeight = 0.80f, .editorId = "WoodElfChildRace" }));
+        MARAS_CHECK(IsEffectiveChildRaceRecord({ .maleHeight = 0.78f, .femaleHeight = 0.78f, .editorId = "KidmerBosmerRace" }));
+        MARAS_CHECK(!IsEffectiveChildRaceRecord({ .maleHeight = 1.0f, .femaleHeight = 1.0f, .editorId = "ChildOfColdharbourRace" }));
+        MARAS_CHECK(!IsEffectiveChildRaceRecord({ .maleHeight = 0.78f, .femaleHeight = 0.78f, .editorId = "DwarfAdultRace" }));
+        MARAS_CHECK(!IsEffectiveChildRaceRecord({ .maleHeight = 0.0f, .femaleHeight = 0.80f, .editorId = "BrokenChildRace" }));
+
+        // 4. NPC-level identity rules (Player is always excluded even on a Playable-Child race)
+        MARAS_CHECK(!IsEffectiveChildNpcRecord({
+            .isPlayer = true, .isEffectiveChildRace = true, .hasChildVoice = true, .hasChildClass = true, .isInAdoptableFaction = true
+        }));
+        MARAS_CHECK(IsEffectiveChildNpcRecord({ .isEffectiveChildRace = true }));
+        MARAS_CHECK(IsEffectiveChildNpcRecord({ .hasChildVoice = true }));
+        MARAS_CHECK(IsEffectiveChildNpcRecord({ .hasChildClass = true, .isInAdoptableFaction = true }));
+        MARAS_CHECK(!IsEffectiveChildNpcRecord({ .hasChildClass = true, .isInAdoptableFaction = false }));
+        MARAS_CHECK(!IsEffectiveChildNpcRecord({ .hasChildClass = false, .isInAdoptableFaction = true }));
+        MARAS_CHECK(!IsEffectiveChildNpcRecord({}));
     }
 
 }  // namespace MARAS::Tests

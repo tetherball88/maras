@@ -9,6 +9,7 @@
 #include "maras/domain/relationships/RelationshipRules.h"
 #include "maras/engine/ActorEngineUtils.h"
 #include "maras/engine/ActorService.h"
+#include "maras/engine/ChildIdentityClassifier.h"
 #include "maras/engine/ChildSpawnService.h"
 #include "maras/engine/EngineLogging.h"
 #include "maras/engine/FactionReconciler.h"
@@ -77,7 +78,7 @@ namespace MARAS::App {
                 return true;
             }
             if (auto* actor = RE::TESForm::LookupByID<RE::Actor>(actorID)) {
-                return actor->IsChild();
+                return IsEffectiveChild(actor);
             }
             return false;
         }
