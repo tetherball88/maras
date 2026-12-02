@@ -5,6 +5,7 @@ import {
 } from './useMarasStore'
 import { useModalStore } from './useModalStore'
 import { useLocaleStore } from './useLocaleStore'
+import { useCompatibilityStore } from './useCompatibilityStore'
 import { t } from '../i18n'
 import {
   NPCProfile,
@@ -25,6 +26,7 @@ declare global {
     receiveMARASLocale?: (data: LocalePayload | string) => void
     receiveMARASOverview?: (data: any) => void
     receiveMARASBuffs?: (data: any) => void
+    receiveMARASCompatibility?: (data: any) => void
     receiveNPCList?: (list: any[] | string) => void
     receiveNPCDetail?: (detail: any) => void
     onAffectionChanged?: (data: { formId: string; value: number } | string) => void
@@ -198,6 +200,14 @@ export function initializeUIBridge() {
     useMarasStore.getState().setHouseholdBuffs(data)
   }
 
+  // 1a2. Receive Compatibility & Patches Snapshot from C++
+  window.receiveMARASCompatibility = (raw: any) => {
+    const data = parsePayload(raw)
+    if (!data || typeof data !== 'object') return
+    console.log('[UIBridge] receiveMARASCompatibility payload:', data)
+    useCompatibilityStore.getState().setCompatibilityData(data)
+  }
+
   // 1b. Direct View Show/Open/Close callbacks from SKSE / UI Host
   const refreshActiveDetailViewsOnOpen = () => {
     const store = useMarasStore.getState()
@@ -363,6 +373,7 @@ export function initializeUIBridge() {
           gender: detail.gender ?? existing?.gender ?? 'male',
           pendingIntent: detail.pendingIntent,
           hasBeastblood: detail.hasBeastblood,
+          compatibility: detail.compatibility ?? existing?.compatibility,
         },
         true // skipBridge = true (incoming from C++)
       )

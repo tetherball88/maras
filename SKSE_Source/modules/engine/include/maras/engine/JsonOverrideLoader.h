@@ -14,14 +14,26 @@
 
 namespace MARAS::Engine {
 
-    /// Raw NPC classification override values read from JSON.
+    /// Raw NPC classification & optional compatibility override values read from JSON (`spousesTypes/*.json`).
     struct NPCOverrideData {
         std::optional<std::string> socialClass;
         std::optional<std::string> skillType;
         std::optional<std::string> temperament;
+        std::optional<bool> ignoreInitialDialogue;
+        std::optional<bool> ignoreProposal;
+        std::optional<bool> useNpcVoiceInMisc;
+        std::string sourceFile;
+
+        [[nodiscard]] bool HasAnyArchetypeOverride() const noexcept {
+            return socialClass.has_value() || skillType.has_value() || temperament.has_value();
+        }
+
+        [[nodiscard]] bool HasAnyCompatibilityOverride() const noexcept {
+            return ignoreInitialDialogue.has_value() || ignoreProposal.has_value() || useNpcVoiceInMisc.has_value();
+        }
 
         [[nodiscard]] bool HasAnyOverride() const noexcept {
-            return socialClass.has_value() || skillType.has_value() || temperament.has_value();
+            return HasAnyArchetypeOverride() || HasAnyCompatibilityOverride();
         }
     };
 
@@ -68,6 +80,9 @@ namespace MARAS::Engine {
                                            std::size_t* outTotalFiles = nullptr,
                                            std::size_t* outSuccessfulFiles = nullptr,
                                            std::size_t* outTotalEntries = nullptr);
+
+        /// Returns true if optional `"requiredPlugins"` (all) and `"requiredAnyPlugins"` (any) gates on `obj` are satisfied.
+        [[nodiscard]] static bool ArePluginRequirementsMet(const nlohmann::json& obj);
 
         /// Loads and merges all valid NPC override files from `folderPath` into `outOverrides`.
         static bool LoadOverridesFromFolder(const std::filesystem::path& folderPath, OverrideMap& outOverrides);

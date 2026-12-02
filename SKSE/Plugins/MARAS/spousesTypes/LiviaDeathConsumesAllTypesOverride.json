@@ -1,0 +1,10 @@
+{
+  "__formData|Death Consumes All.esp|0xd62": {
+    "comment": "Livia (Death Consumes All)",
+    "social": "nobles",
+    "skill": "warrior",
+    "temperament": "proud",
+    "ignoreProposal": true,
+    "useNpcVoiceInMisc": true
+  }
+}

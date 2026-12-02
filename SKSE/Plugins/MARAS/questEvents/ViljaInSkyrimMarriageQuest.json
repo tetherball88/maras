@@ -1,0 +1,11 @@
+{
+  "__metaInfo": {
+    "description": "Integration with Vilja in Skyrim custom marriage quest"
+  },
+  "__formData|EMCompViljaSkyrim.esp|0x4391": {
+    "comment": "Vilja Romance / Wedding",
+    "onStageChange:104": [
+      "promoteToStatus:__formData|EMCompViljaSkyrim.esp|0xD67:Married"
+    ]
+  }
+}

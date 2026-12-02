@@ -6,6 +6,7 @@ import { isActorChild } from '../../utils/childUtils'
 import {
   ProfileCharacteristicsSection,
   AiPackageSection,
+  NpcCompatibilitySection,
   HouseholdChildrenSection,
   TrackedRelationshipsSection,
 } from './sections'
@@ -46,6 +47,9 @@ export const NpcDetailBody: React.FC<NpcDetailBodyProps> = ({ npcId }) => {
         <ProfileCharacteristicsSection npcId={npcId} className="h-full lg:col-span-2" />
         <AiPackageSection npcId={npcId} className="h-full lg:col-span-1" />
       </div>
+
+      {/* Compatibility, Dialogue & Custom Patch Rules */}
+      <NpcCompatibilitySection npcId={npcId} />
 
       {/* Children and Tracked Relationships (Side-by-side if both present, full width if only one present) */}
       {hasChildren && hasRelationships ? (

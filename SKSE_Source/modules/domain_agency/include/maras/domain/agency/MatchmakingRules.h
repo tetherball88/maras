@@ -5,6 +5,7 @@
 #include "maras/state/WorldState.h"
 #include "maras/state/WorldTables.h"
 
+#include <cstdint>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -28,6 +29,18 @@ namespace MARAS::Domain::Agency {
         SkillType skillType{ SkillType::Warrior };
         Temperament temperament{ Temperament::Proud };
     };
+
+    enum class ScheduledMatchmakingGate : std::uint8_t {
+        Run = 0,
+        SkipDisabled = 1,
+        SkipBeforeInitialScan = 2,
+        SeedBaseline = 3,
+        SkipCooldown = 4
+    };
+
+    [[nodiscard]] ScheduledMatchmakingGate EvaluateScheduledMatchmakingGate(
+        const State::WorldStateSnapshot& snap,
+        float currentGameDay) noexcept;
 
     [[nodiscard]] bool IsOrientationCompatible(
         MatchmakingOrientation orientation,

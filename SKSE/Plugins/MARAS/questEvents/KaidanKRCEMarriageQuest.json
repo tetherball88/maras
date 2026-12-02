@@ -1,0 +1,17 @@
+{
+  "__metaInfo": {
+    "description": "Integration with Kaidan Revoiced - Community Expansion (KRCE) custom marriage quests"
+  },
+  "__formData|KW-Kaidan.esp|0x17f821": {
+    "comment": "Kaidan's Wedding (Small)",
+    "onStageChange:50": [
+      "promoteToStatus:__formData|KW-Kaidan.esp|0x2f9a:Married"
+    ]
+  },
+  "__formData|KW-Kaidan.esp|0x17f824": {
+    "comment": "Kaidan's Wedding (Big)",
+    "onStageChange:50": [
+      "promoteToStatus:__formData|KW-Kaidan.esp|0x2f9a:Married"
+    ]
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "__metaInfo": {
+    "description": "Integration with Astrid - Heart of Ice custom marriage quest"
+  },
+  "__formData|SM_Astrid.esp|0x8440": {
+    "comment": "Astrid's Wedding",
+    "onStageChange:100": [
+      "promoteToStatus:__formData|SM_Astrid.esp|0x5900:Married"
+    ],
+    "onStageChange:200": [
+      "promoteToStatus:__formData|SM_Astrid.esp|0x5900:Married"
+    ],
+    "onStageChange:300": [
+      "promoteToStatus:__formData|SM_Astrid.esp|0x5900:Married"
+    ]
+  }
+}

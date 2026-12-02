@@ -196,7 +196,9 @@ namespace MARAS {
         (void)GetAdoptionSleepAbilityMale();
         (void)GetAdoptionSleepAbilityFemale();
 
+        (void)GetIgnoreInitialDialogueKeyword();
         (void)GetIgnoreProposeKeyword();
+        (void)GetUseNpcVoiceInMiscKeyword();
         (void)GetClothingRichKeyword();
         (void)GetHomeSandboxKeyword();
         (void)GetChildSandboxAroundParentKeyword();
@@ -376,8 +378,16 @@ namespace MARAS {
         return awwwRelationshipFaction_;
     }
 
+    RE::BGSKeyword* FormCache::GetIgnoreInitialDialogueKeyword() {
+        return LazyLoadForm(ignoreInitialDialogueKeyword_, 0xC0A, "TTM ignore initial dialogue keyword");
+    }
+
     RE::BGSKeyword* FormCache::GetIgnoreProposeKeyword() {
         return LazyLoadForm(ignoreProposeKeyword_, 0xC0B, "TTM ignore propose keyword");
+    }
+
+    RE::BGSKeyword* FormCache::GetUseNpcVoiceInMiscKeyword() {
+        return LazyLoadForm(useNpcVoiceInMiscKeyword_, 0xC20, "TTM use NPC voice in misc keyword");
     }
 
     RE::BGSKeyword* FormCache::GetHomeSandboxKeyword() {

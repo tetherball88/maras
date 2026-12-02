@@ -1,0 +1,10 @@
+{
+  "__formData|KW-Kaidan.esp|0x2f9a": {
+    "comment": "Kaidan (KRCE)",
+    "social": "working",
+    "skill": "warrior",
+    "temperament": "independent",
+    "ignoreProposal": true,
+    "useNpcVoiceInMisc": true
+  }
+}

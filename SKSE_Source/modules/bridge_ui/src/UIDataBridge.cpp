@@ -5,9 +5,11 @@
 #include "maras/app/FertilityLifecycleCoordinator.h"
 #include "maras/app/HouseholdUseCases.h"
 #include "maras/app/LineageUseCases.h"
+#include "maras/app/NpcCompatibilityCoordinator.h"
 #include "maras/app/PaternityWorkflowCoordinator.h"
 #include "maras/app/RelationshipUseCases.h"
 #include "maras/app/SettingsCoordinator.h"
+#include "maras/bridge_ui/CompatibilityJsonBuilder.h"
 #include "maras/bridge_ui/HouseholdBuffsJsonBuilder.h"
 #include "maras/bridge_ui/LocaleJsonBuilder.h"
 #include "maras/bridge_ui/ModalManager.h"
@@ -558,6 +560,29 @@ namespace MARAS::Bridge::Ui {
             SendOverviewData();
         } else if (type == "fetchHouseholdBuffs") {
             SendHouseholdBuffs();
+        } else if (type == "fetchCompatibilityData") {
+            SendCompatibilityData();
+        } else if (type == "setCompatibilityAutoSetting") {
+            const std::string key = GetJsonString(payload, "key");
+            const bool enabled = GetJsonBool(payload, "enabled", true);
+            (void)MARAS::App::NpcCompatibilityCoordinator::GetSingleton().SetAutoSetting(key, enabled);
+        } else if (type == "setNpcCompatibilityFlag") {
+            const RE::FormID formId = StringToFormID(GetJsonString(payload, "formId"));
+            const std::string flag = GetJsonString(payload, "flag");
+            const std::string valueStr = GetJsonString(payload, "value", "inherit");
+            const auto tri = MARAS::Domain::Relationships::StringToTriStateOverride(valueStr);
+            (void)MARAS::App::NpcCompatibilityCoordinator::GetSingleton().SetNpcFlagOverride(formId, flag, tri);
+        } else if (type == "resetNpcCompatibilityOverrides") {
+            const RE::FormID formId = StringToFormID(GetJsonString(payload, "formId"));
+            (void)MARAS::App::NpcCompatibilityCoordinator::GetSingleton().ResetNpcOverrides(formId);
+        } else if (type == "setQuestEventEnabled") {
+            const std::string ruleKey = GetJsonString(payload, "ruleKey");
+            const bool enabled = GetJsonBool(payload, "enabled", true);
+            (void)MARAS::App::NpcCompatibilityCoordinator::GetSingleton().SetQuestRuleEnabled(ruleKey, enabled);
+        } else if (type == "syncQuestEventNow") {
+            const RE::FormID questFormId = StringToFormID(GetJsonString(payload, "questFormId"));
+            const auto stage = static_cast<std::uint16_t>(GetJsonInt(payload, "stage", 0));
+            (void)MARAS::App::NpcCompatibilityCoordinator::GetSingleton().SyncQuestEventNow(questFormId, stage);
         } else if (type == "fetchNPCList") {
             SendNPCList();
         } else if (type == "fetchAllSkyrimNpcs") {
@@ -672,6 +697,7 @@ namespace MARAS::Bridge::Ui {
         }
         SendOverviewDataOnMainThread();
         SendHouseholdBuffsOnMainThread();
+        SendCompatibilityDataOnMainThread();
         SendMatchmakingSettingsOnMainThread();
         const RE::FormID detailNpcId = lastRequestedDetailNpcID_.load(std::memory_order_relaxed);
         if (detailNpcId != 0) {
@@ -754,6 +780,23 @@ namespace MARAS::Bridge::Ui {
             return;
         }
         UIManager::GetSingleton().SendToUI("receiveMARASBuffs", DumpJsonSafe(BuildHouseholdBuffsJson()));
+    }
+
+    void UIDataBridge::SendCompatibilityData() {
+        if (!UIManager::GetSingleton().IsDashboardOpen()) {
+            return;
+        }
+        DispatchBridgeMainThread("UIDataBridge::SendCompatibilityData", [this]() {
+            SendCompatibilityDataOnMainThread();
+        });
+    }
+
+    void UIDataBridge::SendCompatibilityDataOnMainThread() {
+        if (!IsDashboardReadyAndOpen()) {
+            return;
+        }
+        UIManager::GetSingleton().SendToUI(
+            "receiveMARASCompatibility", DumpJsonSafe(BuildCompatibilityOverviewJson()));
     }
 
     void UIDataBridge::SendNPCList() {
@@ -1787,6 +1830,9 @@ namespace MARAS::Bridge::Ui {
         }
         detail["status"] = static_cast<std::uint8_t>(visibleStatus);
         detail["originalStatus"] = static_cast<std::uint8_t>(originalStatus);
+        if (auto compat = BuildNpcCompatibilityDetailJson(npcFormID); !compat.is_null() && !compat.empty()) {
+            detail["compatibility"] = std::move(compat);
+        }
         return detail;
     }
 
@@ -3323,6 +3369,10 @@ namespace MARAS::Bridge::Ui {
 
             void SendHouseholdBuffs() override {
                 UIDataBridge::GetSingleton().SendHouseholdBuffs();
+            }
+
+            void SendCompatibilityData() override {
+                UIDataBridge::GetSingleton().SendCompatibilityData();
             }
 
             void SendMatchmakingResults(

@@ -377,6 +377,14 @@ namespace MARAS {
         return false;
     }
 
+    bool SpatialWorldIndex::IsValidAdultBaseCandidate(RE::TESNPC* base) const {
+        if (!base || base->IsDeleted() || IsEffectiveChild(base)) {
+            return false;
+        }
+        std::shared_lock lock(m_mutex);
+        return IsValidNPCCandidate(base, nullptr);
+    }
+
     void SpatialWorldIndex::LoadOverridesLocked() {
         const std::string iniPath = "Data/SKSE/Plugins/MARAS/npc_index_overrides.ini";
         std::ifstream file(iniPath);

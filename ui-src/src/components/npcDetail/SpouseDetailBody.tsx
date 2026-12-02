@@ -7,6 +7,7 @@ import {
   SpouseHousingSection,
   ProfileCharacteristicsSection,
   AiPackageSection,
+  NpcCompatibilitySection,
   HouseholdChildrenSection,
   TrackedRelationshipsSection,
 } from './sections'
@@ -72,6 +73,9 @@ export const SpouseDetailBody: React.FC<SpouseDetailBodyProps> = ({ npcId }) => 
 
       {/* Assigned Residence & Housing (Married Only) */}
       {isMarried && <SpouseHousingSection npcId={npcId} />}
+
+      {/* Compatibility, Dialogue & Custom Patch Rules */}
+      <NpcCompatibilitySection npcId={npcId} />
 
       {/* Children and Tracked Relationships (Side-by-side if both present, full width if only one present) */}
       {hasChildren && hasRelationships ? (

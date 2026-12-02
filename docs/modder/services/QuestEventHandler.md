@@ -13,7 +13,8 @@
 
 `QuestEventManager::LoadConfigFromFolder` reads sorted `*.json` configuration files from `Data/SKSE/Plugins/MARAS/questEvents` at `kDataLoaded`:
 
-- **Root Containers**: Supports top-level `"__formData|Plugin.esp|0xLocalID"` quest keys or an explicit `"quests": { ... }` object. Unresolved quests (missing mods in the active load order) are gracefully skipped and counted in `LoadStatistics`.
+- **Root Containers & Plugin Gates**: Supports top-level `"__formData|Plugin.esp|0xLocalID"` quest keys or an explicit `"quests": { ... }` object, plus optional file-level or quest-level `"requiredPlugins"` (all) and `"requiredAnyPlugins"` (any) load-order gates. Unresolved quests (missing mods in the active load order) are gracefully skipped and counted in `LoadStatistics`. Each loaded entry retains its canonical `ruleKey` (`Plugin|0xLocalID`), `pluginName`, `sourceFile`, and `comment` metadata for Dashboard inspection and per-rule disable checks against `NpcCompatibilityService` (`userNpcCompatibility.json`).
+- **Retroactive & Manual Sync**: `QuestEventManager::IsQuestStageDone` inspects `TESQuest::executedStages` (bit `0x1` done flag, with `currentStage` fallback), enabling `NpcCompatibilityCoordinator` to surface already-completed custom marriage stages in `ScanExistingRelationships`'s initial Player Relationship Audit Modal, auto-sync them on subsequent save loads when `CanRetroactivelySyncQuestMarriage` confirms the NPC has never been `Married`/`Divorced`/`Jilted` with the Player, and execute manual Dashboard **Sync Now** triggers via `ExecuteCommandNow`.
 - **Event Trigger Keys**:
   - `onStart`: Array of commands run when `TESQuestStartStopEvent` fires with `started == true`.
   - `onStop`: Array of commands run when `TESQuestStartStopEvent` fires with `started == false`.

@@ -33,6 +33,7 @@ namespace MARAS::App {
             void SendNPCList() override {}
             void SendNPCDetail(std::uint32_t) override {}
             void SendHouseholdBuffs() override {}
+            void SendCompatibilityData() override {}
             void SendMatchmakingResults(const std::vector<MatchmakingResult>&, bool) override {}
             void SendGeneratedMemories(std::uint32_t, const nlohmann::json&) override {}
             void OnAffectionChanged(std::uint32_t, int) override {}

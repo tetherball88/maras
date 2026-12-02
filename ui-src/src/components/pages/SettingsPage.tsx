@@ -9,6 +9,7 @@ import { ChildrenSettings } from '../settings/ChildrenSettings'
 import { FertilitySettings } from '../settings/FertilitySettings'
 import { AIDialogueSettings } from '../settings/AIDialogueSettings'
 import { SkyrimNetSettings } from '../settings/SkyrimNetSettings'
+import { CompatibilitySettings } from '../settings/CompatibilitySettings'
 import { CheatsSettings } from '../settings/CheatsSettings'
 import { ScrollArea } from '@/components/ui/scroll-area'
 
@@ -36,6 +37,8 @@ export const SettingsPage: React.FC = () => {
         return <AIDialogueSettings />
       case 'skyrimNet':
         return <SkyrimNetSettings />
+      case 'compatibility':
+        return <CompatibilitySettings />
       case 'cheats':
         return <CheatsSettings />
       default:

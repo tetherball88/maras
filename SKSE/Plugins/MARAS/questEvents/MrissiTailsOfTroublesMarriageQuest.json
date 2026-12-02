@@ -1,0 +1,11 @@
+{
+  "__metaInfo": {
+    "description": "Integration with M'rissi's Tails of Troubles custom marriage quest"
+  },
+  "__formData|MrissiTailOfTroubles.esp|0x30DCA3": {
+    "comment": "Ceremonial Turmoil (M'rissi Marriage)",
+    "onStageChange:125": [
+      "promoteToStatus:__formData|MrissiTailOfTroubles.esp|0xAA19:Married"
+    ]
+  }
+}

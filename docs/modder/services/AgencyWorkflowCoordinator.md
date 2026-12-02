@@ -25,6 +25,7 @@
 ## 2. Subsystems & Decision Flows
 
 ### 2.1 Autonomous & UI Matchmaking
+- **Scheduled Startup & Interval Gate (`EvaluateScheduledMatchmakingGate`)**: Blocks autonomous scheduled matchmaking while `initialRelationshipScanDone` is false (new-game chargen deferral), seeds `lastMatchmakingDay` on initial scan completion and on unseeded/backwards-clock saves instead of firing on Day 0/1, and enforces `matchmakingIntervalDays` before dispatching a scheduled batch.
 - **Eligibility & Orientation (`MatchmakingRules`)**: Filters out dead, synthetic child, Player-committed (`IsMainTierStatus`), and per-NPC cooldown actors (`matchmakingNpcCooldownDays`), enforcing all seven configured `MatchmakingOrientation` pairings (`Any`, `Heterosexual`, `Homosexual`, `Gay`, `Lesbian`, `HeteroAndGay`, `HeteroAndLesbian`).
 - **Dual Mode Execution (`NpcMatchmaker` & SkyrimNet)**:
   - When `IsSkyrimNetAvailable()` is true (caller-level gate), runs SkyrimNet LLM matchmaking or SkyrimNet Decisions API verification (`EvaluateMatchmakingVerify`) and optional memory previewing via [`SkyrimNetMemoryService`](SkyrimNetMemoryService.md).

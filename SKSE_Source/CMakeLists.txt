@@ -102,6 +102,7 @@ add_library(maras_domain_relationships STATIC
     modules/domain_relationships/src/SpouseHierarchyRules.cpp
     modules/domain_relationships/src/MarriageDifficultyRules.cpp
     modules/domain_relationships/src/NpcTypeRules.cpp
+    modules/domain_relationships/src/NpcCompatibilityRules.cpp
     modules/domain_relationships/src/RelationshipSettlementRules.cpp
     modules/domain_relationships/src/GiftAndIntimacyRules.cpp
     modules/domain_relationships/src/AwwwRules.cpp
@@ -203,6 +204,7 @@ add_library(maras_engine OBJECT
     modules/engine/src/DeathEventHandler.cpp
     modules/engine/src/DeferredActorResolver.cpp
     modules/engine/src/DialogueEventSink.cpp
+    modules/engine/src/DialogueExpansionScanner.cpp
     modules/engine/src/EncounterConfigLoader.cpp
     modules/engine/src/EngineLogging.cpp
     modules/engine/src/FactionHooks.cpp
@@ -220,6 +222,7 @@ add_library(maras_engine OBJECT
     modules/engine/src/MarriageDifficultyLoader.cpp
     modules/engine/src/MorwhaIntegrationService.cpp
     modules/engine/src/NamePoolLoader.cpp
+    modules/engine/src/NpcCompatibilityService.cpp
     modules/engine/src/NPCIndexReportWriter.cpp
     modules/engine/src/NPCTypeDeterminer.cpp
     modules/engine/src/PackageReconciler.cpp
@@ -277,6 +280,7 @@ add_library(maras_app OBJECT
     modules/app/src/MatchmakingContextBuilder.cpp
     modules/app/src/MigrationDiagnosticsCoordinator.cpp
     modules/app/src/ModalTypes.cpp
+    modules/app/src/NpcCompatibilityCoordinator.cpp
     modules/app/src/OnboardingCoordinator.cpp
     modules/app/src/PaternityWorkflowCoordinator.cpp
     modules/app/src/RelationshipInteractionCoordinator.cpp
@@ -311,6 +315,7 @@ target_link_libraries(maras_bridge_papyrus PRIVATE maras_app maras_engine)
 target_precompile_headers(maras_bridge_papyrus REUSE_FROM maras_pch_engine)
 
 add_library(maras_bridge_ui OBJECT
+    modules/bridge_ui/src/CompatibilityJsonBuilder.cpp
     modules/bridge_ui/src/ConfirmationModal.cpp
     modules/bridge_ui/src/HouseholdBuffsJsonBuilder.cpp
     modules/bridge_ui/src/LocaleJsonBuilder.cpp

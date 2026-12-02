@@ -10,6 +10,7 @@
 #include "maras/app/HouseholdUseCases.h"
 #include "maras/app/LineageUseCases.h"
 #include "maras/app/MigrationDiagnosticsCoordinator.h"
+#include "maras/app/NpcCompatibilityCoordinator.h"
 #include "maras/app/OnboardingCoordinator.h"
 #include "maras/app/PaternityWorkflowCoordinator.h"
 #include "maras/app/RelationshipUseCases.h"
@@ -30,6 +31,7 @@
 #include "maras/engine/DeathEventHandler.h"
 #include "maras/engine/DeferredActorResolver.h"
 #include "maras/engine/DialogueEventSink.h"
+#include "maras/engine/DialogueExpansionScanner.h"
 #include "maras/engine/EncounterConfigLoader.h"
 #include "maras/engine/EngineEventHooks.h"
 #include "maras/engine/EngineLogging.h"
@@ -43,6 +45,7 @@
 #include "maras/engine/LocalizationService.h"
 #include "maras/engine/MarriageDifficultyLoader.h"
 #include "maras/engine/NamePoolLoader.h"
+#include "maras/engine/NpcCompatibilityService.h"
 #include "maras/engine/PackageReconciler.h"
 #include "maras/engine/PlayerChildrenEngineOps.h"
 #include "maras/engine/PlayerMiscStatsTracker.h"
@@ -522,6 +525,7 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse) {
                             MARAS::GlobalVarReconciler::GetSingleton().ResetSessionGlobalsToDefaults();
                         }
                         MARAS::GlobalVarReconciler::GetSingleton().ReconcileGlobals();
+                        MARAS::App::NpcCompatibilityCoordinator::GetSingleton().ReconcileAllKeywordsOnLoad();
                         MARAS::FactionReconciler::GetSingleton().ReconcilePlayer();
                         MARAS::BuffReconciler::GetSingleton().ReconcilePlayerBuffs();
 
@@ -533,9 +537,17 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse) {
                             ui.ResetNewGameDeferral();
                             if (!MARAS::App::SettingsCoordinator::GetSingleton().Snapshot()->initialRelationshipScanDone) {
                                 MARAS::App::RelationshipUseCases::GetSingleton().ScanExistingRelationships(/*isNewGame=*/false);
-                                MARAS::State::WorldStore::GetSingleton().Modify([](MARAS::State::WorldState& ws) {
+                                const float currentDay =
+                                    RE::Calendar::GetSingleton() ? RE::Calendar::GetSingleton()->GetDaysPassed() : -1.0f;
+                                MARAS::State::WorldStore::GetSingleton().Modify([currentDay](MARAS::State::WorldState& ws) {
                                     ws.settings.Write().initialRelationshipScanDone = true;
+                                    if (currentDay >= 0.0f && ws.cooldowns.Read().lastMatchmakingDay < 0.0f) {
+                                        ws.cooldowns.Write().lastMatchmakingDay = currentDay;
+                                    }
                                 });
+                            } else {
+                                (void)MARAS::App::NpcCompatibilityCoordinator::GetSingleton()
+                                    .SyncCompletedCustomMarriagesOnLoad();
                             }
                         }
 
@@ -583,6 +595,11 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse) {
 
                         // Build spatial index (NPCs, home cells, inn destinations)
                         MARAS::SpatialWorldIndex::GetSingleton().BuildIndex();
+
+                        // Scan custom voices & vanilla-voiced dialogue expansions, then load global compatibility rules
+                        MARAS::Engine::DialogueExpansionScanner::GetSingleton().ScanAtDataLoaded();
+                        MARAS::Engine::NpcCompatibilityService::GetSingleton().InitializeAtDataLoaded(
+                            relUseCases.CopyOverrides());
 
                         // Load quest event configurations
                         const std::filesystem::path questEventFolder = "Data/SKSE/Plugins/MARAS/questEvents";

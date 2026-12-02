@@ -20,6 +20,10 @@ Responses:
 Conditions:
 - MutagenObjectType: ConditionFloat
   Data:
+    MutagenObjectType: HasKeywordConditionData
+    Keyword: 000C0B:TT_MARAS.esp
+- MutagenObjectType: ConditionFloat
+  Data:
     MutagenObjectType: GetFactionRankConditionData
     Faction: 0005D2:TT_MARAS.esp
   ComparisonValue: 1

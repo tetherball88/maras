@@ -483,18 +483,27 @@ namespace MARAS::App {
 
     void AgencyWorkflowCoordinator::TryScheduledMatchmaking(float currentGameDay) {
         const auto snap = State::WorldStore::GetSingleton().Snapshot();
-        if (!snap->settings || !snap->settings->matchmakingEnabled) {
-            return;
-        }
-        if (IsMatchmakingRunning()) {
-            MARAS_LOG_DEBUG("[AgencyWorkflowCoordinator] TryScheduledMatchmaking skipped: batch already in progress");
+        if (!snap) {
             return;
         }
 
-        const float lastDay = GetLastMatchmakingDay();
-        const int intervalDays = std::max(1, snap->settings->matchmakingIntervalDays);
-        if (lastDay >= 0.0f && currentGameDay >= lastDay &&
-            (currentGameDay - lastDay) < static_cast<float>(intervalDays)) {
+        switch (Domain::Agency::EvaluateScheduledMatchmakingGate(*snap, currentGameDay)) {
+            case Domain::Agency::ScheduledMatchmakingGate::SkipDisabled:
+            case Domain::Agency::ScheduledMatchmakingGate::SkipCooldown:
+                return;
+            case Domain::Agency::ScheduledMatchmakingGate::SkipBeforeInitialScan:
+                MARAS_LOG_DEBUG("[AgencyWorkflowCoordinator] TryScheduledMatchmaking skipped: initial relationship scan not complete");
+                return;
+            case Domain::Agency::ScheduledMatchmakingGate::SeedBaseline:
+                SetLastMatchmakingDay(currentGameDay);
+                MARAS_LOG_INFO("[AgencyWorkflowCoordinator] Seeded scheduled matchmaking baseline to day {:.2f}", currentGameDay);
+                return;
+            case Domain::Agency::ScheduledMatchmakingGate::Run:
+                break;
+        }
+
+        if (IsMatchmakingRunning()) {
+            MARAS_LOG_DEBUG("[AgencyWorkflowCoordinator] TryScheduledMatchmaking skipped: batch already in progress");
             return;
         }
 

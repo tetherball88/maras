@@ -1,0 +1,11 @@
+{
+  "__metaInfo": {
+    "description": "Integration with Mirai custom marriage quest"
+  },
+  "__formData|zMirai.esp|0xc528f": {
+    "comment": "Mirai Marriage",
+    "onStageChange:95": [
+      "promoteToStatus:__formData|zMirai.esp|0xd61:Married"
+    ]
+  }
+}

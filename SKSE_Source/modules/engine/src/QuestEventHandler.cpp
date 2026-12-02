@@ -4,11 +4,13 @@
 #include "maras/engine/EngineEventHooks.h"
 #include "maras/engine/EngineLogging.h"
 #include "maras/engine/FormUtils.h"
+#include "maras/engine/NpcCompatibilityService.h"
 #include "maras/engine/QuestEventConfigLoader.h"
 #include "maras/engine/SpatialWorldIndex.h"
 #include "maras/engine/TaskDispatcher.h"
 #include "maras/foundation/StringUtils.h"
 
+#include <algorithm>
 #include <filesystem>
 #include <mutex>
 
@@ -57,6 +59,11 @@ namespace MARAS {
         for (const auto& [questID, engineCfg] : loadedConfigs) {
             QuestEventConfig cfg{};
             cfg.questFormID = engineCfg.questFormID != 0 ? engineCfg.questFormID : questID;
+            cfg.ruleKey = engineCfg.ruleKey;
+            cfg.formKey = engineCfg.formKey;
+            cfg.pluginName = engineCfg.pluginName;
+            cfg.sourceFile = engineCfg.sourceFile;
+            cfg.comment = engineCfg.comment;
             cfg.onStartCommands = ConvertCommandList(engineCfg.onStartCommands);
             cfg.onStopCommands = ConvertCommandList(engineCfg.onStopCommands);
             for (const auto& [stage, stageCmds] : engineCfg.onStageChangeCommands) {
@@ -81,6 +88,42 @@ namespace MARAS {
         return nullptr;
     }
 
+    std::vector<QuestEventConfig> QuestEventManager::GetAllConfigs() const {
+        std::vector<QuestEventConfig> out;
+        out.reserve(questConfigs_.size());
+        for (const auto& [_, cfg] : questConfigs_) {
+            out.push_back(cfg);
+        }
+        std::sort(out.begin(), out.end(), [](const QuestEventConfig& a, const QuestEventConfig& b) {
+            if (a.pluginName != b.pluginName) {
+                return a.pluginName < b.pluginName;
+            }
+            return a.questFormID < b.questFormID;
+        });
+        return out;
+    }
+
+    bool QuestEventManager::IsQuestStageDone(const RE::TESQuest* quest, std::uint16_t stage) noexcept {
+        if (!quest) {
+            return false;
+        }
+        if (quest->executedStages) {
+            for (const auto& st : *quest->executedStages) {
+                if (st.data.index == stage && (st.data.flags.underlying() & 0x1u) != 0) {
+                    return true;
+                }
+            }
+        }
+        return stage > 0 && quest->GetCurrentStageID() == stage &&
+               (quest->alreadyRun || quest->IsRunning() || quest->IsCompleted());
+    }
+
+    bool QuestEventManager::ExecuteCommandNow(const QuestCommand& command,
+                                              RE::TESQuest* quest,
+                                              const std::string& context) {
+        return ExecuteCommand(command, quest, context);
+    }
+
     void QuestEventManager::ExecuteQuestStartCommands(RE::TESQuest* quest) {
         if (!quest) {
             return;
@@ -88,6 +131,11 @@ namespace MARAS {
 
         auto it = questConfigs_.find(quest->GetFormID());
         if (it != questConfigs_.end() && !it->second.onStartCommands.empty()) {
+            if (Engine::NpcCompatibilityService::GetSingleton().IsQuestRuleDisabled(it->second.ruleKey)) {
+                MARAS_LOG_DEBUG("Quest started: {} (0x{:08X}) skipped (rule '{}' disabled in userNpcCompatibility.json)",
+                                quest->GetName(), quest->GetFormID(), it->second.ruleKey);
+                return;
+            }
             MARAS_LOG_INFO("Quest started: {} (0x{:08X}), executing {} commands", quest->GetName(),
                            quest->GetFormID(), it->second.onStartCommands.size());
             ExecuteCommands(it->second.onStartCommands, quest, "onStart");
@@ -101,6 +149,11 @@ namespace MARAS {
 
         auto it = questConfigs_.find(quest->GetFormID());
         if (it != questConfigs_.end() && !it->second.onStopCommands.empty()) {
+            if (Engine::NpcCompatibilityService::GetSingleton().IsQuestRuleDisabled(it->second.ruleKey)) {
+                MARAS_LOG_DEBUG("Quest stopped: {} (0x{:08X}) skipped (rule '{}' disabled in userNpcCompatibility.json)",
+                                quest->GetName(), quest->GetFormID(), it->second.ruleKey);
+                return;
+            }
             MARAS_LOG_INFO("Quest stopped: {} (0x{:08X}), executing {} commands", quest->GetName(),
                            quest->GetFormID(), it->second.onStopCommands.size());
             ExecuteCommands(it->second.onStopCommands, quest, "onStop");
@@ -114,6 +167,11 @@ namespace MARAS {
 
         auto it = questConfigs_.find(quest->GetFormID());
         if (it != questConfigs_.end()) {
+            if (Engine::NpcCompatibilityService::GetSingleton().IsQuestRuleDisabled(it->second.ruleKey)) {
+                MARAS_LOG_DEBUG("Quest stage changed: {} (0x{:08X}) stage {} skipped (rule '{}' disabled)",
+                                quest->GetName(), quest->GetFormID(), stage, it->second.ruleKey);
+                return;
+            }
             auto stageIt = it->second.onStageChangeCommands.find(stage);
             if (stageIt != it->second.onStageChangeCommands.end() && !stageIt->second.empty()) {
                 MARAS_LOG_INFO("Quest stage changed: {} (0x{:08X}) stage {}, executing {} commands",

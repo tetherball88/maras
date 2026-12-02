@@ -172,6 +172,7 @@ export interface NPCProfile {
   blockedFromAdoptionReason?: string
   pendingIntent?: string
   hasBeastblood?: boolean
+  compatibility?: NpcCompatibilityDetail
 }
 
 export interface RelationshipPair {
@@ -499,6 +500,98 @@ export interface HouseholdBuffsData {
   followerBuffs: BuffItem[]
   activePermanentCount: number
   activeFollowerCount: number
+}
+
+export type CompatibilityTriState = 'inherit' | 'on' | 'off'
+
+export type CompatibilityFlagSource =
+  | 'none'
+  | 'auto_custom_voice'
+  | 'auto_dialogue_expansion'
+  | 'spid'
+  | 'patch'
+  | 'user'
+  | 'released_after_marriage'
+
+export interface ResolvedCompatibilityFlag {
+  effective: boolean
+  baseline: boolean
+  source: CompatibilityFlagSource
+  userOverride: CompatibilityTriState
+}
+
+export interface QuestEventCommandItem {
+  commandType: string
+  npcSpecifier: string
+  npcFormId: string
+  npcBaseFormId: string
+  npcName: string
+  argument: string
+  isSynced: boolean
+  isDeceased: boolean
+  canSyncNow: boolean
+}
+
+export interface QuestEventTriggerItem {
+  triggerType: 'start' | 'stage' | 'stop'
+  stage?: number
+  stageDone: boolean
+  commands: QuestEventCommandItem[]
+}
+
+export interface QuestEventRuleItem {
+  ruleKey: string
+  questFormId: string
+  formKey: string
+  pluginName: string
+  sourceFile: string
+  comment: string
+  questName: string
+  questEditorId: string
+  currentStage: number
+  isRunning: boolean
+  isCompleted: boolean
+  enabled: boolean
+  triggers: QuestEventTriggerItem[]
+}
+
+export interface NpcCompatibilityRuleItem {
+  formId: string
+  baseFormId: string
+  canonicalFormKey: string
+  name: string
+  originPlugin: string
+  voiceTypeEditorId: string
+  voiceTypePlugin: string
+  isCustomVoice: boolean
+  hasDialogueExpansion: boolean
+  dialogueExpansionPlugin: string
+  dialogueExpansionLineCount: number
+  patchSourceFile: string
+  hasExternalSpidBaseline: boolean
+  isRegistered: boolean
+  playerStatus: RelationshipStatus
+  ignoreProposalHiddenByMarriage: boolean
+  flags: {
+    ignoreInitialDialogue: ResolvedCompatibilityFlag
+    ignoreProposal: ResolvedCompatibilityFlag
+    useNpcVoiceInMisc: ResolvedCompatibilityFlag
+  }
+}
+
+export interface NpcCompatibilityDetail extends NpcCompatibilityRuleItem {
+  questHooks?: QuestEventRuleItem[]
+}
+
+export interface CompatibilityAutoSettings {
+  autoCustomVoiceGreetings: boolean
+  autoDialogueExpansionGreetings: boolean
+}
+
+export interface CompatibilityOverviewData {
+  autoSettings: CompatibilityAutoSettings
+  questEvents: QuestEventRuleItem[]
+  npcRules: NpcCompatibilityRuleItem[]
 }
 
 export * from './types/modal'

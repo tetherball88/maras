@@ -381,8 +381,18 @@ namespace MARAS {
             return;
         }
 
-        // Check if day has changed (comparing integer part)
-        if (static_cast<int>(currentDay) != static_cast<int>(previousGameDay_)) {
+        // Only advance on forward day rollovers; re-sync silently if the clock moves backwards
+        // (e.g., Alternate Start resetting GameDaysPassed during new-game setup).
+        const int currentDayInt = static_cast<int>(currentDay);
+        const int previousDayInt = static_cast<int>(previousGameDay_);
+        if (currentDayInt < previousDayInt) {
+            MARAS_LOG_INFO("Game day moved backwards: {} -> {} — re-syncing baseline without day-change tick",
+                           previousGameDay_, currentDay);
+            previousGameDay_ = currentDay;
+            return;
+        }
+
+        if (currentDayInt > previousDayInt) {
             MARAS_LOG_INFO("Game day changed: {} -> {}", previousGameDay_, currentDay);
 
             if (auto* hooks = Engine::GetEngineEventHooks()) {

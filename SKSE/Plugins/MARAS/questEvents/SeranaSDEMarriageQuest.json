@@ -1,0 +1,11 @@
+{
+  "__metaInfo": {
+    "description": "Integration with Serana Dialogue Expansion (SDE) custom romance"
+  },
+  "__formData|SeranaDialogueExpansion - Romance.esp|0xB2F967": {
+    "comment": "Ambivalence (SDE Romance)",
+    "onStageChange:25": [
+      "promoteToStatus:__formData|Dawnguard.esm|0x2b74:Married"
+    ]
+  }
+}

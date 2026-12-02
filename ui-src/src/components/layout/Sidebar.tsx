@@ -22,6 +22,7 @@ import {
   CheckSquare,
   Dna,
   Clapperboard,
+  Puzzle,
 } from 'lucide-react'
 import { AppTooltip } from '../shared/AppTooltip'
 import { useTranslation } from '../../i18n'
@@ -74,6 +75,7 @@ export const subNavConfig: Record<string, SubItem[]> = {
     { id: 'fertility', label: 'Fertility', labelKey: 'layout.subNav.settings.fertility', icon: Dna },
     { id: 'aiDialogue', label: 'AI Dialogues', labelKey: 'layout.subNav.settings.aiDialogue', icon: Bot },
     { id: 'skyrimNet', label: 'SkyrimNet', labelKey: 'layout.subNav.settings.skyrimNet', icon: ShieldAlert },
+    { id: 'compatibility', label: 'Compatibility & Patches', labelKey: 'layout.subNav.settings.compatibility', icon: Puzzle },
     { id: 'cheats', label: 'Cheats & Debug', labelKey: 'layout.subNav.settings.cheats', icon: Wrench },
   ],
 }

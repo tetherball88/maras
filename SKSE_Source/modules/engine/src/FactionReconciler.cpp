@@ -1,5 +1,6 @@
 #include "maras/engine/FactionReconciler.h"
 
+#include "maras/domain/relationships/NpcCompatibilityRules.h"
 #include "maras/domain/relationships/RelationshipRules.h"
 #include "maras/engine/ActorEngineUtils.h"
 #include "maras/engine/ActorService.h"
@@ -8,6 +9,7 @@
 #include "maras/engine/DeferredActorResolver.h"
 #include "maras/engine/EngineLogging.h"
 #include "maras/engine/FormCache.h"
+#include "maras/engine/NpcCompatibilityService.h"
 #include "maras/engine/SpatialWorldIndex.h"
 #include "maras/engine/TaskDispatcher.h"
 #include "maras/engine/TrainingCatalogLoader.h"
@@ -618,8 +620,12 @@ namespace MARAS {
         }
 
         const bool isBlockedFamily = IsBlockedPlayerFamilyActor(actorId, *snap);
+        const bool reachedMarriage =
+            Domain::Relationships::HasReachedPlayerMarriageLifecycle(*snap, Foundation::ActorId{ actorId });
+        const bool ignoreProposal =
+            Engine::NpcCompatibilityService::GetSingleton().IsProposalIgnored(actorId, reachedMarriage);
         const auto adultPlan = State::ComputeAdultActorFactionPlan(
-            *snap, Foundation::ActorId{ actorId }, adultClassId, isBlockedFamily);
+            *snap, Foundation::ActorId{ actorId }, adultClassId, isBlockedFamily, ignoreProposal);
         if (adultPlan.isRelevantAdult) {
             ReconcileAdultFactions(actor, *snap, adultPlan);
             return;

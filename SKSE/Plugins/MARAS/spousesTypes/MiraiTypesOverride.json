@@ -1,0 +1,10 @@
+{
+  "__formData|zMirai.esp|0xd61": {
+    "comment": "Mirai",
+    "social": "working",
+    "skill": "mage",
+    "temperament": "independent",
+    "ignoreProposal": true,
+    "useNpcVoiceInMisc": true
+  }
+}

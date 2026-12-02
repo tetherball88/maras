@@ -20,6 +20,10 @@ Responses:
 Conditions:
 - MutagenObjectType: ConditionFloat
   Data:
+    MutagenObjectType: HasKeywordConditionData
+    Keyword: 000C20:TT_MARAS.esp
+- MutagenObjectType: ConditionFloat
+  Data:
     MutagenObjectType: LocationHasKeywordConditionData
     RunOnType: Reference
     Reference: 000014:Skyrim.esm

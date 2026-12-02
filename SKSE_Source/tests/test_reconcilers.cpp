@@ -918,3 +918,39 @@ MARAS_TEST(Reconcilers, AdultActorFactions_AwwwRelationshipRankMapping) {
     MARAS_CHECK(!ComputeAdultActorFactionPlan(*store.Snapshot(), npc, {}, /*isBlockedPlayerFamily=*/true)
                      .awwwRelationshipRank.has_value());
 }
+
+MARAS_TEST(Reconcilers, AdultActorFactions_IgnoreProposalSuppressesPotentialMarriageUntilMarried) {
+    WorldStore store{};
+    constexpr ActorId customNpc{ 0x0001E301u };
+
+    store.Modify([&](WorldState& ws) {
+        ws.actors.Write().Upsert(MakeAdultProfile(customNpc.raw()));
+        AddRelationship(ws, customNpc, ActorId::Player(), RelationshipStatus::Dating);
+    });
+
+    // While Dating with ignoreMarasProposal active -> suppress non-native PotentialMarriageFaction & keep keyword
+    const auto blockedPlan = ComputeAdultActorFactionPlan(*store.Snapshot(), customNpc, {}, false, /*ignoreMarasProposal=*/true);
+    MARAS_CHECK_EQ(blockedPlan.marriagePotentialOp, FactionMembershipOp::EnsureAbsent);
+    MARAS_CHECK(!blockedPlan.forceStripMarriagePotential);
+    MARAS_CHECK(!blockedPlan.clearIgnoreProposeKeyword);
+
+    // Once Married via custom quest -> clear ignore keyword and restore PotentialMarriageFaction
+    store.Modify([&](WorldState& ws) {
+        auto& edge = ws.relationships.Write().GetOrCreateEdge(customNpc, ActorId::Player());
+        edge.statusHistory.push_back({ RelationshipStatus::Dating, RelationshipStatus::Married, 5.0f, ActorId::Player() });
+        edge.status = RelationshipStatus::Married;
+    });
+    const auto marriedPlan = ComputeAdultActorFactionPlan(*store.Snapshot(), customNpc, {}, false, /*ignoreMarasProposal=*/true);
+    MARAS_CHECK_EQ(marriedPlan.marriagePotentialOp, FactionMembershipOp::EnsurePresent);
+    MARAS_CHECK(marriedPlan.clearIgnoreProposeKeyword);
+
+    // After Divorce & re-Dating -> history still releases ignoreProposal so re-marriage via MARAS works
+    store.Modify([&](WorldState& ws) {
+        auto& edge = ws.relationships.Write().GetOrCreateEdge(customNpc, ActorId::Player());
+        edge.statusHistory.push_back({ RelationshipStatus::Married, RelationshipStatus::Divorced, 6.0f, ActorId::Player() });
+        edge.status = RelationshipStatus::Dating;
+    });
+    const auto postDivorceDatingPlan = ComputeAdultActorFactionPlan(*store.Snapshot(), customNpc, {}, false, /*ignoreMarasProposal=*/true);
+    MARAS_CHECK_EQ(postDivorceDatingPlan.marriagePotentialOp, FactionMembershipOp::EnsurePresent);
+    MARAS_CHECK(postDivorceDatingPlan.clearIgnoreProposeKeyword);
+}

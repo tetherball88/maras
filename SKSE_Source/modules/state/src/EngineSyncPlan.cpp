@@ -169,7 +169,8 @@ namespace MARAS::State {
         const WorldStateSnapshot& snap,
         ActorId actorId,
         std::string_view adultChildClassId,
-        bool isBlockedPlayerFamily) {
+        bool isBlockedPlayerFamily,
+        bool ignoreMarasProposal) {
         AdultActorFactionPlan plan{};
         if (!snap.actors || !snap.relationships || !snap.affairs || !snap.lineage ||
             !snap.hierarchy || !snap.household || !snap.affection || !snap.settings) {
@@ -356,18 +357,36 @@ namespace MARAS::State {
                     }
                 }
 
-                if (marriedToNpc && !snap.settings->enablePlayerPolygamy) {
+                bool hasReachedPlayerMarriageLifecycle =
+                    (playerStatus == RelationshipStatus::Engaged ||
+                     playerStatus == RelationshipStatus::Married ||
+                     playerStatus == RelationshipStatus::Divorced ||
+                     playerStatus == RelationshipStatus::Jilted);
+                if (!hasReachedPlayerMarriageLifecycle) {
+                    if (const auto* playerEdge = snap.relationships->FindEdge(actorId, ActorId::Player())) {
+                        for (const auto& entry : playerEdge->statusHistory) {
+                            if (entry.toStatus == RelationshipStatus::Engaged ||
+                                entry.toStatus == RelationshipStatus::Married ||
+                                entry.toStatus == RelationshipStatus::Divorced ||
+                                entry.toStatus == RelationshipStatus::Jilted ||
+                                entry.fromStatus == RelationshipStatus::Married) {
+                                hasReachedPlayerMarriageLifecycle = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                if (ignoreMarasProposal && !hasReachedPlayerMarriageLifecycle) {
+                    plan.marriagePotentialOp = FactionMembershipOp::EnsureAbsent;
+                } else if (marriedToNpc && !snap.settings->enablePlayerPolygamy) {
                     plan.marriagePotentialOp = FactionMembershipOp::EnsureAbsent;
                 } else if (playerStatus != RelationshipStatus::Unknown ||
                            hasDivorcedOrCandidateNpcEdge) {
                     plan.marriagePotentialOp = FactionMembershipOp::EnsurePresent;
                 }
 
-                plan.clearIgnoreProposeKeyword =
-                    (playerStatus == RelationshipStatus::Engaged ||
-                     playerStatus == RelationshipStatus::Married ||
-                     playerStatus == RelationshipStatus::Divorced ||
-                     playerStatus == RelationshipStatus::Jilted);
+                plan.clearIgnoreProposeKeyword = hasReachedPlayerMarriageLifecycle;
             }
         }
 

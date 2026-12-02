@@ -1,0 +1,11 @@
+{
+  "__metaInfo": {
+    "description": "Integration with Val Serano custom marriage quest"
+  },
+  "__formData|AX ValSerano.esp|0x9b2444": {
+    "comment": "Val Serano's Wedding",
+    "onStageChange:130": [
+      "promoteToStatus:__formData|AX ValSerano.esp|0xAA0F:Married"
+    ]
+  }
+}

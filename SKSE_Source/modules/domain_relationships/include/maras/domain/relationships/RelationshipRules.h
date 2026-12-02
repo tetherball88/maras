@@ -28,6 +28,8 @@ namespace MARAS::Domain::Relationships {
         bool areEngineFamily{ false };
         int playerRelationshipRank{ 0 };
         bool partnerCheatedOnPlayer{ false };
+        bool ignoreMarasProposalA{ false };
+        bool ignoreMarasProposalB{ false };
         std::string engineFamilyReason{};
     };
 

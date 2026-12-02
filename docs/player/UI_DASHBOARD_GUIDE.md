@@ -111,6 +111,7 @@ Clicking on **any NPC's name or card** anywhere in the Dashboard opens their ful
 - **Affection Slider**: View their exact `0–100` Affection score, see how many days it's been since you last visited, or manually slide their affection up or down.
 - **Spouse Rank & Housing**: Change a spouse's **Hierarchy Rank**, move them (and their kids!) to a different **Player House**, and toggle **Stay at Home** so they don't wander back to their old town.
 - **AI Package Inspector**: See the exact Creation Engine AI package the NPC is running right now (great for checking if they're sandboxing at home, following you, or working).
+- **Compatibility, Dialogue & Patch Rules**: Inspect the NPC's origin plugin, voice type, auto-detected dialogue expansion, and any bound custom marriage quest hooks, and toggle **Ignore Initial Dialogue**, **Block MARAS Proposal** *(automatically hidden once married/engaged/divorced/jilted with you so divorce & re-marriage work normally)*, and **Custom Greeting / Goodbye** live in-game.
 - **Parent & Guardian Slot Swapping** *(on a Child's profile)*: Click any of the parent cards (**Guardian A**, **Guardian B**, **Biological Mother** [female NPCs], **Biological Father** [male NPCs], or **Presumed Father** [male NPCs, visible when secrets are revealed]) to open an inline searchable NPC picker and reassign or clear any guardian or lineage slot on the fly! Children who inherited lycanthropy from werewolf parents also display a **`🐺 Beastblood`** badge *(masked in Intrigue Mode when tied to undiscovered paternity unless a visible parent is a known werewolf)*.
 - 🐕 **Child Pet & Critter Manager** *(on your Child's profile)*:
   - See if your child has adopted a **Follower Pet** (like Meeko or a stray dog) or dragged home a **Wild Critter** (like a mudcrab, skeever, or frostbite spider! 🕷️).
@@ -120,7 +121,7 @@ Clicking on **any NPC's name or card** anywhere in the Dashboard opens their ful
 
 ## 6. Tab 4: ⚙️ Settings — Make It Your Own
 
-The **Settings** tab replaces traditional MCM pages with **10 organized sub-pages**:
+The **Settings** tab replaces traditional MCM pages with **11 organized sub-pages**:
 
 1. 🎛️ **General**: Configure **Interface & Accessibility** (**Language** selector with automatic `Skyrim.ini` detection + **Reload Localization** live-reload button, **Auto-Pause Game on Dashboard Open**, **Full Screen Mode**, and **UI & Font Scale (`75%–150%`)**), change your **Dashboard Hotkey** (and `Ctrl`/`Shift`/`Alt` modifiers), toggle **Player Polygamy**, toggle **Disable Polygamy Quest** (stops/resets *"The Flame Divides Not"* and prevents it starting upon sleep), toggle **Skip Wedding Ceremony**, and adjust the **Affection Decay Multiplier** (`0.0x`–`2.0x`) and **Loneliness Threshold (Days)** (`1d`–`14d`) sliders.
 2. ☑️ **Confirmations**: Choose which relationship milestones (*Dating*, *Lover*, *Engaged*, *Married*, *Breakup/Divorce*, *Open/Close*) show an in-game confirmation prompt before happening.
@@ -131,7 +132,8 @@ The **Settings** tab replaces traditional MCM pages with **10 organized sub-page
 7. 🧬 **Fertility**: Tune the **Subtle Physical Trait Formula** (`Base + Days × Daily Growth ≤ Max`), **Phenotype Mismatch Birth Evaluation Chance**, **SkyrimNet AI Evaluation vs. Opt Out of LLM (Use Dice Rolls)**, **Paternity Reveal Chance**, **Presumed Father Breakup / Divorce Chance**, and **Biological Father Step-In Chance**.
 8. 🤖 **AI Dialogues**: Set **Allowed Dialogue Target Gender** (*Opposite Gender Only*, *Same Gender Only*, or *All Genders*) and **Minimum Relationship Rank for Dialogue** (`-4` to `4`) for dynamic romance dialogue initiation.
 9. 🛡️ **SkyrimNet**: View SkyrimNet DLL connection status, tune **Action Distance Radius (units)**, toggle **Use SkyrimNet Decisions (Jev)** and **LLM-Generated Memories**, or toggle **Simulate Non-SkyrimNet** for testing standard non-AI fallback behavior.
-10. 🔧 **Cheats & Debug**: Toggle **Always Success Marriage**, **Add Debug Inspection Spell**, and **Simulate Non-SkyrimNet Environment**, configure **SKSE Logging Verbosity Level** and **Log Output Destination**, or export human-readable JSON diagnostic snapshots (**Dump All Stored Data to JSON** and **Dump NPC Index Results** to `Data/SKSE/Plugins/MARAS/dumps/`).
+10. 🧩 **Compatibility & Patches**: Configure automatic greeting detection for vanilla-voiced dialogue expansions (ON by default) and all custom-voiced NPCs (OFF by default — bundled custom-marriage follower patches opt in automatically), inspect all active custom follower marriage quest patches (with live stage status, enable/disable switches, and one-click **Sync Now** for completed stages), and toggle per-NPC compatibility flags (**Ignore Initial Dialogue**, **Block MARAS Proposal**, **Custom Greeting / Goodbye**) for any Skyrim NPC—including detected custom-voiced and unregistered followers—persisted globally in `userNpcCompatibility.json`.
+11. 🔧 **Cheats & Debug**: Toggle **Always Success Marriage**, **Add Debug Inspection Spell**, and **Simulate Non-SkyrimNet Environment**, configure **SKSE Logging Verbosity Level** and **Log Output Destination**, or export human-readable JSON diagnostic snapshots (**Dump All Stored Data to JSON** and **Dump NPC Index Results** to `Data/SKSE/Plugins/MARAS/dumps/`).
 
 ---
 

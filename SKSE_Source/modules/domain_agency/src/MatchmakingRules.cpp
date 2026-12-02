@@ -1,6 +1,34 @@
 #include "maras/domain/agency/MatchmakingRules.h"
 
+#include <algorithm>
+
 namespace MARAS::Domain::Agency {
+
+    ScheduledMatchmakingGate EvaluateScheduledMatchmakingGate(
+        const State::WorldStateSnapshot& snap,
+        float currentGameDay) noexcept {
+        if (!snap.settings || !snap.settings->matchmakingEnabled) {
+            return ScheduledMatchmakingGate::SkipDisabled;
+        }
+        if (!snap.settings->initialRelationshipScanDone) {
+            return ScheduledMatchmakingGate::SkipBeforeInitialScan;
+        }
+        if (currentGameDay < 0.0f) {
+            return ScheduledMatchmakingGate::SkipCooldown;
+        }
+
+        const float lastDay = snap.cooldowns ? snap.cooldowns->lastMatchmakingDay : -1.0f;
+        if (lastDay < 0.0f || currentGameDay < lastDay) {
+            return ScheduledMatchmakingGate::SeedBaseline;
+        }
+
+        const int intervalDays = std::max(1, snap.settings->matchmakingIntervalDays);
+        if ((currentGameDay - lastDay) < static_cast<float>(intervalDays)) {
+            return ScheduledMatchmakingGate::SkipCooldown;
+        }
+
+        return ScheduledMatchmakingGate::Run;
+    }
 
     bool IsOrientationCompatible(
         MatchmakingOrientation orientation,

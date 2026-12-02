@@ -1434,4 +1434,54 @@ namespace MARAS::Tests {
         MARAS_CHECK(extName.actorId.IsNull() && extName.needsExternalNameLookup);
     }
 
+    MARAS_TEST(DomainAgency, ScheduledMatchmakingGatePreventsGameStartFire) {
+        WorldState ws{};
+        ws.settings.Write().matchmakingEnabled = false;
+        ws.settings.Write().matchmakingIntervalDays = 5;
+        ws.settings.Write().initialRelationshipScanDone = true;
+        MARAS_CHECK_EQ(
+            EvaluateScheduledMatchmakingGate(ws.Snapshot(), 10.0f),
+            ScheduledMatchmakingGate::SkipDisabled);
+
+        // Before initial relationship scan (e.g. during chargen / alternate-start deferral): never fire or seed
+        ws.settings.Write().matchmakingEnabled = true;
+        ws.settings.Write().initialRelationshipScanDone = false;
+        MARAS_CHECK_EQ(
+            EvaluateScheduledMatchmakingGate(ws.Snapshot(), 0.29f),
+            ScheduledMatchmakingGate::SkipBeforeInitialScan);
+        MARAS_CHECK_EQ(
+            EvaluateScheduledMatchmakingGate(ws.Snapshot(), 10.0f),
+            ScheduledMatchmakingGate::SkipBeforeInitialScan);
+
+        // Fresh save after initial scan with unseeded lastMatchmakingDay (-1): seed baseline instead of firing
+        ws.settings.Write().initialRelationshipScanDone = true;
+        MARAS_CHECK_EQ(
+            EvaluateScheduledMatchmakingGate(ws.Snapshot(), 1.0f),
+            ScheduledMatchmakingGate::SeedBaseline);
+
+        // Within interval: skip
+        ws.cooldowns.Write().lastMatchmakingDay = 0.29f;
+        MARAS_CHECK_EQ(
+            EvaluateScheduledMatchmakingGate(ws.Snapshot(), 1.0f),
+            ScheduledMatchmakingGate::SkipCooldown);
+        MARAS_CHECK_EQ(
+            EvaluateScheduledMatchmakingGate(ws.Snapshot(), 5.0f),
+            ScheduledMatchmakingGate::SkipCooldown);
+
+        // Backwards clock reset (e.g. 1.33 -> 0.29): re-seed baseline instead of bypassing cooldown
+        ws.cooldowns.Write().lastMatchmakingDay = 1.33f;
+        MARAS_CHECK_EQ(
+            EvaluateScheduledMatchmakingGate(ws.Snapshot(), 0.29f),
+            ScheduledMatchmakingGate::SeedBaseline);
+
+        // Interval elapsed: run
+        ws.cooldowns.Write().lastMatchmakingDay = 0.29f;
+        MARAS_CHECK_EQ(
+            EvaluateScheduledMatchmakingGate(ws.Snapshot(), 5.29f),
+            ScheduledMatchmakingGate::Run);
+        MARAS_CHECK_EQ(
+            EvaluateScheduledMatchmakingGate(ws.Snapshot(), 6.0f),
+            ScheduledMatchmakingGate::Run);
+    }
+
 }  // namespace MARAS::Tests

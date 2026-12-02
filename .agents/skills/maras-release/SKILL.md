@@ -15,8 +15,6 @@ Use this workflow whenever preparing a new M.A.R.A.S release (`vX.Y.Z` or pre-re
   - The workflow **does not compile code in CI**; it directly packages committed `Magelight/`, `Scripts/`, `SKSE/`, `Seq/`, `sound/`, `TT_MARAS.esp`, and `*.ini` (plus `interface/` and `Strings/` if present) into `out/MARAS_${TAG}.zip`, writing `${TAG}` into `SKSE/Plugins/MARAS/version.txt` and shipping **only** `SKSE/Plugins/MARAS/localization/en/` (excluding `*.pdb` and `DynamicStringDistributor*`).
   - It also runs `python3 localization/scripts/package_translations_fomod.py` to build `out/MARAS_Translations_${TAG}.zip` and publishes both archives to the GitHub Release for `${TAG}`.
   - Every compiled artifact (`SKSE/Plugins/MARAS.dll`, `Magelight/MARAS/views/MARAS/*`, and `Scripts/*.pex`) **must** be up to date and committed before tagging.
-- **Standalone Patches Release (`.github/workflows/patches-release.yml`)**:
-  - Pushing an updated `patches/version.txt` to `master` packages `patches/` into `MARAS_patches_<version>.zip` and publishes `patches-<version>`.
 - **Standalone Translations Release (`.github/workflows/translations-release.yml`)**:
   - Pushing a `translations-*` tag (or running `workflow_dispatch`) builds and publishes `MARAS_Translations_<version>.zip` independently of a main release.
 
@@ -90,7 +88,7 @@ Confirm all automated checks report `[PASS]` (or surface any remaining `[FAIL]` 
 
 Do **not** commit, push, or run `tag-push.bat` unless the user explicitly asks you to. Instead, provide:
 1. The `prepare_release.ps1` audit summary (`PASS` / `WARN` / `FAIL`) plus `maras_tests.exe`, config verifier, and localization check results.
-2. Any manual actions required before tagging (compiling flagged `.pex` files, closing `SkyrimSE.exe` if DLL copy was blocked, updating translation packs if English strings changed, updating Nexus Mods description/requirements, or bumping `patches/version.txt` if `patches/` changed).
+2. Any manual actions required before tagging (compiling flagged `.pex` files, closing `SkyrimSE.exe` if DLL copy was blocked, updating translation packs if English strings changed, or updating Nexus Mods description/requirements).
 3. Suggested release commit & tag commands:
    ```powershell
    git commit -m "release vX.Y.Z"

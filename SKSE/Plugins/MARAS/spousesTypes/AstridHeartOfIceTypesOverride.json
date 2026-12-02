@@ -1,0 +1,10 @@
+{
+  "__formData|SM_Astrid.esp|0x5900": {
+    "comment": "Astrid Heart of Ice",
+    "social": "working",
+    "skill": "warrior",
+    "temperament": "proud",
+    "ignoreProposal": true,
+    "useNpcVoiceInMisc": true
+  }
+}

@@ -5,6 +5,7 @@
 #include "maras/app/BanterSceneCoordinator.h"
 #include "maras/app/LineageUseCases.h"
 #include "maras/app/ModalTypes.h"
+#include "maras/app/NpcCompatibilityCoordinator.h"
 #include "maras/app/SettingsCoordinator.h"
 #include "maras/domain/relationships/AffectionRules.h"
 #include "maras/domain/relationships/InfidelityRules.h"
@@ -444,6 +445,13 @@ namespace MARAS::App {
                 data.ctx.playerRelationshipRank =
                     RelationshipEngineReconciler::GetSingleton().GetVanillaRelationshipRank(
                         partnerID, RelationshipUseCases::kPlayerFormID);
+                const bool ignoreProposal =
+                    NpcCompatibilityCoordinator::GetSingleton().IsProposalIgnoredForPlayer(partnerID, *snap);
+                if (IsPlayerFormID(actorA)) {
+                    data.ctx.ignoreMarasProposalB = ignoreProposal;
+                } else {
+                    data.ctx.ignoreMarasProposalA = ignoreProposal;
+                }
             }
             data.ctx.areEngineFamily =
                 Utils::AreVanillaEngineFamily(actorA, actorB, &data.ctx.engineFamilyReason);
@@ -1485,6 +1493,34 @@ namespace MARAS::App {
             }
             if (childHandler) {
                 childImportedCount = childHandler(scannedChildren, isNewGame);
+            }
+        }
+
+        // Also include already-completed custom marriage quests from active questEvents patches
+        if (!isNewGame) {
+            const auto completedCustomMarriages =
+                NpcCompatibilityCoordinator::GetSingleton().CollectCompletedCustomMarriages(false);
+            for (const auto& cand : completedCustomMarriages) {
+                const bool alreadyListed = std::any_of(
+                    playerAuditEntries.begin(),
+                    playerAuditEntries.end(),
+                    [&](const PlayerRelationshipAuditEntry& e) {
+                        return (e.npcRefID != 0 && e.npcRefID == cand.npcRefID) ||
+                               (e.npcBaseID != 0 && cand.npcBaseID != 0 && e.npcBaseID == cand.npcBaseID);
+                    });
+                if (alreadyListed) {
+                    continue;
+                }
+                PlayerRelationshipAuditEntry audit{};
+                audit.npcBaseID = cand.npcBaseID;
+                audit.npcRefID = cand.npcRefID;
+                audit.isRef = (cand.npcRefID != 0);
+                audit.npcName = cand.npcName;
+                audit.pluginName = cand.pluginName;
+                audit.vanillaStatus = Foundation::RelationshipStatus::Married;
+                audit.targetMarasStatus = Foundation::RelationshipStatus::Married;
+                audit.defaultChecked = true;
+                playerAuditEntries.push_back(std::move(audit));
             }
         }
 
@@ -3166,6 +3202,11 @@ namespace MARAS::App {
     std::size_t RelationshipUseCases::GetOverrideCount() const {
         std::shared_lock lock(overridesMutex_);
         return npcOverrides_.size();
+    }
+
+    Engine::OverrideMap RelationshipUseCases::CopyOverrides() const {
+        std::shared_lock lock(overridesMutex_);
+        return npcOverrides_;
     }
 
     Engine::JsonOverrideLoader::LoadStatistics RelationshipUseCases::GetLastOverrideLoadStats() const {

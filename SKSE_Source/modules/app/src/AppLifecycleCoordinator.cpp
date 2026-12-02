@@ -8,6 +8,7 @@
 #include "maras/app/HouseholdUseCases.h"
 #include "maras/app/LineageUseCases.h"
 #include "maras/app/MigrationDiagnosticsCoordinator.h"
+#include "maras/app/NpcCompatibilityCoordinator.h"
 #include "maras/app/OnboardingCoordinator.h"
 #include "maras/app/PaternityWorkflowCoordinator.h"
 #include "maras/app/RelationshipInteractionCoordinator.h"
@@ -115,6 +116,7 @@ namespace MARAS::App {
         LineageUseCases::GetSingleton().FinalizeCoSaveLoad(true);
         PaternityWorkflowCoordinator::GetSingleton().FinalizeLoad();
         HouseholdUseCases::GetSingleton().FinalizeLoad();
+        NpcCompatibilityCoordinator::GetSingleton().ReconcileAllKeywordsOnLoad();
         ChildVisualReconciler::GetSingleton().ReassertAllChildVisualsOnLoad();
         BanterSceneCoordinator::GetSingleton().RecoverStaleMutesOnLoad();
 
@@ -138,6 +140,7 @@ namespace MARAS::App {
             ui.SendSettingsData();
             ui.SendNPCList();
             ui.SendHouseholdBuffs();
+            ui.SendCompatibilityData();
         }
 
         MARAS_LOG_INFO("[AppLifecycleCoordinator] FinalizeCoSaveLoad: completed post-load coordinator convergence");

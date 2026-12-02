@@ -1,0 +1,11 @@
+{
+  "__metaInfo": {
+    "description": "Integration with Sofia custom marriage quest"
+  },
+  "__formData|SofiaFollower.esp|0x5167F": {
+    "comment": "Sofia's Wedding",
+    "onStageChange:200": [
+      "promoteToStatus:__formData|SofiaFollower.esp|0x12C4:Married"
+    ]
+  }
+}

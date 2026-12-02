@@ -197,6 +197,17 @@ namespace MARAS::Domain::Relationships {
             return false;
         }
 
+        if (targetStatus == RelationshipStatus::Engaged &&
+            ((actorA.IsPlayer() && ctx.ignoreMarasProposalB) ||
+             (actorB.IsPlayer() && ctx.ignoreMarasProposalA))) {
+            if (outReason) {
+                const ActorId blockedNpc = actorA.IsPlayer() ? actorB : actorA;
+                *outReason = std::format("{} has MARAS engagement proposals blocked (custom marriage).",
+                                         ResolveDisplayName(meta, blockedNpc));
+            }
+            return false;
+        }
+
         const auto* existingDirectEdge = snap.relationships ? snap.relationships->FindEdge(actorA, actorB) : nullptr;
         const bool isDemotingActiveToCandidate =
             targetStatus == RelationshipStatus::Candidate &&

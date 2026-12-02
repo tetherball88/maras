@@ -246,8 +246,12 @@ namespace MARAS::Bridge::Ui {
         MARAS_LOG_INFO("[UIManager] Running deferred initial new-game relationship scan");
         auto& relUseCases = App::RelationshipUseCases::GetSingleton();
         relUseCases.ScanExistingRelationships(/*isNewGame=*/true);
-        State::WorldStore::GetSingleton().Modify([](State::WorldState& ws) {
+        const float currentDay = RE::Calendar::GetSingleton() ? RE::Calendar::GetSingleton()->GetDaysPassed() : -1.0f;
+        State::WorldStore::GetSingleton().Modify([currentDay](State::WorldState& ws) {
             ws.settings.Write().initialRelationshipScanDone = true;
+            if (currentDay >= 0.0f && ws.cooldowns.Read().lastMatchmakingDay < 0.0f) {
+                ws.cooldowns.Write().lastMatchmakingDay = currentDay;
+            }
         });
         relUseCases.LogStatistics();
     }

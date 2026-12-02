@@ -16,6 +16,10 @@ Responses:
   ScriptNotes: ''
   Edits: ''
 Conditions:
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: HasKeywordConditionData
+    Keyword: 000C20:TT_MARAS.esp
 - MutagenObjectType: ConditionGlobal
   Data:
     MutagenObjectType: GetFactionRankConditionData

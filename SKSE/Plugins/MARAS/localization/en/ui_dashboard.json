@@ -104,6 +104,7 @@
         "fertility": "Fertility",
         "aiDialogue": "AI Dialogues",
         "skyrimNet": "SkyrimNet",
+        "compatibility": "Compatibility & Patches",
         "cheats": "Cheats & Debug"
       }
     },
@@ -619,6 +620,14 @@
     "aiPackage": {
       "title": "AI Process Package",
       "currentActiveLabel": "Current Active AI Package"
+    },
+    "compatibility": {
+      "title": "Compatibility, Dialogue & Patch Rules",
+      "pluginLabel": "Plugin: {plugin}",
+      "flagIgnoreInitialHint": "Hide \"Ever think we could be something more?\"",
+      "flagIgnoreProposalHint": "Block MARAS engagement/marriage (Dating & Lover allowed)",
+      "flagUseCustomVoiceHint": "Prefer NPC/mod greetings & goodbyes over MARAS lines",
+      "questHooksTitle": "Bound Custom Quest / Marriage Patches"
     },
     "critterPet": {
       "title": "Critter & Pet Management",

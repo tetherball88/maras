@@ -23,6 +23,11 @@ namespace MARAS::Engine {
     /// Configured start/stop/stage commands bound to a resolved Skyrim quest FormID.
     struct QuestEventConfig {
         RE::FormID questFormID{ 0 };
+        std::string ruleKey;
+        std::string formKey;
+        std::string pluginName;
+        std::string sourceFile;
+        std::string comment;
         std::vector<QuestCommand> onStartCommands;
         std::vector<QuestCommand> onStopCommands;
         std::unordered_map<std::uint16_t, std::vector<QuestCommand>> onStageChangeCommands;

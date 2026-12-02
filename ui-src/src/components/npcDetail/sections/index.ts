@@ -1,5 +1,6 @@
 export { ProfileCharacteristicsSection } from './ProfileCharacteristicsSection'
 export { AiPackageSection } from './AiPackageSection'
+export { NpcCompatibilitySection } from './NpcCompatibilitySection'
 export { AffectionRatingSection } from './AffectionRatingSection'
 export { SpouseHierarchySection } from './SpouseHierarchySection'
 export { SpouseHousingSection } from './SpouseHousingSection'

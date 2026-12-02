@@ -46,7 +46,53 @@ namespace MARAS::Engine {
             }
         }
 
+        void AssignOptionalBoolField(const nlohmann::json& entry,
+                                     std::string_view key,
+                                     std::optional<bool>& outField) {
+            const std::string keyStr(key);
+            if (!entry.contains(keyStr) || !entry[keyStr].is_boolean()) {
+                return;
+            }
+            outField = entry[keyStr].get<bool>();
+        }
+
+        [[nodiscard]] bool IsModLoaded(std::string_view pluginName) {
+            const std::string trimmed = MARAS::Foundation::StringUtils::TrimStd(pluginName);
+            if (trimmed.empty()) {
+                return false;
+            }
+            auto* dh = RE::TESDataHandler::GetSingleton();
+            return dh && dh->LookupModByName(trimmed) != nullptr;
+        }
+
     }  // namespace
+
+    bool JsonOverrideLoader::ArePluginRequirementsMet(const nlohmann::json& obj) {
+        if (!obj.is_object()) {
+            return true;
+        }
+        if (obj.contains("requiredPlugins") && obj["requiredPlugins"].is_array()) {
+            for (const auto& item : obj["requiredPlugins"]) {
+                if (item.is_string() && !IsModLoaded(item.get<std::string>())) {
+                    return false;
+                }
+            }
+        }
+        if (obj.contains("requiredAnyPlugins") && obj["requiredAnyPlugins"].is_array() &&
+            !obj["requiredAnyPlugins"].empty()) {
+            bool anyLoaded = false;
+            for (const auto& item : obj["requiredAnyPlugins"]) {
+                if (item.is_string() && IsModLoaded(item.get<std::string>())) {
+                    anyLoaded = true;
+                    break;
+                }
+            }
+            if (!anyLoaded) {
+                return false;
+            }
+        }
+        return true;
+    }
 
     bool JsonOverrideLoader::IsValidJsonFile(const std::filesystem::path& filePath) {
         std::error_code ec;
@@ -130,6 +176,11 @@ namespace MARAS::Engine {
         if (!root.is_object()) {
             MARAS_LOG_WARN("[ScanFormDataJsonFile] Root is not a JSON object in '{}'", filePath.string());
             return false;
+        }
+        if (!ArePluginRequirementsMet(root)) {
+            MARAS_LOG_DEBUG("[ScanFormDataJsonFile] Skipping '{}' (required plugin gate not satisfied)",
+                            filePath.string());
+            return true;
         }
 
         const nlohmann::json* container = &root;
@@ -235,6 +286,12 @@ namespace MARAS::Engine {
                     return;
                 }
 
+                if (!ArePluginRequirementsMet(entryJson)) {
+                    MARAS_LOG_DEBUG("[JsonOverrideLoader] Skipping '{}' in '{}' (entry plugin gate not satisfied)",
+                                    formKey, sourceFile.string());
+                    return;
+                }
+
                 const NPCOverrideData data = ParseOverrideEntry(entryJson);
                 if (!ValidateOverrideData(data)) {
                     MARAS_LOG_WARN("[JsonOverrideLoader] Invalid override fields for '{}' ({:08X}) in '{}'",
@@ -249,6 +306,10 @@ namespace MARAS::Engine {
                 if (data.socialClass.has_value()) target.socialClass = data.socialClass;
                 if (data.skillType.has_value()) target.skillType = data.skillType;
                 if (data.temperament.has_value()) target.temperament = data.temperament;
+                if (data.ignoreInitialDialogue.has_value()) target.ignoreInitialDialogue = data.ignoreInitialDialogue;
+                if (data.ignoreProposal.has_value()) target.ignoreProposal = data.ignoreProposal;
+                if (data.useNpcVoiceInMisc.has_value()) target.useNpcVoiceInMisc = data.useNpcVoiceInMisc;
+                target.sourceFile = sourceFile.filename().string();
                 ++lastStats_.validEntries;
             });
 
@@ -261,9 +322,15 @@ namespace MARAS::Engine {
         if (!entry.is_object()) {
             return data;
         }
+        // Support both documented keys ("social", "skill") and legacy camelCase ("socialClass", "skillType")
+        AssignOptionalStringField(entry, "social", data.socialClass);
         AssignOptionalStringField(entry, "socialClass", data.socialClass);
+        AssignOptionalStringField(entry, "skill", data.skillType);
         AssignOptionalStringField(entry, "skillType", data.skillType);
         AssignOptionalStringField(entry, "temperament", data.temperament);
+        AssignOptionalBoolField(entry, "ignoreInitialDialogue", data.ignoreInitialDialogue);
+        AssignOptionalBoolField(entry, "ignoreProposal", data.ignoreProposal);
+        AssignOptionalBoolField(entry, "useNpcVoiceInMisc", data.useNpcVoiceInMisc);
         return data;
     }
 

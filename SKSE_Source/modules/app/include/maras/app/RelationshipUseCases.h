@@ -365,6 +365,7 @@ namespace MARAS::App {
         [[nodiscard]] std::optional<std::string> GetSkillTypeOverride(RE::FormID npcFormID) const;
         [[nodiscard]] std::optional<std::string> GetTemperamentOverride(RE::FormID npcFormID) const;
         [[nodiscard]] std::size_t GetOverrideCount() const;
+        [[nodiscard]] Engine::OverrideMap CopyOverrides() const;
         [[nodiscard]] Engine::JsonOverrideLoader::LoadStatistics GetLastOverrideLoadStats() const;
 
         bool SetHomeMarker(RE::FormID npcFormID, RE::FormID markerFormID);

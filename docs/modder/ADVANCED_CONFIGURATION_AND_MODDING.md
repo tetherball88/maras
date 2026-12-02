@@ -30,8 +30,9 @@ All external configuration files live under `Data/SKSE/Plugins/`:
 | `SKSE/Plugins/MARAS.ini` | Global hotkey (`[Hotkeys] ToggleUI`), logging level (`[Logging] LogLevel`), and UI/HUD language (`[Localization] Language = auto`). | Plugin startup (`kDataLoaded`) & Settings save |
 | `SKSE/Plugins/MARAS/localization/<lang>/*.json` | Multi-language translation packs (`_meta.json`, `hud_and_modals.json`, `catalogs.json`, `ui_dashboard.json`, `ui_settings.json`, optional `names.json`) with key-by-key fallback to `en/` (`LocalizationService`). | Startup (`kDataLoaded`), language switch, & live `Reload Localization` |
 | `SKSE/Plugins/PackageOverrides.ini` | AI package override rules (`Whitelist`, `AllowedPlugins`, `QuestWhitelist`, `QuestPriority`) for housed tenants (`0x6A`), pets/critters (`0xC0`), non-player children (`0x376`), and traveling adult children (`0xDD3`). | `kDataLoaded` |
-| `SKSE/Plugins/MARAS/spousesTypes/*.json` | Permanent NPC archetype overrides (`social`, `skill`, `temperament`). | `kDataLoaded` (applied when an NPC is first registered) |
-| `SKSE/Plugins/MARAS/questEvents/*.json` | Declarative quest start, stop, and stage-change triggers (`promoteToStatus`, `onDeath`, affection, archetype commands). | `kDataLoaded` |
+| `SKSE/Plugins/MARAS/spousesTypes/*.json` | Permanent NPC archetype (`social`, `skill`, `temperament`) and optional compatibility flag overrides (`ignoreInitialDialogue`, `ignoreProposal`, `useNpcVoiceInMisc`), with optional `requiredPlugins` / `requiredAnyPlugins` load-order gates. Bundled custom follower patches ship directly in this folder. | `kDataLoaded` |
+| `SKSE/Plugins/MARAS/questEvents/*.json` | Declarative quest start, stop, and stage-change triggers (`promoteToStatus`, `onDeath`, affection, archetype commands), with optional `requiredPlugins` / `requiredAnyPlugins` gates and retroactive mid-save marriage detection. Bundled custom follower marriage patches ship directly in this folder. | `kDataLoaded` |
+| `SKSE/Plugins/MARAS/userNpcCompatibility.json` | Global cross-save user overrides edited from **Dashboard $\rightarrow$ Settings $\rightarrow$ Compatibility & Patches** (auto-detection toggles, tri-state per-NPC compatibility keyword overrides keyed by canonical `__formData\|Plugin\|0xLocalID`, and per-quest-rule enable/disable switches). | `kDataLoaded` & live on Dashboard edit |
 | `SKSE/Plugins/MARAS/encounters/*.json` & `encounters/overrides/*.json` | Home-arrival secret letter & open-date encounter modal templates (`EncounterConfigLoader`). | `kDataLoaded` & every save load / new game |
 | `SKSE/Plugins/MARAS/bonuses.json` | Numeric buff magnitudes, effect indices, perk FormKeys (`0x35`–`0x42`), and units for Social Class and Skill Type buffs. | `kDataLoaded` & every save load / new game |
 | `SKSE/Plugins/MARAS/marriageDifficultyConfig.json` *(or `marriage_difficulty.json`)* | Weights, clamps, prestige targets, and guild alignment tables for marriage proposal calculations. | `kDataLoaded` & every save load / new game |
@@ -78,9 +79,13 @@ Each `.json` file contains a root JSON object mapping `__formData|<PluginName>|<
 
 | Field | Allowed Values |
 | :--- | :--- |
-| `social` | `poverty`, `working`, `middle`, `wealthy`, `religious`, `nobles`, `rulers`, `outcast` |
-| `skill` | `warrior`, `mage`, `rogue`, `craftsman`, `ranger`, `orator` |
+| `social` / `socialClass` | `poverty`, `working`, `middle`, `wealthy`, `religious`, `nobles`, `rulers`, `outcast` |
+| `skill` / `skillType` | `warrior`, `mage`, `rogue`, `craftsman`, `ranger`, `orator` |
 | `temperament` | `proud`, `humble`, `jealous`, `romantic`, `independent` |
+| `ignoreInitialDialogue` | Optional boolean (`true`/`false`) controlling `TTM_IgnoreInitialDialogue` (`0xC0A`) without SPID. |
+| `ignoreProposal` | Optional boolean (`true`/`false`) controlling `TTM_IgnoreProposal` (`0xC0B`) without SPID (automatically released once the NPC reaches `Engaged`/`Married`/`Divorced`/`Jilted` with the Player). |
+| `useNpcVoiceInMisc` | Optional boolean (`true`/`false`) controlling `TTM_UseNpcVoiceInMisc` (`0xC20`) without SPID. |
+| `requiredPlugins` / `requiredAnyPlugins` | Optional arrays of `.esm`/`.esp`/`.esl` filenames (at file root or entry level) gating activation on active mods in the load order (useful when patching vanilla/DLC NPCs like Serana only when SDA or SDE Romance is installed). |
 | `comment` | Any descriptive string (ignored by parser) |
 
 > [!TIP]
@@ -243,15 +248,25 @@ For full wildcard syntax and evaluation order details, see the [Package Override
 
 ---
 
-## 6. NPC Exclusion & Voice Keywords (SPID / KID)
+## 6. Automated NPC Compatibility, Exclusion & Voice Keywords (`NpcCompatibilityService`)
 
-`TT_MARAS.esp` defines three keywords that you can distribute via **Spell Perk Item Distributor (SPID)** or **Keyword Item Distributor (KID)** (see the included [MARAS_IgnoreNpcs_DISTR.ini](../../MARAS_IgnoreNpcs_DISTR.ini) template in the root folder):
+`TT_MARAS.esp` defines three compatibility keywords that M.A.R.A.S now manages natively in C++ (`DialogueExpansionScanner` + `NpcCompatibilityService` + `NpcCompatibilityCoordinator`) while remaining **100% compatible** with external **SPID / KID** `*_DISTR.ini` files (see [MARAS_IgnoreNpcs_DISTR.ini](../../MARAS_IgnoreNpcs_DISTR.ini)):
 
 | EditorID | FormID (`TT_MARAS.esp`) | Behavior |
 | :--- | :--- | :--- |
 | `TTM_IgnoreInitialDialogue` | `0xC0A` | Hides the initial courting dialogue option (*"(M) Ever think we could be something more?"*). The NPC can still be registered via quests, matchmaking, or API calls. |
-| `TTM_IgnoreProposal` | `0xC0B` | Allows the NPC to be registered and courted in M.A.R.A.S, but blocks M.A.R.A.S's marriage proposal dialogue so a custom follower mod's own marriage quest can handle proposals instead. |
-| `TTM_UseNpcVoiceInMisc` | `0xC20` | Instructs M.A.R.A.S to let the NPC use their own custom voice lines for post-marriage greetings/goodbyes instead of M.A.R.A.S lines when their voice type is non-vanilla. |
+| `TTM_IgnoreProposal` | `0xC0B` | Allows `Candidate`, `Dating`, and `Lover` relationships, but blocks M.A.R.A.S engagement proposals across **all three** non-AI proposal topics (`0x06D`, `0x5C9`, `0x5C8`), SkyrimNet AI `ProposeEngagement`/`ConsiderEngagementProposal`, and non-native `PotentialMarriageFaction` (`0x19809`) mirroring so a custom follower mod's own marriage quest can handle marriage instead. Automatically released once the NPC reaches `Engaged`/`Married`/`Divorced`/`Jilted` with the Player (preserving divorce $\to$ re-marry via M.A.R.A.S). |
+| `TTM_UseNpcVoiceInMisc` | `0xC20` | Suppresses all M.A.R.A.S `TTM_DialoguesMiscHello` (`0x016`) and `TTM_DialoguesMiscGoodbye` (`0x091`) greetings/goodbyes (both voiced vanilla and unvoiced fallback lines) so the NPC uses their own custom or dialogue-expansion greetings/goodbyes instead. |
+
+### 6.1 Three-Layer Precedence & Runtime Auto-Detection
+1. **Runtime Auto-Detection + External SPID/ESP Baseline (`kDataLoaded`)**:
+   - **Custom Voices (OFF by default)**: When enabled, automatically applies `TTM_UseNpcVoiceInMisc` (`0xC20`) to all eligible unique adult humanoid NPCs (filtering out children via `IsEffectiveChild`, non-humanoids, ghosts, presets, and `npc_index_overrides.ini` exclusions) whose `VoiceType` originates from a non-Bethesda mod plugin. Even when OFF, all bundled custom-marriage follower patches opt in via `"useNpcVoiceInMisc": true`, and every detected custom-voiced NPC remains listed in the Dashboard **Custom Voices** tab for one-click per-NPC toggling.
+   - **Vanilla-Voiced Dialogue Expansions (ON by default)**: Scans `kHello` / `kGoodBye` `TESTopic` infos authored by non-Bethesda, non-MARAS plugins for direct NPC conditions (`GetIsID`, `GetIsReference`, or unique/forced quest aliases); NPCs with $\ge 3$ NPC-specific lines automatically receive `TTM_UseNpcVoiceInMisc`.
+   - Any `0xC0A`/`0xC0B`/`0xC20` keywords already applied by external SPID/KID files are snapshotted as the external baseline before M.A.R.A.S mutates `TESNPC` records.
+2. **Bundled & Third-Party JSON Patches (`spousesTypes/*.json` & `questEvents/*.json`)**:
+   - Shipped follower patches activate automatically when their target `.esp` is active (zero FOMOD/SPID required).
+3. **Global User Overrides (`Data/SKSE/Plugins/MARAS/userNpcCompatibility.json`)**:
+   - Managed live from **Dashboard $\rightarrow$ Settings $\rightarrow$ Compatibility & Patches** and per-NPC Detail pages (including unregistered Skyrim NPCs). Keywords are re-reconciled across all managed `TESNPC` records on every `kPostLoadGame` / `kNewGame` so in-session save switching never leaks stripped keywords between saves.
 
 ### Example: Integrating a Custom Follower Marriage Quest (e.g., Serana Dialogue Addon)
 1. **Distribute `TTM_IgnoreProposal` via SPID** (`*_DISTR.ini`):

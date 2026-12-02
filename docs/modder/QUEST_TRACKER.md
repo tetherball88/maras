@@ -50,6 +50,8 @@ All `.json` files in this folder are scanned and loaded automatically at `kDataL
 - **`PluginName`**: The `.esm`, `.esp`, or `.esl` file that defines the quest (e.g., `Skyrim.esm`, `Dawnguard.esm`, `SDA.esp`). If the plugin is not installed in the user's load order, the quest entry is safely skipped.
 - **`0xFormID`**: The local hexadecimal FormID of the `TESQuest` record (e.g., `0x00021382` for *The Book of Love* in `Skyrim.esm`).
 - **`__metaInfo*` Keys**: Top-level keys starting with `__metaInfo` are ignored by the parser and can be used for file metadata.
+- **Optional Plugin Gates (`requiredPlugins` / `requiredAnyPlugins`)**: Optional arrays of plugin filenames at the root or quest-entry level to gate loading on additional plugins.
+- **Dashboard Visibility, Enable/Disable & Retroactive Mid-Save Sync**: All active quest rules appear in **Dashboard $\rightarrow$ Settings $\rightarrow$ Compatibility & Patches** (and on their target NPC's Detail page) with live current-stage status, global enable/disable toggles stored in `userNpcCompatibility.json`, and a **Sync Now** button for completed stages. On mid-save installs or subsequent loads, already-completed `promoteToStatus:...:Married` stages are automatically detected (via the initial Relationship Audit Modal or post-load retroactive sync when the NPC has never been `Married`/`Divorced`/`Jilted` with the Player).
 
 ---
 

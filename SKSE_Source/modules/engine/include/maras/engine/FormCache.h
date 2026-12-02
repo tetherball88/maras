@@ -65,8 +65,10 @@ namespace MARAS {
         RE::BGSListForm* GetMageClasses();
         RE::BGSListForm* GetWarriorClasses();
 
-        // Keywords getters
+        // Keyword getters
+        RE::BGSKeyword* GetIgnoreInitialDialogueKeyword();
         RE::BGSKeyword* GetIgnoreProposeKeyword();
+        RE::BGSKeyword* GetUseNpcVoiceInMiscKeyword();
 
         // Skyrim.esm & Dawnguard.esm faction getters
         RE::TESFaction* GetPlayerFaction();
@@ -369,7 +371,9 @@ namespace MARAS {
         RE::SpellItem* adoptionSleepAbilityFemale_{ nullptr };
 
         // Keywords (cached)
+        RE::BGSKeyword* ignoreInitialDialogueKeyword_{ nullptr };
         RE::BGSKeyword* ignoreProposeKeyword_{ nullptr };
+        RE::BGSKeyword* useNpcVoiceInMiscKeyword_{ nullptr };
         RE::BGSKeyword* clothingRichKeyword_{ nullptr };
         RE::BGSKeyword* homeSandboxKeyword_{ nullptr };
         RE::BGSKeyword* childSandboxAroundParentKeyword_{ nullptr };

@@ -161,6 +161,10 @@ namespace MARAS {
 
         [[nodiscard]] std::vector<NPCEntry> GetAllEntries(NPCFilter filter = NPCFilter::All) const;
 
+        /// Returns true if `base` passes MARAS's adult humanoid NPC candidate rules
+        /// (`!IsEffectiveChild`, `ActorTypeNPC`, non-ghost, non-preset, unique/included, and not INI-excluded).
+        [[nodiscard]] bool IsValidAdultBaseCandidate(RE::TESNPC* base) const;
+
         [[nodiscard]] nlohmann::json DumpIndexJson() const;
 
         [[nodiscard]] std::size_t GetNPCCount() const {

@@ -1,0 +1,12 @@
+{
+  "__metaInfo": "Blocks MARAS proposals for Serana only when SDA or SDE Romance is installed",
+  "requiredAnyPlugins": [
+    "SeranaDialogAddon.esp",
+    "SeranaDialogueExpansion - Romance.esp"
+  ],
+  "__formData|Dawnguard.esm|0x2b74": {
+    "comment": "Serana (SDA / SDE custom marriage)",
+    "ignoreProposal": true,
+    "useNpcVoiceInMisc": true
+  }
+}

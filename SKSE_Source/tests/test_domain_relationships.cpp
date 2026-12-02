@@ -8,6 +8,7 @@
 #include "maras/domain/relationships/GiftAndIntimacyRules.h"
 #include "maras/domain/relationships/InfidelityRules.h"
 #include "maras/domain/relationships/MarriageDifficultyRules.h"
+#include "maras/domain/relationships/NpcCompatibilityRules.h"
 #include "maras/domain/relationships/NpcTypeRules.h"
 #include "maras/domain/relationships/RelationshipRules.h"
 #include "maras/domain/relationships/RelationshipSettlementRules.h"
@@ -1688,6 +1689,79 @@ namespace MARAS::Tests {
         MARAS_REQUIRE_EQ(polyCands.size(), std::size_t{ 1 });
         MARAS_CHECK_EQ(polyCands[0].cheaterId, otherNpc);
         MARAS_CHECK_EQ(polyCands[0].victimId, npcHusband);
+    }
+
+    MARAS_TEST(DomainRelationships, NpcCompatibilityRules_LayeredPrecedenceProposalBlockAndRetroSync) {
+        // 1. Auto custom voice (OFF by default) & dialogue expansion (ON by default) obey global defaults, patches & user overrides
+        NpcCompatibilityInputs in{};
+        in.detectedCustomVoice = true;
+        auto eff = ResolveEffectiveNpcCompatibility(in);
+        MARAS_CHECK(!eff.useNpcVoiceInMisc.effective);
+        MARAS_CHECK_EQ(eff.useNpcVoiceInMisc.source, CompatibilityFlagSource::None);
+
+        in.patchUseNpcVoiceInMisc = true;
+        eff = ResolveEffectiveNpcCompatibility(in);
+        MARAS_CHECK(eff.useNpcVoiceInMisc.effective);
+        MARAS_CHECK_EQ(eff.useNpcVoiceInMisc.source, CompatibilityFlagSource::Patch);
+
+        in.patchUseNpcVoiceInMisc.reset();
+        in.autoCustomVoiceGreetings = true;
+        eff = ResolveEffectiveNpcCompatibility(in);
+        MARAS_CHECK(eff.useNpcVoiceInMisc.effective);
+        MARAS_CHECK_EQ(eff.useNpcVoiceInMisc.source, CompatibilityFlagSource::AutoCustomVoice);
+
+        in.autoCustomVoiceGreetings = false;
+        in.detectedDialogueExpansion = true;
+        eff = ResolveEffectiveNpcCompatibility(in);
+        MARAS_CHECK(eff.useNpcVoiceInMisc.effective);
+        MARAS_CHECK_EQ(eff.useNpcVoiceInMisc.source, CompatibilityFlagSource::AutoDialogueExpansion);
+
+        in.userUseNpcVoiceInMisc = TriStateOverride::ForceOff;
+        eff = ResolveEffectiveNpcCompatibility(in);
+        MARAS_CHECK(!eff.useNpcVoiceInMisc.effective);
+        MARAS_CHECK_EQ(eff.useNpcVoiceInMisc.source, CompatibilityFlagSource::UserOverride);
+
+        // 2. Patch ignoreProposal activates before marriage, releases & hides after player marriage lifecycle
+        NpcCompatibilityInputs propIn{};
+        propIn.patchIgnoreProposal = true;
+        auto beforeMarry = ResolveEffectiveNpcCompatibility(propIn);
+        MARAS_CHECK(beforeMarry.ignoreProposal.effective);
+        MARAS_CHECK(!beforeMarry.ignoreProposalHiddenByMarriage);
+        MARAS_CHECK_EQ(beforeMarry.ignoreProposal.source, CompatibilityFlagSource::Patch);
+
+        propIn.hasReachedPlayerMarriageLifecycle = true;
+        propIn.userIgnoreProposal = TriStateOverride::ForceOn;  // Marriage lifecycle still releases & hides
+        auto afterMarry = ResolveEffectiveNpcCompatibility(propIn);
+        MARAS_CHECK(!afterMarry.ignoreProposal.effective);
+        MARAS_CHECK(afterMarry.ignoreProposalHiddenByMarriage);
+        MARAS_CHECK_EQ(afterMarry.ignoreProposal.source, CompatibilityFlagSource::ReleasedAfterMarriage);
+
+        // 3. CanFormRelationship: ignoreMarasProposal blocks Engaged with Player, allows Dating/Lover/Married
+        WorldState ws{};
+        StubMetadataProvider meta{};
+        const ActorId serana{ 0x0002B740u };
+        RegisterAdult(ws, serana);
+        RelationshipCheckContext blockedCtx{};
+        blockedCtx.ignoreMarasProposalB = true;
+        std::string reason;
+        MARAS_CHECK(CanFormRelationship(ws.Snapshot(), meta, ActorId::Player(), serana, RelationshipStatus::Dating, blockedCtx));
+        MARAS_CHECK(CanFormRelationship(ws.Snapshot(), meta, ActorId::Player(), serana, RelationshipStatus::Lover, blockedCtx));
+        MARAS_CHECK(CanFormRelationship(ws.Snapshot(), meta, ActorId::Player(), serana, RelationshipStatus::Married, blockedCtx));
+        MARAS_CHECK(!CanFormRelationship(ws.Snapshot(), meta, ActorId::Player(), serana, RelationshipStatus::Engaged, blockedCtx, &reason));
+        MARAS_CHECK(!reason.empty());
+
+        // 4. Retroactive marriage sync: allowed before marriage, blocked after Married or Divorced (even if later Dating)
+        MARAS_CHECK(CanRetroactivelySyncQuestMarriage(ws.Snapshot(), serana));
+        MARAS_CHECK(!HasReachedPlayerMarriageLifecycle(ws.Snapshot(), serana));
+        (void)ApplyRelationshipTransition(ws, ActorId::Player(), serana, RelationshipStatus::Married, 1.0f, ActorId::Player(), meta);
+        MARAS_CHECK(!CanRetroactivelySyncQuestMarriage(ws.Snapshot(), serana));
+        MARAS_CHECK(HasReachedPlayerMarriageLifecycle(ws.Snapshot(), serana));
+        (void)ApplyRelationshipTransition(ws, ActorId::Player(), serana, RelationshipStatus::Divorced, 2.0f, ActorId::Player(), meta);
+        MARAS_CHECK(!CanRetroactivelySyncQuestMarriage(ws.Snapshot(), serana));
+        MARAS_CHECK(HasReachedPlayerMarriageLifecycle(ws.Snapshot(), serana));
+        (void)ApplyRelationshipTransition(ws, ActorId::Player(), serana, RelationshipStatus::Dating, 3.0f, ActorId::Player(), meta);
+        MARAS_CHECK(!CanRetroactivelySyncQuestMarriage(ws.Snapshot(), serana));
+        MARAS_CHECK(HasReachedPlayerMarriageLifecycle(ws.Snapshot(), serana));
     }
 
 }  // namespace MARAS::Tests

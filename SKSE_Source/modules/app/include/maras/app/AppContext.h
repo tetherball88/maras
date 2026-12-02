@@ -36,6 +36,7 @@ namespace MARAS::App {
         virtual void SendNPCList() = 0;
         virtual void SendNPCDetail(std::uint32_t npcFormID) = 0;
         virtual void SendHouseholdBuffs() = 0;
+        virtual void SendCompatibilityData() = 0;
         virtual void SendMatchmakingResults(const std::vector<MatchmakingResult>& results,
                                             bool isGlobal = false) = 0;
         virtual void SendGeneratedMemories(std::uint32_t partnerFormId,

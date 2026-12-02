@@ -1,0 +1,11 @@
+{
+  "__metaInfo": {
+    "description": "Integration with Neiva Deep Water custom marriage quest"
+  },
+  "__formData|Neiva_Deep_Water_Follower_1_Form.esp|0x2A7109": {
+    "comment": "Neiva's Wedding",
+    "onStageChange:250": [
+      "promoteToStatus:__formData|Neiva_Deep_Water_Follower_1_Form.esp|0x800:Married"
+    ]
+  }
+}

@@ -25,6 +25,11 @@ namespace MARAS {
     // Configuration for a single quest's event handlers
     struct QuestEventConfig {
         RE::FormID questFormID{ 0 };
+        std::string ruleKey;
+        std::string formKey;
+        std::string pluginName;
+        std::string sourceFile;
+        std::string comment;
 
         std::vector<QuestCommand> onStartCommands;
         std::vector<QuestCommand> onStopCommands;
@@ -47,6 +52,18 @@ namespace MARAS {
         // Get configuration for a specific quest (for debugging)
         const QuestEventConfig* GetConfigForQuest(RE::FormID questFormID) const;
 
+        // Snapshot of all loaded quest configurations (read-only UI / sync inspection)
+        [[nodiscard]] std::vector<QuestEventConfig> GetAllConfigs() const;
+
+        // Returns true if `stage` has been executed/completed on `quest`
+        [[nodiscard]] static bool IsQuestStageDone(const RE::TESQuest* quest, std::uint16_t stage) noexcept;
+
+        // Helper to resolve NPC FormID from specifier (alias name, form key, or NPC name)
+        [[nodiscard]] RE::FormID ResolveNPC(const std::string& npcSpecifier, RE::TESQuest* quest) const;
+
+        // Execute a single command immediately (used by retroactive & Dashboard manual sync)
+        bool ExecuteCommandNow(const QuestCommand& command, RE::TESQuest* quest, const std::string& context);
+
         // Get statistics
         std::size_t GetConfigCount() const { return questConfigs_.size(); }
 
@@ -67,9 +84,6 @@ namespace MARAS {
         bool ExecuteCommand(const QuestCommand& command,
                             RE::TESQuest* quest,
                             const std::string& context);
-
-        // Helper to resolve NPC FormID from specifier (alias name, form key, or NPC name)
-        RE::FormID ResolveNPC(const std::string& npcSpecifier, RE::TESQuest* quest) const;
 
         // Configuration storage: quest FormID -> config
         std::unordered_map<RE::FormID, QuestEventConfig> questConfigs_;

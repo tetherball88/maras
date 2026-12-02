@@ -6,6 +6,7 @@
 #include "maras/foundation/StringUtils.h"
 
 #include <charconv>
+#include <format>
 #include <system_error>
 
 namespace MARAS::Engine {
@@ -95,6 +96,11 @@ namespace MARAS::Engine {
             MARAS_LOG_WARN("[QuestEventConfigLoader] Root is not a JSON object in '{}'", filePath.string());
             return false;
         }
+        if (!JsonOverrideLoader::ArePluginRequirementsMet(root)) {
+            MARAS_LOG_DEBUG("[QuestEventConfigLoader] Skipping '{}' (required plugin gate not satisfied)",
+                            filePath.string());
+            return true;
+        }
 
         const nlohmann::json* questsContainer = &root;
         if (root.contains("quests") && root["quests"].is_object()) {
@@ -125,6 +131,12 @@ namespace MARAS::Engine {
                 continue;
             }
 
+            if (!JsonOverrideLoader::ArePluginRequirementsMet(questJson)) {
+                MARAS_LOG_DEBUG("[QuestEventConfigLoader] Skipping '{}' in '{}' (entry plugin gate not satisfied)",
+                                formKey, filePath.string());
+                continue;
+            }
+
             auto parsedConfig = ParseQuestConfig(formKey, questJson);
             if (!parsedConfig.has_value()) {
                 continue;
@@ -140,6 +152,10 @@ namespace MARAS::Engine {
             }
 
             parsedConfig->questFormID = quest->GetFormID();
+            parsedConfig->formKey = formKey;
+            parsedConfig->pluginName = parsedKey.pluginName;
+            parsedConfig->ruleKey = std::format("{}|0x{:X}", parsedKey.pluginName, parsedKey.localFormID);
+            parsedConfig->sourceFile = filePath.filename().string();
             outConfigs[parsedConfig->questFormID] = std::move(*parsedConfig);
             ++stats.validQuests;
         }
@@ -161,6 +177,9 @@ namespace MARAS::Engine {
         QuestEventConfig config;
         if (const auto resolved = MARAS::Utils::ParseAndResolveFormKey(formKey)) {
             config.questFormID = *resolved;
+        }
+        if (questJson.contains("comment") && questJson["comment"].is_string()) {
+            config.comment = MARAS::Foundation::StringUtils::TrimStd(questJson["comment"].get<std::string>());
         }
 
         if (questJson.contains("onStart") && questJson["onStart"].is_array()) {
