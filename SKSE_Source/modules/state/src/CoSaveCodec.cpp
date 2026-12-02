@@ -623,6 +623,33 @@ namespace MARAS::State {
                 }
             }
 
+            // 6h. Optional Inline Extension Block 'MRW1' (omitted when no children carry MORWHA/parked-source metadata)
+            std::uint32_t mrwCount = 0;
+            for (const ChildId cId : sortedChildren) {
+                const ChildRecord& c = *lineage.FindChild(cId);
+                if (c.isMorwhaManaged || !c.trainingSourceChildId.IsNull() || !c.trainingSourceBaseNpcId.IsNull()) {
+                    ++mrwCount;
+                }
+            }
+            if (mrwCount > 0) {
+                if (!writer.WritePod(CoSaveConstants::kExtChildMorwhaMRW1) ||
+                    !writer.WritePod(mrwCount)) {
+                    return false;
+                }
+                for (const ChildId cId : sortedChildren) {
+                    const ChildRecord& c = *lineage.FindChild(cId);
+                    if (c.isMorwhaManaged || !c.trainingSourceChildId.IsNull() || !c.trainingSourceBaseNpcId.IsNull()) {
+                        const std::uint8_t managedByte = c.isMorwhaManaged ? 1u : 0u;
+                        if (!writer.WritePod(c.childId.raw()) ||
+                            !writer.WritePod(managedByte) ||
+                            !writer.WritePod(c.trainingSourceChildId.raw()) ||
+                            !writer.WritePod(c.trainingSourceBaseNpcId.raw())) {
+                            return false;
+                        }
+                    }
+                }
+            }
+
             return true;
         }
 
@@ -2210,10 +2237,7 @@ namespace MARAS::State {
                                                                 }
                                                             }
                                                         }
-                                                        if (nextExtMagic != 0) {
-                                                            if (nextExtMagic != CoSaveConstants::kExtChildSkyrimNetUuidSNU1) {
-                                                                return false;
-                                                            }
+                                                        if (nextExtMagic == CoSaveConstants::kExtChildSkyrimNetUuidSNU1) {
                                                             std::uint32_t snuCount = 0;
                                                             if (!chunk.ReadValue(snuCount) || snuCount > kMaxSerializedEntries) {
                                                                 return false;
@@ -2231,6 +2255,67 @@ namespace MARAS::State {
                                                                     }
                                                                 }
                                                             }
+
+                                                            nextExtMagic = 0;
+                                                            if (chunk.HasRemaining(sizeof(std::uint32_t))) {
+                                                                if (!chunk.ReadValue(nextExtMagic)) {
+                                                                    return false;
+                                                                }
+                                                            }
+                                                        }
+                                                        if (nextExtMagic == CoSaveConstants::kExtChildMorwhaMRW1) {
+                                                            std::uint32_t mrwCount = 0;
+                                                            if (!chunk.ReadValue(mrwCount) || mrwCount > kMaxSerializedEntries) {
+                                                                return false;
+                                                            }
+                                                            for (std::uint32_t mIdx = 0; mIdx < mrwCount; ++mIdx) {
+                                                                std::uint32_t oldChild = 0;
+                                                                std::uint8_t managedByte = 0;
+                                                                std::uint32_t oldTrainRef = 0;
+                                                                std::uint32_t oldTrainBase = 0;
+                                                                if (!chunk.ReadValue(oldChild) ||
+                                                                    !chunk.ReadValue(managedByte) ||
+                                                                    !chunk.ReadValue(oldTrainRef) ||
+                                                                    !chunk.ReadValue(oldTrainBase)) {
+                                                                    return false;
+                                                                }
+                                                                std::uint32_t newChild = 0;
+                                                                if (ResolveActorOrSpecialRaw(resolver, oldChild, newChild, false, false, true, true)) {
+                                                                    if (auto* c = stagedLineage.FindChildMutable(ChildId{ newChild })) {
+                                                                        c->isMorwhaManaged = (managedByte != 0u);
+                                                                        std::uint32_t newTrainRef = 0;
+                                                                        if (oldTrainRef != 0 &&
+                                                                            ResolveActorOrSpecialRaw(
+                                                                                resolver, oldTrainRef, newTrainRef,
+                                                                                /*allowZero=*/false,
+                                                                                /*allowUnknownFather=*/false,
+                                                                                /*allowSyntheticChild=*/false,
+                                                                                /*allowDynamicRuntime=*/true)) {
+                                                                            c->trainingSourceChildId = FormRawId{ newTrainRef };
+                                                                        }
+                                                                        std::uint32_t newTrainBase = 0;
+                                                                        if (oldTrainBase != 0 &&
+                                                                            ResolveActorOrSpecialRaw(
+                                                                                resolver, oldTrainBase, newTrainBase,
+                                                                                /*allowZero=*/false,
+                                                                                /*allowUnknownFather=*/false,
+                                                                                /*allowSyntheticChild=*/false,
+                                                                                /*allowDynamicRuntime=*/false)) {
+                                                                            c->trainingSourceBaseNpcId = FormRawId{ newTrainBase };
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+
+                                                            nextExtMagic = 0;
+                                                            if (chunk.HasRemaining(sizeof(std::uint32_t))) {
+                                                                if (!chunk.ReadValue(nextExtMagic)) {
+                                                                    return false;
+                                                                }
+                                                            }
+                                                        }
+                                                        if (nextExtMagic != 0) {
+                                                            return false;
                                                         }
                                                     }
                                                 }
@@ -3503,6 +3588,20 @@ namespace MARAS::State {
                 state.household.Write().EraseAdultChildTravel(cId);
                 result.changed = true;
                 result.MarkChildDirty(cId);
+            }
+
+            std::vector<ChildId> staleTrainingSourceChildren;
+            for (const auto& [cId, rec] : state.lineage->AllChildren()) {
+                if (!rec.trainingSourceChildId.IsNull() && isOrphanedDynamicRaw(rec.trainingSourceChildId.raw())) {
+                    staleTrainingSourceChildren.push_back(cId);
+                }
+            }
+            for (const ChildId cId : staleTrainingSourceChildren) {
+                if (auto* rec = state.lineage.Write().FindChildMutable(cId)) {
+                    rec->trainingSourceChildId = {};
+                    result.changed = true;
+                    result.MarkChildDirty(cId);
+                }
             }
 
             std::unordered_set<ActorId> orphanedAdults;

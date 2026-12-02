@@ -26,6 +26,7 @@
 #include "maras/engine/GlobalVarReconciler.h"
 #include "maras/engine/HouseholdEngineOps.h"
 #include "maras/engine/LocalizationService.h"
+#include "maras/engine/MorwhaIntegrationService.h"
 #include "maras/engine/NamePoolLoader.h"
 #include "maras/engine/PackageReconciler.h"
 #include "maras/engine/PlayerChildrenEngineOps.h"
@@ -620,6 +621,14 @@ namespace MARAS::App {
             rec.guardians.Assign(State::ActorId{ guardianAID }, State::ActorId{ guardianBID });
         }
 
+        if (!IsSyntheticId(childID)) {
+            rec.trainingSourceChildId = {};
+            rec.trainingSourceBaseNpcId = {};
+            if (!rec.isMorwhaManaged && MorwhaIntegrationService::GetSingleton().IsMorwhaMortal(childID)) {
+                rec.isMorwhaManaged = true;
+            }
+        }
+
         if (explicitIsAdopted.has_value()) {
             rec.isAdopted = *explicitIsAdopted;
         } else if (syntheticID != 0) {
@@ -862,6 +871,10 @@ namespace MARAS::App {
             PackageReconciler::GetSingleton().UnregisterActor(childID);
             ChildVisualReconciler::GetSingleton().ReleaseRuntimeBaseForActor(childID);
             FactionReconciler::GetSingleton().ReconcileActor(childID);
+        }
+        if (!preRec->trainingSourceChildId.IsNull() &&
+            Foundation::IsDynamicRuntimeActorRawId(preRec->trainingSourceChildId.raw())) {
+            (void)ChildSpawnService::GetSingleton().DisableAndDeleteActor(preRec->trainingSourceChildId.raw());
         }
 
         for (const auto affected : outcome.affectedActors) {
@@ -2148,6 +2161,10 @@ namespace MARAS::App {
         if (!updatedRec.has_value()) {
             return false;
         }
+        if (!IsSyntheticId(childID) &&
+            (updatedRec->isMorwhaManaged || MorwhaIntegrationService::GetSingleton().IsMorwhaMortal(childID))) {
+            (void)MorwhaIntegrationService::GetSingleton().UpdateMortalDisplayName(childID, newName);
+        }
         GetUiBridgeGateway().OnChildUpdated(*updatedRec);
         GetUiBridgeGateway().SendOverviewData();
         GetUiBridgeGateway().SendNPCDetail(childID);
@@ -3275,7 +3292,24 @@ namespace MARAS::App {
             OnChildRemovedFromHousehold(childID);
             RemoveChildSandboxAroundParentLinkedRef(childID);
             PackageReconciler::GetSingleton().UnregisterActor(childID);
-            (void)ChildSpawnService::GetSingleton().DisableAndDeleteActor(childID);
+
+            const bool parkForMorwha = Domain::Lineage::ShouldParkPhysicalChildForTraining(
+                childID, MorwhaIntegrationService::GetSingleton().IsAvailable());
+            if (parkForMorwha) {
+                rec.trainingSourceChildId = State::FormRawId{ childID };
+                if (auto* baseNpc = ActorSvc::GetActorBase(childID)) {
+                    rec.trainingSourceBaseNpcId = State::FormRawId{ baseNpc->GetFormID() };
+                }
+                if (!rec.isMorwhaManaged && MorwhaIntegrationService::GetSingleton().IsMorwhaMortal(childID)) {
+                    rec.isMorwhaManaged = true;
+                }
+                (void)ChildSpawnService::GetSingleton().DisableActorOnly(childID);
+                MARAS_LOG_INFO(
+                    "[Training] Parked physical child {:08X} (base {:08X}, morwha={}) for MORWHA GrowUpMortal at graduation",
+                    childID, rec.trainingSourceBaseNpcId.raw(), rec.isMorwhaManaged);
+            } else {
+                (void)ChildSpawnService::GetSingleton().DisableAndDeleteActor(childID);
+            }
 
             State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) {
                 RE::FormID allocated = ws.lineage.Write().AllocateSyntheticChildId().raw();
@@ -3287,6 +3321,10 @@ namespace MARAS::App {
                 ws.lineage.Write().EraseChild(State::ChildId{ childID });
                 ws.lineage.Write().UpsertChild(rec);
             });
+
+            if (parkForMorwha) {
+                FactionReconciler::GetSingleton().ReconcileActor(childID);
+            }
 
             if (!rec.guardians.slotA.IsNull()) {
                 UpdateSpouseChildrenFaction(rec.guardians.slotA.raw());

@@ -39,10 +39,64 @@ namespace MARAS::Domain::Lineage {
         _Count = 18
     };
 
+    struct SkillGrantSpec {
+        SkillIndex skill{ SkillIndex::OneHanded };
+        float bonus{ 0.0f };
+    };
+
     struct ParentLineageInput {
         ActorId actorId{};
         std::uint16_t level{ 1 };
         std::array<SkillIndex, 4> signatureSkills{};
+    };
+
+    struct AdultChildRpgInput {
+        std::uint16_t playerLevel{ 10 };
+        std::array<float, 18> racialSkillBoosts{};
+        std::array<std::uint8_t, 18> bioSkillBonuses{};
+        std::array<std::uint8_t, 18> guardianSkillBonuses{};
+        std::span<const SkillGrantSpec> classSkills{};
+        std::span<const SkillGrantSpec> daedricSkills{};
+        std::array<float, 3> classHmsWeights{ 0.50f, 0.25f, 0.25f };
+        std::span<const SkillType> bioParentSkillTypes{};
+        float daedricBonusHealth{ 0.0f };
+        float daedricBonusMagicka{ 0.0f };
+        float daedricBonusStamina{ 0.0f };
+        bool hasBeastblood{ false };
+        std::span<const float> guardianConfidences{};
+        std::span<const float> guardianMoralities{};
+        float classMinConfidence{ 2.0f };
+        float classMoralityOverride{ -1.0f };
+    };
+
+    struct AdultChildRpgBuild {
+        std::uint16_t effectiveLevel{ 10 };
+        std::array<std::uint8_t, 18> skills{};
+        std::uint16_t health{ 100 };
+        std::uint16_t magicka{ 100 };
+        std::uint16_t stamina{ 100 };
+        std::uint8_t aggression{ 1 };  // RE::ACTOR_AGGRESSION::kAggressive
+        std::uint8_t confidence{ 2 };  // RE::ACTOR_CONFIDENCE::kAverage
+        std::uint8_t assistance{ 2 };  // RE::ACTOR_ASSISTANCE::kHelpsFriends
+        std::uint8_t morality{ 3 };    // NoCrime
+
+        bool operator==(const AdultChildRpgBuild&) const = default;
+    };
+
+    enum class MorwhaSpawnDonorMode : std::uint8_t {
+        ZeroDonorProcedural = 0,
+        OneDonorRelative = 1,
+        TwoDonorOffspring = 2
+    };
+
+    struct MorwhaSpawnPlan {
+        MorwhaSpawnDonorMode donorMode{ MorwhaSpawnDonorMode::ZeroDonorProcedural };
+        Foundation::FormRawId donorA{};
+        Foundation::FormRawId donorB{};
+        bool useGrowUpFromChild{ false };
+        Foundation::FormRawId growUpSourceChild{};
+
+        bool operator==(const MorwhaSpawnPlan&) const = default;
     };
 
     [[nodiscard]] std::optional<SkillIndex> ParseSkillIndex(std::string_view rawSkillName);
@@ -64,6 +118,23 @@ namespace MARAS::Domain::Lineage {
     [[nodiscard]] std::uint8_t ComputeBioParentSkillBonus(std::uint16_t parentLevel) noexcept;
 
     [[nodiscard]] std::uint8_t ComputeGuardianSkillBonus(std::uint16_t guardianLevel) noexcept;
+
+    [[nodiscard]] AdultChildRpgBuild ComputeAdultChildRpgBuild(const AdultChildRpgInput& input) noexcept;
+
+    [[nodiscard]] std::int32_t ComputeAdultChildStartingGold(SocialClass socialClass) noexcept;
+
+    [[nodiscard]] MorwhaSpawnPlan PlanMorwhaChildSpawn(
+        Foundation::FormRawId bioMotherFormId,
+        Foundation::FormRawId bioFatherFormId,
+        Foundation::FormRawId parkedChildRefId = {},
+        Foundation::FormRawId parkedChildBaseId = {},
+        bool isAdultStage = false) noexcept;
+
+    [[nodiscard]] std::uint32_t FmrRaceIndexToVanillaSkyrimRaceLocalId(std::uint8_t fmrRaceIndex) noexcept;
+
+    [[nodiscard]] bool ShouldParkPhysicalChildForTraining(
+        std::uint32_t childRefId,
+        bool morwhaAvailable) noexcept;
 
     void EvaluateChildBioLineageAtBirth(
         State::ChildRecord& record,

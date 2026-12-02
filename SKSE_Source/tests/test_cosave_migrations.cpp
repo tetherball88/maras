@@ -2302,4 +2302,133 @@ namespace MARAS::Tests {
         MARAS_CHECK(olderLoaded.settings->dashboardTourCompleted);
     }
 
+    MARAS_TEST(CoSaveMigrations, ChildMorwhaMRW1_OmissionRoundTripRemapOrphanAndRollback) {
+        auto findNpcrPayload = [](const std::vector<CoSaveRecordChunk>& chunks) -> std::vector<std::uint8_t> {
+            for (const auto& c : chunks) {
+                if (c.type == CoSaveConstants::kChunkNPCR) {
+                    return c.payload;
+                }
+            }
+            return {};
+        };
+        auto payloadContainsTag = [](const std::vector<std::uint8_t>& bytes, std::uint32_t tag) {
+            std::array<std::uint8_t, sizeof(std::uint32_t)> needle{};
+            std::memcpy(needle.data(), &tag, sizeof(tag));
+            return std::search(bytes.begin(), bytes.end(), needle.begin(), needle.end()) != bytes.end();
+        };
+
+        // 1. Omission: plain child without MORWHA flags or parked training IDs omits 'MRW1'
+        {
+            WorldState plain{};
+            ChildRecord c{};
+            c.childId = ChildId{ 0x0001B141u };
+            c.name = "Lucia";
+            c.stage = ChildStage::Child;
+            plain.lineage.Write().UpsertChild(c);
+
+            InMemoryCoSaveWriter w{};
+            MARAS_REQUIRE(SaveWorldState(plain, w));
+            const auto npcr = findNpcrPayload(w.Records());
+            MARAS_REQUIRE(!npcr.empty());
+            MARAS_CHECK(!payloadContainsTag(npcr, CoSaveConstants::kExtChildMorwhaMRW1));
+        }
+
+        // 2. Round-trip with FormID remapping, co-existence with 'FRT1'/'SNU1', and orphan 0xFF clearing
+        const ChildId morwhaStage2{ 0xFF800111u };
+        const ChildId synLiveParked{ 0xFF700011u };
+        const ChildId synOrphanParked{ 0xFF700012u };
+        const FormRawId liveParkedRef{ 0xFF800222u };
+        const FormRawId orphanParkedRef{ 0xFF800333u };
+        const FormRawId oldBaseA{ 0x05001234u };
+        const FormRawId newBaseA{ 0x08001234u };
+        const FormRawId oldBaseB{ 0x05004567u };
+        const FormRawId newBaseB{ 0x08004567u };
+
+        WorldState src{};
+        {
+            ChildRecord c1{};
+            c1.childId = morwhaStage2;
+            c1.name = "MorwhaKid";
+            c1.stage = ChildStage::Child;
+            c1.isMorwhaManaged = true;
+            c1.skyrimNetUuid = 0x123456789ABCDEF0ULL;
+            src.lineage.Write().UpsertChild(c1);
+
+            ChildRecord c2{};
+            c2.childId = synLiveParked;
+            c2.name = "TrainingMorwha";
+            c2.stage = ChildStage::Training;
+            c2.isMorwhaManaged = true;
+            c2.trainingSourceChildId = liveParkedRef;
+            c2.trainingSourceBaseNpcId = oldBaseA;
+            src.lineage.Write().UpsertChild(c2);
+
+            ChildRecord c3{};
+            c3.childId = synOrphanParked;
+            c3.name = "TrainingOrphanedRef";
+            c3.stage = ChildStage::Training;
+            c3.isMorwhaManaged = false;
+            c3.trainingSourceChildId = orphanParkedRef;
+            c3.trainingSourceBaseNpcId = oldBaseB;
+            src.lineage.Write().UpsertChild(c3);
+
+            // Include a delivery batch to verify 'FRT1' -> 'SNU1' -> 'MRW1' chaining
+            ActiveDeliveryBatch batch{};
+            batch.laborTotal = 1;
+            batch.laborStartGameDay = 12.0f;
+            src.lineage.Write().UpsertActiveDeliveryBatch(ActorId{ 0x0001A694u }, std::move(batch));
+        }
+
+        InMemoryCoSaveWriter writer{};
+        MARAS_REQUIRE(SaveWorldState(src, writer));
+        const auto npcr = findNpcrPayload(writer.Records());
+        MARAS_CHECK(payloadContainsTag(npcr, CoSaveConstants::kExtFertilityBatchFRT1));
+        MARAS_CHECK(payloadContainsTag(npcr, CoSaveConstants::kExtChildSkyrimNetUuidSNU1));
+        MARAS_CHECK(payloadContainsTag(npcr, CoSaveConstants::kExtChildMorwhaMRW1));
+
+        MockFormIdResolver resolver{};
+        resolver.remapTable[oldBaseA.raw()] = newBaseA.raw();
+        resolver.remapTable[oldBaseB.raw()] = newBaseB.raw();
+        resolver.missingDynamicRefs.insert(RefId{ orphanParkedRef.raw() });
+
+        WorldState loaded{};
+        InMemoryCoSaveReader reader(writer.Records());
+        const CoSaveLoadReport rep = LoadWorldState(loaded, reader, resolver);
+        MARAS_REQUIRE(rep.allChunksSucceeded);
+
+        const auto* l1 = loaded.lineage->FindChild(morwhaStage2);
+        const auto* l2 = loaded.lineage->FindChild(synLiveParked);
+        const auto* l3 = loaded.lineage->FindChild(synOrphanParked);
+        MARAS_REQUIRE(l1 && l2 && l3);
+        MARAS_CHECK(l1->isMorwhaManaged);
+        MARAS_CHECK_EQ(l1->skyrimNetUuid, 0x123456789ABCDEF0ULL);
+        MARAS_CHECK(l2->isMorwhaManaged);
+        MARAS_CHECK_EQ(l2->trainingSourceChildId, liveParkedRef);
+        MARAS_CHECK_EQ(l2->trainingSourceBaseNpcId, newBaseA);
+        MARAS_CHECK(!l3->isMorwhaManaged);
+        MARAS_CHECK(l3->trainingSourceChildId.IsNull());
+        MARAS_CHECK_EQ(l3->trainingSourceBaseNpcId, newBaseB);
+
+        // 3. Truncated 'MRW1' rolls back 'NPCR' cleanly without clobbering prior state
+        for (auto& chunk : writer.MutableRecords()) {
+            if (chunk.type == CoSaveConstants::kChunkNPCR) {
+                MARAS_REQUIRE(chunk.payload.size() > 4u);
+                chunk.payload.resize(chunk.payload.size() - 4u);
+                break;
+            }
+        }
+        WorldState rollbackState{};
+        ChildRecord sentinel{};
+        sentinel.childId = ChildId{ 0x0001B141u };
+        sentinel.name = "Sentinel";
+        rollbackState.lineage.Write().UpsertChild(sentinel);
+
+        InMemoryCoSaveReader badReader(writer.Records());
+        const CoSaveLoadReport badRep = LoadWorldState(rollbackState, badReader, resolver);
+        MARAS_CHECK(!badRep.allChunksSucceeded);
+        MARAS_CHECK_EQ(badRep.failedChunkCount, 1u);
+        MARAS_CHECK(rollbackState.lineage->FindChild(sentinel.childId) != nullptr);
+        MARAS_CHECK(rollbackState.lineage->FindChild(morwhaStage2) == nullptr);
+    }
+
 }  // namespace MARAS::Tests

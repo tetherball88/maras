@@ -326,9 +326,31 @@ Function OnChildSpawned(Form akMother, Form akFather, Form akChild, string asChi
         RegisterBeeingFemaleChild(childActor, bioMother, bioFather, childID, 1)
         TTM_Debug.info("TTM_ServiceFertilityBF: Scaled-down BF infant actor " + childName + " registered at Stage 1 (FormID " + childActor.GetFormID() + ", refScale=" + refScale + ")")
     else
-        RegisterBeeingFemaleChild(childActor, bioMother, bioFather, childID, 2)
-        TTM_Debug.info("TTM_ServiceFertilityBF: Child actor " + childName + " is in the world at Stage 2 (FormID " + childActor.GetFormID() + ", refScale=" + refScale + ")")
-        MARAS.OnFertilityChildGrewUpActor(childActor, childName)
+        Actor morwhaChild = MARAS.TrySwapBeeingFemaleChildWithMorwha(childActor, bioMother, bioFather, childID, childName)
+        if (morwhaChild != none)
+            float dob = 0.0
+            if (childID == 0)
+                dob = StorageUtil.GetFloatValue(childActor, "FW.Child.Birthday", 0.0)
+            endif
+            StorageUtil.FormListRemove(none, "FW.Babys", childActor, true)
+            childActor.Disable()
+            childActor.Delete()
+            int resolvedID = MARAS.ResolveFertilitySpawnSyntheticId(morwhaChild, bioMother, bioFather, childID, dob, childName)
+            if (MARAS.RegisterNpcFertilityChildSpawn(morwhaChild, resolvedID, bioMother, bioFather, 2, false))
+                morwhaChild.EvaluatePackage()
+                morwhaChild.MoveToPackageLocation()
+            else
+                TTM_ServiceChildrenLogic childrenLogicQst = TTM_Data.GetChildLogicQuest() as TTM_ServiceChildrenLogic
+                Actor coSpouse = MARAS.GetFertilitySpawnCoSpouse(resolvedID, bioMother, bioFather)
+                childrenLogicQst.AdoptChild(morwhaChild, spouseToAdopWith = coSpouse, bioMother = bioMother, bioFather = bioFather, syntheticID = resolvedID, childStage = 2, isMigrating = false)
+            endif
+            TTM_Debug.info("TTM_ServiceFertilityBF: Swapped BF Stage 2 child " + childName + " -> MORWHA actor (FormID " + morwhaChild.GetFormID() + ")")
+            MARAS.OnFertilityChildGrewUpActor(morwhaChild, childName)
+        else
+            RegisterBeeingFemaleChild(childActor, bioMother, bioFather, childID, 2)
+            TTM_Debug.info("TTM_ServiceFertilityBF: Child actor " + childName + " is in the world at Stage 2 (FormID " + childActor.GetFormID() + ", refScale=" + refScale + ")")
+            MARAS.OnFertilityChildGrewUpActor(childActor, childName)
+        endif
     endif
 EndFunction
 

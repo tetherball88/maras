@@ -7,6 +7,7 @@
 #include "maras/domain/lineage/TrainingCatalog.h"
 #include "maras/engine/ActorService.h"
 #include "maras/engine/EngineLogging.h"
+#include "maras/engine/MorwhaIntegrationService.h"
 #include "maras/engine/TaskDispatcher.h"
 #include "maras/engine/TrainingCatalogLoader.h"
 #include "maras/foundation/EnumUtils.h"
@@ -96,6 +97,15 @@ namespace MARAS::Bridge::SkyrimNet {
         bool bioFatherKnowsPaternity = true;
         bool hasPhenotypeMismatch = false;
         std::string visualDiscrepancyDescription;
+
+        // Optional M.O.R.W.H.A mixed-heritage metadata
+        bool hasMixedHeritage = false;
+        std::uint8_t chimeraTier = 0;
+        std::string heritagePrimaryRace;
+        std::string heritageSecondaryRace;
+        std::string heritageLineageLabel;
+        std::string heritageLoreName;
+        bool childKnowsTrueBioFather = true;
 
         // All involved adults at the moment of generating/updating the bio
         std::vector<InvolvedAdultProfileRef> involvedAdults;
@@ -782,6 +792,27 @@ namespace MARAS::Bridge::SkyrimNet {
                         data.siblingNames.push_back(std::move(sibName));
                     }
                 }
+
+                // Determine via child-perspective PerspectiveView whether the child knows their true biological father,
+                // and query optional MORWHA mixed-heritage metadata for bio guidance (strictly masked if secret).
+                if (const auto childPerceivedOpt = childView.GetPerceivedChild(MARAS::State::ChildId{ childID });
+                    childPerceivedOpt.has_value() && data.hasPaternitySecret) {
+                    data.childKnowsTrueBioFather =
+                        (childPerceivedOpt->perceivedBioFather.raw() == data.bioFatherID) &&
+                        data.partnerKnowsPaternity;
+                } else {
+                    data.childKnowsTrueBioFather = !data.hasPaternitySecret || data.partnerKnowsPaternity;
+                }
+
+                if (const auto heritageOpt = MARAS::MorwhaIntegrationService::GetSingleton().QueryHeritage(childID);
+                    heritageOpt.has_value() && heritageOpt->isMixedHeritage) {
+                    data.hasMixedHeritage = true;
+                    data.chimeraTier = heritageOpt->chimeraTier;
+                    data.heritagePrimaryRace = heritageOpt->primaryRace;
+                    data.heritageSecondaryRace = heritageOpt->secondaryRace;
+                    data.heritageLineageLabel = heritageOpt->lineageLabel;
+                    data.heritageLoreName = heritageOpt->loreName;
+                }
             }
 
             if (data.childName.empty()) {
@@ -833,6 +864,13 @@ namespace MARAS::Bridge::SkyrimNet {
             guidanceInput.bioFatherKnowsPaternity = data.bioFatherKnowsPaternity;
             guidanceInput.hasPhenotypeMismatch = data.hasPhenotypeMismatch;
             guidanceInput.visualDiscrepancyDescription = data.visualDiscrepancyDescription;
+            guidanceInput.hasMixedHeritage = data.hasMixedHeritage;
+            guidanceInput.chimeraTier = data.chimeraTier;
+            guidanceInput.heritagePrimaryRace = data.heritagePrimaryRace;
+            guidanceInput.heritageSecondaryRace = data.heritageSecondaryRace;
+            guidanceInput.heritageLineageLabel = data.heritageLineageLabel;
+            guidanceInput.heritageLoreName = data.heritageLoreName;
+            guidanceInput.childKnowsTrueBioFather = data.childKnowsTrueBioFather;
             guidanceInput.siblingNames = data.siblingNames;
             guidanceInput.homeLocationName = data.homeLocationName;
             guidanceInput.trainingLocation = data.trainingLocation;

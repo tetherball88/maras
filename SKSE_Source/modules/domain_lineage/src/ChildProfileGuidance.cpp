@@ -26,6 +26,28 @@ namespace MARAS::Domain::Lineage {
             return out;
         }
 
+        [[nodiscard]] std::string CanonicalizeRaceFamilyToken(std::string_view raw) {
+            const std::string lower = Foundation::StringUtils::ToLowerStd(Foundation::StringUtils::TrimView(raw));
+            if (lower.empty()) return {};
+            if (lower.find("altmer") != std::string::npos || lower.find("high elf") != std::string::npos || lower.find("highelf") != std::string::npos) return "altmer";
+            if (lower.find("dunmer") != std::string::npos || lower.find("dark elf") != std::string::npos || lower.find("darkelf") != std::string::npos) return "dunmer";
+            if (lower.find("bosmer") != std::string::npos || lower.find("wood elf") != std::string::npos || lower.find("woodelf") != std::string::npos) return "bosmer";
+            if (lower.find("orsimer") != std::string::npos || lower.find("orc") != std::string::npos) return "orsimer";
+            if (lower.find("khajiit") != std::string::npos) return "khajiit";
+            if (lower.find("argonian") != std::string::npos || lower.find("saxhleel") != std::string::npos) return "argonian";
+            if (lower.find("nord") != std::string::npos) return "nord";
+            if (lower.find("imperial") != std::string::npos) return "imperial";
+            if (lower.find("breton") != std::string::npos) return "breton";
+            if (lower.find("redguard") != std::string::npos) return "redguard";
+            return lower;
+        }
+
+        [[nodiscard]] bool DoesHeritageRaceMatchParent(std::string_view heritageRace, std::string_view parentRace) {
+            const std::string h = CanonicalizeRaceFamilyToken(heritageRace);
+            const std::string p = CanonicalizeRaceFamilyToken(parentRace);
+            return !h.empty() && !p.empty() && h == p;
+        }
+
     }  // namespace
 
     std::string FormatTrainingDeparturePhrase(
@@ -314,6 +336,49 @@ namespace MARAS::Domain::Lineage {
         if (d.hasPhenotypeMismatch && !d.visualDiscrepancyDescription.empty()) {
             ss << "   - **CRITICAL PHENOTYPE DISCREPANCY**: " << d.visualDiscrepancyDescription
                << " Ensure " << d.childName << "'s `appearance` accurately reflects this biological heritage.\n";
+        }
+        if (d.hasMixedHeritage && !d.heritagePrimaryRace.empty() && !d.heritageSecondaryRace.empty()) {
+            const bool secretHidesBioFather =
+                !d.childKnowsTrueBioFather || (d.hasPaternitySecret && !d.partnerKnowsPaternity);
+            const bool secondaryExplainedByBelievedParents =
+                DoesHeritageRaceMatchParent(d.heritageSecondaryRace, d.motherRace) ||
+                DoesHeritageRaceMatchParent(d.heritageSecondaryRace, d.presumedFatherRace);
+            const bool concealHeritageIdentity = secretHidesBioFather && !secondaryExplainedByBelievedParents;
+
+            if (concealHeritageIdentity) {
+                ss << "   - **SUBTLE MIXED-HERITAGE APPEARANCE (PATERNITY SECRET — DO NOT EXPOSE)**: Physically, "
+                   << d.childName << " carries "
+                   << (d.chimeraTier == 2u ? "distinctive hybrid physical traits blending " : "subtle inherited physical traits blending ")
+                   << d.heritagePrimaryRace << " and " << d.heritageSecondaryRace << " features. "
+                   << "Describe these observable physical traits naturally in `appearance` ONLY. "
+                   << "Because " << d.childName << " does NOT know the paternity truth, do **NOT** claim mixed "
+                   << d.heritageSecondaryRace << " ancestry or name "
+                   << (d.bioFatherName.empty() ? "the secret biological father" : d.bioFatherName)
+                   << " in `summary`, `interject_summary`, `background`, or `relationships`.\n";
+            } else {
+                const std::string& label = !d.heritageLoreName.empty()
+                                               ? d.heritageLoreName
+                                               : (!d.heritageLineageLabel.empty()
+                                                      ? d.heritageLineageLabel
+                                                      : (d.heritagePrimaryRace + "-" + d.heritageSecondaryRace));
+                ss << "   - **MIXED-HERITAGE LINEAGE (" << label << ")**: " << d.childName
+                   << " is of mixed **" << d.heritagePrimaryRace << "** and **" << d.heritageSecondaryRace << "** heritage";
+                if (!d.heritageLoreName.empty()) {
+                    ss << " (known in Tamrielic lore as **" << d.heritageLoreName << "**";
+                    if (!d.heritageLineageLabel.empty() && d.heritageLineageLabel != d.heritageLoreName) {
+                        ss << ", " << d.heritageLineageLabel;
+                    }
+                    ss << ")";
+                }
+                if (d.chimeraTier == 2u) {
+                    ss << ". As a rare cross-lineage hybrid, " << d.childName
+                       << " visibly blends physical traits from both ancestries; weave this distinctive mixed heritage naturally into `appearance`, `background`, and `summary`.\n";
+                } else {
+                    ss << ". " << d.childName << " carries primarily " << d.heritagePrimaryRace
+                       << " physiology with subtle blended features from " << d.heritageSecondaryRace
+                       << " ancestry; weave this dual heritage naturally into `appearance`, `background`, and `summary`.\n";
+                }
+            }
         }
         if (d.hasBeastblood) {
             if (d.stage == Foundation::ChildStage::Adult) {

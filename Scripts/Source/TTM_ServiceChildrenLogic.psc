@@ -1099,76 +1099,81 @@ Function SpawnSyntheticChild(int syntheticID)
     Actor guardianB = MARAS.GetGuardianB(syntheticID)
     Race childRace = ResolveChildRaceFromLineage(bioMother, bioFather)
 
-    ActorBase childBase = None
+    Actor spawnAnchor = GetChildSpawnAnchor(guardianA, guardianB, bioMother, player)
+    Actor spawnedChild = MARAS.TrySpawnMorwhaChild(syntheticID, spawnAnchor)
+    bool usedMorwha = (spawnedChild != None)
     bool usedBFBase = false
 
-    ; 1. Resolve young child base from Fertility Mode Reloaded (FMR) if loaded
-    if (Game.GetModByName("Fertility Mode.esm") != 255)
-        Quest storageQuest = Game.GetFormFromFile(0xd62, "Fertility Mode.esm") as Quest
-        if (storageQuest != None)
-            _JSW_BB_Storage fmrStorage = storageQuest as _JSW_BB_Storage
-            _JSW_BB_Utility fmrUtility = storageQuest as _JSW_BB_Utility
-            if (fmrStorage != None && fmrUtility != None && fmrStorage.Children.Length > 0)
-                int raceIdx = -1
-                if (childRace != None)
-                    raceIdx = fmrUtility.GetRaceIndex(childRace)
-                endif
-                if (raceIdx < 0 || raceIdx >= 10)
-                    raceIdx = MARAS.GetChildSavedRaceIndex(syntheticID)
-                endif
-                if (raceIdx < 0 || raceIdx >= 10)
-                    raceIdx = 6 ; Nord fallback
-                endif
-                int baseIdx = 2 * raceIdx + gender
-                if (baseIdx >= 0 && baseIdx < fmrStorage.Children.Length)
-                    childBase = fmrStorage.Children[baseIdx]
-                    TTM_Debug.debug("TTM_ServiceChildrenLogic: Resolved young childBase for child " + syntheticID + ", gender " + gender + ", race " + raceIdx + ", from FMR: " + childBase)
-                endif
-            endif
-        endif
-    endif
+    if (!usedMorwha)
+        ActorBase childBase = None
 
-    ; 2. Resolve young child base from Beeing Female's AddOn BabyActor hierarchy + built-in fallback
-    if (childBase == None && Game.GetModByName("BeeingFemale.esm") != 255)
-        bool isPlayerLineage = (player == bioMother || player == bioFather)
-        string babyListName = "BabyActor_Female"
-        if (gender == 0)
-            babyListName = "BabyActor_Male"
-        endif
-        childBase = ResolveBFActorBase(bioMother, bioFather, childRace, babyListName, isPlayerLineage)
-        if (childBase == None)
-            ; Fallback to BeeingFemale.esm's built-in young child ActorBases (mirrors FWBabyItemList.ResolveConfiguredFallbackChildBase)
-            if (isPlayerLineage)
-                if (gender == 0)
-                    childBase = Game.GetFormFromFile(0x02AB16, "BeeingFemale.esm") as ActorBase
-                else
-                    childBase = Game.GetFormFromFile(0x02AB17, "BeeingFemale.esm") as ActorBase
+        ; 1. Fallback: Resolve young child base from Fertility Mode Reloaded (FMR) if loaded
+        if (Game.GetModByName("Fertility Mode.esm") != 255)
+            Quest storageQuest = Game.GetFormFromFile(0xd62, "Fertility Mode.esm") as Quest
+            if (storageQuest != None)
+                _JSW_BB_Storage fmrStorage = storageQuest as _JSW_BB_Storage
+                _JSW_BB_Utility fmrUtility = storageQuest as _JSW_BB_Utility
+                if (fmrStorage != None && fmrUtility != None && fmrStorage.Children.Length > 0)
+                    int raceIdx = -1
+                    if (childRace != None)
+                        raceIdx = fmrUtility.GetRaceIndex(childRace)
+                    endif
+                    if (raceIdx < 0 || raceIdx >= 10)
+                        raceIdx = MARAS.GetChildSavedRaceIndex(syntheticID)
+                    endif
+                    if (raceIdx < 0 || raceIdx >= 10)
+                        raceIdx = 6 ; Nord fallback
+                    endif
+                    int baseIdx = 2 * raceIdx + gender
+                    if (baseIdx >= 0 && baseIdx < fmrStorage.Children.Length)
+                        childBase = fmrStorage.Children[baseIdx]
+                        TTM_Debug.debug("TTM_ServiceChildrenLogic: Resolved young childBase for child " + syntheticID + ", gender " + gender + ", race " + raceIdx + ", from FMR: " + childBase)
+                    endif
                 endif
             endif
+        endif
+
+        ; 2. Fallback: Resolve young child base from Beeing Female's AddOn BabyActor hierarchy + built-in fallback
+        if (childBase == None && Game.GetModByName("BeeingFemale.esm") != 255)
+            bool isPlayerLineage = (player == bioMother || player == bioFather)
+            string babyListName = "BabyActor_Female"
+            if (gender == 0)
+                babyListName = "BabyActor_Male"
+            endif
+            childBase = ResolveBFActorBase(bioMother, bioFather, childRace, babyListName, isPlayerLineage)
             if (childBase == None)
-                if (gender == 0)
-                    childBase = Game.GetFormFromFile(0x001D98, "BeeingFemale.esm") as ActorBase
-                else
-                    childBase = Game.GetFormFromFile(0x001D99, "BeeingFemale.esm") as ActorBase
+                ; Fallback to BeeingFemale.esm's built-in young child ActorBases (mirrors FWBabyItemList.ResolveConfiguredFallbackChildBase)
+                if (isPlayerLineage)
+                    if (gender == 0)
+                        childBase = Game.GetFormFromFile(0x02AB16, "BeeingFemale.esm") as ActorBase
+                    else
+                        childBase = Game.GetFormFromFile(0x02AB17, "BeeingFemale.esm") as ActorBase
+                    endif
+                endif
+                if (childBase == None)
+                    if (gender == 0)
+                        childBase = Game.GetFormFromFile(0x001D98, "BeeingFemale.esm") as ActorBase
+                    else
+                        childBase = Game.GetFormFromFile(0x001D99, "BeeingFemale.esm") as ActorBase
+                    endif
                 endif
             endif
+            if (childBase != None)
+                usedBFBase = true
+                TTM_Debug.debug("TTM_ServiceChildrenLogic: Resolved young childBase for child " + syntheticID + ", gender " + gender + ", from Beeing Female: " + childBase)
+            endif
         endif
-        if (childBase != None)
-            usedBFBase = true
-            TTM_Debug.debug("TTM_ServiceChildrenLogic: Resolved young childBase for child " + syntheticID + ", gender " + gender + ", from Beeing Female: " + childBase)
+
+        if (childBase == None)
+            TTM_Debug.err("TTM_ServiceChildrenLogic: Failed to resolve young childBase for child " + syntheticID)
+            return
         endif
-    endif
 
-    if (childBase == None)
-        TTM_Debug.err("TTM_ServiceChildrenLogic: Failed to resolve young childBase for child " + syntheticID)
-        return
-    endif
-
-    Actor spawnAnchor = GetChildSpawnAnchor(guardianA, guardianB, bioMother, player)
-    Actor spawnedChild = spawnAnchor.PlaceAtMe(childBase, 1, true) as Actor
-    if (spawnedChild == None)
-        TTM_Debug.err("TTM_ServiceChildrenLogic: PlaceAtMe failed to spawn young child for " + syntheticID)
-        return
+        spawnedChild = spawnAnchor.PlaceAtMe(childBase, 1, true) as Actor
+        if (spawnedChild == None)
+            TTM_Debug.err("TTM_ServiceChildrenLogic: PlaceAtMe failed to spawn young child for " + syntheticID)
+            return
+        endif
     endif
 
     if (usedBFBase)
@@ -1179,7 +1184,7 @@ Function SpawnSyntheticChild(int syntheticID)
         spawnedChild.AllowPCDialogue(true)
     endif
 
-    if (childName != "")
+    if (!usedMorwha && childName != "")
         spawnedChild.SetDisplayName(childName, true)
     endif
 
@@ -1229,88 +1234,105 @@ Function SpawnAdultChild(int syntheticID)
     Actor guardianB = MARAS.GetGuardianB(syntheticID)
     Race childRace = ResolveChildRaceFromLineage(bioMother, bioFather)
 
-    ActorBase adultBase = None
+    Actor spawnAnchor = GetChildSpawnAnchor(guardianA, guardianB, bioMother, player)
+    Actor spawnedAdult = MARAS.TrySpawnMorwhaAdultChild(syntheticID, spawnAnchor)
+    bool usedMorwha = (spawnedAdult != None)
     bool usedBFBase = false
-    ActorBase fmrBase = None
-    ActorBase bfBase = None
 
-    ; 1. Resolve trained adult child base from Fertility Mode Reloaded (FMR) if loaded
-    if (Game.GetModByName("Fertility Mode.esm") != 255)
-        Quest storageQuest = Game.GetFormFromFile(0xd62, "Fertility Mode.esm") as Quest
-        if (storageQuest != None)
-            _JSW_BB_Storage fmrStorage = storageQuest as _JSW_BB_Storage
-            _JSW_BB_Utility fmrUtility = storageQuest as _JSW_BB_Utility
-            if (fmrStorage != None && fmrUtility != None && fmrStorage.AdultChildren.Length > 0)
-                int raceIdx = -1
-                if (childRace != None)
-                    raceIdx = fmrUtility.GetRaceIndex(childRace)
-                endif
-                if (raceIdx < 0 || raceIdx >= 10)
-                    raceIdx = MARAS.GetChildSavedRaceIndex(syntheticID)
-                endif
-                if (raceIdx < 0 || raceIdx >= 10)
-                    raceIdx = 6 ; Nord fallback
-                endif
-                int trainClass = MARAS.GetChildTrainingClass(syntheticID)
-                int fmrSlot = Utility.RandomInt(0, 10)
-                int adultIdx = (fmrSlot * 20) + (raceIdx * 2) + gender
-                if (adultIdx >= 0 && adultIdx < fmrStorage.AdultChildren.Length)
-                    fmrBase = fmrStorage.AdultChildren[adultIdx]
-                    TTM_Debug.debug("TTM_ServiceChildrenLogic: Resolved fmrBase for child " + syntheticID + ", class " + trainClass + " (fmrSlot " + fmrSlot + "), gender " + gender + ", race " + raceIdx + ", from FMR: " + fmrBase)
+    if (!usedMorwha)
+        ActorBase adultBase = None
+        ActorBase fmrBase = None
+        ActorBase bfBase = None
+
+        ; 1. Fallback: Resolve trained adult child base from Fertility Mode Reloaded (FMR) if loaded
+        if (Game.GetModByName("Fertility Mode.esm") != 255)
+            Quest storageQuest = Game.GetFormFromFile(0xd62, "Fertility Mode.esm") as Quest
+            if (storageQuest != None)
+                _JSW_BB_Storage fmrStorage = storageQuest as _JSW_BB_Storage
+                _JSW_BB_Utility fmrUtility = storageQuest as _JSW_BB_Utility
+                if (fmrStorage != None && fmrUtility != None && fmrStorage.AdultChildren.Length > 0)
+                    int raceIdx = -1
+                    if (childRace != None)
+                        raceIdx = fmrUtility.GetRaceIndex(childRace)
+                    endif
+                    if (raceIdx < 0 || raceIdx >= 10)
+                        raceIdx = MARAS.GetChildSavedRaceIndex(syntheticID)
+                    endif
+                    if (raceIdx < 0 || raceIdx >= 10)
+                        raceIdx = 6 ; Nord fallback
+                    endif
+                    int trainClass = MARAS.GetChildTrainingClass(syntheticID)
+                    int fmrSlot = Utility.RandomInt(0, 10)
+                    int adultIdx = (fmrSlot * 20) + (raceIdx * 2) + gender
+                    if (adultIdx >= 0 && adultIdx < fmrStorage.AdultChildren.Length)
+                        fmrBase = fmrStorage.AdultChildren[adultIdx]
+                        TTM_Debug.debug("TTM_ServiceChildrenLogic: Resolved fmrBase for child " + syntheticID + ", class " + trainClass + " (fmrSlot " + fmrSlot + "), gender " + gender + ", race " + raceIdx + ", from FMR: " + fmrBase)
+                    endif
                 endif
             endif
         endif
-    endif
 
-    ; 2. Resolve adult child base from Beeing Female's AddOn AdultActor hierarchy
-    int bfVariantCount = 0
-    if (Game.GetModByName("BeeingFemale.esm") != 255)
-        string adultListName = "AdultActor_Female"
-        if (gender == 0)
-            adultListName = "AdultActor_Male"
-        endif
-        bfBase = ResolveBFActorBase(bioMother, bioFather, childRace, adultListName, (player == bioMother || player == bioFather))
-        if (bfBase != None && childRace != None)
-            bfVariantCount = StorageUtil.FormListCount(childRace, "FW.AddOn." + adultListName)
-            if (bfVariantCount < 1)
-                bfVariantCount = 1
+        ; 2. Fallback: Resolve adult child base from Beeing Female's AddOn AdultActor hierarchy
+        int bfVariantCount = 0
+        if (Game.GetModByName("BeeingFemale.esm") != 255)
+            string adultListName = "AdultActor_Female"
+            if (gender == 0)
+                adultListName = "AdultActor_Male"
+            endif
+            bfBase = ResolveBFActorBase(bioMother, bioFather, childRace, adultListName, (player == bioMother || player == bioFather))
+            if (bfBase != None && childRace != None)
+                bfVariantCount = StorageUtil.FormListCount(childRace, "FW.AddOn." + adultListName)
+                if (bfVariantCount < 1)
+                    bfVariantCount = 1
+                endif
             endif
         endif
-    endif
 
-    if (fmrBase != None && bfBase != None)
-        ; Pool all 11 FMR adult face slots (weight 11) with Beeing Female variants (weight bfVariantCount) for maximum face diversity
-        if (Utility.RandomInt(1, bfVariantCount + 11) <= 11)
+        if (fmrBase != None && bfBase != None)
+            ; Pool all 11 FMR adult face slots (weight 11) with Beeing Female variants (weight bfVariantCount) for maximum face diversity
+            if (Utility.RandomInt(1, bfVariantCount + 11) <= 11)
+                adultBase = fmrBase
+            else
+                adultBase = bfBase
+                usedBFBase = true
+            endif
+        elseif (fmrBase != None)
             adultBase = fmrBase
-        else
+        elseif (bfBase != None)
             adultBase = bfBase
             usedBFBase = true
         endif
-    elseif (fmrBase != None)
-        adultBase = fmrBase
-    elseif (bfBase != None)
-        adultBase = bfBase
-        usedBFBase = true
-    endif
 
-    if (adultBase == None)
-        TTM_Debug.err("TTM_ServiceChildrenLogic: Failed to resolve adultBase for child " + syntheticID)
-        return
-    endif
+        if (adultBase == None)
+            TTM_Debug.err("TTM_ServiceChildrenLogic: Failed to resolve adultBase for child " + syntheticID)
+            return
+        endif
 
-    Actor spawnAnchor = GetChildSpawnAnchor(guardianA, guardianB, bioMother, player)
-    Actor spawnedAdult = spawnAnchor.PlaceAtMe(adultBase, 1, true) as Actor
-    if (spawnedAdult == None)
-        TTM_Debug.err("TTM_ServiceChildrenLogic: PlaceAtMe failed to spawn adult child for " + syntheticID)
-        return
+        spawnedAdult = spawnAnchor.PlaceAtMe(adultBase, 1, true) as Actor
+        if (spawnedAdult == None)
+            TTM_Debug.err("TTM_ServiceChildrenLogic: PlaceAtMe failed to spawn adult child for " + syntheticID)
+            return
+        endif
+
+        MARAS.CleanupParkedTrainingSource(syntheticID)
     endif
 
     if (usedBFBase)
         TTM_ServiceFertilityBF.TakeOverChild(spawnedAdult)
     endif
 
-    if (childName != "")
+    if (!usedMorwha && childName != "")
         spawnedAdult.SetDisplayName(childName, true)
+    endif
+
+    if (usedMorwha && player != None)
+        int relRank = 1
+        if (player == guardianA || player == guardianB || player == bioMother || player == bioFather)
+            relRank = 3
+        endif
+        if (spawnedAdult.GetRelationshipRank(player) < relRank)
+            spawnedAdult.SetRelationshipRank(player, relRank)
+        endif
     endif
 
     if (!MARAS.RegisterNpcFertilityChildSpawn(spawnedAdult, syntheticID, bioMother, bioFather, 4, false))

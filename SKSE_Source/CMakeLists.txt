@@ -197,6 +197,7 @@ add_library(maras_engine OBJECT
     modules/engine/src/BuffReconciler.cpp
     modules/engine/src/ChildrenFleeService.cpp
     modules/engine/src/ChildIdentityClassifier.cpp
+    modules/engine/src/ChildRpgSpecBuilder.cpp
     modules/engine/src/ChildSpawnService.cpp
     modules/engine/src/ChildVisualReconciler.cpp
     modules/engine/src/DeathEventHandler.cpp
@@ -217,6 +218,7 @@ add_library(maras_engine OBJECT
     modules/engine/src/JsonOverrideLoader.cpp
     modules/engine/src/LocalizationService.cpp
     modules/engine/src/MarriageDifficultyLoader.cpp
+    modules/engine/src/MorwhaIntegrationService.cpp
     modules/engine/src/NamePoolLoader.cpp
     modules/engine/src/NPCIndexReportWriter.cpp
     modules/engine/src/NPCTypeDeterminer.cpp
@@ -239,6 +241,7 @@ target_include_directories(maras_engine
     PUBLIC  ${CMAKE_CURRENT_SOURCE_DIR}/modules/engine/include
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/modules/engine/src
             ${CMAKE_CURRENT_SOURCE_DIR}/external/awww
+            ${CMAKE_CURRENT_SOURCE_DIR}/external/morwha
 )
 target_link_libraries(maras_engine
     PUBLIC
@@ -265,6 +268,7 @@ add_library(maras_app OBJECT
     modules/app/src/BanterSceneCoordinator.cpp
     modules/app/src/ChildInteractionCoordinator.cpp
     modules/app/src/ChildSkyrimNetSuccession.cpp
+    modules/app/src/ChildSpawnCoordinator.cpp
     modules/app/src/DialogueOutcomeCoordinator.cpp
     modules/app/src/FertilityChildNamingCoordinator.cpp
     modules/app/src/FertilityLifecycleCoordinator.cpp

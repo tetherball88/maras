@@ -132,6 +132,201 @@ namespace MARAS::Domain::Lineage {
         return static_cast<std::uint8_t>(std::lround(2.0f + 5.0f * t));
     }
 
+    AdultChildRpgBuild ComputeAdultChildRpgBuild(const AdultChildRpgInput& input) noexcept {
+        AdultChildRpgBuild out{};
+        out.effectiveLevel = ComputeEffectiveChildLevel(input.playerLevel);
+        const float levelFactor =
+            std::clamp((static_cast<float>(out.effectiveLevel) - 10.0f) / 40.0f, 0.0f, 1.0f);
+
+        std::array<float, 18> skillVals{};
+        for (std::size_t i = 0; i < 18u; ++i) {
+            skillVals[i] = 15.0f + input.racialSkillBoosts[i] +
+                           static_cast<float>(input.bioSkillBonuses[i]) +
+                           static_cast<float>(input.guardianSkillBonuses[i]);
+        }
+
+        const float pointsPerWeight = 5.0f + 11.0f * levelFactor;
+        for (const auto& sg : input.classSkills) {
+            const auto sIdx = static_cast<std::size_t>(sg.skill);
+            if (sIdx < 18u) {
+                skillVals[sIdx] += NormalizeClassSkillWeight(sg.bonus) * pointsPerWeight;
+            }
+        }
+        for (const auto& sb : input.daedricSkills) {
+            const auto sIdx = static_cast<std::size_t>(sb.skill);
+            if (sIdx < 18u) {
+                skillVals[sIdx] += sb.bonus;
+            }
+        }
+
+        for (std::size_t i = 0; i < 18u; ++i) {
+            const float clamped = std::clamp(skillVals[i], 15.0f, 100.0f);
+            out.skills[i] = static_cast<std::uint8_t>(std::lround(clamped));
+        }
+
+        std::array<float, 3> bioHMS{ 0.50f, 0.25f, 0.25f };
+        if (!input.bioParentSkillTypes.empty()) {
+            std::array<float, 3> bioSum{ 0.0f, 0.0f, 0.0f };
+            for (const SkillType st : input.bioParentSkillTypes) {
+                const auto w = GetHMSWeightsForSkillType(st);
+                bioSum[0] += w[0];
+                bioSum[1] += w[1];
+                bioSum[2] += w[2];
+            }
+            const float inv = 1.0f / static_cast<float>(input.bioParentSkillTypes.size());
+            bioHMS[0] = bioSum[0] * inv;
+            bioHMS[1] = bioSum[1] * inv;
+            bioHMS[2] = bioSum[2] * inv;
+        }
+
+        const float hWeight = 0.85f * input.classHmsWeights[0] + 0.15f * bioHMS[0];
+        const float mWeight = 0.85f * input.classHmsWeights[1] + 0.15f * bioHMS[1];
+        const float sWeight = 0.85f * input.classHmsWeights[2] + 0.15f * bioHMS[2];
+        const float totalBonusPool = 80.0f + 320.0f * levelFactor;
+        const float beastbloodHealthBonus = input.hasBeastblood ? 25.0f : 0.0f;
+        const float beastbloodStaminaBonus = input.hasBeastblood ? 50.0f : 0.0f;
+
+        const float finalHealth =
+            std::round(100.0f + totalBonusPool * hWeight + input.daedricBonusHealth + beastbloodHealthBonus);
+        const float finalMagicka =
+            std::round(100.0f + totalBonusPool * mWeight + input.daedricBonusMagicka);
+        const float finalStamina =
+            std::round(100.0f + totalBonusPool * sWeight + input.daedricBonusStamina + beastbloodStaminaBonus);
+
+        out.health = static_cast<std::uint16_t>(std::clamp(finalHealth, 50.0f, 2000.0f));
+        out.magicka = static_cast<std::uint16_t>(std::clamp(finalMagicka, 50.0f, 2000.0f));
+        out.stamina = static_cast<std::uint16_t>(std::clamp(finalStamina, 50.0f, 2000.0f));
+
+        float confidence = 2.0f;
+        float morality = 3.0f;
+        if (!input.guardianConfidences.empty()) {
+            float confSum = 0.0f;
+            for (const float c : input.guardianConfidences) {
+                confSum += c;
+            }
+            confidence = std::clamp(
+                std::round(confSum / static_cast<float>(input.guardianConfidences.size())),
+                1.0f, 4.0f);
+        }
+        if (!input.guardianMoralities.empty()) {
+            float moralSum = 0.0f;
+            for (const float m : input.guardianMoralities) {
+                moralSum += m;
+            }
+            morality = std::clamp(
+                std::round(moralSum / static_cast<float>(input.guardianMoralities.size())),
+                0.0f, 3.0f);
+        }
+        if (input.classMoralityOverride >= 0.0f) {
+            morality = input.classMoralityOverride;
+        }
+        confidence = std::max(confidence, input.classMinConfidence);
+
+        out.aggression = 1u;
+        out.confidence = static_cast<std::uint8_t>(std::clamp<long>(std::lround(confidence), 0l, 4l));
+        out.assistance = 2u;
+        out.morality = static_cast<std::uint8_t>(std::clamp<long>(std::lround(morality), 0l, 3l));
+        return out;
+    }
+
+    std::int32_t ComputeAdultChildStartingGold(SocialClass socialClass) noexcept {
+        switch (socialClass) {
+            case SocialClass::Outcast:
+            case SocialClass::Poverty:
+                return 25;
+            case SocialClass::Working:
+                return 50;
+            case SocialClass::Middle:
+            case SocialClass::Religious:
+                return 100;
+            case SocialClass::Wealthy:
+                return 250;
+            case SocialClass::Nobles:
+            case SocialClass::Rulers:
+                return 500;
+            default:
+                return 50;
+        }
+    }
+
+    MorwhaSpawnPlan PlanMorwhaChildSpawn(
+        Foundation::FormRawId bioMotherFormId,
+        Foundation::FormRawId bioFatherFormId,
+        Foundation::FormRawId parkedChildRefId,
+        Foundation::FormRawId parkedChildBaseId,
+        bool isAdultStage) noexcept {
+        MorwhaSpawnPlan plan{};
+
+        auto sanitizeDonor = [](Foundation::FormRawId id) noexcept -> Foundation::FormRawId {
+            const std::uint32_t raw = id.raw();
+            if (!Foundation::HasPhysicalActorRawId(raw) || raw == 0xFFFFFFFFu) {
+                return {};
+            }
+            return id;
+        };
+
+        const Foundation::FormRawId cleanA = sanitizeDonor(bioMotherFormId);
+        Foundation::FormRawId cleanB = sanitizeDonor(bioFatherFormId);
+        if (!cleanA.IsNull() && cleanA == cleanB) {
+            cleanB = {};
+        }
+
+        if (!cleanA.IsNull() && !cleanB.IsNull()) {
+            plan.donorMode = MorwhaSpawnDonorMode::TwoDonorOffspring;
+            plan.donorA = cleanA;
+            plan.donorB = cleanB;
+        } else if (!cleanA.IsNull()) {
+            plan.donorMode = MorwhaSpawnDonorMode::OneDonorRelative;
+            plan.donorA = cleanA;
+        } else if (!cleanB.IsNull()) {
+            plan.donorMode = MorwhaSpawnDonorMode::OneDonorRelative;
+            plan.donorA = cleanB;
+        } else {
+            plan.donorMode = MorwhaSpawnDonorMode::ZeroDonorProcedural;
+        }
+
+        if (isAdultStage) {
+            const Foundation::FormRawId cleanRef = sanitizeDonor(parkedChildRefId);
+            const Foundation::FormRawId cleanBase = sanitizeDonor(parkedChildBaseId);
+            if (!cleanRef.IsNull()) {
+                plan.useGrowUpFromChild = true;
+                plan.growUpSourceChild = cleanRef;
+            } else if (!cleanBase.IsNull()) {
+                plan.useGrowUpFromChild = true;
+                plan.growUpSourceChild = cleanBase;
+            }
+        }
+
+        return plan;
+    }
+
+    std::uint32_t FmrRaceIndexToVanillaSkyrimRaceLocalId(std::uint8_t fmrRaceIndex) noexcept {
+        // Matches Fertility Mode Reloaded (_JSW_BB_Storage.BirthMotherRace) 0..9 order:
+        // 0=Argonian, 1=Breton, 2=Dark Elf, 3=High Elf, 4=Imperial, 5=Khajiit, 6=Nord, 7=Orc, 8=Redguard, 9=Wood Elf
+        switch (fmrRaceIndex) {
+            case 0u: return 0x013740u;
+            case 1u: return 0x013741u;
+            case 2u: return 0x013742u;
+            case 3u: return 0x013743u;
+            case 4u: return 0x013744u;
+            case 5u: return 0x013745u;
+            case 6u: return 0x013746u;
+            case 7u: return 0x013747u;
+            case 8u: return 0x013748u;
+            case 9u: return 0x013749u;
+            default: return 0u;
+        }
+    }
+
+    bool ShouldParkPhysicalChildForTraining(
+        std::uint32_t childRefId,
+        bool morwhaAvailable) noexcept {
+        if (!morwhaAvailable || !Foundation::HasPhysicalActorRawId(childRefId) || childRefId == 0xFFFFFFFFu) {
+            return false;
+        }
+        return true;
+    }
+
     void EvaluateChildBioLineageAtBirth(
         State::ChildRecord& record,
         const ParentLineageInput* bioMother,

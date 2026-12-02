@@ -176,6 +176,19 @@ namespace MARAS {
         return true;
     }
 
+    bool ChildSpawnService::DisableActorOnly(RE::FormID actorId) const {
+        if (!HasPhysicalActor(actorId)) {
+            return false;
+        }
+        auto* actor = RE::TESForm::LookupByID<RE::Actor>(actorId);
+        if (!actor) {
+            return false;
+        }
+        actor->Disable();
+        MARAS_LOG_INFO("ChildSpawnService::DisableActorOnly: parked disabled actor {:08X} without deletion", actorId);
+        return true;
+    }
+
     void ChildSpawnService::ClearAdoptableFaction(RE::FormID childId) const {
         if (!HasPhysicalActor(childId)) {
             return;

@@ -250,6 +250,9 @@ namespace MARAS::ActorSvc {
         }
 
         if (const auto* child = FindChildRecord(formID)) {
+            if (child->isMorwhaManaged) {
+                return "M.O.R.W.H.A";
+            }
             return child->isBiologicalChild ? "Fertility Mode" : "MARAS";
         }
 

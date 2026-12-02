@@ -1768,4 +1768,206 @@ namespace MARAS::Tests {
         MARAS_CHECK(!IsEffectiveChildNpcRecord({}));
     }
 
+    MARAS_TEST(DomainLineage, MorwhaSpawnPlanningAndAdultRpgBuildRules) {
+        // 1. Adult RPG build math (3-pillar skills, HMS blend + Beastblood, guardian AI + overrides)
+        const std::array<SkillGrantSpec, 2> classSkills{ {
+            { SkillIndex::OneHanded, 30.0f },  // normalized 3.0 -> +30.0
+            { SkillIndex::Block, 2.0f },       // normalized 2.0 -> +20.0
+        } };
+        const std::array<SkillGrantSpec, 1> daedricSkills{ {
+            { SkillIndex::OneHanded, 10.0f },
+        } };
+        const std::array<SkillType, 2> bioSkillTypes{ SkillType::Warrior, SkillType::Mage };
+        const std::array<float, 2> guardConfs{ 3.0f, 4.0f };  // avg 3.5 -> rounds to 4
+        const std::array<float, 2> guardMorals{ 2.0f, 3.0f }; // avg 2.5 -> rounds to 3
+
+        AdultChildRpgInput in{};
+        in.playerLevel = 20;
+        in.racialSkillBoosts[static_cast<std::size_t>(SkillIndex::OneHanded)] = 10.0f;
+        in.bioSkillBonuses[static_cast<std::size_t>(SkillIndex::OneHanded)] = 15;
+        in.guardianSkillBonuses[static_cast<std::size_t>(SkillIndex::OneHanded)] = 12;
+        in.classSkills = classSkills;
+        in.daedricSkills = daedricSkills;
+        in.classHmsWeights = { 0.50f, 0.25f, 0.25f };
+        in.bioParentSkillTypes = bioSkillTypes;
+        in.daedricBonusHealth = 25.0f;
+        in.hasBeastblood = true;
+        in.guardianConfidences = guardConfs;
+        in.guardianMoralities = guardMorals;
+        in.classMinConfidence = 2.0f;
+        in.classMoralityOverride = 0.0f;
+
+        const AdultChildRpgBuild build = ComputeAdultChildRpgBuild(in);
+        MARAS_CHECK_EQ(build.effectiveLevel, std::uint16_t{ 20 });
+        // At lvl 20 (levelFactor = 0.25): pointsPerWeight = 5 + 11 * 0.25 = 7.75
+        // OneHanded = 15 + 10 (racial) + 15 (bio) + 12 (guardian) + 6.0*7.75 (class) + 10 (daedric) = 108.5 -> clamped 100
+        MARAS_CHECK_EQ(build.skills[static_cast<std::size_t>(SkillIndex::OneHanded)], std::uint8_t{ 100 });
+        // Block = 15 + 2.0*7.75 = 30.5 -> rounds to 31; untouched skill stays 15
+        MARAS_CHECK_EQ(build.skills[static_cast<std::size_t>(SkillIndex::Block)], std::uint8_t{ 31 });
+        MARAS_CHECK_EQ(build.skills[static_cast<std::size_t>(SkillIndex::Alchemy)], std::uint8_t{ 15 });
+        // Beastblood (+25 H, +50 S) + Daedric (+25 H) + 160 HMS pool distributed across blended weights
+        MARAS_CHECK(build.health > 200u);
+        MARAS_CHECK(build.stamina > 170u);
+        MARAS_CHECK(build.magicka >= 100u);
+        MARAS_CHECK_EQ(build.confidence, std::uint8_t{ 4 });
+        MARAS_CHECK_EQ(build.morality, std::uint8_t{ 0 });  // classMoralityOverride applied
+
+        // Starting gold by SocialClass
+        MARAS_CHECK_EQ(ComputeAdultChildStartingGold(SocialClass::Poverty), 25);
+        MARAS_CHECK_EQ(ComputeAdultChildStartingGold(SocialClass::Working), 50);
+        MARAS_CHECK_EQ(ComputeAdultChildStartingGold(SocialClass::Middle), 100);
+        MARAS_CHECK_EQ(ComputeAdultChildStartingGold(SocialClass::Wealthy), 250);
+        MARAS_CHECK_EQ(ComputeAdultChildStartingGold(SocialClass::Nobles), 500);
+
+        // 2. MORWHA donor planning & GrowUpMortal selection
+        const FormRawId mom{ 0x0001A694u };
+        const FormRawId dad{ 0x00013BABu };
+        const FormRawId parkedRef{ 0xFF800123u };
+        const FormRawId parkedBase{ 0x05000888u };
+        const FormRawId unknownDad{ Foundation::kUnknownFatherRawId };
+
+        const auto twoParentYoung = PlanMorwhaChildSpawn(mom, dad, {}, {}, false);
+        MARAS_CHECK_EQ(twoParentYoung.donorMode, MorwhaSpawnDonorMode::TwoDonorOffspring);
+        MARAS_CHECK_EQ(twoParentYoung.donorA, mom);
+        MARAS_CHECK_EQ(twoParentYoung.donorB, dad);
+        MARAS_CHECK(!twoParentYoung.useGrowUpFromChild);
+
+        const auto oneParentYoung = PlanMorwhaChildSpawn(mom, unknownDad, {}, {}, false);
+        MARAS_CHECK_EQ(oneParentYoung.donorMode, MorwhaSpawnDonorMode::OneDonorRelative);
+        MARAS_CHECK_EQ(oneParentYoung.donorA, mom);
+        MARAS_CHECK(oneParentYoung.donorB.IsNull());
+
+        const auto zeroParentYoung = PlanMorwhaChildSpawn({}, unknownDad, {}, {}, false);
+        MARAS_CHECK_EQ(zeroParentYoung.donorMode, MorwhaSpawnDonorMode::ZeroDonorProcedural);
+
+        const auto adultWithParkedRef = PlanMorwhaChildSpawn(mom, dad, parkedRef, parkedBase, true);
+        MARAS_CHECK(adultWithParkedRef.useGrowUpFromChild);
+        MARAS_CHECK_EQ(adultWithParkedRef.growUpSourceChild, parkedRef);
+
+        const auto adultWithParkedBaseOnly = PlanMorwhaChildSpawn(mom, dad, {}, parkedBase, true);
+        MARAS_CHECK(adultWithParkedBaseOnly.useGrowUpFromChild);
+        MARAS_CHECK_EQ(adultWithParkedBaseOnly.growUpSourceChild, parkedBase);
+
+        const auto adultNoParked = PlanMorwhaChildSpawn(mom, dad, {}, {}, true);
+        MARAS_CHECK(!adultNoParked.useGrowUpFromChild);
+        MARAS_CHECK_EQ(adultNoParked.donorMode, MorwhaSpawnDonorMode::TwoDonorOffspring);
+
+        // 3. FMR race index mapping & training park eligibility
+        MARAS_CHECK_EQ(FmrRaceIndexToVanillaSkyrimRaceLocalId(0), 0x00013740u);  // Argonian
+        MARAS_CHECK_EQ(FmrRaceIndexToVanillaSkyrimRaceLocalId(6), 0x00013746u);  // Nord
+        MARAS_CHECK_EQ(FmrRaceIndexToVanillaSkyrimRaceLocalId(9), 0x00013749u);  // Bosmer
+        MARAS_CHECK_EQ(FmrRaceIndexToVanillaSkyrimRaceLocalId(255), 0u);
+
+        MARAS_CHECK(!ShouldParkPhysicalChildForTraining(0u, true));
+        MARAS_CHECK(!ShouldParkPhysicalChildForTraining(0xFF700001u, true));  // synthetic ID
+        MARAS_CHECK(!ShouldParkPhysicalChildForTraining(0x0001B141u, false)); // MORWHA unavailable
+        MARAS_CHECK(ShouldParkPhysicalChildForTraining(0x0001B141u, true));   // physical vanilla
+        MARAS_CHECK(ShouldParkPhysicalChildForTraining(0xFF800100u, true));   // physical dynamic
+    }
+
+    MARAS_TEST(DomainLineage, ChildProfileGuidanceMorwhaHeritageAndSecretMasking) {
+        // 1. Open lineage (no paternity secret): full loreName + Tier-2 hybrid guidance emitted
+        {
+            ChildProfileGuidanceInput in{};
+            in.stage = ChildStage::Adult;
+            in.childName = "Zira";
+            in.motherName = "Borgakh";
+            in.motherRace = "Orc";
+            in.bioFatherName = "Kharjo";
+            in.bioFatherRace = "Khajiit";
+            in.hasMixedHeritage = true;
+            in.chimeraTier = 2;
+            in.heritagePrimaryRace = "Orsimer";
+            in.heritageSecondaryRace = "Khajiit";
+            in.heritageLineageLabel = "Orsimer-Khajiit";
+            in.heritageLoreName = "Ohmes-kin";
+            in.childKnowsTrueBioFather = true;
+
+            const std::string g = BuildChildProfileGenerationGuidance(in);
+            MARAS_CHECK(g.find("MIXED-HERITAGE LINEAGE (Ohmes-kin)") != std::string::npos);
+            MARAS_CHECK(g.find("Ohmes-kin") != std::string::npos);
+            MARAS_CHECK(g.find("cross-lineage hybrid") != std::string::npos);
+        }
+
+        // 2. Undiscovered paternity secret from different-race bio-father: loreName strictly concealed
+        {
+            ChildProfileGuidanceInput in{};
+            in.stage = ChildStage::Child;
+            in.childName = "Hakon";
+            in.motherName = "Camilla";
+            in.motherRace = "Imperial";
+            in.presumedFatherName = "Sven";
+            in.presumedFatherRace = "Nord";
+            in.bioFatherName = "Kharjo";
+            in.bioFatherRace = "Khajiit";
+            in.hasPresumedFather = true;
+            in.hasPaternitySecret = true;
+            in.partnerKnowsPaternity = false;
+            in.childKnowsTrueBioFather = false;
+            in.hasMixedHeritage = true;
+            in.chimeraTier = 2;
+            in.heritagePrimaryRace = "Imperial";
+            in.heritageSecondaryRace = "Khajiit";
+            in.heritageLineageLabel = "Imperial-Khajiit";
+            in.heritageLoreName = "Ohmes-kin";
+
+            const std::string g = BuildChildProfileGenerationGuidance(in);
+            MARAS_CHECK(g.find("SUBTLE MIXED-HERITAGE APPEARANCE (PATERNITY SECRET") != std::string::npos);
+            MARAS_CHECK(g.find("Ohmes-kin") == std::string::npos);
+            MARAS_CHECK(g.find("appearance` ONLY") != std::string::npos);
+        }
+
+        // 3. Undiscovered paternity secret where secondary race already matches presumed father (High Elf <-> Altmer)
+        {
+            ChildProfileGuidanceInput in{};
+            in.stage = ChildStage::Child;
+            in.childName = "Lyra";
+            in.motherName = "Ysolda";
+            in.motherRace = "Nord";
+            in.presumedFatherName = "Taarie";
+            in.presumedFatherRace = "High Elf";
+            in.bioFatherName = "Ondolemar";
+            in.bioFatherRace = "High Elf";
+            in.hasPresumedFather = true;
+            in.hasPaternitySecret = true;
+            in.partnerKnowsPaternity = false;
+            in.childKnowsTrueBioFather = false;
+            in.hasMixedHeritage = true;
+            in.chimeraTier = 1;
+            in.heritagePrimaryRace = "Nord";
+            in.heritageSecondaryRace = "Altmer";
+            in.heritageLineageLabel = "Nord-Altmer";
+            in.heritageLoreName = "Half-Altmer";
+
+            const std::string g = BuildChildProfileGenerationGuidance(in);
+            MARAS_CHECK(g.find("MIXED-HERITAGE LINEAGE (Half-Altmer)") != std::string::npos);
+        }
+
+        // 4. Discovered paternity secret: full mixed-heritage loreName emitted
+        {
+            ChildProfileGuidanceInput in{};
+            in.stage = ChildStage::Adult;
+            in.childName = "Hakon";
+            in.motherName = "Camilla";
+            in.motherRace = "Imperial";
+            in.presumedFatherName = "Sven";
+            in.presumedFatherRace = "Nord";
+            in.bioFatherName = "Kharjo";
+            in.bioFatherRace = "Khajiit";
+            in.hasPresumedFather = true;
+            in.hasPaternitySecret = true;
+            in.partnerKnowsPaternity = true;
+            in.childKnowsTrueBioFather = true;
+            in.hasMixedHeritage = true;
+            in.chimeraTier = 1;
+            in.heritagePrimaryRace = "Imperial";
+            in.heritageSecondaryRace = "Khajiit";
+            in.heritageLineageLabel = "Imperial-Khajiit";
+            in.heritageLoreName = "Ohmes-kin";
+
+            const std::string g = BuildChildProfileGenerationGuidance(in);
+            MARAS_CHECK(g.find("MIXED-HERITAGE LINEAGE (Ohmes-kin)") != std::string::npos);
+        }
+    }
+
 }  // namespace MARAS::Tests

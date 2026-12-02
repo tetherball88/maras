@@ -302,6 +302,21 @@ namespace MARAS::PapyrusInterface {
     float GetActorRefScale(RE::StaticFunctionTag*, RE::Actor* actor);
 
     // ========================================
+    // M.O.R.W.H.A Primary Child & Adult Spawning
+    // ========================================
+    bool IsMorwhaAvailable(RE::StaticFunctionTag*);
+    RE::Actor* TrySpawnMorwhaChild(RE::StaticFunctionTag*, int32_t syntheticId, RE::Actor* anchor);
+    RE::Actor* TrySpawnMorwhaAdultChild(RE::StaticFunctionTag*, int32_t syntheticId, RE::Actor* anchor);
+    RE::Actor* TrySwapBeeingFemaleChildWithMorwha(
+        RE::StaticFunctionTag*,
+        RE::Actor* bfChildActor,
+        RE::Actor* bioMother = nullptr,
+        RE::Actor* bioFather = nullptr,
+        int32_t syntheticId = 0,
+        std::string childName = "");
+    void CleanupParkedTrainingSource(RE::StaticFunctionTag*, int32_t syntheticId);
+
+    // ========================================
     // Random Name Generation (Child & Critter)
     // ========================================
 

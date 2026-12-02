@@ -22,11 +22,6 @@ namespace MARAS::Domain::Lineage {
         std::int32_t count{ 1 };
     };
 
-    struct SkillGrantSpec {
-        SkillIndex skill{ SkillIndex::OneHanded };
-        float bonus{ 0.0f };
-    };
-
     struct TrainingDiscountInfo {
         std::int32_t discountPercent{ 0 };
         std::string reason{};

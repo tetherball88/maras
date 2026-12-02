@@ -3,11 +3,13 @@
 #include "maras/domain/lineage/ChildGrowthRules.h"
 #include "maras/engine/ActorEngineUtils.h"
 #include "maras/engine/ActorService.h"
+#include "maras/engine/ChildRpgSpecBuilder.h"
 #include "maras/engine/ChildSpawnService.h"
 #include "maras/engine/DeferredActorResolver.h"
 #include "maras/engine/FactionReconciler.h"
 #include "maras/engine/FormCache.h"
 #include "maras/engine/FormUtils.h"
+#include "maras/engine/MorwhaIntegrationService.h"
 #include "maras/engine/NPCTypeDeterminer.h"
 #include "maras/engine/SpatialWorldIndex.h"
 #include "maras/engine/TaskDispatcher.h"
@@ -50,11 +52,6 @@ namespace MARAS {
             RE::ActorValue::kAlteration,  RE::ActorValue::kConjuration, RE::ActorValue::kDestruction,
             RE::ActorValue::kIllusion,    RE::ActorValue::kRestoration, RE::ActorValue::kEnchanting
         };
-
-        [[nodiscard]] constexpr RE::ActorValue SkillIndexToActorValue(Domain::Lineage::SkillIndex idx) noexcept {
-            return static_cast<RE::ActorValue>(
-                static_cast<int>(RE::ActorValue::kOneHanded) + static_cast<int>(idx));
-        }
 
         template <typename T>
         [[nodiscard]] T* ResolveFormFromKeyString(std::string_view rawKey, std::string_view context) {
@@ -188,69 +185,6 @@ namespace MARAS {
             return {};
         }
 
-        [[nodiscard]] Foundation::SocialClass GetSocialClassFromWorld(
-            const State::WorldStateSnapshot& worldSnap,
-            RE::FormID actorId) {
-            if (const auto* prof = worldSnap.actors->Find(State::RefId{ actorId })) {
-                return prof->socialClass;
-            }
-            return NPCTypeDeterminer::DetermineSocialClass(actorId, {});
-        }
-
-        [[nodiscard]] Foundation::SkillType ResolveActorEffectiveSkillType(
-            const State::WorldStateSnapshot& worldSnap,
-            RE::FormID actorId) {
-            if (actorId == 0 || actorId == kUnknownFatherFormID) {
-                return Foundation::SkillType::Warrior;
-            }
-            if (Utils::MatchesActor(actorId, kPlayerFormID)) {
-                auto* player = RE::PlayerCharacter::GetSingleton();
-                auto* avOwner = player ? player->AsActorValueOwner() : nullptr;
-                if (!avOwner) {
-                    return Foundation::SkillType::Warrior;
-                }
-                const float warriorScore = avOwner->GetBaseActorValue(RE::ActorValue::kOneHanded) +
-                                           avOwner->GetBaseActorValue(RE::ActorValue::kTwoHanded) +
-                                           avOwner->GetBaseActorValue(RE::ActorValue::kHeavyArmor) +
-                                           avOwner->GetBaseActorValue(RE::ActorValue::kBlock);
-                const float mageScore = avOwner->GetBaseActorValue(RE::ActorValue::kDestruction) +
-                                        avOwner->GetBaseActorValue(RE::ActorValue::kConjuration) +
-                                        avOwner->GetBaseActorValue(RE::ActorValue::kRestoration) +
-                                        avOwner->GetBaseActorValue(RE::ActorValue::kAlteration);
-                const float rogueScore = avOwner->GetBaseActorValue(RE::ActorValue::kSneak) +
-                                         avOwner->GetBaseActorValue(RE::ActorValue::kPickpocket) +
-                                         avOwner->GetBaseActorValue(RE::ActorValue::kLockpicking) +
-                                         avOwner->GetBaseActorValue(RE::ActorValue::kLightArmor);
-                const float rangerScore = avOwner->GetBaseActorValue(RE::ActorValue::kArchery) * 2.0f +
-                                          avOwner->GetBaseActorValue(RE::ActorValue::kLightArmor) +
-                                          avOwner->GetBaseActorValue(RE::ActorValue::kSneak);
-                const float craftScore = avOwner->GetBaseActorValue(RE::ActorValue::kSmithing) +
-                                         avOwner->GetBaseActorValue(RE::ActorValue::kEnchanting) +
-                                         avOwner->GetBaseActorValue(RE::ActorValue::kAlchemy) * 1.5f;
-                const float oratorScore = avOwner->GetBaseActorValue(RE::ActorValue::kSpeech) * 2.0f +
-                                          avOwner->GetBaseActorValue(RE::ActorValue::kIllusion) * 1.5f;
-
-                Foundation::SkillType bestType = Foundation::SkillType::Warrior;
-                float bestScore = warriorScore;
-                auto checkCandidate = [&](Foundation::SkillType candidate, float score) {
-                    if (score > bestScore) {
-                        bestScore = score;
-                        bestType = candidate;
-                    }
-                };
-                checkCandidate(Foundation::SkillType::Mage, mageScore);
-                checkCandidate(Foundation::SkillType::Rogue, rogueScore);
-                checkCandidate(Foundation::SkillType::Ranger, rangerScore);
-                checkCandidate(Foundation::SkillType::Craftsman, craftScore);
-                checkCandidate(Foundation::SkillType::Orator, oratorScore);
-                return bestType;
-            }
-            if (const auto* prof = worldSnap.actors->Find(State::RefId{ actorId })) {
-                return prof->skillType;
-            }
-            return NPCTypeDeterminer::DetermineSkillType(actorId, {});
-        }
-
         [[nodiscard]] std::uint16_t ResolveActorEffectiveLevel(RE::FormID actorId) {
             if (actorId == 0 || actorId == kUnknownFatherFormID) {
                 return 1;
@@ -297,12 +231,12 @@ namespace MARAS {
                             skills[i] = avOwner->GetBaseActorValue(kAllSkills[i]);
                         }
                         return Domain::Lineage::ResolveSignatureSkillsFromArray(
-                            skills, ResolveActorEffectiveSkillType(worldSnap, parentId));
+                            skills, ChildRpgSpecBuilder::ResolveActorEffectiveSkillType(worldSnap, parentId));
                     }
                 }
             }
             return Domain::Lineage::GetSignatureSkillsForSkillType(
-                ResolveActorEffectiveSkillType(worldSnap, parentId));
+                ChildRpgSpecBuilder::ResolveActorEffectiveSkillType(worldSnap, parentId));
         }
 
         [[nodiscard]] std::optional<Domain::Lineage::ParentLineageInput> BuildParentLineageInput(
@@ -331,105 +265,6 @@ namespace MARAS {
             return catalog.IsValidClassIndex(trainIdx) ? trainIdx : -1;
         }
 
-        [[nodiscard]] bool EvaluatePerkConditionComparison(
-            float lhs,
-            RE::CONDITION_ITEM_DATA::OpCode op,
-            float rhs) noexcept {
-            switch (op) {
-                case RE::CONDITION_ITEM_DATA::OpCode::kEqualTo:
-                    return std::abs(lhs - rhs) < 0.001f;
-                case RE::CONDITION_ITEM_DATA::OpCode::kNotEqualTo:
-                    return std::abs(lhs - rhs) >= 0.001f;
-                case RE::CONDITION_ITEM_DATA::OpCode::kGreaterThan:
-                    return lhs > (rhs - 0.001f);
-                case RE::CONDITION_ITEM_DATA::OpCode::kGreaterThanOrEqualTo:
-                    return lhs >= (rhs - 0.001f);
-                case RE::CONDITION_ITEM_DATA::OpCode::kLessThan:
-                    return lhs < (rhs + 0.001f);
-                case RE::CONDITION_ITEM_DATA::OpCode::kLessThanOrEqualTo:
-                    return lhs <= (rhs + 0.001f);
-                default:
-                    return lhs >= (rhs - 0.001f);
-            }
-        }
-
-        [[nodiscard]] bool DoesActorMeetPerkRequirements(
-            RE::Actor* actor,
-            const RE::TESNPC* npc,
-            const RE::BGSPerk* perk) {
-            if (!actor || !npc || !perk) {
-                return false;
-            }
-            const std::uint16_t actorLevel = npc->actorData.level;
-            if (perk->data.level > 0 && actorLevel < static_cast<std::uint16_t>(perk->data.level)) {
-                return false;
-            }
-
-            auto getActorSkillOrStat = [&](RE::ActorValue av) -> float {
-                float val = 0.0f;
-                const int sIdx = static_cast<int>(av) - static_cast<int>(RE::ActorValue::kOneHanded);
-                if (sIdx >= 0 && sIdx < RE::TESNPC::Skills::kTotal) {
-                    val = static_cast<float>(npc->playerSkills.values[sIdx]);
-                }
-                if (auto* avOwner = actor->AsActorValueOwner()) {
-                    val = std::max(val, avOwner->GetBaseActorValue(av));
-                    val = std::max(val, avOwner->GetActorValue(av));
-                }
-                return val;
-            };
-
-            bool inOrGroup = false;
-            bool orGroupAccum = false;
-            for (const auto* item = perk->perkConditions.head; item != nullptr; item = item->next) {
-                if (item->data.object != RE::CONDITIONITEMOBJECT::kSelf) {
-                    continue;
-                }
-                const auto fn = item->data.functionData.function.get();
-                bool isRelevant = false;
-                bool itemResult = true;
-
-                const float targetVal = (item->data.flags.global && item->data.comparisonValue.g)
-                                            ? item->data.comparisonValue.g->value
-                                            : item->data.comparisonValue.f;
-
-                if (fn == RE::FUNCTION_DATA::FunctionID::kGetBaseActorValue ||
-                    fn == RE::FUNCTION_DATA::FunctionID::kGetActorValue ||
-                    fn == RE::FUNCTION_DATA::FunctionID::kGetPermanentActorValue) {
-                    const auto rawAV = static_cast<std::int32_t>(
-                        reinterpret_cast<std::uintptr_t>(item->data.functionData.params[0]));
-                    if (rawAV >= 0 && rawAV < static_cast<std::int32_t>(RE::ActorValue::kTotal)) {
-                        isRelevant = true;
-                        const float actualVal = getActorSkillOrStat(static_cast<RE::ActorValue>(rawAV));
-                        itemResult = EvaluatePerkConditionComparison(actualVal, item->data.flags.opCode, targetVal);
-                    }
-                } else if (fn == RE::FUNCTION_DATA::FunctionID::kGetLevel) {
-                    isRelevant = true;
-                    itemResult = EvaluatePerkConditionComparison(
-                        static_cast<float>(actorLevel), item->data.flags.opCode, targetVal);
-                }
-
-                if (!isRelevant) {
-                    continue;
-                }
-
-                if (item->data.flags.isOR) {
-                    inOrGroup = true;
-                    orGroupAccum = orGroupAccum || itemResult;
-                } else {
-                    const bool groupResult = inOrGroup ? (orGroupAccum || itemResult) : itemResult;
-                    inOrGroup = false;
-                    orGroupAccum = false;
-                    if (!groupResult) {
-                        return false;
-                    }
-                }
-            }
-            if (inOrGroup && !orGroupAccum) {
-                return false;
-            }
-            return true;
-        }
-
         [[nodiscard]] bool IsEarlierRankInPerkChain(const RE::BGSPerk* lower, const RE::BGSPerk* higher) noexcept {
             if (!lower || !higher || lower == higher) {
                 return false;
@@ -441,6 +276,13 @@ namespace MARAS {
                 }
             }
             return false;
+        }
+
+        [[nodiscard]] bool IsMorwhaManagedChild(const State::ChildRecord& record, RE::FormID childId) {
+            if (record.isMorwhaManaged) {
+                return true;
+            }
+            return MorwhaIntegrationService::GetSingleton().IsMorwhaMortal(childId);
         }
 
     }  // namespace
@@ -772,7 +614,8 @@ namespace MARAS {
     }
 
     RE::TESNPC* ChildVisualReconciler::EnsurePerActorRuntimeBase(RE::Actor* actor, State::ChildRecord& record) {
-        if (!actor || record.stage != State::ChildStage::Adult || record.childId.IsSynthetic()) {
+        if (!actor || record.stage != State::ChildStage::Adult || record.childId.IsSynthetic() ||
+            IsMorwhaManagedChild(record, record.childId.raw())) {
             return actor ? actor->GetActorBase() : nullptr;
         }
 
@@ -891,122 +734,25 @@ namespace MARAS {
                 }
                 cloneNpc->sleepOutfit = nullptr;
 
-                const std::uint16_t effectiveLevel = GetEffectiveChildLevel();
-                const float levelFactor =
-                    std::clamp((static_cast<float>(effectiveLevel) - 10.0f) / 40.0f, 0.0f, 1.0f);
-                cloneNpc->actorData.actorBaseFlags.reset(RE::ACTOR_BASE_DATA::Flag::kPCLevelMult);
-                cloneNpc->actorData.level = effectiveLevel;
-
-                std::unordered_map<RE::ActorValue, float> skillMap;
-                for (RE::ActorValue av : kAllSkills) {
-                    skillMap[av] = 15.0f;
-                }
-                if (auto* race = origNpc->race) {
-                    for (const auto& boost : race->data.skillBoosts) {
-                        const auto av = boost.skill.get();
-                        if (skillMap.contains(av)) {
-                            skillMap[av] += static_cast<float>(boost.bonus);
-                        }
-                    }
-                }
-                for (RE::ActorValue av : kAllSkills) {
-                    const int sIdx = static_cast<int>(av) - static_cast<int>(RE::ActorValue::kOneHanded);
-                    if (sIdx >= 0 && sIdx < 18) {
-                        skillMap[av] += static_cast<float>(record.bioSkillBonuses[sIdx]);
-                        skillMap[av] += static_cast<float>(record.guardianSkillBonuses[sIdx]);
-                    }
-                }
-                const float pointsPerWeight = 5.0f + 11.0f * levelFactor;
-                for (const auto& sg : classSpec->skills) {
-                    const float normWeight = Domain::Lineage::NormalizeClassSkillWeight(sg.bonus);
-                    skillMap[SkillIndexToActorValue(sg.skill)] += normWeight * pointsPerWeight;
-                }
-
-                float daedricBonusHealth = 0.0f;
-                float daedricBonusMagicka = 0.0f;
-                float daedricBonusStamina = 0.0f;
-                if (const auto* chosenBlessing = catalog.FindDaedricBlessingById(record.daedricBlessingId)) {
-                    for (const auto& sb : chosenBlessing->skills) {
-                        skillMap[SkillIndexToActorValue(sb.skill)] += sb.bonus;
-                    }
-                    daedricBonusHealth += chosenBlessing->bonusHealth;
-                    daedricBonusMagicka += chosenBlessing->bonusMagicka;
-                    daedricBonusStamina += chosenBlessing->bonusStamina;
-                }
-
-                for (RE::ActorValue av : kAllSkills) {
-                    const int sIdx = static_cast<int>(av) - static_cast<int>(RE::ActorValue::kOneHanded);
-                    if (sIdx >= 0 && sIdx < RE::TESNPC::Skills::kTotal) {
-                        const float clamped = std::clamp(skillMap[av], 15.0f, 100.0f);
-                        cloneNpc->playerSkills.values[sIdx] = static_cast<std::uint8_t>(std::lround(clamped));
-                        cloneNpc->playerSkills.offsets[sIdx] = 0;
-                    }
-                }
-
                 const auto worldSnap = State::WorldStore::GetSingleton().Snapshot();
-                const auto& classHMS = classSpec->hmsWeights;
-                std::array<float, 3> bioHMS = { 0.50f, 0.25f, 0.25f };
-                int bioCount = 0;
-                std::array<float, 3> bioSum = { 0.0f, 0.0f, 0.0f };
-                for (const RE::FormID bioParentId : { record.bioMother.raw(), record.bioFather.raw() }) {
-                    if (bioParentId == 0 || bioParentId == kUnknownFatherFormID) continue;
-                    const auto w = Domain::Lineage::GetHMSWeightsForSkillType(
-                        ResolveActorEffectiveSkillType(*worldSnap, bioParentId));
-                    bioSum[0] += w[0];
-                    bioSum[1] += w[1];
-                    bioSum[2] += w[2];
-                    ++bioCount;
-                }
-                if (bioCount > 0) {
-                    bioHMS[0] = bioSum[0] / static_cast<float>(bioCount);
-                    bioHMS[1] = bioSum[1] / static_cast<float>(bioCount);
-                    bioHMS[2] = bioSum[2] / static_cast<float>(bioCount);
-                }
-                const float hWeight = 0.85f * classHMS[0] + 0.15f * bioHMS[0];
-                const float mWeight = 0.85f * classHMS[1] + 0.15f * bioHMS[1];
-                const float sWeight = 0.85f * classHMS[2] + 0.15f * bioHMS[2];
-                const float totalBonusPool = 80.0f + 320.0f * levelFactor;
-                const float beastbloodHealthBonus = record.hasBeastblood ? 25.0f : 0.0f;
-                const float beastbloodStaminaBonus = record.hasBeastblood ? 50.0f : 0.0f;
+                const auto build = ChildRpgSpecBuilder::ComputeAdultRpgBuild(*worldSnap, record, origNpc->race);
 
-                const float finalHealth =
-                    std::round(100.0f + totalBonusPool * hWeight + daedricBonusHealth + beastbloodHealthBonus);
-                const float finalMagicka = std::round(100.0f + totalBonusPool * mWeight + daedricBonusMagicka);
-                const float finalStamina =
-                    std::round(100.0f + totalBonusPool * sWeight + daedricBonusStamina + beastbloodStaminaBonus);
+                cloneNpc->actorData.actorBaseFlags.reset(RE::ACTOR_BASE_DATA::Flag::kPCLevelMult);
+                cloneNpc->actorData.level = build.effectiveLevel;
 
-                cloneNpc->playerSkills.health = static_cast<std::uint16_t>(std::clamp(finalHealth, 50.0f, 2000.0f));
-                cloneNpc->playerSkills.magicka = static_cast<std::uint16_t>(std::clamp(finalMagicka, 50.0f, 2000.0f));
-                cloneNpc->playerSkills.stamina = static_cast<std::uint16_t>(std::clamp(finalStamina, 50.0f, 2000.0f));
+                for (std::size_t sIdx = 0; sIdx < 18u && sIdx < RE::TESNPC::Skills::kTotal; ++sIdx) {
+                    cloneNpc->playerSkills.values[sIdx] = build.skills[sIdx];
+                    cloneNpc->playerSkills.offsets[sIdx] = 0;
+                }
 
-                float confidence = 2.0f;
-                float morality = 3.0f;
-                int guardAICount = 0;
-                float guardConfSum = 0.0f;
-                float guardMoralSum = 0.0f;
-                for (const RE::FormID gId : { record.guardians.slotA.raw(), record.guardians.slotB.raw() }) {
-                    if (gId == 0 || Utils::MatchesActor(gId, kPlayerFormID)) continue;
-                    if (auto* gActor = ResolveActorPtr(gId)) {
-                        if (auto* gAV = gActor->AsActorValueOwner()) {
-                            guardConfSum += gAV->GetBaseActorValue(RE::ActorValue::kConfidence);
-                            guardMoralSum += gAV->GetBaseActorValue(RE::ActorValue::kMorality);
-                            ++guardAICount;
-                        }
-                    }
-                }
-                if (guardAICount > 0) {
-                    confidence = std::clamp(std::round(guardConfSum / static_cast<float>(guardAICount)), 1.0f, 4.0f);
-                    morality = std::clamp(std::round(guardMoralSum / static_cast<float>(guardAICount)), 0.0f, 3.0f);
-                }
-                if (classSpec->moralityOverride >= 0.0f) {
-                    morality = classSpec->moralityOverride;
-                }
-                confidence = std::max(confidence, classSpec->minConfidence);
+                cloneNpc->playerSkills.health = build.health;
+                cloneNpc->playerSkills.magicka = build.magicka;
+                cloneNpc->playerSkills.stamina = build.stamina;
 
-                cloneNpc->SetAggressionLevel(RE::ACTOR_AGGRESSION::kAggressive);
-                cloneNpc->SetConfidenceLevel(static_cast<RE::ACTOR_CONFIDENCE>(static_cast<int>(std::lround(confidence))));
-                cloneNpc->SetAssistanceLevel(RE::ACTOR_ASSISTANCE::kHelpsFriends);
-                const int moralInt = std::clamp(static_cast<int>(std::lround(morality)), 0, 3);
+                cloneNpc->SetAggressionLevel(static_cast<RE::ACTOR_AGGRESSION>(build.aggression));
+                cloneNpc->SetConfidenceLevel(static_cast<RE::ACTOR_CONFIDENCE>(build.confidence));
+                cloneNpc->SetAssistanceLevel(static_cast<RE::ACTOR_ASSISTANCE>(build.assistance));
+                const int moralInt = std::clamp<int>(build.morality, 0, 3);
                 cloneNpc->aiData.morality1 = (moralInt & 1) != 0;
                 cloneNpc->aiData.morality2 = (moralInt & 2) != 0;
             }
@@ -1055,6 +801,92 @@ namespace MARAS {
                 "[ChildTraining] InitializeAndApplyChildVisualsAndRPG: Actor {:08X} ('{}') has null ActorBase",
                 childId, record.name);
             return;
+        }
+
+        // MORWHA-managed children own their visual appearance, DPF TESNPC base, outfit, spells, and base stats natively.
+        // Never clone their TESNPC, mutate hair/headparts/scale, or strip their outfit.
+        if (IsMorwhaManagedChild(record, childId)) {
+            const bool prevMorwhaFlag = record.isMorwhaManaged;
+            record.isMorwhaManaged = true;
+
+            if (record.stage == State::ChildStage::Child) {
+                if (!prevMorwhaFlag) {
+                    State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) {
+                        if (auto* mutableRec = ws.lineage.Write().FindChildMutable(State::ChildId{ childId })) {
+                            mutableRec->isMorwhaManaged = true;
+                        }
+                    });
+                }
+                FactionReconciler::GetSingleton().ReconcileLoadedActor(actor);
+                return;
+            }
+
+            if (record.stage == State::ChildStage::Adult) {
+                if (!record.beastbloodEvaluated) {
+                    ChildSpawnService::EvaluateChildBeastbloodInheritance(record);
+                }
+                EvaluateChildGuardianLineageAtGraduation(record);
+
+                std::optional<State::ActorProfileRecord> newAdultProfile;
+                const auto& catalog = Engine::TrainingCatalogLoader::GetSingleton().GetCatalog();
+                if (!record.rpgApplied && catalog.GetClassCount() > 0) {
+                    const std::int32_t trainIdx = ChildRpgSpecBuilder::ResolveTrainingClassIndex(record);
+                    const auto* classSpec = catalog.FindClass(trainIdx);
+
+                    newAdultProfile = ChildRpgSpecBuilder::BuildAdultActorProfile(
+                        *worldSnap, record, childId, childNpc->GetFormID());
+
+                    (void)ChildRpgSpecBuilder::SyncMorwhaAdultStatsAndPerks(actor, record, /*forceSync=*/true);
+
+                    // Do not call actor->InitInventoryIfRequired() unconditionally here: on a freshly
+                    // PlaceObjectAtMe-spawned MORWHA actor, it re-initializes InventoryChanges from the empty
+                    // base TESContainer and strips the already-equipped defaultOutfit.
+                    auto* equipMgr = RE::ActorEquipManager::GetSingleton();
+                    std::size_t itemsGranted = 0;
+                    for (const auto& [item, count] : GetClassEquipment(trainIdx)) {
+                        if (!item || count <= 0) continue;
+                        actor->AddObjectToContainer(item, nullptr, count, nullptr);
+                        if (equipMgr && (item->IsWeapon() || item->IsArmor() || item->IsAmmo())) {
+                            equipMgr->EquipObject(actor, item);
+                        }
+                        ++itemsGranted;
+                    }
+
+                    std::int32_t goldAmount = 0;
+                    if (auto* goldObj = FormCache::GetSingleton().GetGoldBaseObject()) {
+                        goldAmount = Domain::Lineage::ComputeAdultChildStartingGold(newAdultProfile->socialClass);
+                        actor->AddObjectToContainer(goldObj, nullptr, goldAmount, nullptr);
+                    }
+
+                    if (childNpc->defaultOutfit && !actor->IsDisabled() &&
+                        !actor->GetWornArmor(RE::BGSBipedObjectForm::BipedObjectSlot::kBody, /*a_noInit=*/true)) {
+                        actor->AddWornOutfit(childNpc->defaultOutfit, true);
+                    }
+
+                    record.rpgApplied = true;
+                    MARAS_LOG_INFO(
+                        "[ChildTraining] Finalized MORWHA adult child {:08X} ('{}', lv={}): class='{}' (idx={}), "
+                        "social={}, skill={}, temp={}, items={}, gold={}, hasBeastblood={}",
+                        childId, record.name, record.lastAppliedLevel,
+                        classSpec ? classSpec->className : "", trainIdx,
+                        Foundation::SocialClassToString(newAdultProfile->socialClass),
+                        Foundation::SkillTypeToString(newAdultProfile->skillType),
+                        Foundation::TemperamentToString(newAdultProfile->temperament),
+                        itemsGranted, goldAmount, record.hasBeastblood);
+                } else if (record.rpgApplied) {
+                    (void)ChildRpgSpecBuilder::SyncMorwhaAdultStatsAndPerks(actor, record, /*forceSync=*/false);
+                }
+
+                State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) {
+                    ws.lineage.Write().UpsertChild(record);
+                    if (newAdultProfile.has_value()) {
+                        ws.actors.Write().Upsert(*newAdultProfile);
+                    }
+                });
+
+                FactionReconciler::GetSingleton().ReconcileLoadedActor(actor);
+                return;
+            }
         }
 
         const std::uint32_t seed = childId ^ (record.bioMother.raw() << 1) ^ (record.bioFather.raw() << 2) ^
@@ -1192,52 +1024,13 @@ namespace MARAS {
                            childId, record.name);
         }
         if (record.stage == State::ChildStage::Adult && !record.rpgApplied && catalog.GetClassCount() > 0) {
-            Foundation::SocialClass inheritedSocialClass = Foundation::SocialClass::Poverty;
-            bool foundGuardian = false;
-            Foundation::SkillType guardianFallbackSkillType = Foundation::SkillType::Warrior;
-
-            for (const RE::FormID gId : { record.guardians.slotA.raw(), record.guardians.slotB.raw() }) {
-                if (gId == 0) continue;
-                Foundation::SocialClass gSocialClass = Foundation::SocialClass::Middle;
-                if (Utils::MatchesActor(gId, kPlayerFormID)) {
-                    gSocialClass = (!worldSnap->household->AllHouses().empty())
-                                       ? Foundation::SocialClass::Wealthy
-                                       : Foundation::SocialClass::Middle;
-                } else {
-                    gSocialClass = GetSocialClassFromWorld(*worldSnap, gId);
-                }
-
-                if (!foundGuardian ||
-                    Domain::Lineage::GetSocialClassRankOrder(gSocialClass) >
-                        Domain::Lineage::GetSocialClassRankOrder(inheritedSocialClass)) {
-                    inheritedSocialClass = gSocialClass;
-                }
-                if (!foundGuardian) {
-                    guardianFallbackSkillType = ResolveActorEffectiveSkillType(*worldSnap, gId);
-                }
-                foundGuardian = true;
-            }
-
-            const std::int32_t trainIdx = ResolveTrainingClassIndexForRecord(record, catalog);
+            const std::int32_t trainIdx = ChildRpgSpecBuilder::ResolveTrainingClassIndex(record);
             const auto* classSpec = catalog.FindClass(trainIdx);
-            const Foundation::SkillType childSkillType =
-                (catalog.IsValidClassIndex(record.trainingClassIndex) && classSpec)
-                    ? classSpec->mappedSkillType
-                    : guardianFallbackSkillType;
-            const Foundation::Temperament childTemperament =
-                NPCTypeDeterminer::ComputeTemperament(inheritedSocialClass, childSkillType);
-
-            State::ActorProfileRecord profileRec{};
-            if (const auto* existingProf = worldSnap->actors->Find(State::RefId{ childId })) {
-                profileRec = *existingProf;
-            }
-            profileRec.refId = State::RefId{ childId };
-            profileRec.baseId = State::BaseId{ childNpc ? childNpc->GetFormID() : 0 };
-            profileRec.socialClass = inheritedSocialClass;
-            profileRec.skillType = childSkillType;
-            profileRec.temperament = childTemperament;
-            profileRec.isRegisteredAdult = true;
-            newAdultProfile = std::move(profileRec);
+            newAdultProfile = ChildRpgSpecBuilder::BuildAdultActorProfile(
+                *worldSnap, record, childId, childNpc ? childNpc->GetFormID() : 0);
+            const Foundation::SocialClass inheritedSocialClass = newAdultProfile->socialClass;
+            const Foundation::SkillType childSkillType = newAdultProfile->skillType;
+            const Foundation::Temperament childTemperament = newAdultProfile->temperament;
 
             std::string inheritedDaedricPatron;
             const float finalHealth = childNpc ? static_cast<float>(childNpc->playerSkills.health) : 100.0f;
@@ -1334,29 +1127,7 @@ namespace MARAS {
 
             std::int32_t goldAmount = 0;
             if (auto* goldObj = FormCache::GetSingleton().GetGoldBaseObject()) {
-                switch (inheritedSocialClass) {
-                    case Foundation::SocialClass::Outcast:
-                    case Foundation::SocialClass::Poverty:
-                        goldAmount = 25;
-                        break;
-                    case Foundation::SocialClass::Working:
-                        goldAmount = 50;
-                        break;
-                    case Foundation::SocialClass::Middle:
-                    case Foundation::SocialClass::Religious:
-                        goldAmount = 100;
-                        break;
-                    case Foundation::SocialClass::Wealthy:
-                        goldAmount = 250;
-                        break;
-                    case Foundation::SocialClass::Nobles:
-                    case Foundation::SocialClass::Rulers:
-                        goldAmount = 500;
-                        break;
-                    default:
-                        goldAmount = 50;
-                        break;
-                }
+                goldAmount = Domain::Lineage::ComputeAdultChildStartingGold(inheritedSocialClass);
                 actor->AddObjectToContainer(goldObj, nullptr, goldAmount, nullptr);
             }
 
@@ -1393,6 +1164,12 @@ namespace MARAS {
 
     void ChildVisualReconciler::ApplyChildVisualsToActor(RE::Actor* actor, State::ChildRecord& record) {
         if (!actor || record.childId.IsSynthetic()) {
+            return;
+        }
+        if (IsMorwhaManagedChild(record, record.childId.raw())) {
+            if (record.stage == State::ChildStage::Adult) {
+                (void)ChildRpgSpecBuilder::SyncMorwhaAdultStatsAndPerks(actor, record, /*forceSync=*/false);
+            }
             return;
         }
         auto* npc = (record.stage == State::ChildStage::Adult)
@@ -1544,7 +1321,8 @@ namespace MARAS {
     }
 
     void ChildVisualReconciler::ApplyAdultChildPerks(RE::Actor* actor, const State::ChildRecord& record) {
-        if (!actor || record.stage != State::ChildStage::Adult || record.childId.IsSynthetic()) {
+        if (!actor || record.stage != State::ChildStage::Adult || record.childId.IsSynthetic() ||
+            IsMorwhaManagedChild(record, record.childId.raw())) {
             return;
         }
         auto* npc = actor->GetActorBase();
@@ -1553,50 +1331,14 @@ namespace MARAS {
             return;
         }
 
-        const auto& catalog = Engine::TrainingCatalogLoader::GetSingleton().GetCatalog();
-        const std::int32_t trainIdx = ResolveTrainingClassIndexForRecord(record, catalog);
+        const auto worldSnap = State::WorldStore::GetSingleton().Snapshot();
+        const auto build = ChildRpgSpecBuilder::ComputeAdultRpgBuild(*worldSnap, record, npc->race);
 
-        std::vector<RE::BGSPerk*> qualifiedPerks;
-        qualifiedPerks.reserve(24);
-
-        auto addUniqueQualifiedPerk = [&](RE::BGSPerk* perk) {
-            if (!perk) return;
-            if (std::find(qualifiedPerks.begin(), qualifiedPerks.end(), perk) == qualifiedPerks.end()) {
-                qualifiedPerks.push_back(perk);
-            }
-        };
-
-        const auto allClassPerks = GetClassPerks(trainIdx);
-        for (auto* perk : allClassPerks) {
-            if (DoesActorMeetPerkRequirements(actor, npc, perk)) {
-                addUniqueQualifiedPerk(perk);
-            }
-        }
-        const std::size_t qualifiedClassPerkCount = qualifiedPerks.size();
-
-        if (const auto* chosenBlessing = catalog.FindDaedricBlessingById(record.daedricBlessingId)) {
-            for (const auto& pkKey : chosenBlessing->perkKeys) {
-                if (auto* perk = ResolveFormFromKeyString<RE::BGSPerk>(pkKey, "Daedric blessing perk")) {
-                    addUniqueQualifiedPerk(perk);
-                }
-            }
-        }
-        const std::size_t blessingPerkCount = qualifiedPerks.size() - qualifiedClassPerkCount;
-
-        std::vector<RE::BGSPerk*> activeTargetPerks;
-        activeTargetPerks.reserve(qualifiedPerks.size());
-        for (auto* candidate : qualifiedPerks) {
-            bool supersededByHigherRank = false;
-            for (auto* other : qualifiedPerks) {
-                if (IsEarlierRankInPerkChain(candidate, other)) {
-                    supersededByHigherRank = true;
-                    break;
-                }
-            }
-            if (!supersededByHigherRank) {
-                activeTargetPerks.push_back(candidate);
-            }
-        }
+        std::size_t qualifiedClassPerkCount = 0;
+        std::size_t totalClassPerkCount = 0;
+        std::size_t blessingPerkCount = 0;
+        const auto activeTargetPerks = ChildRpgSpecBuilder::CollectQualifiedAdultPerks(
+            actor, npc, build, record, &qualifiedClassPerkCount, &totalClassPerkCount, &blessingPerkCount);
 
         std::vector<RE::BGSPerk*> missingPerks;
         missingPerks.reserve(activeTargetPerks.size());
@@ -1645,7 +1387,7 @@ namespace MARAS {
                 "[ChildTraining] Updated perks for adult child {:08X} ('{}', lv={}): +{} new, {} rank-upgraded "
                 "(qualified {}/{} class perks + {} Daedric, {} active after rank dedup)",
                 record.childId.raw(), record.name, npc->actorData.level, missingPerks.size(), upgradedCount,
-                qualifiedClassPerkCount, allClassPerks.size(), blessingPerkCount, activeTargetPerks.size());
+                qualifiedClassPerkCount, totalClassPerkCount, blessingPerkCount, activeTargetPerks.size());
         }
     }
 
@@ -1677,6 +1419,35 @@ namespace MARAS {
             return;
         }
         if (recOpt->stage != State::ChildStage::Child && recOpt->stage != State::ChildStage::Adult) {
+            return;
+        }
+
+        if (IsMorwhaManagedChild(*recOpt, formId)) {
+            const bool latchNeeded = !recOpt->isMorwhaManaged;
+            if (recOpt->stage == State::ChildStage::Child) {
+                if (latchNeeded) {
+                    State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) {
+                        if (auto* mutableRec = ws.lineage.Write().FindChildMutable(State::ChildId{ formId })) {
+                            mutableRec->isMorwhaManaged = true;
+                        }
+                    });
+                }
+                return;
+            }
+            if (!recOpt->rpgApplied) {
+                InitializeAndApplyChildVisualsAndRPG(formId);
+                return;
+            }
+            const std::uint16_t prevLevel = recOpt->lastAppliedLevel;
+            (void)ChildRpgSpecBuilder::SyncMorwhaAdultStatsAndPerks(actor, *recOpt, /*forceSync=*/false);
+            if (latchNeeded || recOpt->lastAppliedLevel != prevLevel) {
+                State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) {
+                    if (auto* mutableRec = ws.lineage.Write().FindChildMutable(State::ChildId{ formId })) {
+                        mutableRec->isMorwhaManaged = true;
+                        mutableRec->lastAppliedLevel = recOpt->lastAppliedLevel;
+                    }
+                });
+            }
             return;
         }
 

@@ -42,6 +42,15 @@ namespace MARAS::Domain::Lineage {
         bool hasPhenotypeMismatch{ false };
         std::string visualDiscrepancyDescription{};
 
+        // Optional M.O.R.W.H.A mixed-heritage metadata (strictly masked when paternity secret hides secondary ancestry)
+        bool hasMixedHeritage{ false };
+        std::uint8_t chimeraTier{ 0 };  // 0=None, 1=Tier1Dominant, 2=Tier2Hybrid
+        std::string heritagePrimaryRace{};
+        std::string heritageSecondaryRace{};
+        std::string heritageLineageLabel{};
+        std::string heritageLoreName{};
+        bool childKnowsTrueBioFather{ true };
+
         std::vector<std::string> siblingNames{};
         std::string homeLocationName{};
         std::string trainingLocation{};

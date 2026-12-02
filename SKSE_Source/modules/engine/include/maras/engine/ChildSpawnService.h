@@ -27,6 +27,9 @@ namespace MARAS {
         // Disables and flags a physical child or companion critter reference for deletion.
         bool DisableAndDeleteActor(RE::FormID actorId) const;
 
+        // Disables a physical child reference without SetDelete (preserves parked source for MORWHA GrowUpMortal).
+        bool DisableActorOnly(RE::FormID actorId) const;
+
         // Removes BYOHRelationshipAdoptableFaction from a physical child actor.
         void ClearAdoptableFaction(RE::FormID childId) const;
 

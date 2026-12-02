@@ -1,5 +1,6 @@
 #include "maras/bridge_papyrus/PapyrusInterface.h"
 
+#include "maras/app/ChildSpawnCoordinator.h"
 #include "maras/app/FertilityLifecycleCoordinator.h"
 #include "maras/app/HouseholdUseCases.h"
 #include "maras/app/LineageUseCases.h"
@@ -1426,6 +1427,39 @@ namespace MARAS::PapyrusInterface {
             return 1.0f;
         }
         return Domain::Lineage::RefScaleRawToFloat(actor->GetReferenceRuntimeData().refScale);
+    }
+
+    bool IsMorwhaAvailable(RE::StaticFunctionTag*) {
+        return ChildSpawnCoordinator::GetSingleton().IsMorwhaAvailable();
+    }
+
+    RE::Actor* TrySpawnMorwhaChild(RE::StaticFunctionTag*, int32_t syntheticId, RE::Actor* anchor) {
+        std::lock_guard<MARAS::PapyrusDomainMutex> lock(GetPapyrusMutex());
+        return ChildSpawnCoordinator::GetSingleton().TrySpawnYoungChildWithMorwha(
+            static_cast<RE::FormID>(syntheticId), anchor);
+    }
+
+    RE::Actor* TrySpawnMorwhaAdultChild(RE::StaticFunctionTag*, int32_t syntheticId, RE::Actor* anchor) {
+        std::lock_guard<MARAS::PapyrusDomainMutex> lock(GetPapyrusMutex());
+        return ChildSpawnCoordinator::GetSingleton().TrySpawnAdultChildWithMorwha(
+            static_cast<RE::FormID>(syntheticId), anchor);
+    }
+
+    RE::Actor* TrySwapBeeingFemaleChildWithMorwha(
+        RE::StaticFunctionTag*,
+        RE::Actor* bfChildActor,
+        RE::Actor* bioMother,
+        RE::Actor* bioFather,
+        int32_t syntheticId,
+        std::string childName) {
+        std::lock_guard<MARAS::PapyrusDomainMutex> lock(GetPapyrusMutex());
+        return ChildSpawnCoordinator::GetSingleton().TrySwapBeeingFemaleChildWithMorwha(
+            bfChildActor, bioMother, bioFather, static_cast<RE::FormID>(syntheticId), childName);
+    }
+
+    void CleanupParkedTrainingSource(RE::StaticFunctionTag*, int32_t syntheticId) {
+        std::lock_guard<MARAS::PapyrusDomainMutex> lock(GetPapyrusMutex());
+        ChildSpawnCoordinator::GetSingleton().CleanupParkedTrainingSource(static_cast<RE::FormID>(syntheticId));
     }
 
 }  // namespace MARAS::PapyrusInterface

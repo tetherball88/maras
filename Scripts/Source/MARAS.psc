@@ -1196,6 +1196,22 @@ int Function MigrateCompletedFmrNpcChild(Actor mother, Actor father, float conce
 ;/ Read raw reference scale (refScale / 100.0, independent of race height) for an actor /;
 float Function GetActorRefScale(Actor akActor) global native
 
+; ── M.O.R.W.H.A Primary Child & Adult Spawning ────────────────────────
+;/ Returns true when MORWHA.dll Public C ABI v1 is loaded and ready /;
+bool Function IsMorwhaAvailable() global native
+
+;/ Synthesizes and spawns a Stage 2 young child via MORWHA at akAnchor; returns None to trigger FMR/BF fallback /;
+Actor Function TrySpawnMorwhaChild(int aiSyntheticID, Actor akAnchor) global native
+
+;/ Synthesizes or grows up (GrowUpMortal) a Stage 4 adult child via MORWHA at akAnchor; returns None to trigger FMR/BF fallback /;
+Actor Function TrySpawnMorwhaAdultChild(int aiSyntheticID, Actor akAnchor) global native
+
+;/ Swaps a newly hatched full-scale Beeing Female Stage 2 child actor for a MORWHA child; returns None to keep BF actor /;
+Actor Function TrySwapBeeingFemaleChildWithMorwha(Actor akBfChild, Actor akBioMother = None, Actor akBioFather = None, int aiSyntheticID = 0, string asChildName = "") global native
+
+;/ Cleans up any parked dynamic Stage 2 training child ref when Stage 4 adult spawning falls back to FMR/BF /;
+Function CleanupParkedTrainingSource(int aiSyntheticID) global native
+
 
 ;/ =====================================================================
 ;   SECTION 10: Banter Coordinator

@@ -475,6 +475,11 @@ namespace MARAS::State {
         std::string daedricBlessingId{};
         std::uint16_t lastAppliedLevel{ 0 };
 
+        // 'MRW1' M.O.R.W.H.A integration & parked training source continuity
+        bool isMorwhaManaged{ false };
+        FormRawId trainingSourceChildId{};
+        FormRawId trainingSourceBaseNpcId{};
+
         bool operator==(const ChildRecord&) const = default;
     };
 

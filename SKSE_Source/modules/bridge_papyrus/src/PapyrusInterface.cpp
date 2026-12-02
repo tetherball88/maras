@@ -1394,6 +1394,13 @@ namespace MARAS::PapyrusInterface {
         RegisterSynced<MigrateCompletedFmrNpcChild>(vm, "MigrateCompletedFmrNpcChild");
         RegisterSynced<GetActorRefScale>(vm, "GetActorRefScale");
 
+        // M.O.R.W.H.A primary child & adult spawning
+        RegisterSynced<IsMorwhaAvailable>(vm, "IsMorwhaAvailable");
+        RegisterSynced<TrySpawnMorwhaChild>(vm, "TrySpawnMorwhaChild");
+        RegisterSynced<TrySpawnMorwhaAdultChild>(vm, "TrySpawnMorwhaAdultChild");
+        RegisterSynced<TrySwapBeeingFemaleChildWithMorwha>(vm, "TrySwapBeeingFemaleChildWithMorwha");
+        RegisterSynced<CleanupParkedTrainingSource>(vm, "CleanupParkedTrainingSource");
+
         // Child name generation functions
         RegisterSynced<GenerateRandomChildName>(vm, "GenerateRandomChildName");
         RegisterSynced<GenerateRandomChildNameForActor>(vm, "GenerateRandomChildNameForActor");
