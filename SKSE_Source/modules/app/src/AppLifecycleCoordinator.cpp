@@ -16,6 +16,7 @@
 #include "maras/app/SkyrimNetActionCoordinator.h"
 #include "maras/domain/household/HouseholdRules.h"
 #include "maras/engine/ActorEngineUtils.h"
+#include "maras/engine/AwwwIntegrationService.h"
 #include "maras/engine/ChildVisualReconciler.h"
 #include "maras/engine/DeferredActorResolver.h"
 #include "maras/engine/EngineLogging.h"
@@ -149,6 +150,7 @@ namespace MARAS::App {
 
         auto& visualReconciler = ChildVisualReconciler::GetSingleton();
         visualReconciler.Revert();
+        AwwwIntegrationService::GetSingleton().Revert();
 
         GetSkyrimNetGateway().RevertMemories();
         GetSkyrimNetGateway().RevertProfiles();
@@ -537,6 +539,16 @@ namespace MARAS::App {
         }
         MARAS_LOG_DEBUG("[AppLifecycleCoordinator] Intimate thread ended (partners={}, hadSex={}, baseAffection={})",
                         outcome.eligiblePartners.size(), hadSex, outcome.baseAffection);
+    }
+
+    void AppLifecycleCoordinator::OnAwwwSceneEndedAffection(
+        RE::FormID targetId,
+        float baseAffection) {
+        if (State::IsLegacyMigrationActive() || targetId == 0 || targetId == RelationshipUseCases::kPlayerFormID) {
+            return;
+        }
+        std::lock_guard lock(GetPapyrusMutex());
+        AffectionEventCoordinator::GetSingleton().AddIntimacyAffection(targetId, baseAffection);
     }
 
     void AppLifecycleCoordinator::OnBlockedFertilityMcmClick(

@@ -3,6 +3,7 @@
 #include "maras/domain/relationships/RelationshipRules.h"
 #include "maras/engine/ActorEngineUtils.h"
 #include "maras/engine/ActorService.h"
+#include "maras/engine/AwwwIntegrationService.h"
 #include "maras/engine/ChildSpawnService.h"
 #include "maras/engine/DeferredActorResolver.h"
 #include "maras/engine/EngineLogging.h"
@@ -336,7 +337,6 @@ namespace MARAS {
         RE::Actor* actor,
         const State::WorldStateSnapshot& snap,
         const State::AdultActorFactionPlan& plan) {
-        (void)snap;
         if (!actor) {
             return;
         }
@@ -356,6 +356,11 @@ namespace MARAS {
         (void)SyncActorFaction(actor, fc.GetSpouseHousedFaction(), plan.housedRank);
         (void)SyncActorFaction(actor, fc.GetSpouseSharedHouseFaction(), plan.spouseSharedHouseRank);
         (void)SyncActorFaction(actor, fc.GetPlayerFamilyBlockedFaction(), plan.playerFamilyBlockedRank);
+        if (auto* awwwFac = fc.GetAwwwRelationshipFaction()) {
+            (void)SyncActorFaction(actor, awwwFac, plan.awwwRelationshipRank, /*preserveIfNativeOnBase=*/true);
+        }
+        AwwwIntegrationService::GetSingleton().SyncActorRefusal(
+            actor->GetFormID(), snap, plan.isBlockedPlayerFamily);
 
         // Mirrored vanilla relationship & house factions
         (void)ApplyMembershipOp(actor, fc.GetMarriedFaction(), plan.marriedFactionOp, 0, false);
@@ -440,6 +445,10 @@ namespace MARAS {
                 (void)SyncActorFaction(actor, filterFac, std::nullopt, false);
             }
         }
+
+        if (IsBlockedPlayerFamilyActor(actor->GetFormID(), snap)) {
+            AwwwIntegrationService::GetSingleton().SyncActorRefusal(actor->GetFormID(), snap, true);
+        }
     }
 
     void FactionReconciler::ReconcileCompanionFactions(
@@ -506,6 +515,10 @@ namespace MARAS {
         for (auto* f : marasFactions) {
             (void)SyncActorFaction(actor, f, std::nullopt);
         }
+        if (auto* awwwFac = fc.GetAwwwRelationshipFaction()) {
+            (void)SyncActorFaction(actor, awwwFac, std::nullopt, /*preserveIfNativeOnBase=*/true);
+        }
+        AwwwIntegrationService::GetSingleton().ClearActorRefusal(actor->GetFormID());
 
         ReconcileMerchantFactions(actor, false, false);
     }
@@ -613,6 +626,7 @@ namespace MARAS {
         }
 
         // 4. Unregistered / removed actor: strip any lingering MARAS factions safely
+        AwwwIntegrationService::GetSingleton().ClearActorRefusal(actorId);
         if (!HasCandidateMarasFactionsOnUnknownActor(actor)) {
             return;
         }

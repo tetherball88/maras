@@ -52,7 +52,7 @@ Here is how your everyday actions stack up, and how your partner's **Temperament
 | 🗣️ **Checking In (Dialogue)** | **`0` to `+5`** | Just starting a conversation gives **`+1`** per chat (up to 5 times a day). Easiest way to say *"Hey, I'm still alive!"* |
 | 🎁 **Giving Gifts** | **`0` to `+15`** | Based on the item's gold value and their **Social Class**. **Romantic ❤️** partners get **`1.5x`** bonus points from gifts! |
 | 🛏️ **Sleeping Nearby** | **`0` to `+8`** | Sleeping in the same home/area gives **`+3`** by default (**`+5`** for **Romantic ❤️**, **`+4`** for **Jealous 👀**, **`+1`** for **Independent 🐺**). |
-| 🔥 **Intimate Moments** | **`-22` to `+22`** | Intimate scenes (OStim / SexLab) scale with personality: **Romantic ❤️** & **Jealous 👀** get **`1.5x`**, while **Independent 🐺** gets **`0.5x`**. |
+| 🔥 **Intimate Moments** | **`-22` to `+22`** | Intimate scenes (OStim / SexLab) and optional **Awww!** affectionate touches/kisses scale with personality: **Romantic ❤️** & **Jealous 👀** get **`1.5x`**, while **Independent 🐺** gets **`0.5x`** *(rough handling or starting a fight in Awww penalizes daily affection)*. |
 | 👨‍👩‍👧 **Quality Time with Kids** | **`0` to `+6`** | Playing games, giving gifts/allowance, adopting pets, or doing chores with a child while your co-parent partner is in the same room/area gives **`+2`** per interaction (**`+3`** for **Romantic ❤️** & **Humble 🌱**, **`+1`** for **Independent 🐺**) and resets their loneliness timer! |
 | 👑 **Hierarchy Promotions / Demotions** | **`-24` to `+24`** | Moving a spouse up or down in your Spouse Hierarchy gives **`+8` / `-8`** per rank step (**`+12` / `-12`** for **Proud 👑**, **`+4` / `-4`** for **Humble 🌱**). |
 | 🧭 **Adventuring vs. Loneliness** | **`-16` to `+6`** | Traveling together as a follower gives **`+6`/day**! Leaving them behind for more than 2 days causes **Loneliness Decay** (`-1` to `-4`/day base, modified by stage, open status, or unresolved cheating). |
@@ -145,8 +145,8 @@ Your partner's Permanent Affection (`0–100`) places them into one of four emot
 | :--- | :---: | :---: | :--- |
 | 😀 **Happy** | **`75 – 100`** | **`1.25x` (+25% Bonus!)** | Peak marital bliss! Extra strong buffs, open store profits, and glowing greetings. |
 | 🙂 **Content** | **`50 – 74`** | **`1.00x` (Normal)** | Solid, comfortable relationship. Full baseline buffs and store profits enabled. |
-| 😕 **Troubled** | **`25 – 49`** | **`0.25x` (-75% Penalty)** | Uh-oh. They feel neglected or hurt. Your buffs drop by three-quarters and store profits pause! |
-| 💔 **Estranged** | **`0 – 24`** | **`0.00x` (Shut Off!)** | **Crisis Mode!** Zero buffs, zero store profits, and the marriage is about to implode. |
+| 😕 **Troubled** | **`25 – 49`** | **`0.25x` (-75% Penalty)** | Uh-oh. They feel neglected or hurt. Your buffs drop by three-quarters, store profits pause, and *(with **Awww!**)* they refuse kisses and "Lie with me"! |
+| 💔 **Estranged** | **`0 – 24`** | **`0.00x` (Shut Off!)** | **Crisis Mode!** Zero buffs, zero store profits, *(with **Awww!**)* kisses, hugs, sitting, and lying together are refused, and the marriage is about to implode. |
 
 ### 🗣️ How Affection Shapes Vanilla Dialogue Negotiations & Confrontations
 Even before a marriage hits rock bottom, your partner's Affection directly tips the scales whenever you navigate tense relationship talks using **standard (vanilla) dialogue options**:

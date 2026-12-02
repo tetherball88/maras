@@ -8,6 +8,7 @@ namespace MARAS {
     namespace {
         constexpr std::string_view PLUGIN_NAME = "TT_MARAS.esp";
         constexpr std::string_view SKYRIMNET_ESP = "SkyrimNet.esp";
+        constexpr std::string_view AWWW_ESP = "Awww.esp";
         constexpr std::string_view SKYUI_SE_ESP = "SkyUI_SE.esp";
         constexpr std::string_view SKYUI_ESP = "SkyUI.esp";
         constexpr std::string_view UIEXTENSIONS_ESP = "UIExtensions.esp";
@@ -255,6 +256,19 @@ namespace MARAS {
                 }
                 hasOStim_ = (dataHandler->LookupModByName("OStim.esp") != nullptr);
                 hasSexLab_ = (dataHandler->LookupModByName("SexLab.esm") != nullptr);
+                if (dataHandler->LookupModByName(AWWW_ESP) != nullptr) {
+                    hasAwww_ = true;
+                    awwwRelationshipFaction_ =
+                        Utils::LookupForm<RE::TESFaction>(0x807, AWWW_ESP, "AwwwRelationship faction");
+                    if (awwwRelationshipFaction_) {
+                        MARAS_LOG_INFO(
+                            "FormCache: detected Awww.esp - cached AwwwRelationship faction ({:08X})",
+                            awwwRelationshipFaction_->GetFormID());
+                    } else {
+                        MARAS_LOG_INFO(
+                            "FormCache: detected Awww.esp without 0x807 AwwwRelationship faction (pre-2.2.2)");
+                    }
+                }
             }
         }
     }
@@ -356,6 +370,10 @@ namespace MARAS {
             }
         }
         return skyrimNetFilterFaction_;
+    }
+
+    RE::TESFaction* FormCache::GetAwwwRelationshipFaction() {
+        return awwwRelationshipFaction_;
     }
 
     RE::BGSKeyword* FormCache::GetIgnoreProposeKeyword() {

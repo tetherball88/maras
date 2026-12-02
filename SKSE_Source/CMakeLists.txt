@@ -104,6 +104,7 @@ add_library(maras_domain_relationships STATIC
     modules/domain_relationships/src/NpcTypeRules.cpp
     modules/domain_relationships/src/RelationshipSettlementRules.cpp
     modules/domain_relationships/src/GiftAndIntimacyRules.cpp
+    modules/domain_relationships/src/AwwwRules.cpp
     modules/domain_relationships/src/DialogueAndActionRules.cpp
     modules/domain_relationships/src/BonusesDomain.cpp
 )
@@ -189,6 +190,7 @@ target_precompile_headers(maras_pch_engine PRIVATE
 add_library(maras_engine OBJECT
     modules/engine/src/ActorEngineUtils.cpp
     modules/engine/src/ActorService.cpp
+    modules/engine/src/AwwwIntegrationService.cpp
     modules/engine/src/BanterSceneStarter.cpp
     modules/engine/src/BedOwnershipReconciler.cpp
     modules/engine/src/BonusesConfigLoader.cpp
@@ -236,6 +238,7 @@ target_compile_features(maras_engine PUBLIC cxx_std_23)
 target_include_directories(maras_engine
     PUBLIC  ${CMAKE_CURRENT_SOURCE_DIR}/modules/engine/include
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/modules/engine/src
+            ${CMAKE_CURRENT_SOURCE_DIR}/external/awww
 )
 target_link_libraries(maras_engine
     PUBLIC

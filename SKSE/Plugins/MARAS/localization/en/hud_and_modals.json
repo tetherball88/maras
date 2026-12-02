@@ -34,7 +34,11 @@
     "child_completed_training": "{child} has completed {className} training at {location} and is ready to return as an adult!",
     "child_arrived_in_skyrim": "{actor} has arrived in Skyrim.",
     "legacy_migrated_home_markers": "MARAS: Checked {total} NPCs and migrated {migrated} home markers.",
-    "legacy_migrated_settings": "MARAS: Settings migrated to native storage."
+    "legacy_migrated_settings": "MARAS: Settings migrated to native storage.",
+    "awww_refuse_estranged": "They are estranged from you right now.",
+    "awww_refuse_troubled": "Things are strained between you right now.",
+    "awww_refuse_family": "They are family.",
+    "awww_interrupt_caught": "{witness} caught you!"
   },
   "pet": {
     "possessive_name": "{child}'s {critter}"

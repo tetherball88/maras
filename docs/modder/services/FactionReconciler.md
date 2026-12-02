@@ -1,6 +1,6 @@
 # FactionReconciler
 
-**Sources**: [FactionReconciler.h](../../../SKSE_Source/modules/engine/include/maras/engine/FactionReconciler.h) · [FactionReconciler.cpp](../../../SKSE_Source/modules/engine/src/FactionReconciler.cpp) · [FactionHooks.cpp](../../../SKSE_Source/modules/engine/src/FactionHooks.cpp) · [DeferredActorResolver.h](../../../SKSE_Source/modules/engine/include/maras/engine/DeferredActorResolver.h) · [DeferredActorResolver.cpp](../../../SKSE_Source/modules/engine/src/DeferredActorResolver.cpp) · [EngineSyncPlan.h](../../../SKSE_Source/modules/state/include/maras/state/EngineSyncPlan.h) · [EngineSyncPlan.cpp](../../../SKSE_Source/modules/state/src/EngineSyncPlan.cpp)  
+**Sources**: [FactionReconciler.h](../../../SKSE_Source/modules/engine/include/maras/engine/FactionReconciler.h) · [FactionReconciler.cpp](../../../SKSE_Source/modules/engine/src/FactionReconciler.cpp) · [FactionHooks.cpp](../../../SKSE_Source/modules/engine/src/FactionHooks.cpp) · [AwwwIntegrationService.h](../../../SKSE_Source/modules/engine/include/maras/engine/AwwwIntegrationService.h) · [AwwwIntegrationService.cpp](../../../SKSE_Source/modules/engine/src/AwwwIntegrationService.cpp) · [DeferredActorResolver.h](../../../SKSE_Source/modules/engine/include/maras/engine/DeferredActorResolver.h) · [DeferredActorResolver.cpp](../../../SKSE_Source/modules/engine/src/DeferredActorResolver.cpp) · [EngineSyncPlan.h](../../../SKSE_Source/modules/state/include/maras/state/EngineSyncPlan.h) · [EngineSyncPlan.cpp](../../../SKSE_Source/modules/state/src/EngineSyncPlan.cpp)  
 **Cross-References**: [WorldStoreAndCoSave.md](WorldStoreAndCoSave.md) · [PackageReconciler.md](PackageReconciler.md) · [LineageUseCases.md](LineageUseCases.md) · [ARCHITECTURE.md](../ARCHITECTURE.md)
 
 ## Overview
@@ -20,7 +20,19 @@ In M.A.R.A.S, `TT_MARAS.esp`, vanilla, and Hearthfire factions are strictly **no
 | **Young Children (`Stage 0–3`)** | `ComputeChildFactionPlan` | Converges `PlayerChildFaction`, `BYOHRelationshipAdoptionChildOwnedFaction`, `BYOHRelationshipAdoptable` (rank `25` in household, rank `0` at Honorhall orphanage marker), `PlayerFaction`, and dual-parent marriage indicator rank (`2` if other spouse is male, `1` otherwise), plus saved crime faction restoration (`ClearChildHouseholdFactions` strips these when leaving custody). |
 | **Child Pets & Critters** | `ComputeCompanionFactionPlan` | Synchronizes `PlayerChildPetFaction` and `PlayerFaction` when assigned to a tracked living child. |
 
-Unregistered/removed actors reaching step 4 of `ReconcileLoadedActor` first check whether `ExtraFactionChanges` or any static `TT_MARAS.esp` base faction is present (`HasCandidateMarasFactionsOnUnknownActor`), skipping the 25-faction scrub completely on untouched creatures/NPCs while still stripping lingering companion and MARAS factions safely via `ClearUnknownActorMarasFactions` when present.
+Unregistered/removed actors reaching step 4 of `ReconcileLoadedActor` first lift any MARAS-applied `AwwwApi` refusal (`ClearActorRefusal`), then check whether `ExtraFactionChanges` or any static `TT_MARAS.esp` base faction is present (`HasCandidateMarasFactionsOnUnknownActor`), skipping the 25-faction scrub completely on untouched creatures/NPCs while still stripping lingering companion, MARAS, and non-native `AwwwRelationship` factions safely via `ClearUnknownActorMarasFactions` when present.
+
+### Optional `Awww.esp` Integration (`AwwwIntegrationService` & `AwwwRules`)
+
+When **Awww!** is installed (probed once at `kDataLoaded` via `FormCache` with zero hard ESP dependency; optional SKSE API `AwwwApi::InterfaceV1` received at `kPostPostLoad`), `FactionReconciler` also converges Awww state alongside MARAS factions:
+
+- **Relationship Faction (`Awww.esp` `0x807` `AwwwRelationship`, Awww 2.2.2+)**: `ComputeAdultActorFactionPlan` assigns rank `3` (lover) for active Player partners (`Dating`, `Lover`, `Engaged`, `Married`) and rank `0` (stranger) for broken-up Player relationships (`Divorced`, `Jilted`, `ExDating`, `ExLover`). For `Candidate`, `Unknown`, unregistered actors, and blocked Player family members, MARAS removes runtime overrides with `preserveIfNativeOnBase = true` so Awww falls back to its default logic (while preserving any base-ESP `AwwwRelationship` rank authored by another mod).
+- **Refusal Convergence (`AwwwApi::Refuse` / `Allow`, Awww 2.2.1+)**: `ComputeAwwwRefusalPlan` applies localized refusal rules idempotently and tracks applied actor IDs so MARAS never clears refusals placed by other mods:
+  - Blocked Player family (adults and household children): refuses `"kisses lap"` (`hud.awww_refuse_family`).
+  - Estranged active Player partner (`affection < 25`): refuses `"kisses actions"` (`hud.awww_refuse_estranged`).
+  - Troubled active Player partner (`25–49`): refuses `"kisses lap"` (`hud.awww_refuse_troubled`), lifting any broader prior refusal first when transitioning from Estranged to Troubled.
+  - Content/Happy (`>= 50`) or non-active/ex actors: lifts MARAS refusals via `Allow(id, "all")`.
+- **Save-Load & Language Reload Safety**: Because Awww clears indefinite (`seconds <= 0`) refusals on save load, `plugin.cpp` queues a post-load main-thread task (`ReapplyAllRefusalsOnPostLoad`) after `kPostLoadGame`/`kNewGame` to re-apply refusals for all loaded relevant actors (unloaded actors converge on load via `ReconcileLoadedActor`). Live localization reloads (`SettingsCoordinator::SetLanguage` / `ReloadLocalization`) refresh applied refusal strings immediately.
 
 ---
 

@@ -2,6 +2,7 @@
 
 #include "maras/domain/relationships/AffectionEventRules.h"
 #include "maras/domain/relationships/AffectionRules.h"
+#include "maras/domain/relationships/AwwwRules.h"
 #include "maras/domain/relationships/BonusesDomain.h"
 #include "maras/domain/relationships/DialogueAndActionRules.h"
 #include "maras/domain/relationships/GiftAndIntimacyRules.h"
@@ -1542,6 +1543,151 @@ namespace MARAS::Tests {
         MARAS_CHECK(npcOut.updated);
         MARAS_CHECK_EQ(npcOut.appliedStage, AffairStage::Physical);
         MARAS_CHECK_EQ(GetEffectiveAffairStage(ws.Snapshot(), spouse, npcVictim, paramour), AffairStage::Physical);
+    }
+
+    MARAS_TEST(DomainRelationships, AwwwRules_ParsingAndRefusalPolicy) {
+        const auto touchEv = ParseAwwwTouchStartedArgs(
+            "v=1;touch=French;rel=spouse;lover=1;held=1;sit=0;futureKey=abc", 2.0f);
+        MARAS_CHECK_EQ(touchEv.touch, std::string("french"));
+        MARAS_CHECK_EQ(touchEv.rel, std::string("spouse"));
+        MARAS_CHECK_EQ(touchEv.lover, true);
+        MARAS_CHECK_EQ(touchEv.held, true);
+        MARAS_CHECK_EQ(touchEv.sit, false);
+        MARAS_CHECK_EQ(touchEv.countThisScene, 2);
+        MARAS_CHECK(IsAwwwRomanticTouch(touchEv.touch));
+        MARAS_CHECK(IsAwwwRomanticTouch("kiss"));
+        MARAS_CHECK(IsAwwwRomanticTouch("peck"));
+        MARAS_CHECK(IsAwwwRomanticTouch("lap"));
+        MARAS_CHECK(!IsAwwwRomanticTouch("hug"));
+        MARAS_CHECK(!IsAwwwRomanticTouch("pat"));
+
+        const auto endEv = ParseAwwwSceneEndedArgs(
+            "v=1;end=left;mood=happy;rel=wife;gentle=4;rough=;kisses=2;french=1;pecks=1;chin=1;lap=0;asleep=0;extra=9",
+            12.5f);
+        MARAS_CHECK_EQ(endEv.endReason, std::string("left"));
+        MARAS_CHECK_EQ(endEv.gentle, 4);
+        MARAS_CHECK_EQ(endEv.rough, 0);
+        MARAS_CHECK_EQ(endEv.kisses, 2);
+        MARAS_CHECK_EQ(endEv.french, 1);
+        MARAS_CHECK_EQ(endEv.pecks, 1);
+        MARAS_CHECK_EQ(endEv.chin, 1);
+        MARAS_CHECK_EQ(endEv.asleep, false);
+        MARAS_CHECK(std::fabs(endEv.secondsTouched - 12.5f) < 1e-4f);
+
+        WorldState ws{};
+        const ActorId partner{ 0x00019701u };
+        const ActorId exPartner{ 0x00019702u };
+        const ChildId playerChild{ 0xFF000901u };
+        RegisterAdult(ws, partner);
+        RegisterAdult(ws, exPartner);
+        ws.relationships.Write().GetOrCreateEdge(partner, ActorId::Player()).status = RelationshipStatus::Married;
+        ws.relationships.Write().GetOrCreateEdge(exPartner, ActorId::Player()).status = RelationshipStatus::Divorced;
+        ws.affection.Write().SetPermanent(exPartner, 5);
+        ChildRecord ch{};
+        ch.childId = playerChild;
+        ch.guardians.Assign(ActorId::Player(), partner);
+        ch.stage = ChildStage::Adult;
+        ws.lineage.Write().UpsertChild(ch);
+
+        // Default affection (50 = content) -> None
+        MARAS_CHECK_EQ(ComputeAwwwRefusalPlan(ws.Snapshot(), partner).mode, AwwwRefusalMode::None);
+
+        // Troubled (25-49) -> kisses + lap
+        ws.affection.Write().SetPermanent(partner, 35);
+        const auto troubledPlan = ComputeAwwwRefusalPlan(ws.Snapshot(), partner);
+        MARAS_CHECK_EQ(troubledPlan.mode, AwwwRefusalMode::Troubled);
+        MARAS_CHECK_EQ(troubledPlan.refuseWhat, std::string_view("kisses lap"));
+        MARAS_CHECK_EQ(troubledPlan.reasonLocKey, std::string_view("hud.awww_refuse_troubled"));
+
+        // Estranged (<25) -> kisses + actions
+        ws.affection.Write().SetPermanent(partner, 15);
+        const auto estrangedPlan = ComputeAwwwRefusalPlan(ws.Snapshot(), partner);
+        MARAS_CHECK_EQ(estrangedPlan.mode, AwwwRefusalMode::Estranged);
+        MARAS_CHECK_EQ(estrangedPlan.refuseWhat, std::string_view("kisses actions"));
+        MARAS_CHECK_EQ(estrangedPlan.reasonLocKey, std::string_view("hud.awww_refuse_estranged"));
+
+        // Recovered to Content (>=50) -> None
+        ws.affection.Write().SetPermanent(partner, 55);
+        MARAS_CHECK_EQ(ComputeAwwwRefusalPlan(ws.Snapshot(), partner).mode, AwwwRefusalMode::None);
+
+        // Ex-partner does not need Refuse override (uses AwwwRelationship rank 0 stranger)
+        MARAS_CHECK_EQ(ComputeAwwwRefusalPlan(ws.Snapshot(), exPartner).mode, AwwwRefusalMode::None);
+
+        // Blocked player family (MARAS lineage or vanilla engine family) -> kisses + lap
+        const auto childPlan = ComputeAwwwRefusalPlan(ws.Snapshot(), playerChild.AsActorId());
+        MARAS_CHECK_EQ(childPlan.mode, AwwwRefusalMode::BlockedFamily);
+        MARAS_CHECK_EQ(childPlan.refuseWhat, std::string_view("kisses lap"));
+        const auto engFamPlan = ComputeAwwwRefusalPlan(ws.Snapshot(), partner, /*isEngineFamilyWithPlayer=*/true);
+        MARAS_CHECK_EQ(engFamPlan.mode, AwwwRefusalMode::BlockedFamily);
+    }
+
+    MARAS_TEST(DomainRelationships, AwwwRules_SceneEndedAffectionAndRomanticTouchCheating) {
+        WorldState ws{};
+        const ActorId spouse{ 0x00019801u };
+        const ActorId openSpouse{ 0x00019802u };
+        const ActorId otherNpc{ 0x00019803u };
+        const ActorId npcHusband{ 0x00019804u };
+        const ActorId divorcedEx{ 0x00019805u };
+        for (const ActorId id : { spouse, openSpouse, otherNpc, npcHusband, divorcedEx }) {
+            RegisterAdult(ws, id);
+        }
+
+        ws.settings.Write().enablePlayerPolygamy = false;
+        ws.relationships.Write().GetOrCreateEdge(spouse, ActorId::Player()).status = RelationshipStatus::Married;
+        auto& openEdge = ws.relationships.Write().GetOrCreateEdge(openSpouse, ActorId::Player());
+        openEdge.status = RelationshipStatus::Dating;
+        openEdge.isOpen = true;
+        ws.relationships.Write().GetOrCreateEdge(otherNpc, npcHusband).status = RelationshipStatus::Married;
+        ws.relationships.Write().GetOrCreateEdge(divorcedEx, ActorId::Player()).status = RelationshipStatus::Divorced;
+
+        const auto snap = ws.Snapshot();
+
+        // Heavy kissing/gentle scene clamps to +6.0f max base
+        const auto lushEv = ParseAwwwSceneEndedArgs("v=1;end=left;gentle=6;kisses=3;french=2;lap=1;asleep=0", 20.0f);
+        const auto lushOut = EvaluateAwwwSceneEndedAffection(snap, spouse, lushEv);
+        MARAS_CHECK(lushOut.shouldApply && !lushOut.isNegative);
+        MARAS_CHECK(std::fabs(lushOut.baseAffection - 6.0f) < 1e-4f);
+
+        // Passive hug/sit >=3s awards +1.0f; quick cancel <3s awards nothing
+        MARAS_CHECK(std::fabs(
+            EvaluateAwwwSceneEndedAffection(snap, spouse, ParseAwwwSceneEndedArgs("v=1;end=left;asleep=0", 4.0f))
+                .baseAffection - 1.0f) < 1e-4f);
+        MARAS_CHECK(!EvaluateAwwwSceneEndedAffection(snap, spouse, ParseAwwwSceneEndedArgs("v=1;end=left;asleep=0", 1.0f))
+                         .shouldApply);
+
+        // Asleep skips positive gain, but waking into fight still penalizes
+        MARAS_CHECK(!EvaluateAwwwSceneEndedAffection(snap, spouse, ParseAwwwSceneEndedArgs("v=1;end=left;kisses=2;asleep=1", 8.0f))
+                         .shouldApply);
+        const auto fightOut = EvaluateAwwwSceneEndedAffection(snap, spouse, ParseAwwwSceneEndedArgs("v=1;end=fight;asleep=1", 2.0f));
+        MARAS_CHECK(fightOut.shouldApply && fightOut.isNegative);
+        MARAS_CHECK(std::fabs(fightOut.baseAffection - (-5.0f)) < 1e-4f);
+
+        // Predominantly rough scene penalizes; ex-partners & family are ineligible
+        const auto roughOut = EvaluateAwwwSceneEndedAffection(snap, spouse, ParseAwwwSceneEndedArgs("v=1;end=enough;gentle=1;rough=3;asleep=0", 5.0f));
+        MARAS_CHECK(roughOut.shouldApply && roughOut.isNegative);
+        MARAS_CHECK(std::fabs(roughOut.baseAffection - (-2.0f)) < 1e-4f);
+        MARAS_CHECK(!EvaluateAwwwSceneEndedAffection(snap, divorcedEx, lushEv).shouldApply);
+        MARAS_CHECK(!EvaluateAwwwSceneEndedAffection(snap, spouse, lushEv, /*isEngineFamilyWithPlayer=*/true).shouldApply);
+
+        // Kissing otherNpc in monogamy flags BOTH Player's closed spouse AND otherNpc's closed npcHusband (not openSpouse)
+        const auto monogamyCands = EvaluateAwwwRomanticTouchCheating(snap, otherNpc, "kiss");
+        MARAS_REQUIRE_EQ(monogamyCands.size(), std::size_t{ 2 });
+        MARAS_CHECK_EQ(monogamyCands[0].cheaterId, ActorId::Player());
+        MARAS_CHECK_EQ(monogamyCands[0].victimId, spouse);
+        MARAS_CHECK_EQ(monogamyCands[0].affairPartnerId, otherNpc);
+        MARAS_CHECK_EQ(monogamyCands[1].cheaterId, otherNpc);
+        MARAS_CHECK_EQ(monogamyCands[1].victimId, npcHusband);
+        MARAS_CHECK_EQ(monogamyCands[1].affairPartnerId, ActorId::Player());
+
+        // Non-romantic touch ("hug") produces no cheating candidates
+        MARAS_CHECK(EvaluateAwwwRomanticTouchCheating(snap, otherNpc, "hug").empty());
+
+        // Enabling player polygamy exempts Player's spouse while still catching otherNpc cheating on npcHusband
+        ws.settings.Write().enablePlayerPolygamy = true;
+        const auto polyCands = EvaluateAwwwRomanticTouchCheating(ws.Snapshot(), otherNpc, "lap");
+        MARAS_REQUIRE_EQ(polyCands.size(), std::size_t{ 1 });
+        MARAS_CHECK_EQ(polyCands[0].cheaterId, otherNpc);
+        MARAS_CHECK_EQ(polyCands[0].victimId, npcHusband);
     }
 
 }  // namespace MARAS::Tests

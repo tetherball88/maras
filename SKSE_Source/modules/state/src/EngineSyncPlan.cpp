@@ -305,6 +305,12 @@ namespace MARAS::State {
             plan.forceStripMarriagePotential = true;
             plan.clearIgnoreProposeKeyword = false;
         } else {
+            if (IsActivePartnerStatus(playerStatus)) {
+                plan.awwwRelationshipRank = std::int8_t{ 3 };
+            } else if (IsBreakupStatus(playerStatus)) {
+                plan.awwwRelationshipRank = std::int8_t{ 0 };
+            }
+
             if (playerStatus == RelationshipStatus::Married) {
                 plan.marriedFactionOp = FactionMembershipOp::EnsurePresent;
                 plan.playerFactionOp = FactionMembershipOp::EnsurePresent;

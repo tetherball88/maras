@@ -145,6 +145,13 @@ namespace MARAS::Engine {
             (void)hadSex;
         }
 
+        virtual void OnAwwwSceneEndedAffection(
+            RE::FormID targetId,
+            float baseAffection) {
+            (void)targetId;
+            (void)baseAffection;
+        }
+
         virtual void OnBlockedFertilityMcmClick(
             Domain::Lineage::BlockedFertilityMcmClick blockedClick,
             std::string_view optionStateName) {

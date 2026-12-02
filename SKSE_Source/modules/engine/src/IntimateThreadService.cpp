@@ -661,38 +661,42 @@ namespace MARAS {
         }
     }
 
-    bool IntimateThreadService::CheckVictimExposure(RE::Actor* victimActor, RE::Actor* cheaterActor) {
-        if (!victimActor || !cheaterActor || victimActor == cheaterActor) {
+    bool IntimateThreadService::IsActorExposedToWitness(RE::Actor* witnessActor, RE::Actor* targetActor) {
+        if (!witnessActor || !targetActor || witnessActor == targetActor) {
             return false;
         }
-        if (!victimActor->Is3DLoaded() || !cheaterActor->Is3DLoaded()) {
+        if (!witnessActor->Is3DLoaded() || !targetActor->Is3DLoaded()) {
             return false;
         }
-        if (victimActor->IsDead()) {
+        if (witnessActor->IsDead()) {
             return false;
         }
-        auto sitSleep = victimActor->GetSitSleepState();
+        auto sitSleep = witnessActor->GetSitSleepState();
         if (sitSleep == RE::SIT_SLEEP_STATE::kIsSleeping ||
             sitSleep == RE::SIT_SLEEP_STATE::kWantToSleep ||
             sitSleep == RE::SIT_SLEEP_STATE::kWaitingForSleepAnim) {
             return false;
         }
-        if (victimActor->GetParentCell() != cheaterActor->GetParentCell()) {
+        if (witnessActor->GetParentCell() != targetActor->GetParentCell()) {
             return false;
         }
 
-        const float dist = victimActor->GetPosition().GetDistance(cheaterActor->GetPosition());
+        const float dist = witnessActor->GetPosition().GetDistance(targetActor->GetPosition());
         if (dist <= kCloseProximityDistance) {
             return true;
         }
 
         if (dist <= kVisualDistance) {
             bool hasLOS = false;
-            if (victimActor->HasLineOfSight(cheaterActor, hasLOS) && hasLOS) {
+            if (witnessActor->HasLineOfSight(targetActor, hasLOS) && hasLOS) {
                 return true;
             }
         }
         return false;
+    }
+
+    bool IntimateThreadService::CheckVictimExposure(RE::Actor* victimActor, RE::Actor* cheaterActor) {
+        return IsActorExposedToWitness(victimActor, cheaterActor);
     }
 
     void IntimateThreadService::PollActiveThreads() {

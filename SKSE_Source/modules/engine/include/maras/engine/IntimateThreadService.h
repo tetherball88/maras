@@ -115,6 +115,9 @@ namespace MARAS {
         // Polling loop logic (runs on game thread via PollingService::Update())
         void PollActiveThreads();
 
+        // Shared proximity / line-of-sight witness exposure check (game-thread only)
+        [[nodiscard]] static bool IsActorExposedToWitness(RE::Actor* witnessActor, RE::Actor* targetActor);
+
     private:
         IntimateThreadService() = default;
         ~IntimateThreadService() = default;

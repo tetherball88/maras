@@ -869,3 +869,52 @@ MARAS_TEST(Reconcilers, AdultActorFactions_CourtingFactionLeftUntouchedWhenEngag
         MARAS_CHECK_EQ(plan.courtingOp, FactionMembershipOp::EnsureAbsent);
     }
 }
+
+MARAS_TEST(Reconcilers, AdultActorFactions_AwwwRelationshipRankMapping) {
+    WorldStore store{};
+    constexpr ActorId npc{ 0x0001E201u };
+    constexpr ChildId adultChild{ 0xFF000801u };
+
+    store.Modify([&](WorldState& ws) {
+        ws.actors.Write().Upsert(MakeAdultProfile(npc.raw()));
+        ChildRecord ch{};
+        ch.childId = adultChild;
+        ch.guardians.Assign(ActorId::Player(), npc);
+        ch.stage = ChildStage::Adult;
+        ws.lineage.Write().UpsertChild(ch);
+    });
+
+    // Registered adult with no player edge (Unknown/Candidate) -> nullopt (removes runtime override)
+    MARAS_CHECK(!ComputeAdultActorFactionPlan(*store.Snapshot(), npc).awwwRelationshipRank.has_value());
+
+    for (const auto st : { RelationshipStatus::Dating, RelationshipStatus::Lover,
+                           RelationshipStatus::Engaged, RelationshipStatus::Married }) {
+        store.Modify([&](WorldState& ws) {
+            ws.relationships.Write().GetOrCreateEdge(npc, ActorId::Player()).status = st;
+        });
+        MARAS_CHECK_EQ(
+            ComputeAdultActorFactionPlan(*store.Snapshot(), npc).awwwRelationshipRank,
+            std::optional<std::int8_t>{ std::int8_t{ 3 } });
+    }
+
+    for (const auto st : { RelationshipStatus::Divorced, RelationshipStatus::Jilted,
+                           RelationshipStatus::ExDating, RelationshipStatus::ExLover }) {
+        store.Modify([&](WorldState& ws) {
+            ws.relationships.Write().GetOrCreateEdge(npc, ActorId::Player()).status = st;
+        });
+        MARAS_CHECK_EQ(
+            ComputeAdultActorFactionPlan(*store.Snapshot(), npc).awwwRelationshipRank,
+            std::optional<std::int8_t>{ std::int8_t{ 0 } });
+    }
+
+    // Reset back to Candidate -> nullopt
+    store.Modify([&](WorldState& ws) {
+        ws.relationships.Write().GetOrCreateEdge(npc, ActorId::Player()).status = RelationshipStatus::Candidate;
+    });
+    MARAS_CHECK(!ComputeAdultActorFactionPlan(*store.Snapshot(), npc).awwwRelationshipRank.has_value());
+
+    // Blocked player family never receives lover/stranger rank
+    MARAS_CHECK(!ComputeAdultActorFactionPlan(*store.Snapshot(), adultChild.AsActorId()).awwwRelationshipRank.has_value());
+    MARAS_CHECK(!ComputeAdultActorFactionPlan(*store.Snapshot(), npc, {}, /*isBlockedPlayerFamily=*/true)
+                     .awwwRelationshipRank.has_value());
+}

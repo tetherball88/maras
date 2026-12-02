@@ -92,6 +92,10 @@ namespace MARAS::App {
             std::span<const RE::FormID> recordedPartnerIds,
             bool hadSex) override;
 
+        void OnAwwwSceneEndedAffection(
+            RE::FormID targetId,
+            float baseAffection) override;
+
         void OnBlockedFertilityMcmClick(
             Domain::Lineage::BlockedFertilityMcmClick blockedClick,
             std::string_view optionStateName) override;

@@ -37,6 +37,8 @@ namespace MARAS {
         RE::TESFaction* GetBYOHRelationshipAdoptionFaction();
         RE::TESFaction* GetBYOHRelationshipAdoptableFaction();
         [[nodiscard]] RE::TESFaction* GetSkyrimNetFilterFaction();
+        [[nodiscard]] RE::TESFaction* GetAwwwRelationshipFaction();
+        [[nodiscard]] bool HasAwww() const noexcept { return hasAwww_; }
 
         // Marriage-related faction getters
         RE::TESFaction* GetMarriagePotentialFaction();
@@ -237,6 +239,8 @@ namespace MARAS {
         RE::TESFaction* byohRelationshipAdoptionFaction_{ nullptr };
         RE::TESFaction* byohRelationshipAdoptableFaction_{ nullptr };
         RE::TESFaction* skyrimNetFilterFaction_{ nullptr };
+        RE::TESFaction* awwwRelationshipFaction_{ nullptr };
+        bool hasAwww_{ false };
 
         // Marriage-related factions (Skyrim.esm)
         RE::TESFaction* marriagePotentialFaction_{ nullptr };

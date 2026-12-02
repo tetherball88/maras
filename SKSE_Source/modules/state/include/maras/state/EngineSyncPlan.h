@@ -103,6 +103,10 @@ namespace MARAS::State {
         std::optional<std::int8_t> spouseSharedHouseRank{};
         std::optional<std::int8_t> playerFamilyBlockedRank{};
 
+        // Optional integration factions (nullopt => remove runtime override, preserving base-ESP faction)
+        // Awww.esp 0x807 AwwwRelationship: 3 = lover (active player partner), 0 = stranger (broken-up player partner)
+        std::optional<std::int8_t> awwwRelationshipRank{};
+
         // Vanilla marriage & follower/werewolf factions
         FactionMembershipOp marriedFactionOp{ FactionMembershipOp::LeaveUntouched };
         FactionMembershipOp playerFactionOp{ FactionMembershipOp::LeaveUntouched };

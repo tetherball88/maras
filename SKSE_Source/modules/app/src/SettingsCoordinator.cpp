@@ -3,6 +3,7 @@
 #include "maras/app/AppContext.h"
 #include "maras/domain/relationships/InfidelityRules.h"
 #include "maras/engine/BuffReconciler.h"
+#include "maras/engine/AwwwIntegrationService.h"
 #include "maras/engine/EngineLogging.h"
 #include "maras/engine/FactionReconciler.h"
 #include "maras/engine/GlobalVarReconciler.h"
@@ -215,6 +216,7 @@ namespace MARAS::App {
 
         Engine::LocalizationService::GetSingleton().Reload(normalized);
         Engine::NamePoolLoader::GetSingleton().Initialize();
+        AwwwIntegrationService::GetSingleton().RefreshAppliedRefusals();
         GetUiBridgeGateway().SendLocaleData();
 
         MARAS_LOG_INFO("[SettingsCoordinator] SetLanguage -> '{}' (resolved='{}')",
@@ -226,6 +228,7 @@ namespace MARAS::App {
         const std::string selected = GetLanguage();
         Engine::LocalizationService::GetSingleton().Reload(selected);
         Engine::NamePoolLoader::GetSingleton().Initialize();
+        AwwwIntegrationService::GetSingleton().RefreshAppliedRefusals();
         GetUiBridgeGateway().SendLocaleData();
 
         MARAS_LOG_INFO("[SettingsCoordinator] Reloaded localization (selected='{}', resolved='{}')",

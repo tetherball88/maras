@@ -20,6 +20,7 @@
 #include "maras/bridge_skyrimnet/SkyrimNetApiLoader.h"
 #include "maras/bridge_ui/ModalManager.h"
 #include "maras/bridge_ui/UIDataBridge.h"
+#include "maras/engine/AwwwIntegrationService.h"
 #include "maras/engine/BedOwnershipReconciler.h"
 #include "maras/engine/BonusesConfigLoader.h"
 #include "maras/engine/BuffReconciler.h"
@@ -446,6 +447,7 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse) {
                         SKSE::AllocTrampoline(256);
                         MARAS::PackageReconciler::InstallHooks();
                         MARAS::FactionReconciler::InstallHooks();
+                        MARAS::AwwwIntegrationService::GetSingleton().RegisterSkseMessagingListener();
                         MARAS::App::GetSkyrimNetGateway().RegisterDecorators();
                         break;
 
@@ -480,6 +482,7 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse) {
                         MARAS::App::GetUiBridgeGateway().Revert();
                         MARAS::App::GetModalGateway().Revert();
                         MARAS::IntimateThreadService::GetSingleton().ClearAll();
+                        MARAS::AwwwIntegrationService::GetSingleton().Revert();
                         MARAS::ChildrenFleeService::GetSingleton().Reset();
                         MARAS::App::GetSkyrimNetGateway().RevertMemories();
                         MARAS::App::GetSkyrimNetGateway().RevertProfiles();
@@ -538,6 +541,12 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse) {
 
                         MARAS::App::RelationshipUseCases::GetSingleton().LogStatistics();
                         MARAS::App::OnboardingCoordinator::GetSingleton().SchedulePostLoadCheck();
+                        if (MARAS::AwwwIntegrationService::GetSingleton().HasApi()) {
+                            MARAS::AddCurrentEpochTask("PostLoad::ReapplyAwwwRefusals", []() {
+                                std::lock_guard lock(MARAS::GetPapyrusMutex());
+                                MARAS::AwwwIntegrationService::GetSingleton().ReapplyAllRefusalsOnPostLoad();
+                            });
+                        }
                         if (!isNewGame && MARAS::App::GetSkyrimNetGateway().IsAvailable()) {
                             MARAS::AddCurrentEpochTask("PostLoad::SyncSpawnedChildrenSkyrimNetUuids", []() {
                                 std::lock_guard lock(MARAS::GetPapyrusMutex());
@@ -551,6 +560,7 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse) {
                         MARAS_LOG_INFO("Data loaded successfully.");
 
                         MARAS::FormCache::GetSingleton().Initialize();
+                        MARAS::AwwwIntegrationService::GetSingleton().RegisterModCallbackSink();
                         MARAS::ChildIdentityClassifier::GetSingleton().InitializeAtDataLoaded();
                         MARAS::PlayerMiscStatsTracker::GetSingleton()->Initialize();
 
