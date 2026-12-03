@@ -32026,7 +32026,7 @@ Defaulting to \`null\`.`;
     ] });
   };
   const PropertiesPage$2 = React$2.lazy(
-    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-K7nHofqs.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
+    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-BmzmXF5S.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
   );
   const MyHouseholdPage = () => {
     const { t: t2 } = useTranslation();
@@ -45920,6 +45920,7 @@ Defaulting to \`null\`.`;
     assignableUnits
   }) => {
     const { t: t2 } = useTranslation();
+    const { isNarrow } = useWindowLayout();
     const renameHouse = usePropertyStore((s) => s.renameHouse);
     const teleportToHouse = usePropertyStore((s) => s.teleportToHouse);
     const summonHouseTenants = usePropertyStore((s) => s.summonHouseTenants);
@@ -45960,405 +45961,411 @@ Defaulting to \`null\`.`;
     };
     const readinessTone = house.childReadiness === "full_hearthfire" ? "bg-status-success-soft text-status-success border-status-success/40" : house.childReadiness === "custom_configured" ? "bg-accent-soft text-accent-bright border-border-strong" : house.childReadiness === "partial_beds_only" ? "bg-status-warning-soft text-status-warning border-status-warning/40" : "bg-panel-inset text-foreground-muted border-border-divider";
     const adultPips = Math.min(8, Math.max(house.capacity.adultSleepSlots, house.capacity.adultTenantCount));
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 min-w-0 h-full flex flex-col overflow-hidden", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "shrink-0 space-y-[0.75rem] pb-[0.5rem]", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-[0.5rem] flex-wrap", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex items-center gap-[0.5rem] flex-wrap min-w-0", children: isRenaming ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.35rem]", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(
-              "input",
-              {
-                type: "text",
-                value: draftName,
-                onChange: (e) => setDraftName(e.target.value),
-                onKeyDown: (e) => {
-                  if (e.key === "Enter") handleSaveRename();
-                  if (e.key === "Escape") setIsRenaming(false);
-                },
-                placeholder: house.nativeName,
-                autoFocus: true,
-                className: "h-[1.875rem] px-[0.5rem] rounded-sm bg-panel-inset border border-border-accent text-sm font-semibold text-foreground-primary focus:outline-none w-[16rem]"
-              }
-            ),
-            /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("properties.common.save"), children: /* @__PURE__ */ jsxRuntimeExports.jsx(
-              "button",
-              {
-                type: "button",
-                onClick: handleSaveRename,
-                className: "p-[0.3rem] rounded-sm bg-accent-soft text-accent-bright border border-border-accent cursor-pointer",
-                "aria-label": t2("properties.common.save"),
-                children: /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "w-[1em] h-[1em]" })
-              }
-            ) }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("properties.common.cancel"), children: /* @__PURE__ */ jsxRuntimeExports.jsx(
-              "button",
-              {
-                type: "button",
-                onClick: () => setIsRenaming(false),
-                className: "p-[0.3rem] rounded-sm bg-panel-inset text-foreground-muted border border-border-subtle cursor-pointer",
-                "aria-label": t2("properties.common.cancel"),
-                children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "w-[1em] h-[1em]" })
-              }
-            ) })
-          ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "rpg-title text-base text-accent-bright", children: house.displayName }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("properties.detail.renameTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx(
-              "button",
-              {
-                type: "button",
-                onClick: () => {
-                  setDraftName(house.customName || house.displayName);
-                  setIsRenaming(true);
-                },
-                className: "p-[0.2rem] rounded-sm text-foreground-muted hover:text-accent-bright hover:bg-accent-faint cursor-pointer",
-                "aria-label": t2("properties.detail.renameTooltip"),
-                children: /* @__PURE__ */ jsxRuntimeExports.jsx(Pencil, { className: "w-[0.875em] h-[0.875em]" })
-              }
-            ) }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs text-foreground-secondary", children: house.cityContext.settlementName || house.cityContext.holdName }),
-            house.isCustomRegistered && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[0.625rem] uppercase tracking-wider font-semibold px-[0.375rem] py-[0.0625rem] rounded-sm bg-accent-soft text-accent-bright border border-border-subtle", children: house.isCellKeyed ? t2("properties.detail.customCellBadge") : t2("properties.detail.customLocBadge") }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx(TechnicalBadge, { formId: house.houseId, pluginName: house.pluginName })
-          ] }) }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            "span",
-            {
-              className: `text-[0.6875rem] font-semibold uppercase tracking-wider px-[0.5rem] py-[0.125rem] rounded-sm border shrink-0 ${readinessTone}`,
-              children: readinessLabelMap[house.childReadiness]
-            }
-          )
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-[0.375rem]", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(
-            "button",
-            {
-              type: "button",
-              disabled: house.isMissingMarker || house.isMissingForm,
-              onClick: () => teleportToHouse(house.houseId),
-              className: "inline-flex items-center gap-[0.3125rem] px-[0.6875rem] py-[0.3125rem] rounded-sm text-xs font-semibold bg-accent text-foreground-onAccent hover:bg-accent-bright border border-border-accent shadow-glow disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors",
-              children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(Navigation, { className: "w-[0.95em] h-[0.95em]" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("properties.detail.teleport") })
-              ]
-            }
-          ),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            AppTooltip,
-            {
-              content: t2("properties.detail.summonTooltip"),
-              children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                "button",
-                {
-                  type: "button",
-                  disabled: totalTenants === 0 || house.isMissingMarker,
-                  onClick: () => summonHouseTenants(house.houseId),
-                  className: "inline-flex items-center gap-[0.3125rem] px-[0.625rem] py-[0.3125rem] rounded-sm text-xs font-semibold bg-panel hover:bg-accent-faint hover:border-border-accent hover:text-accent-bright text-foreground-primary border border-border-subtle disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors",
-                  children: [
-                    /* @__PURE__ */ jsxRuntimeExports.jsx(Users, { className: "w-[0.95em] h-[0.95em] text-accent" }),
-                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("properties.detail.summonTenants") })
-                  ]
-                }
-              ) })
-            }
-          ),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            AppTooltip,
-            {
-              content: t2("properties.detail.moveMarkerTooltip"),
-              children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                "button",
-                {
-                  type: "button",
-                  disabled: !currentLocation.canRegisterHere,
-                  onClick: () => moveHouseMarkerToPlayer(house.houseId),
-                  className: "inline-flex items-center gap-[0.3125rem] px-[0.5625rem] py-[0.3125rem] rounded-sm text-xs bg-panel hover:bg-accent-faint hover:border-border-accent hover:text-accent-bright text-foreground-secondary border border-border-subtle disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors",
-                  children: [
-                    /* @__PURE__ */ jsxRuntimeExports.jsx(Crosshair, { className: "w-[0.95em] h-[0.95em]" }),
-                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("properties.detail.moveMarker") })
-                  ]
-                }
-              ) })
-            }
-          ),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            AppTooltip,
-            {
-              content: t2("properties.banner.rescanTooltip"),
-              children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                "button",
-                {
-                  type: "button",
-                  onClick: () => rescanHouse(house.houseId),
-                  className: "inline-flex items-center gap-[0.3125rem] px-[0.5625rem] py-[0.3125rem] rounded-sm text-xs bg-panel hover:bg-accent-faint hover:border-border-accent hover:text-accent-bright text-foreground-secondary border border-border-subtle cursor-pointer transition-colors",
-                  children: [
-                    /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: "w-[0.95em] h-[0.95em]" }),
-                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("properties.banner.rescan") })
-                  ]
-                }
-              )
-            }
-          ),
-          canLinkCurrentCell && /* @__PURE__ */ jsxRuntimeExports.jsx(
-            AppTooltip,
-            {
-              content: t2("properties.detail.linkCellTooltip", { cell: currentLocation.cellName || currentLocation.cellId }),
-              children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                "button",
-                {
-                  type: "button",
-                  onClick: () => linkCurrentCellToHouse(house.houseId),
-                  className: "inline-flex items-center gap-[0.3125rem] px-[0.5625rem] py-[0.3125rem] rounded-sm text-xs bg-panel hover:bg-accent-faint hover:border-border-accent text-foreground-primary border border-border-subtle cursor-pointer transition-colors",
-                  children: [
-                    /* @__PURE__ */ jsxRuntimeExports.jsx(Link2, { className: "w-[0.95em] h-[0.95em] text-accent" }),
-                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("properties.detail.linkCell") })
-                  ]
-                }
-              )
-            }
-          ),
-          totalTenants > 0 && allHouses.length > 1 && /* @__PURE__ */ jsxRuntimeExports.jsxs(
-            "button",
-            {
-              type: "button",
-              onClick: () => setShowEvacuateModal(true),
-              className: "inline-flex items-center gap-[0.3125rem] px-[0.5625rem] py-[0.3125rem] rounded-sm text-xs bg-panel hover:bg-accent-faint hover:border-border-accent text-foreground-primary border border-border-subtle cursor-pointer transition-colors",
-              children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(ArrowRightLeft, { className: "w-[0.95em] h-[0.95em] text-accent" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("properties.detail.moveAll") })
-              ]
-            }
-          ),
-          confirmUnregister ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "inline-flex items-center gap-[0.25rem]", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(
-              "button",
-              {
-                type: "button",
-                onClick: () => {
-                  unregisterHouse(house.houseId);
-                  setConfirmUnregister(false);
-                },
-                className: "px-[0.5625rem] py-[0.3125rem] rounded-sm text-xs font-semibold bg-status-danger text-foreground-primary cursor-pointer",
-                children: t2("properties.detail.confirmUnregister")
-              }
-            ),
-            /* @__PURE__ */ jsxRuntimeExports.jsx(
-              "button",
-              {
-                type: "button",
-                onClick: () => setConfirmUnregister(false),
-                className: "px-[0.45rem] py-[0.3125rem] rounded-sm text-xs bg-panel-inset text-foreground-muted border border-border-subtle cursor-pointer",
-                children: t2("properties.common.cancel")
-              }
-            )
-          ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx(
-            AppTooltip,
-            {
-              content: house.canUnregister ? t2("properties.detail.unregisterTooltip") : t2("properties.detail.unregisterBlockedTooltip"),
-              children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                "button",
-                {
-                  type: "button",
-                  disabled: !house.canUnregister,
-                  onClick: () => house.canUnregister && setConfirmUnregister(true),
-                  className: `inline-flex items-center gap-[0.3125rem] px-[0.5625rem] py-[0.3125rem] rounded-sm text-xs border transition-colors ${house.canUnregister ? "bg-status-danger-soft hover:bg-status-danger hover:text-foreground-primary text-status-danger border-status-danger/40 cursor-pointer" : "bg-panel-inset text-foreground-muted border-border-divider opacity-45 cursor-not-allowed"}`,
-                  children: [
-                    /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "w-[0.95em] h-[0.95em]" }),
-                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("properties.detail.unregister") })
-                  ]
-                }
-              )
-            }
-          )
-        ] }),
-        (house.isMissingForm || house.isMissingMarker) && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start gap-[0.5rem] rounded-sm bg-status-warning-soft border border-status-warning/40 px-[0.625rem] py-[0.5rem] text-xs text-status-warning", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "w-[1.1em] h-[1.1em] shrink-0 mt-[0.1rem]" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { children: house.isMissingForm ? t2("properties.detail.missingModWarning") : t2("properties.detail.missingMarkerWarning") })
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "cq-prop-gauges", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "obs-plate p-[0.625rem] flex items-center gap-[0.6875rem]", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(
-              RadialGauge,
-              {
-                value: markerPercent,
-                sizeRem: 3.1,
-                label: `${readyMarkers}/${totalMarkers}`,
-                tone: readyMarkers >= 8 ? "success" : "amber"
-              }
-            ),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "rpg-label truncate", children: t2("properties.capabilities.childMarkersShort") }),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "text-xs font-bold text-foreground-primary mt-[0.125rem]", children: [
-                readyMarkers,
-                " / ",
-                totalMarkers
-              ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[0.65rem] text-foreground-muted truncate", children: house.childMarkers.customChestName || t2("properties.markers.sandboxHome") })
-            ] })
-          ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "obs-plate p-[0.625rem] flex flex-col justify-center gap-[0.3125rem]", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "rpg-label", children: t2("properties.capabilities.bedsAndOccupancy") }),
-            house.capacity.scanned ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between text-xs gap-[0.375rem]", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-secondary", children: t2("properties.capabilities.adultsLabel") }),
-                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.2rem]", children: [
-                  Array.from({ length: adultPips }).map((_, idx) => /* @__PURE__ */ jsxRuntimeExports.jsx(
-                    "span",
-                    {
-                      className: `w-[0.625rem] h-[0.3125rem] rounded-sm ${idx < house.capacity.adultTenantCount ? house.capacity.adultsOverCapacity ? "bg-status-warning" : "bg-accent-bright" : "bg-panel-inset border border-border-divider"}`
-                    },
-                    idx
-                  )),
-                  /* @__PURE__ */ jsxRuntimeExports.jsxs("strong", { className: "rpg-num ml-[0.25rem] text-foreground-primary", children: [
-                    house.capacity.adultTenantCount,
-                    "/",
-                    house.capacity.adultSleepSlots
-                  ] })
-                ] })
-              ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between text-xs", children: [
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+      "div",
+      {
+        className: isNarrow ? "min-w-0 flex flex-col gap-[0.75rem] pb-[1rem]" : "flex-1 min-w-0 min-h-0 h-full overflow-y-auto pr-[0.25rem] pb-[1rem] flex flex-col gap-[0.75rem]",
+        children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[0.75rem]", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-[0.5rem] flex-wrap", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex items-center gap-[0.5rem] flex-wrap min-w-0", children: isRenaming ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.35rem]", children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx(
-                  "span",
+                  "input",
                   {
-                    className: house.capacity.childrenOverBedCapacity ? "text-status-warning" : "text-foreground-secondary",
-                    children: t2("properties.capabilities.childrenLabel")
+                    type: "text",
+                    value: draftName,
+                    onChange: (e) => setDraftName(e.target.value),
+                    onKeyDown: (e) => {
+                      if (e.key === "Enter") handleSaveRename();
+                      if (e.key === "Escape") setIsRenaming(false);
+                    },
+                    placeholder: house.nativeName,
+                    autoFocus: true,
+                    className: "h-[1.875rem] px-[0.5rem] rounded-sm bg-panel-inset border border-border-accent text-sm font-semibold text-foreground-primary focus:outline-none w-[16rem]"
                   }
                 ),
-                /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                  "strong",
+                /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("properties.common.save"), children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  "button",
                   {
-                    className: `rpg-num ${house.capacity.childrenOverBedCapacity ? "text-status-warning" : "text-foreground-primary"}`,
-                    children: [
-                      house.capacity.childTenantCount,
-                      "/",
-                      house.capacity.childBeds
-                    ]
+                    type: "button",
+                    onClick: handleSaveRename,
+                    className: "p-[0.3rem] rounded-sm bg-accent-soft text-accent-bright border border-border-accent cursor-pointer",
+                    "aria-label": t2("properties.common.save"),
+                    children: /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "w-[1em] h-[1em]" })
+                  }
+                ) }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("properties.common.cancel"), children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  "button",
+                  {
+                    type: "button",
+                    onClick: () => setIsRenaming(false),
+                    className: "p-[0.3rem] rounded-sm bg-panel-inset text-foreground-muted border border-border-subtle cursor-pointer",
+                    "aria-label": t2("properties.common.cancel"),
+                    children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "w-[1em] h-[1em]" })
+                  }
+                ) })
+              ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "rpg-title text-base text-accent-bright", children: house.displayName }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("properties.detail.renameTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  "button",
+                  {
+                    type: "button",
+                    onClick: () => {
+                      setDraftName(house.customName || house.displayName);
+                      setIsRenaming(true);
+                    },
+                    className: "p-[0.2rem] rounded-sm text-foreground-muted hover:text-accent-bright hover:bg-accent-faint cursor-pointer",
+                    "aria-label": t2("properties.detail.renameTooltip"),
+                    children: /* @__PURE__ */ jsxRuntimeExports.jsx(Pencil, { className: "w-[0.875em] h-[0.875em]" })
+                  }
+                ) }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs text-foreground-secondary", children: house.cityContext.settlementName || house.cityContext.holdName }),
+                house.isCustomRegistered && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[0.625rem] uppercase tracking-wider font-semibold px-[0.375rem] py-[0.0625rem] rounded-sm bg-accent-soft text-accent-bright border border-border-subtle", children: house.isCellKeyed ? t2("properties.detail.customCellBadge") : t2("properties.detail.customLocBadge") }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(TechnicalBadge, { formId: house.houseId, pluginName: house.pluginName })
+              ] }) }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "span",
+                {
+                  className: `text-[0.6875rem] font-semibold uppercase tracking-wider px-[0.5rem] py-[0.125rem] rounded-sm border shrink-0 ${readinessTone}`,
+                  children: readinessLabelMap[house.childReadiness]
+                }
+              )
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-[0.375rem]", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "button",
+                {
+                  type: "button",
+                  disabled: house.isMissingMarker || house.isMissingForm,
+                  onClick: () => teleportToHouse(house.houseId),
+                  className: "inline-flex items-center gap-[0.3125rem] px-[0.6875rem] py-[0.3125rem] rounded-sm text-xs font-semibold bg-accent text-foreground-onAccent hover:bg-accent-bright border border-border-accent shadow-glow disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors",
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(Navigation, { className: "w-[0.95em] h-[0.95em]" }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("properties.detail.teleport") })
+                  ]
+                }
+              ),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                AppTooltip,
+                {
+                  content: t2("properties.detail.summonTooltip"),
+                  children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                    "button",
+                    {
+                      type: "button",
+                      disabled: totalTenants === 0 || house.isMissingMarker,
+                      onClick: () => summonHouseTenants(house.houseId),
+                      className: "inline-flex items-center gap-[0.3125rem] px-[0.625rem] py-[0.3125rem] rounded-sm text-xs font-semibold bg-panel hover:bg-accent-faint hover:border-border-accent hover:text-accent-bright text-foreground-primary border border-border-subtle disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors",
+                      children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(Users, { className: "w-[0.95em] h-[0.95em] text-accent" }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("properties.detail.summonTenants") })
+                      ]
+                    }
+                  ) })
+                }
+              ),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                AppTooltip,
+                {
+                  content: t2("properties.detail.moveMarkerTooltip"),
+                  children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                    "button",
+                    {
+                      type: "button",
+                      disabled: !currentLocation.canRegisterHere,
+                      onClick: () => moveHouseMarkerToPlayer(house.houseId),
+                      className: "inline-flex items-center gap-[0.3125rem] px-[0.5625rem] py-[0.3125rem] rounded-sm text-xs bg-panel hover:bg-accent-faint hover:border-border-accent hover:text-accent-bright text-foreground-secondary border border-border-subtle disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors",
+                      children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(Crosshair, { className: "w-[0.95em] h-[0.95em]" }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("properties.detail.moveMarker") })
+                      ]
+                    }
+                  ) })
+                }
+              ),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                AppTooltip,
+                {
+                  content: t2("properties.banner.rescanTooltip"),
+                  children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                    "button",
+                    {
+                      type: "button",
+                      onClick: () => rescanHouse(house.houseId),
+                      className: "inline-flex items-center gap-[0.3125rem] px-[0.5625rem] py-[0.3125rem] rounded-sm text-xs bg-panel hover:bg-accent-faint hover:border-border-accent hover:text-accent-bright text-foreground-secondary border border-border-subtle cursor-pointer transition-colors",
+                      children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: "w-[0.95em] h-[0.95em]" }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("properties.banner.rescan") })
+                      ]
+                    }
+                  )
+                }
+              ),
+              canLinkCurrentCell && /* @__PURE__ */ jsxRuntimeExports.jsx(
+                AppTooltip,
+                {
+                  content: t2("properties.detail.linkCellTooltip", { cell: currentLocation.cellName || currentLocation.cellId }),
+                  children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                    "button",
+                    {
+                      type: "button",
+                      onClick: () => linkCurrentCellToHouse(house.houseId),
+                      className: "inline-flex items-center gap-[0.3125rem] px-[0.5625rem] py-[0.3125rem] rounded-sm text-xs bg-panel hover:bg-accent-faint hover:border-border-accent text-foreground-primary border border-border-subtle cursor-pointer transition-colors",
+                      children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(Link2, { className: "w-[0.95em] h-[0.95em] text-accent" }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("properties.detail.linkCell") })
+                      ]
+                    }
+                  )
+                }
+              ),
+              totalTenants > 0 && allHouses.length > 1 && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => setShowEvacuateModal(true),
+                  className: "inline-flex items-center gap-[0.3125rem] px-[0.5625rem] py-[0.3125rem] rounded-sm text-xs bg-panel hover:bg-accent-faint hover:border-border-accent text-foreground-primary border border-border-subtle cursor-pointer transition-colors",
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(ArrowRightLeft, { className: "w-[0.95em] h-[0.95em] text-accent" }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("properties.detail.moveAll") })
+                  ]
+                }
+              ),
+              confirmUnregister ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "inline-flex items-center gap-[0.25rem]", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  "button",
+                  {
+                    type: "button",
+                    onClick: () => {
+                      unregisterHouse(house.houseId);
+                      setConfirmUnregister(false);
+                    },
+                    className: "px-[0.5625rem] py-[0.3125rem] rounded-sm text-xs font-semibold bg-status-danger text-foreground-primary cursor-pointer",
+                    children: t2("properties.detail.confirmUnregister")
+                  }
+                ),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  "button",
+                  {
+                    type: "button",
+                    onClick: () => setConfirmUnregister(false),
+                    className: "px-[0.45rem] py-[0.3125rem] rounded-sm text-xs bg-panel-inset text-foreground-muted border border-border-subtle cursor-pointer",
+                    children: t2("properties.common.cancel")
                   }
                 )
-              ] })
-            ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[0.6875rem] text-foreground-muted italic", children: t2("properties.capabilities.visitToScan") })
-          ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "obs-plate p-[0.625rem] flex flex-col justify-center gap-[0.25rem]", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "rpg-label", children: t2("properties.capabilities.sceneSlotsTitle") }),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "text-xs font-bold text-foreground-primary", children: [
-              house.capacity.childTenantCount,
-              " ",
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-normal text-foreground-muted", children: [
-                "/ ",
-                house.capacity.childSandboxLimit
+              ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx(
+                AppTooltip,
+                {
+                  content: house.canUnregister ? t2("properties.detail.unregisterTooltip") : t2("properties.detail.unregisterBlockedTooltip"),
+                  children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                    "button",
+                    {
+                      type: "button",
+                      disabled: !house.canUnregister,
+                      onClick: () => house.canUnregister && setConfirmUnregister(true),
+                      className: `inline-flex items-center gap-[0.3125rem] px-[0.5625rem] py-[0.3125rem] rounded-sm text-xs border transition-colors ${house.canUnregister ? "bg-status-danger-soft hover:bg-status-danger hover:text-foreground-primary text-status-danger border-status-danger/40 cursor-pointer" : "bg-panel-inset text-foreground-muted border-border-divider opacity-45 cursor-not-allowed"}`,
+                      children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "w-[0.95em] h-[0.95em]" }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("properties.detail.unregister") })
+                      ]
+                    }
+                  )
+                }
+              )
+            ] }),
+            (house.isMissingForm || house.isMissingMarker) && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start gap-[0.5rem] rounded-sm bg-status-warning-soft border border-status-warning/40 px-[0.625rem] py-[0.5rem] text-xs text-status-warning", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "w-[1.1em] h-[1.1em] shrink-0 mt-[0.1rem]" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { children: house.isMissingForm ? t2("properties.detail.missingModWarning") : t2("properties.detail.missingMarkerWarning") })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "cq-prop-gauges", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "obs-plate p-[0.625rem] flex items-center gap-[0.6875rem]", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  RadialGauge,
+                  {
+                    value: markerPercent,
+                    sizeRem: 3.1,
+                    label: `${readyMarkers}/${totalMarkers}`,
+                    tone: readyMarkers >= 8 ? "success" : "amber"
+                  }
+                ),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "rpg-label truncate", children: t2("properties.capabilities.childMarkersShort") }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "text-xs font-bold text-foreground-primary mt-[0.125rem]", children: [
+                    readyMarkers,
+                    " / ",
+                    totalMarkers
+                  ] }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[0.65rem] text-foreground-muted truncate", children: house.childMarkers.customChestName || t2("properties.markers.sandboxHome") })
+                ] })
+              ] }),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "obs-plate p-[0.625rem] flex flex-col justify-center gap-[0.3125rem]", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "rpg-label", children: t2("properties.capabilities.bedsAndOccupancy") }),
+                house.capacity.scanned ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between text-xs gap-[0.375rem]", children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-secondary", children: t2("properties.capabilities.adultsLabel") }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.2rem]", children: [
+                      Array.from({ length: adultPips }).map((_, idx) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+                        "span",
+                        {
+                          className: `w-[0.625rem] h-[0.3125rem] rounded-sm ${idx < house.capacity.adultTenantCount ? house.capacity.adultsOverCapacity ? "bg-status-warning" : "bg-accent-bright" : "bg-panel-inset border border-border-divider"}`
+                        },
+                        idx
+                      )),
+                      /* @__PURE__ */ jsxRuntimeExports.jsxs("strong", { className: "rpg-num ml-[0.25rem] text-foreground-primary", children: [
+                        house.capacity.adultTenantCount,
+                        "/",
+                        house.capacity.adultSleepSlots
+                      ] })
+                    ] })
+                  ] }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between text-xs", children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(
+                      "span",
+                      {
+                        className: house.capacity.childrenOverBedCapacity ? "text-status-warning" : "text-foreground-secondary",
+                        children: t2("properties.capabilities.childrenLabel")
+                      }
+                    ),
+                    /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                      "strong",
+                      {
+                        className: `rpg-num ${house.capacity.childrenOverBedCapacity ? "text-status-warning" : "text-foreground-primary"}`,
+                        children: [
+                          house.capacity.childTenantCount,
+                          "/",
+                          house.capacity.childBeds
+                        ]
+                      }
+                    )
+                  ] })
+                ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[0.6875rem] text-foreground-muted italic", children: t2("properties.capabilities.visitToScan") })
+              ] }),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "obs-plate p-[0.625rem] flex flex-col justify-center gap-[0.25rem]", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "rpg-label", children: t2("properties.capabilities.sceneSlotsTitle") }),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "text-xs font-bold text-foreground-primary", children: [
+                  house.capacity.childTenantCount,
+                  " ",
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-normal text-foreground-muted", children: [
+                    "/ ",
+                    house.capacity.childSandboxLimit
+                  ] })
+                ] }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "w-full h-[0.3125rem] rounded-full bg-panel-inset overflow-hidden", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  "div",
+                  {
+                    style: {
+                      width: `${Math.min(
+                        100,
+                        house.capacity.childTenantCount / Math.max(1, house.capacity.childSandboxLimit) * 100
+                      )}%`
+                    },
+                    className: "h-full bg-status-success"
+                  }
+                ) })
               ] })
             ] }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "w-full h-[0.3125rem] rounded-full bg-panel-inset overflow-hidden", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
-              "div",
-              {
-                style: {
-                  width: `${Math.min(
-                    100,
-                    house.capacity.childTenantCount / Math.max(1, house.capacity.childSandboxLimit) * 100
-                  )}%`
-                },
-                className: "h-full bg-status-success"
-              }
-            ) })
-          ] })
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.5rem] border-b border-border-divider", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(
-            "button",
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-x-[0.5rem] gap-y-[0.125rem] border-b border-border-divider", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => setActiveTab("residents"),
+                  className: `rpg-sub-tab ${activeTab === "residents" ? "is-active" : ""}`,
+                  children: [
+                    t2("properties.tabs.residentsAndShops"),
+                    " (",
+                    totalTenants,
+                    ")"
+                  ]
+                }
+              ),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => setActiveTab("markers"),
+                  className: `rpg-sub-tab ${activeTab === "markers" ? "is-active" : ""}`,
+                  children: [
+                    t2("properties.tabs.bedsAndMarkers"),
+                    " (",
+                    readyMarkers,
+                    "/",
+                    totalMarkers,
+                    ")"
+                  ]
+                }
+              ),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => setActiveTab("cells"),
+                  className: `rpg-sub-tab ${activeTab === "cells" ? "is-active" : ""}`,
+                  children: [
+                    t2("properties.tabs.cellsAndDetails"),
+                    " (",
+                    house.cells.length,
+                    ")"
+                  ]
+                }
+              )
+            ] })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[0.75rem]", children: [
+            activeTab === "residents" && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                PropertyTenantsSection,
+                {
+                  house,
+                  allHouses,
+                  onOpenAssignModal: () => setShowAssignModal(true),
+                  onMoveFamilyUnit: (unit) => setMovingUnit(unit)
+                }
+              ),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(PropertyShopsSection, { house })
+            ] }),
+            activeTab === "markers" && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(PropertyCapabilitiesSection, { house, sectionFilter: "markers" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(CustomChildMarkersSection, { house, currentLocation })
+            ] }),
+            activeTab === "cells" && /* @__PURE__ */ jsxRuntimeExports.jsx(PropertyCapabilitiesSection, { house, sectionFilter: "cells" })
+          ] }),
+          showAssignModal && /* @__PURE__ */ jsxRuntimeExports.jsx(
+            AssignFamilyModal,
             {
-              type: "button",
-              onClick: () => setActiveTab("residents"),
-              className: `rpg-sub-tab ${activeTab === "residents" ? "is-active" : ""}`,
-              children: [
-                t2("properties.tabs.residentsAndShops"),
-                " (",
-                totalTenants,
-                ")"
-              ]
+              targetHouse: house,
+              assignableUnits,
+              onClose: () => setShowAssignModal(false)
             }
           ),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(
-            "button",
+          showEvacuateModal && /* @__PURE__ */ jsxRuntimeExports.jsx(
+            EvacuateHouseModal,
             {
-              type: "button",
-              onClick: () => setActiveTab("markers"),
-              className: `rpg-sub-tab ${activeTab === "markers" ? "is-active" : ""}`,
-              children: [
-                t2("properties.tabs.bedsAndMarkers"),
-                " (",
-                readyMarkers,
-                "/",
-                totalMarkers,
-                ")"
-              ]
+              sourceHouse: house,
+              allHouses,
+              onConfirm: (targetId) => evacuateHouse(house.houseId, targetId),
+              onClose: () => setShowEvacuateModal(false)
             }
           ),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(
-            "button",
+          movingUnit && /* @__PURE__ */ jsxRuntimeExports.jsx(
+            EvacuateHouseModal,
             {
-              type: "button",
-              onClick: () => setActiveTab("cells"),
-              className: `rpg-sub-tab ${activeTab === "cells" ? "is-active" : ""}`,
-              children: [
-                t2("properties.tabs.cellsAndDetails"),
-                " (",
-                house.cells.length,
-                ")"
-              ]
+              sourceHouse: house,
+              allHouses,
+              singleFamilyUnit: movingUnit,
+              onConfirm: (targetId) => {
+                var _a2;
+                const anchorId = movingUnit.spouseId || ((_a2 = movingUnit.children[0]) == null ? void 0 : _a2.childId);
+                if (anchorId) {
+                  assignTenantToHouse(anchorId, targetId, "stay_at_home");
+                }
+              },
+              onClose: () => setMovingUnit(null)
             }
           )
-        ] })
-      ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 min-h-0 overflow-y-auto pr-[0.25rem] pt-[0.5rem] pb-[1rem] space-y-[0.75rem]", children: [
-        activeTab === "residents" && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            PropertyTenantsSection,
-            {
-              house,
-              allHouses,
-              onOpenAssignModal: () => setShowAssignModal(true),
-              onMoveFamilyUnit: (unit) => setMovingUnit(unit)
-            }
-          ),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(PropertyShopsSection, { house })
-        ] }),
-        activeTab === "markers" && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(PropertyCapabilitiesSection, { house, sectionFilter: "markers" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(CustomChildMarkersSection, { house, currentLocation })
-        ] }),
-        activeTab === "cells" && /* @__PURE__ */ jsxRuntimeExports.jsx(PropertyCapabilitiesSection, { house, sectionFilter: "cells" })
-      ] }),
-      showAssignModal && /* @__PURE__ */ jsxRuntimeExports.jsx(
-        AssignFamilyModal,
-        {
-          targetHouse: house,
-          assignableUnits,
-          onClose: () => setShowAssignModal(false)
-        }
-      ),
-      showEvacuateModal && /* @__PURE__ */ jsxRuntimeExports.jsx(
-        EvacuateHouseModal,
-        {
-          sourceHouse: house,
-          allHouses,
-          onConfirm: (targetId) => evacuateHouse(house.houseId, targetId),
-          onClose: () => setShowEvacuateModal(false)
-        }
-      ),
-      movingUnit && /* @__PURE__ */ jsxRuntimeExports.jsx(
-        EvacuateHouseModal,
-        {
-          sourceHouse: house,
-          allHouses,
-          singleFamilyUnit: movingUnit,
-          onConfirm: (targetId) => {
-            var _a2;
-            const anchorId = movingUnit.spouseId || ((_a2 = movingUnit.children[0]) == null ? void 0 : _a2.childId);
-            if (anchorId) {
-              assignTenantToHouse(anchorId, targetId, "stay_at_home");
-            }
-          },
-          onClose: () => setMovingUnit(null)
-        }
-      )
-    ] });
+        ]
+      }
+    );
   };
   const PlayerPropertiesTab = ({
     houses,
@@ -46389,7 +46396,7 @@ Defaulting to \`null\`.`;
     const rosterPane = /* @__PURE__ */ jsxRuntimeExports.jsxs(
       "div",
       {
-        className: `flex flex-col gap-[0.5rem] h-full min-h-0 overflow-hidden ${isNarrow ? "" : "pr-[0.5rem] border-r border-border-divider"}`,
+        className: isNarrow ? "flex flex-col gap-[0.5rem] pb-[1rem]" : "flex flex-col gap-[0.5rem] h-full min-h-0 overflow-hidden pr-[0.5rem] border-r border-border-divider",
         children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             SearchInput,
@@ -46399,70 +46406,76 @@ Defaulting to \`null\`.`;
               placeholder: t2("properties.list.searchPlaceholder")
             }
           ),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex-1 min-h-0 overflow-y-auto space-y-[0.5rem] pr-[0.25rem]", children: filteredHouses.map((house) => {
-            const isSelected = (selectedHouse == null ? void 0 : selectedHouse.houseId) === house.houseId;
-            const hasWarning = house.isMissingForm || house.isMissingMarker || house.capacity.adultsOverCapacity || house.capacity.childrenOverBedCapacity || house.capacity.childrenAtSandboxCap;
-            const { ready, total, percent } = getChildMarkerReadiness(house.childMarkers);
-            return /* @__PURE__ */ jsxRuntimeExports.jsxs(
-              "button",
-              {
-                type: "button",
-                onClick: () => {
-                  setSelectedHouseId(house.houseId);
-                  if (isNarrow) setNarrowPane("detail");
-                },
-                className: `w-full text-left p-[0.6875rem] cursor-pointer flex items-center gap-[0.6875rem] ${isSelected ? "obs-plate-hero" : "obs-plate obs-plate-interactive"}`,
-                children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx(
-                    RadialGauge,
-                    {
-                      value: percent,
-                      sizeRem: 2.75,
-                      label: `${ready}/${total}`,
-                      tone: ready >= 8 ? "success" : "amber"
-                    }
-                  ),
-                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 min-w-0 space-y-[0.2rem]", children: [
-                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-[0.35rem]", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "div",
+            {
+              className: isNarrow ? "space-y-[0.5rem]" : "flex-1 min-h-0 overflow-y-auto space-y-[0.5rem] pr-[0.25rem]",
+              children: filteredHouses.map((house) => {
+                const isSelected = (selectedHouse == null ? void 0 : selectedHouse.houseId) === house.houseId;
+                const hasWarning = house.isMissingForm || house.isMissingMarker || house.capacity.adultsOverCapacity || house.capacity.childrenOverBedCapacity || house.capacity.childrenAtSandboxCap;
+                const { ready, total, percent } = getChildMarkerReadiness(house.childMarkers);
+                return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                  "button",
+                  {
+                    type: "button",
+                    onClick: () => {
+                      setSelectedHouseId(house.houseId);
+                      if (isNarrow) setNarrowPane("detail");
+                    },
+                    className: `w-full text-left p-[0.6875rem] cursor-pointer flex items-center gap-[0.6875rem] ${isSelected ? "obs-plate-hero" : "obs-plate obs-plate-interactive"}`,
+                    children: [
                       /* @__PURE__ */ jsxRuntimeExports.jsx(
-                        "span",
+                        RadialGauge,
                         {
-                          className: `text-xs font-bold truncate ${isSelected ? "text-accent-bright" : "text-foreground-primary"}`,
-                          children: house.displayName
+                          value: percent,
+                          sizeRem: 2.75,
+                          label: `${ready}/${total}`,
+                          tone: ready >= 8 ? "success" : "amber"
                         }
                       ),
-                      hasWarning && /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "w-[0.9em] h-[0.9em] text-status-warning shrink-0" })
-                    ] }),
-                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between text-[0.6875rem] text-foreground-muted", children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate", children: house.cityContext.settlementName || house.cityContext.holdName || house.pluginName || "—" }),
-                      house.isCustomRegistered && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[0.6rem] uppercase tracking-wider px-[0.3rem] rounded-sm bg-accent-soft text-accent-bright border border-border-subtle shrink-0", children: t2("properties.list.customTag") })
-                    ] }),
-                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.5rem] text-[0.6875rem] text-foreground-secondary pt-[0.0625rem]", children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.2rem]", children: [
-                        /* @__PURE__ */ jsxRuntimeExports.jsx(Users, { className: "w-[0.85em] h-[0.85em] text-accent" }),
-                        t2("properties.capacity.occupancyShort", {
-                          adults: house.capacity.adultTenantCount,
-                          children: house.capacity.childTenantCount
-                        })
-                      ] }),
-                      house.capacity.scanned && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.2rem] text-foreground-muted", children: [
-                        /* @__PURE__ */ jsxRuntimeExports.jsx(Bed, { className: "w-[0.85em] h-[0.85em]" }),
-                        t2("properties.capacity.bedsShort", {
-                          adults: house.capacity.adultSleepSlots,
-                          children: house.capacity.childBeds
-                        })
-                      ] }),
-                      house.shops.combined.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.15rem] text-accent-bright ml-auto", children: [
-                        /* @__PURE__ */ jsxRuntimeExports.jsx(Store, { className: "w-[0.85em] h-[0.85em]" }),
-                        house.shops.combined.length
+                      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 min-w-0 space-y-[0.2rem]", children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-[0.35rem]", children: [
+                          /* @__PURE__ */ jsxRuntimeExports.jsx(
+                            "span",
+                            {
+                              className: `text-xs font-bold truncate ${isSelected ? "text-accent-bright" : "text-foreground-primary"}`,
+                              children: house.displayName
+                            }
+                          ),
+                          hasWarning && /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "w-[0.9em] h-[0.9em] text-status-warning shrink-0" })
+                        ] }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between text-[0.6875rem] text-foreground-muted", children: [
+                          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate", children: house.cityContext.settlementName || house.cityContext.holdName || house.pluginName || "—" }),
+                          house.isCustomRegistered && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[0.6rem] uppercase tracking-wider px-[0.3rem] rounded-sm bg-accent-soft text-accent-bright border border-border-subtle shrink-0", children: t2("properties.list.customTag") })
+                        ] }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.5rem] text-[0.6875rem] text-foreground-secondary pt-[0.0625rem]", children: [
+                          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.2rem]", children: [
+                            /* @__PURE__ */ jsxRuntimeExports.jsx(Users, { className: "w-[0.85em] h-[0.85em] text-accent" }),
+                            t2("properties.capacity.occupancyShort", {
+                              adults: house.capacity.adultTenantCount,
+                              children: house.capacity.childTenantCount
+                            })
+                          ] }),
+                          house.capacity.scanned && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.2rem] text-foreground-muted", children: [
+                            /* @__PURE__ */ jsxRuntimeExports.jsx(Bed, { className: "w-[0.85em] h-[0.85em]" }),
+                            t2("properties.capacity.bedsShort", {
+                              adults: house.capacity.adultSleepSlots,
+                              children: house.capacity.childBeds
+                            })
+                          ] }),
+                          house.shops.combined.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.15rem] text-accent-bright ml-auto", children: [
+                            /* @__PURE__ */ jsxRuntimeExports.jsx(Store, { className: "w-[0.85em] h-[0.85em]" }),
+                            house.shops.combined.length
+                          ] })
+                        ] })
                       ] })
-                    ] })
-                  ] })
-                ]
-              },
-              house.houseId
-            );
-          }) })
+                    ]
+                  },
+                  house.houseId
+                );
+              })
+            }
+          )
         ]
       }
     );
@@ -46476,7 +46489,7 @@ Defaulting to \`null\`.`;
       }
     ) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex-1 flex items-center justify-center text-xs text-foreground-muted obs-plate", children: t2("properties.list.selectPrompt") });
     if (isNarrow) {
-      return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 flex flex-col min-h-0 gap-[0.625rem] overflow-hidden", children: [
+      return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col gap-[0.625rem]", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-[0.375rem] shrink-0", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs(
             "button",
@@ -46505,7 +46518,7 @@ Defaulting to \`null\`.`;
             }
           )
         ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex-1 min-h-0 flex flex-col overflow-hidden", children: narrowPane === "list" ? rosterPane : detailPane })
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-col min-w-0", children: narrowPane === "list" ? rosterPane : detailPane })
       ] });
     }
     return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "cq-master-detail flex-1 min-h-0", children: [
@@ -46518,160 +46531,168 @@ Defaulting to \`null\`.`;
     unsharedSpouseHomes
   }) => {
     const { t: t2 } = useTranslation();
+    const { isNarrow } = useWindowLayout();
     const teleportToSharedHome = usePropertyStore((s) => s.teleportToSharedHome);
     const trackSharedHomeOnMap = usePropertyStore((s) => s.trackSharedHomeOnMap);
     const stopShareSpouseHome = usePropertyStore((s) => s.stopShareSpouseHome);
     const openNpcDetail = useMarasStore((s) => s.openNpcDetail);
     const [showUnshared, setShowUnshared] = reactExports.useState(true);
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 min-h-0 overflow-y-auto space-y-[0.75rem] pr-[0.25rem]", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(
-        SectionCard,
-        {
-          title: t2("properties.shared.activeTitle"),
-          icon: KeyRound,
-          subtitle: sharedHomes.length > 0 ? t2("properties.shared.count", { count: sharedHomes.length }) : void 0,
-          children: sharedHomes.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-foreground-muted py-[0.35rem]", children: t2("properties.shared.empty") }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "cq-grid-2-wide", children: sharedHomes.map((home) => {
-            const primarySpouse = home.sharingSpouses[0];
-            return /* @__PURE__ */ jsxRuntimeExports.jsxs(
-              "div",
-              {
-                className: "bg-panel-inset border border-border-divider rounded-md p-[0.75rem] space-y-[0.55rem]",
-                children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start justify-between gap-[0.5rem]", children: [
-                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsx("h4", { className: "text-sm font-semibold text-accent-bright truncate", children: home.name }),
-                      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[0.6875rem] text-foreground-muted", children: [home.cityName, home.holdName, home.pluginName].filter(Boolean).join(" · ") || home.cellId })
-                    ] }),
-                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.3rem] flex-shrink-0", children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                        "button",
-                        {
-                          onClick: () => teleportToSharedHome(home.cellId),
-                          className: "inline-flex items-center gap-[0.25rem] px-[0.5rem] py-[0.25rem] rounded text-[0.6875rem] font-medium bg-accent-soft hover:bg-accent/25 text-accent-bright border border-accent/35 cursor-pointer",
-                          children: [
-                            /* @__PURE__ */ jsxRuntimeExports.jsx(Navigation, { className: "w-[0.9em] h-[0.9em]" }),
-                            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("properties.detail.teleport") })
-                          ]
-                        }
-                      ),
-                      primarySpouse && home.hasCenterMarker && /* @__PURE__ */ jsxRuntimeExports.jsx(
-                        AppTooltip,
-                        {
-                          content: t2("properties.shared.markOnMapTooltip"),
-                          children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+      "div",
+      {
+        className: isNarrow ? "space-y-[0.75rem] pb-[1rem]" : "flex-1 min-h-0 overflow-y-auto space-y-[0.75rem] pr-[0.25rem]",
+        children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            SectionCard,
+            {
+              title: t2("properties.shared.activeTitle"),
+              icon: KeyRound,
+              subtitle: sharedHomes.length > 0 ? t2("properties.shared.count", { count: sharedHomes.length }) : void 0,
+              children: sharedHomes.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-foreground-muted py-[0.35rem]", children: t2("properties.shared.empty") }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "cq-grid-2-wide", children: sharedHomes.map((home) => {
+                const primarySpouse = home.sharingSpouses[0];
+                return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                  "div",
+                  {
+                    className: "bg-panel-inset border border-border-divider rounded-md p-[0.75rem] space-y-[0.55rem]",
+                    children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start justify-between gap-[0.5rem]", children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
+                          /* @__PURE__ */ jsxRuntimeExports.jsx("h4", { className: "text-sm font-semibold text-accent-bright truncate", children: home.name }),
+                          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[0.6875rem] text-foreground-muted", children: [home.cityName, home.holdName, home.pluginName].filter(Boolean).join(" · ") || home.cellId })
+                        ] }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.3rem] flex-shrink-0", children: [
+                          /* @__PURE__ */ jsxRuntimeExports.jsxs(
                             "button",
                             {
-                              onClick: () => trackSharedHomeOnMap(primarySpouse.formId),
-                              className: "inline-flex items-center gap-[0.25rem] px-[0.5rem] py-[0.25rem] rounded text-[0.6875rem] bg-panel hover:bg-interactive-hover text-foreground-primary border border-border-subtle cursor-pointer",
+                              onClick: () => teleportToSharedHome(home.cellId),
+                              className: "inline-flex items-center gap-[0.25rem] px-[0.5rem] py-[0.25rem] rounded text-[0.6875rem] font-medium bg-accent-soft hover:bg-accent/25 text-accent-bright border border-accent/35 cursor-pointer",
                               children: [
-                                /* @__PURE__ */ jsxRuntimeExports.jsx(MapPin, { className: "w-[0.9em] h-[0.9em] text-accent" }),
-                                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("properties.shared.markOnMap") })
+                                /* @__PURE__ */ jsxRuntimeExports.jsx(Navigation, { className: "w-[0.9em] h-[0.9em]" }),
+                                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("properties.detail.teleport") })
                               ]
                             }
-                          )
-                        }
-                      )
-                    ] })
-                  ] }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-[0.45rem] text-[0.6875rem] text-foreground-secondary", children: [
-                    /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.2rem] px-[0.4rem] py-[0.1rem] rounded bg-panel border border-border-divider", children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsx(Bed, { className: "w-[0.9em] h-[0.9em] text-accent" }),
-                      t2("properties.shared.beds", { count: home.sharedBedCount })
-                    ] }),
-                    /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.2rem] px-[0.4rem] py-[0.1rem] rounded bg-panel border border-border-divider", children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsx(DoorOpen, { className: "w-[0.9em] h-[0.9em] text-accent" }),
-                      t2("properties.shared.doors", { count: home.doorCount })
-                    ] }),
-                    home.originalWasPrivate && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.2rem] px-[0.4rem] py-[0.1rem] rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30", children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsx(ShieldCheck, { className: "w-[0.9em] h-[0.9em]" }),
-                      t2("properties.shared.noTrespassing")
-                    ] })
-                  ] }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-[0.3rem] pt-[0.375rem] border-t border-border-divider", children: home.sharingSpouses.map((sp) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                    "div",
-                    {
-                      className: "flex items-center justify-between gap-[0.5rem] bg-panel rounded px-[0.5rem] py-[0.3rem] border border-border-divider",
-                      children: [
-                        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
-                          /* @__PURE__ */ jsxRuntimeExports.jsx(
-                            "button",
-                            {
-                              onClick: () => openNpcDetail(sp.formId),
-                              className: "text-xs font-medium text-foreground-primary hover:text-accent-bright cursor-pointer",
-                              children: sp.name
-                            }
                           ),
-                          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[0.6875rem] text-foreground-muted ml-[0.4rem]", children: sp.livesHere ? t2("properties.shared.livesHere") : sp.currentPlayerHomeName ? t2("properties.shared.movedTo", { home: sp.currentPlayerHomeName }) : "" })
+                          primarySpouse && home.hasCenterMarker && /* @__PURE__ */ jsxRuntimeExports.jsx(
+                            AppTooltip,
+                            {
+                              content: t2("properties.shared.markOnMapTooltip"),
+                              children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                                "button",
+                                {
+                                  onClick: () => trackSharedHomeOnMap(primarySpouse.formId),
+                                  className: "inline-flex items-center gap-[0.25rem] px-[0.5rem] py-[0.25rem] rounded text-[0.6875rem] bg-panel hover:bg-interactive-hover text-foreground-primary border border-border-subtle cursor-pointer",
+                                  children: [
+                                    /* @__PURE__ */ jsxRuntimeExports.jsx(MapPin, { className: "w-[0.9em] h-[0.9em] text-accent" }),
+                                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("properties.shared.markOnMap") })
+                                  ]
+                                }
+                              )
+                            }
+                          )
+                        ] })
+                      ] }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-[0.45rem] text-[0.6875rem] text-foreground-secondary", children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.2rem] px-[0.4rem] py-[0.1rem] rounded bg-panel border border-border-divider", children: [
+                          /* @__PURE__ */ jsxRuntimeExports.jsx(Bed, { className: "w-[0.9em] h-[0.9em] text-accent" }),
+                          t2("properties.shared.beds", { count: home.sharedBedCount })
                         ] }),
-                        /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                          "button",
-                          {
-                            onClick: () => stopShareSpouseHome(sp.formId),
-                            className: "inline-flex items-center gap-[0.2rem] px-[0.45rem] py-[0.175rem] rounded-sm text-[0.6875rem] bg-status-danger-soft hover:bg-status-danger hover:text-foreground-primary text-status-danger border border-status-danger/40 cursor-pointer flex-shrink-0",
-                            children: [
-                              /* @__PURE__ */ jsxRuntimeExports.jsx(CircleX, { className: "w-[0.9em] h-[0.9em]" }),
-                              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("properties.shared.stopSharing") })
-                            ]
-                          }
-                        )
-                      ]
-                    },
-                    sp.formId
-                  )) })
+                        /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.2rem] px-[0.4rem] py-[0.1rem] rounded bg-panel border border-border-divider", children: [
+                          /* @__PURE__ */ jsxRuntimeExports.jsx(DoorOpen, { className: "w-[0.9em] h-[0.9em] text-accent" }),
+                          t2("properties.shared.doors", { count: home.doorCount })
+                        ] }),
+                        home.originalWasPrivate && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.2rem] px-[0.4rem] py-[0.1rem] rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30", children: [
+                          /* @__PURE__ */ jsxRuntimeExports.jsx(ShieldCheck, { className: "w-[0.9em] h-[0.9em]" }),
+                          t2("properties.shared.noTrespassing")
+                        ] })
+                      ] }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-[0.3rem] pt-[0.375rem] border-t border-border-divider", children: home.sharingSpouses.map((sp) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                        "div",
+                        {
+                          className: "flex items-center justify-between gap-[0.5rem] bg-panel rounded px-[0.5rem] py-[0.3rem] border border-border-divider",
+                          children: [
+                            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
+                              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                                "button",
+                                {
+                                  onClick: () => openNpcDetail(sp.formId),
+                                  className: "text-xs font-medium text-foreground-primary hover:text-accent-bright cursor-pointer",
+                                  children: sp.name
+                                }
+                              ),
+                              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[0.6875rem] text-foreground-muted ml-[0.4rem]", children: sp.livesHere ? t2("properties.shared.livesHere") : sp.currentPlayerHomeName ? t2("properties.shared.movedTo", { home: sp.currentPlayerHomeName }) : "" })
+                            ] }),
+                            /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                              "button",
+                              {
+                                onClick: () => stopShareSpouseHome(sp.formId),
+                                className: "inline-flex items-center gap-[0.2rem] px-[0.45rem] py-[0.175rem] rounded-sm text-[0.6875rem] bg-status-danger-soft hover:bg-status-danger hover:text-foreground-primary text-status-danger border border-status-danger/40 cursor-pointer flex-shrink-0",
+                                children: [
+                                  /* @__PURE__ */ jsxRuntimeExports.jsx(CircleX, { className: "w-[0.9em] h-[0.9em]" }),
+                                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("properties.shared.stopSharing") })
+                                ]
+                              }
+                            )
+                          ]
+                        },
+                        sp.formId
+                      )) })
+                    ]
+                  },
+                  home.cellId
+                );
+              }) })
+            }
+          ),
+          unsharedSpouseHomes.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "bg-panel-raised border border-border-subtle rounded-lg overflow-hidden", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "button",
+              {
+                onClick: () => setShowUnshared((v2) => !v2),
+                className: "w-full flex items-center justify-between px-[0.75rem] py-[0.55rem] text-xs font-semibold text-foreground-secondary hover:text-foreground-primary hover:bg-interactive-hover cursor-pointer transition-colors",
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.375rem]", children: [
+                    showUnshared ? /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronDown, { className: "w-[1em] h-[1em] text-accent" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "w-[1em] h-[1em] text-accent" }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("properties.shared.otherSpousesTitle", { count: unsharedSpouseHomes.length }) })
+                  ] }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.25rem] text-[0.6875rem] font-normal text-foreground-muted", children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(Info, { className: "w-[0.9em] h-[0.9em]" }),
+                    t2("properties.shared.askInDialogueHint")
+                  ] })
+                ]
+              }
+            ),
+            showUnshared && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "px-[0.75rem] pb-[0.75rem] pt-[0.25rem] border-t border-border-divider space-y-[0.3rem]", children: unsharedSpouseHomes.map((item) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "div",
+              {
+                className: "flex flex-wrap items-center justify-between gap-[0.5rem] bg-panel-inset rounded px-[0.55rem] py-[0.35rem] border border-border-divider text-xs",
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    "button",
+                    {
+                      onClick: () => openNpcDetail(item.spouseId),
+                      className: "font-medium text-foreground-primary hover:text-accent-bright cursor-pointer",
+                      children: item.spouseName
+                    }
+                  ),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[0.6875rem] text-foreground-muted", children: item.hasOriginalHome ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
+                    item.homeCellName,
+                    item.cityName ? ` (${item.cityName})` : "",
+                    " —",
+                    " ",
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-secondary", children: t2("properties.shared.notSharedYet") })
+                  ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "italic", children: t2("properties.shared.noPrivateHome") }) })
                 ]
               },
-              home.cellId
-            );
-          }) })
-        }
-      ),
-      unsharedSpouseHomes.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "bg-panel-raised border border-border-subtle rounded-lg overflow-hidden", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs(
-          "button",
-          {
-            onClick: () => setShowUnshared((v2) => !v2),
-            className: "w-full flex items-center justify-between px-[0.75rem] py-[0.55rem] text-xs font-semibold text-foreground-secondary hover:text-foreground-primary hover:bg-interactive-hover cursor-pointer transition-colors",
-            children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.375rem]", children: [
-                showUnshared ? /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronDown, { className: "w-[1em] h-[1em] text-accent" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "w-[1em] h-[1em] text-accent" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("properties.shared.otherSpousesTitle", { count: unsharedSpouseHomes.length }) })
-              ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.25rem] text-[0.6875rem] font-normal text-foreground-muted", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(Info, { className: "w-[0.9em] h-[0.9em]" }),
-                t2("properties.shared.askInDialogueHint")
-              ] })
-            ]
-          }
-        ),
-        showUnshared && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "px-[0.75rem] pb-[0.75rem] pt-[0.25rem] border-t border-border-divider space-y-[0.3rem]", children: unsharedSpouseHomes.map((item) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
-          "div",
-          {
-            className: "flex flex-wrap items-center justify-between gap-[0.5rem] bg-panel-inset rounded px-[0.55rem] py-[0.35rem] border border-border-divider text-xs",
-            children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(
-                "button",
-                {
-                  onClick: () => openNpcDetail(item.spouseId),
-                  className: "font-medium text-foreground-primary hover:text-accent-bright cursor-pointer",
-                  children: item.spouseName
-                }
-              ),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[0.6875rem] text-foreground-muted", children: item.hasOriginalHome ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
-                item.homeCellName,
-                item.cityName ? ` (${item.cityName})` : "",
-                " —",
-                " ",
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-secondary", children: t2("properties.shared.notSharedYet") })
-              ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "italic", children: t2("properties.shared.noPrivateHome") }) })
-            ]
-          },
-          item.spouseId
-        )) })
-      ] })
-    ] });
+              item.spouseId
+            )) })
+          ] })
+        ]
+      }
+    );
   };
   const PropertiesPage = () => {
     const { t: t2 } = useTranslation();
+    const { isNarrow } = useWindowLayout();
     const data = usePropertyStore((s) => s.data);
     const isLoading = usePropertyStore((s) => s.isLoading);
     const activeSubTab = usePropertyStore((s) => s.activeSubTab);
@@ -46686,62 +46707,68 @@ Defaulting to \`null\`.`;
         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("properties.loading") })
       ] });
     }
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 min-w-0 h-full flex flex-col gap-[0.75rem] overflow-hidden", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(CurrentLocationBanner, { currentLocation: data.currentLocation }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-[0.5rem] flex-shrink-0", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "inline-flex rounded-md bg-panel-raised border border-border-subtle p-[0.2rem] gap-[0.2rem]", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(
-            "button",
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+      "div",
+      {
+        className: `flex-1 min-w-0 h-full flex flex-col gap-[0.75rem] ${isNarrow ? "overflow-y-auto pr-[0.25rem]" : "overflow-hidden"}`,
+        children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(CurrentLocationBanner, { currentLocation: data.currentLocation }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-[0.5rem] flex-shrink-0", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "inline-flex rounded-md bg-panel-raised border border-border-subtle p-[0.2rem] gap-[0.2rem]", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "button",
+                {
+                  onClick: () => setActiveSubTab("player"),
+                  className: `inline-flex items-center gap-[0.4rem] px-[0.75rem] py-[0.35rem] rounded text-xs font-semibold cursor-pointer transition-colors ${activeSubTab === "player" ? "bg-accent-soft text-accent-bright border border-accent/35" : "text-foreground-secondary hover:text-foreground-primary hover:bg-interactive-hover border border-transparent"}`,
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(House, { className: "w-[0.95em] h-[0.95em]" }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("properties.tabs.myProperties") }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[0.6875rem] px-[0.35rem] rounded bg-panel-inset text-foreground-muted", children: data.playerHouses.length })
+                  ]
+                }
+              ),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "button",
+                {
+                  onClick: () => setActiveSubTab("shared"),
+                  className: `inline-flex items-center gap-[0.4rem] px-[0.75rem] py-[0.35rem] rounded text-xs font-semibold cursor-pointer transition-colors ${activeSubTab === "shared" ? "bg-accent-soft text-accent-bright border border-accent/35" : "text-foreground-secondary hover:text-foreground-primary hover:bg-interactive-hover border border-transparent"}`,
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(KeyRound, { className: "w-[0.95em] h-[0.95em]" }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("properties.tabs.sharedHomes") }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[0.6875rem] px-[0.35rem] rounded bg-panel-inset text-foreground-muted", children: data.sharedHomes.length })
+                  ]
+                }
+              )
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "button",
+              {
+                onClick: () => fetchProperties(),
+                className: "inline-flex items-center gap-[0.3rem] px-[0.625rem] py-[0.325rem] rounded-md text-xs bg-panel-raised hover:bg-interactive-hover text-foreground-secondary border border-border-subtle cursor-pointer",
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: `w-[0.9em] h-[0.9em] ${isLoading ? "animate-spin" : ""}` }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("properties.common.refresh") })
+                ]
+              }
+            )
+          ] }),
+          activeSubTab === "player" ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+            PlayerPropertiesTab,
             {
-              onClick: () => setActiveSubTab("player"),
-              className: `inline-flex items-center gap-[0.4rem] px-[0.75rem] py-[0.35rem] rounded text-xs font-semibold cursor-pointer transition-colors ${activeSubTab === "player" ? "bg-accent-soft text-accent-bright border border-accent/35" : "text-foreground-secondary hover:text-foreground-primary hover:bg-interactive-hover border border-transparent"}`,
-              children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(House, { className: "w-[0.95em] h-[0.95em]" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("properties.tabs.myProperties") }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[0.6875rem] px-[0.35rem] rounded bg-panel-inset text-foreground-muted", children: data.playerHouses.length })
-              ]
+              houses: data.playerHouses,
+              currentLocation: data.currentLocation,
+              assignableUnits: data.assignableUnits
             }
-          ),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(
-            "button",
+          ) : /* @__PURE__ */ jsxRuntimeExports.jsx(
+            SharedPropertiesTab,
             {
-              onClick: () => setActiveSubTab("shared"),
-              className: `inline-flex items-center gap-[0.4rem] px-[0.75rem] py-[0.35rem] rounded text-xs font-semibold cursor-pointer transition-colors ${activeSubTab === "shared" ? "bg-accent-soft text-accent-bright border border-accent/35" : "text-foreground-secondary hover:text-foreground-primary hover:bg-interactive-hover border border-transparent"}`,
-              children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(KeyRound, { className: "w-[0.95em] h-[0.95em]" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("properties.tabs.sharedHomes") }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[0.6875rem] px-[0.35rem] rounded bg-panel-inset text-foreground-muted", children: data.sharedHomes.length })
-              ]
+              sharedHomes: data.sharedHomes,
+              unsharedSpouseHomes: data.unsharedSpouseHomes
             }
           )
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs(
-          "button",
-          {
-            onClick: () => fetchProperties(),
-            className: "inline-flex items-center gap-[0.3rem] px-[0.625rem] py-[0.325rem] rounded-md text-xs bg-panel-raised hover:bg-interactive-hover text-foreground-secondary border border-border-subtle cursor-pointer",
-            children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: `w-[0.9em] h-[0.9em] ${isLoading ? "animate-spin" : ""}` }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("properties.common.refresh") })
-            ]
-          }
-        )
-      ] }),
-      activeSubTab === "player" ? /* @__PURE__ */ jsxRuntimeExports.jsx(
-        PlayerPropertiesTab,
-        {
-          houses: data.playerHouses,
-          currentLocation: data.currentLocation,
-          assignableUnits: data.assignableUnits
-        }
-      ) : /* @__PURE__ */ jsxRuntimeExports.jsx(
-        SharedPropertiesTab,
-        {
-          sharedHomes: data.sharedHomes,
-          unsharedSpouseHomes: data.unsharedSpouseHomes
-        }
-      )
-    ] });
+        ]
+      }
+    );
   };
   const PropertiesPage$1 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
     __proto__: null,

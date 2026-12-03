@@ -1,5 +1,29 @@
 # Changelog
 
+## 2.7.0.alpha - 2026-12-03
+
+### Added
+- **Property Management, Custom Player Homes & Living Spouse Routines**:
+  - Added a dedicated **Household -> Properties** view showing every player home's detected beds, linked rooms/wings, crafting amenities, nearby city places, resident family units, spouse shops, and **Shared Spouse Homes**.
+  - **Custom House Registration & Child Markers**: Register any modded interior or private estate as a custom M.A.R.A.S player home where you stand, link extra rooms or wings, relocate home markers, and drop custom Hearthfire child-support markers (room/outside play, chores, toy play, gift chest) so non-Hearthfire modded homes can fully support children.
+  - **Spouse Daily Routines & Daytime City Outings**: Set each housed spouse's routine to **Stay** (live at home with optional daytime outings to nearby markets, taverns, shops, or temples), **Commute** (keep their daytime job in their home city and return home off-work), or **Original** (keep their vanilla schedule), alongside quick **Move Family**, **Move All**, and **Summon Tenants** actions.
+- **Built-In Custom Follower Compatibility & Dashboard Editor**:
+  - Bundled out-of-the-box custom follower trait overrides and marriage-quest integrations directly into the main mod (replacing the separate Patches FOMOD) for **Serana (SDA / SDE)**, **Kaidan (2 / KRCE)**, **Sofia**, **Vilja**, **Mirai**, **M'rissi**, **Auri**, **Aniya**, **Remiel**, **Val Serano**, **Astrid**, **Livia**, **Lyssia**, **Neiva**, and **Dawnguard Royal Family**, keeping custom follower romance quests intact without premature generic proposal prompts.
+  - Added an interactive **Settings -> Compatibility & Debug** rule manager and per-NPC **Rules & Technical** view to inspect and adjust compatibility overrides directly in-game.
+- **Optional AWWW! Integration**:
+  - Added native integration with **AWWW!**: affectionate hugs, kisses, and touches build partner affection scaled by temperament; rough handling lowers affection; estranged or troubled partners and close family members properly refuse romantic actions; and witnessed secret affairs trigger caught-in-the-act interruptions.
+- **Optional MORWHA Integration**:
+  - Added native integration with **MORWHA** for biological child and grown adult adventurer spawning—inheriting parental genetics, equipping academy outfits, spells, perks, and combat styles, and scaling dynamically as you level up—while preserving the standard built-in child spawning pipeline when MORWHA is not installed.
+- **One-Command Diagnostic Support Bundle (`maras debug` & `maras status`)**:
+  - Added the `maras debug` console command (works even from the Main Menu, and includes a selected NPC when clicked) to automatically pack relevant logs, load order, safe configs, live diagnostics, and state dumps into `SKSE\MARAS_Debug\MARAS_Debug_<timestamp>.zip` and copy the file path to your clipboard, plus `maras status` for quick runtime status checks.
+
+### Changed
+- **Complete Hearthlight Obsidian Dashboard Revamp & 4K Scaling**:
+  - Redesigned the `Alt + B` **Magelight UI** Dashboard with a dark obsidian and warm amber visual style, resizable windowing, proportional 4K and ultrawide scaling, container-adaptive layouts across narrow and fullscreen windows, tabbed NPC dossiers with a full-height **Bond Inspector Drawer**, and a consolidated searchable **Settings** page.
+  - Rebuilt **Household -> Partners** and **Household -> Children** into filterable, groupable, sortable character and dynasty card grids (with an optional compact list toggle) showcasing spouse hierarchy crests, active household blessings, live routines/outings, 5-stage child lifecycle bars, pets and critters, and one-click milestone or teleport actions.
+  - Upgraded **Society -> Couples** (added `All` / `NPC-NPC` / `With Player` scope filtering, sorting, inline `Open` / `Affair` / `Children` tags, and click-to-inspect bond medallions) and **Society -> Chronicle** (day-grouped timeline chapters, readable entries with clickable actors, plus family births/adoptions/training and affair events honoring **Secrets** mode).
+  - Updated the **Ukrainian (`uk`)** translation pack to **100%** coverage across all new UI, property management, compatibility, and integration strings.
+
 ## 2.6.4.alpha - 2026-11-30
 
 ### Added

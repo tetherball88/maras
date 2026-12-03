@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { useTranslation } from '../../i18n'
 import { usePropertyStore } from '../../store/usePropertyStore'
+import { useWindowLayout } from '../layout/WindowLayoutContext'
 import { AppTooltip } from '../shared/AppTooltip'
 import { RadialGauge } from '../shared/RadialGauge'
 import { TechnicalBadge } from '../shared/TechnicalBadge'
@@ -47,6 +48,7 @@ export const PropertyDetailPanel: React.FC<PropertyDetailPanelProps> = ({
   assignableUnits,
 }) => {
   const { t } = useTranslation()
+  const { isNarrow } = useWindowLayout()
   const renameHouse = usePropertyStore((s) => s.renameHouse)
   const teleportToHouse = usePropertyStore((s) => s.teleportToHouse)
   const summonHouseTenants = usePropertyStore((s) => s.summonHouseTenants)
@@ -108,9 +110,15 @@ export const PropertyDetailPanel: React.FC<PropertyDetailPanelProps> = ({
   const adultPips = Math.min(8, Math.max(house.capacity.adultSleepSlots, house.capacity.adultTenantCount))
 
   return (
-    <div className="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
+    <div
+      className={
+        isNarrow
+          ? 'min-w-0 flex flex-col gap-[0.75rem] pb-[1rem]'
+          : 'flex-1 min-w-0 min-h-0 h-full overflow-y-auto pr-[0.25rem] pb-[1rem] flex flex-col gap-[0.75rem]'
+      }
+    >
       {/* Stacked 2-Line Header + Visual Infographic Strip + Internal Tabs */}
-      <div className="shrink-0 space-y-[0.75rem] pb-[0.5rem]">
+      <div className="space-y-[0.75rem]">
         {/* Line 1: Full Uncrushed Property Title */}
         <div className="flex items-center justify-between gap-[0.5rem] flex-wrap">
           <div className="flex items-center gap-[0.5rem] flex-wrap min-w-0">
@@ -431,7 +439,7 @@ export const PropertyDetailPanel: React.FC<PropertyDetailPanelProps> = ({
         </div>
 
         {/* Internal 3-Tab Strip */}
-        <div className="flex items-center gap-[0.5rem] border-b border-border-divider">
+        <div className="flex flex-wrap items-center gap-x-[0.5rem] gap-y-[0.125rem] border-b border-border-divider">
           <button
             type="button"
             onClick={() => setActiveTab('residents')}
@@ -460,7 +468,7 @@ export const PropertyDetailPanel: React.FC<PropertyDetailPanelProps> = ({
       </div>
 
       {/* Tab Body */}
-      <div className="flex-1 min-h-0 overflow-y-auto pr-[0.25rem] pt-[0.5rem] pb-[1rem] space-y-[0.75rem]">
+      <div className="space-y-[0.75rem]">
         {activeTab === 'residents' && (
           <>
             <PropertyTenantsSection

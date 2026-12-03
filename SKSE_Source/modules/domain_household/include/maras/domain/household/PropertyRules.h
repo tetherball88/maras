@@ -4,6 +4,7 @@
 #include "maras/state/WorldState.h"
 
 #include <cstdint>
+#include <optional>
 #include <string_view>
 #include <vector>
 
@@ -107,6 +108,10 @@ namespace MARAS::Domain::Household {
         std::uint32_t tenantRawId,
         TenantScheduleMode mode,
         HouseId* outHouseId = nullptr);
+
+    [[nodiscard]] std::optional<ChildMarkerSlot> ParseChildMarkerSlot(
+        std::string_view raw,
+        bool allowChildChest = true) noexcept;
 
     bool ApplySetCustomChildMarker(
         State::WorldState& ws,

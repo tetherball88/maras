@@ -1374,6 +1374,17 @@ namespace MARAS::Tests {
         MARAS_CHECK(ApplyUnregisterHouse(ws, customHouse));
         MARAS_CHECK(ws.household->FindHouse(customHouse) == nullptr);
         MARAS_CHECK(ws.household->FindHouseMetadata(customHouse) == nullptr);
+
+        // 5. Wire-name parsing for drop/clear custom child marker UI slots
+        MARAS_CHECK(ParseChildMarkerSlot("sandbox_home") == ChildMarkerSlot::SandboxHome);
+        MARAS_CHECK(ParseChildMarkerSlot("sandbox_room") == ChildMarkerSlot::SandboxRoom);
+        MARAS_CHECK(ParseChildMarkerSlot("sandbox_outside") == ChildMarkerSlot::SandboxOutside);
+        MARAS_CHECK(ParseChildMarkerSlot("patrol_chores_1") == ChildMarkerSlot::PatrolChores1);
+        MARAS_CHECK(ParseChildMarkerSlot("patrol_chores_2") == ChildMarkerSlot::PatrolChores2);
+        MARAS_CHECK(ParseChildMarkerSlot("doll_marker") == ChildMarkerSlot::DollMarker);
+        MARAS_CHECK(ParseChildMarkerSlot("child_chest", true) == ChildMarkerSlot::ChildChest);
+        MARAS_CHECK(!ParseChildMarkerSlot("child_chest", false).has_value());
+        MARAS_CHECK(!ParseChildMarkerSlot("unknown_slot").has_value());
     }
 
     MARAS_TEST(DomainHousehold, CommuteRulesPackageAwareHybridAndRelocationReset) {

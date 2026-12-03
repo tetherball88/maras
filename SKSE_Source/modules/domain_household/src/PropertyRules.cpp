@@ -383,6 +383,33 @@ namespace MARAS::Domain::Household {
         return true;
     }
 
+    std::optional<ChildMarkerSlot> ParseChildMarkerSlot(
+        std::string_view raw,
+        bool allowChildChest) noexcept {
+        if (raw == "sandbox_home" || raw == "sandboxHome") {
+            return ChildMarkerSlot::SandboxHome;
+        }
+        if (raw == "sandbox_room" || raw == "sandboxRoom") {
+            return ChildMarkerSlot::SandboxRoom;
+        }
+        if (raw == "sandbox_outside" || raw == "sandboxOutside") {
+            return ChildMarkerSlot::SandboxOutside;
+        }
+        if (raw == "patrol_chores_1" || raw == "patrolChores1") {
+            return ChildMarkerSlot::PatrolChores1;
+        }
+        if (raw == "patrol_chores_2" || raw == "patrolChores2") {
+            return ChildMarkerSlot::PatrolChores2;
+        }
+        if (raw == "doll_marker" || raw == "dollMarker") {
+            return ChildMarkerSlot::DollMarker;
+        }
+        if (allowChildChest && (raw == "child_chest" || raw == "childChest")) {
+            return ChildMarkerSlot::ChildChest;
+        }
+        return std::nullopt;
+    }
+
     bool ApplySetCustomChildMarker(
         State::WorldState& ws,
         HouseId houseId,

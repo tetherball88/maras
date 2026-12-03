@@ -63,9 +63,11 @@ export const PlayerPropertiesTab: React.FC<PlayerPropertiesTabProps> = ({
 
   const rosterPane = (
     <div
-      className={`flex flex-col gap-[0.5rem] h-full min-h-0 overflow-hidden ${
-        isNarrow ? '' : 'pr-[0.5rem] border-r border-border-divider'
-      }`}
+      className={
+        isNarrow
+          ? 'flex flex-col gap-[0.5rem] pb-[1rem]'
+          : 'flex flex-col gap-[0.5rem] h-full min-h-0 overflow-hidden pr-[0.5rem] border-r border-border-divider'
+      }
     >
       <SearchInput
         value={search}
@@ -73,7 +75,13 @@ export const PlayerPropertiesTab: React.FC<PlayerPropertiesTabProps> = ({
         placeholder={t('properties.list.searchPlaceholder')}
       />
 
-      <div className="flex-1 min-h-0 overflow-y-auto space-y-[0.5rem] pr-[0.25rem]">
+      <div
+        className={
+          isNarrow
+            ? 'space-y-[0.5rem]'
+            : 'flex-1 min-h-0 overflow-y-auto space-y-[0.5rem] pr-[0.25rem]'
+        }
+      >
         {filteredHouses.map((house) => {
           const isSelected = selectedHouse?.houseId === house.houseId
           const hasWarning =
@@ -178,7 +186,7 @@ export const PlayerPropertiesTab: React.FC<PlayerPropertiesTabProps> = ({
 
   if (isNarrow) {
     return (
-      <div className="flex-1 flex flex-col min-h-0 gap-[0.625rem] overflow-hidden">
+      <div className="flex flex-col gap-[0.625rem]">
         <div className="grid grid-cols-2 gap-[0.375rem] shrink-0">
           <button
             type="button"
@@ -209,7 +217,7 @@ export const PlayerPropertiesTab: React.FC<PlayerPropertiesTabProps> = ({
           </button>
         </div>
 
-        <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+        <div className="flex flex-col min-w-0">
           {narrowPane === 'list' ? rosterPane : detailPane}
         </div>
       </div>

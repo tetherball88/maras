@@ -28,6 +28,8 @@ Whether you want a wholesome monogamous life with a doubled spouse buff, a caref
   - ⚠️ **Fertility Mode Reloaded**: **v1.0.7+ (CRITICAL)**
   - ⚠️ **Beeing Female NG**: **v3.6.4+ (CRITICAL)**
 - 💋 **OStim Standalone / SexLab** — Automatically rewards affection for intimate moments with partners—and triggers secret affairs or bedroom walk-in confrontations if you stray!
+- 🤗 **AWWW!** — Hooks affectionate touches, hugs, and kisses into partner affection, estrangement/family refusals, and caught-in-the-act affair interruptions.
+- 🧬 **MORWHA** — Optional native child/adult mortal spawning pipeline with inherited parental genetics and reactive level scaling for grown biological children.
 
 > [!WARNING]
 > **CRITICAL FERTILITY FRAMEWORK VERSION REQUIREMENTS:**

@@ -2,12 +2,14 @@ import React, { useEffect } from 'react'
 import { Home, KeyRound, RefreshCw } from 'lucide-react'
 import { useTranslation } from '../../i18n'
 import { usePropertyStore } from '../../store/usePropertyStore'
+import { useWindowLayout } from '../layout/WindowLayoutContext'
 import { CurrentLocationBanner } from './CurrentLocationBanner'
 import { PlayerPropertiesTab } from './PlayerPropertiesTab'
 import { SharedPropertiesTab } from './SharedPropertiesTab'
 
 export const PropertiesPage: React.FC = () => {
   const { t } = useTranslation()
+  const { isNarrow } = useWindowLayout()
   const data = usePropertyStore((s) => s.data)
   const isLoading = usePropertyStore((s) => s.isLoading)
   const activeSubTab = usePropertyStore((s) => s.activeSubTab)
@@ -28,12 +30,16 @@ export const PropertiesPage: React.FC = () => {
   }
 
   return (
-    <div className="flex-1 min-w-0 h-full flex flex-col gap-[0.75rem] overflow-hidden">
+    <div
+      className={`flex-1 min-w-0 h-full flex flex-col gap-[0.75rem] ${
+        isNarrow ? 'overflow-y-auto pr-[0.25rem]' : 'overflow-hidden'
+      }`}
+    >
       {/* Top Banner: Current Location & Quick Marker Actions */}
       <CurrentLocationBanner currentLocation={data.currentLocation} />
 
       {/* Sub-Tab Switcher: My Properties | Shared Spouse Homes */}
-      <div className="flex items-center justify-between gap-[0.5rem] flex-shrink-0">
+      <div className="flex flex-wrap items-center justify-between gap-[0.5rem] flex-shrink-0">
         <div className="inline-flex rounded-md bg-panel-raised border border-border-subtle p-[0.2rem] gap-[0.2rem]">
           <button
             onClick={() => setActiveSubTab('player')}

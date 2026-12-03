@@ -8,6 +8,7 @@
 #include "maras/app/NpcCompatibilityCoordinator.h"
 #include "maras/app/PaternityWorkflowCoordinator.h"
 #include "maras/app/PropertyCoordinator.h"
+#include "maras/domain/household/PropertyRules.h"
 #include "maras/app/RelationshipUseCases.h"
 #include "maras/app/SettingsCoordinator.h"
 #include "maras/bridge_ui/CompatibilityJsonBuilder.h"
@@ -643,17 +644,10 @@ namespace MARAS::Bridge::Ui {
         } else if (type == "dropCustomChildMarker") {
             const RE::FormID hId = StringToFormID(GetJsonString(payload, "houseId"));
             const std::string slotStr = GetJsonString(payload, "slot");
-            auto parseSlot = [](const std::string& s) -> std::optional<MARAS::Foundation::ChildMarkerSlot> {
-                if (s == "sandboxHome") return MARAS::Foundation::ChildMarkerSlot::SandboxHome;
-                if (s == "sandboxRoom") return MARAS::Foundation::ChildMarkerSlot::SandboxRoom;
-                if (s == "sandboxOutside") return MARAS::Foundation::ChildMarkerSlot::SandboxOutside;
-                if (s == "patrolChores1") return MARAS::Foundation::ChildMarkerSlot::PatrolChores1;
-                if (s == "patrolChores2") return MARAS::Foundation::ChildMarkerSlot::PatrolChores2;
-                if (s == "dollMarker") return MARAS::Foundation::ChildMarkerSlot::DollMarker;
-                return std::nullopt;
-            };
-            if (const auto slot = parseSlot(slotStr)) {
+            if (const auto slot = MARAS::Domain::Household::ParseChildMarkerSlot(slotStr, false)) {
                 (void)MARAS::App::PropertyCoordinator::GetSingleton().DropCustomChildMarker(hId, *slot);
+            } else {
+                MARAS_LOG_WARN("[UIDataBridge] dropCustomChildMarker: unknown slot '{}' for house {:08X}", slotStr, hId);
             }
         } else if (type == "bindNearestChildChest") {
             const RE::FormID hId = StringToFormID(GetJsonString(payload, "houseId"));
@@ -665,18 +659,10 @@ namespace MARAS::Bridge::Ui {
         } else if (type == "clearCustomChildMarker") {
             const RE::FormID hId = StringToFormID(GetJsonString(payload, "houseId"));
             const std::string slotStr = GetJsonString(payload, "slot");
-            auto parseSlot = [](const std::string& s) -> std::optional<MARAS::Foundation::ChildMarkerSlot> {
-                if (s == "sandboxHome") return MARAS::Foundation::ChildMarkerSlot::SandboxHome;
-                if (s == "sandboxRoom") return MARAS::Foundation::ChildMarkerSlot::SandboxRoom;
-                if (s == "sandboxOutside") return MARAS::Foundation::ChildMarkerSlot::SandboxOutside;
-                if (s == "patrolChores1") return MARAS::Foundation::ChildMarkerSlot::PatrolChores1;
-                if (s == "patrolChores2") return MARAS::Foundation::ChildMarkerSlot::PatrolChores2;
-                if (s == "dollMarker") return MARAS::Foundation::ChildMarkerSlot::DollMarker;
-                if (s == "childChest") return MARAS::Foundation::ChildMarkerSlot::ChildChest;
-                return std::nullopt;
-            };
-            if (const auto slot = parseSlot(slotStr)) {
+            if (const auto slot = MARAS::Domain::Household::ParseChildMarkerSlot(slotStr, true)) {
                 (void)MARAS::App::PropertyCoordinator::GetSingleton().ClearCustomChildMarker(hId, *slot);
+            } else {
+                MARAS_LOG_WARN("[UIDataBridge] clearCustomChildMarker: unknown slot '{}' for house {:08X}", slotStr, hId);
             }
         } else if (type == "fetchCompatibilityData") {
             SendCompatibilityData();

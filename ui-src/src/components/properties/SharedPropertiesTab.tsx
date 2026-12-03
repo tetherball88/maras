@@ -14,6 +14,7 @@ import {
 import { useTranslation } from '../../i18n'
 import { usePropertyStore } from '../../store/usePropertyStore'
 import { useMarasStore } from '../../store/useMarasStore'
+import { useWindowLayout } from '../layout/WindowLayoutContext'
 import { SectionCard } from '../shared/SectionCard'
 import { AppTooltip } from '../shared/AppTooltip'
 import { SharedHomeItem, UnsharedSpouseHomeItem } from '../../types/property'
@@ -28,6 +29,7 @@ export const SharedPropertiesTab: React.FC<SharedPropertiesTabProps> = ({
   unsharedSpouseHomes,
 }) => {
   const { t } = useTranslation()
+  const { isNarrow } = useWindowLayout()
   const teleportToSharedHome = usePropertyStore((s) => s.teleportToSharedHome)
   const trackSharedHomeOnMap = usePropertyStore((s) => s.trackSharedHomeOnMap)
   const stopShareSpouseHome = usePropertyStore((s) => s.stopShareSpouseHome)
@@ -36,7 +38,13 @@ export const SharedPropertiesTab: React.FC<SharedPropertiesTabProps> = ({
   const [showUnshared, setShowUnshared] = useState(true)
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto space-y-[0.75rem] pr-[0.25rem]">
+    <div
+      className={
+        isNarrow
+          ? 'space-y-[0.75rem] pb-[1rem]'
+          : 'flex-1 min-h-0 overflow-y-auto space-y-[0.75rem] pr-[0.25rem]'
+      }
+    >
       {/* Active Shared Homes */}
       <SectionCard
         title={t('properties.shared.activeTitle')}
