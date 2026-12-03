@@ -154,6 +154,7 @@ export interface NPCProfile {
   originalHome?: string
   homeMarker?: string
   stayAtHome?: boolean
+  scheduleMode?: 'stay_at_home' | 'commute_off_work' | 'original_routine'
   currentPackage?: string
   isChild?: boolean
   stage?: ChildStage

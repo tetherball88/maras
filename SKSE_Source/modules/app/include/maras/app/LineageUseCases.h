@@ -79,7 +79,7 @@ namespace MARAS::App {
             bool initializePartnerSecretIfDifferent = false);
         bool SetPresumedFather(RE::FormID childID, RE::FormID fatherID);
 
-        void AddPendingChild(RE::FormID childBaseID, RE::FormID parentABaseID, RE::FormID parentBBaseID, bool isAdopted);
+        void AddPendingChild(const State::PendingChildEntry& pending);
         void TryResolvePendingChildren(RE::FormID baseID, RE::FormID refID);
 
         void SyncChildHouseholdState(
@@ -101,8 +101,6 @@ namespace MARAS::App {
             const std::unordered_map<RE::FormID, State::ChildRecord>& preChildren,
             const State::WorldStateSnapshot& postSnap,
             RE::FormID deceasedID);
-        void EvaluateChildCustodyOnDivorce(RE::FormID actorA, RE::FormID actorB);
-        void EvaluateChildCustodyOnDeath(RE::FormID deceasedID);
 
         [[nodiscard]] RE::FormID ResolveNonPlayerChildTarget(const State::ChildRecord& child) const;
         [[nodiscard]] RE::FormID ResolveNonPlayerChildTargetById(RE::FormID childID) const;

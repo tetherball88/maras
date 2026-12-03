@@ -6,6 +6,7 @@ import { ToggleSwitch } from '../shared/ToggleSwitch'
 import { SliderInput } from '../shared/SliderInput'
 import { SelectInput } from '../shared/SelectInput'
 import { SectionCard } from '../shared/SectionCard'
+import { AppTooltip } from '../shared/AppTooltip'
 import { MatchmakingOrientation, MatchmakingSettings as MatchmakingSettingsType } from '../../types'
 import { HeartHandshake, Bot, Globe, Dices, RotateCcw } from 'lucide-react'
 
@@ -360,22 +361,23 @@ export const MatchmakingSettings: React.FC = () => {
           icon={Dices}
           actionSlot={
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleRestoreDefaultChances}
-                className="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded bg-panel-inset hover:bg-accent-faint text-foreground-secondary hover:text-accent-bright border border-border-subtle hover:border-border-accent transition-colors cursor-pointer"
-                title={t('settings.matchmaking.restoreDefaultsTooltip')}
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>{t('settings.matchmaking.restoreDefaultsBtn')}</span>
-              </button>
+              <AppTooltip content={t('settings.matchmaking.restoreDefaultsTooltip')}>
+                <button
+                  type="button"
+                  onClick={handleRestoreDefaultChances}
+                  className="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded bg-panel-inset hover:bg-accent-faint text-foreground-secondary hover:text-accent-bright border border-border-subtle hover:border-border-accent transition-colors cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>{t('settings.matchmaking.restoreDefaultsBtn')}</span>
+                </button>
+              </AppTooltip>
               <span className="text-xs font-mono font-semibold text-emerald-400 bg-emerald-950/40 px-2 py-0.5 rounded border border-emerald-800/50">
                 {t('settings.matchmaking.totalPercentBadge', { percent: totalPercent })}
               </span>
             </div>
           }
         >
-          <div className="text-muted-foreground text-[0.75rem] mb-2 px-1">
+          <div className="text-foreground-muted text-[0.75rem] mb-2 px-1">
             {t('settings.matchmaking.diceChancesIntro')}
           </div>
 

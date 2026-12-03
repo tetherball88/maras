@@ -2566,17 +2566,6 @@ namespace MARAS::App {
     // NPC-NPC Banter Coordination
     // =========================================================================
 
-    void AgencyWorkflowCoordinator::TryScheduledBanter(float currentGameDay) {
-        if (!GetSkyrimNetGateway().IsAvailable()) {
-            return;
-        }
-        const auto snap = State::WorldStore::GetSingleton().Snapshot();
-        if (!snap->settings || !snap->settings->enableScenes || IsBanterSceneOnCooldown(currentGameDay)) {
-            return;
-        }
-        (void)TryTriggerBanter();
-    }
-
     bool AgencyWorkflowCoordinator::TryTriggerBanter() {
         if (!GetSkyrimNetGateway().IsAvailable()) {
             return false;

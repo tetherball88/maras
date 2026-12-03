@@ -39,6 +39,10 @@ Function StartQuest(Actor spouse) global
     Quest checkSpouseHomeQst = TTM_Data.GetMarasCheckSpouseHomeQuest()
     ObjectReference spouseHomeMarker = MARAS.GetNpcOriginalHouseCenterMarker(spouse)
     if(spouseHomeMarker)
+        if(checkSpouseHomeQst.IsRunning())
+            checkSpouseHomeQst.Reset()
+            checkSpouseHomeQst.Stop()
+        endif
         if(checkSpouseHomeQst.SetStage(0))
             ReferenceAlias spouseAlias = checkSpouseHomeQst.GetAliasByName("Spouse") as ReferenceAlias
             spouseAlias.ForceRefTo(spouse)

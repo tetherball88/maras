@@ -4,17 +4,26 @@ import { PLAYER_FORM_ID } from '../../data/mockData'
 import { SearchInput } from '../shared/SearchInput'
 import { getStatusLabel } from '../shared/StatusBadge'
 import { NpcTraitBadges } from '../shared/TraitIcons'
+import { TechnicalBadge } from '../shared/TechnicalBadge'
 import { VirtualList } from '../shared/VirtualList'
-import { Crown, User, Heart, RefreshCw } from 'lucide-react'
+import { AppTooltip } from '../shared/AppTooltip'
+import { Crown, User, Heart, RefreshCw, Check } from 'lucide-react'
 import { NPCProfile, CompactNPC } from '../../types'
 import { useTranslation } from '../../i18n'
 
 interface NpcPickerPanelProps {
   side: 'a' | 'b'
   title: string
+  fullHeight?: boolean
+  onSelected?: (formId: string) => void
 }
 
-export const NpcPickerPanel: React.FC<NpcPickerPanelProps> = ({ side, title }) => {
+export const NpcPickerPanel: React.FC<NpcPickerPanelProps> = ({
+  side,
+  title,
+  fullHeight = false,
+  onSelected,
+}) => {
   const { t } = useTranslation()
   const npcProfiles = useMarasStore((s) => s.npcProfiles)
   const relationships = useMarasStore((s) => s.relationships)
@@ -47,48 +56,79 @@ export const NpcPickerPanel: React.FC<NpcPickerPanelProps> = ({ side, title }) =
   const playerRace = playerProfile?.race || 'Nord'
   const playerGender = playerProfile?.gender || 'female'
 
-  // Select list data source
-  const baseCandidates: Array<CompactNPC | { formId: string; name: string; race: string; gender?: CompactNPC['gender']; isChild?: boolean; pluginName?: string }> = [
-    { formId: PLAYER_FORM_ID, name: playerName, race: playerRace, gender: playerGender, pluginName: 'Skyrim.esm' },
+  const baseCandidates: Array<
+    | CompactNPC
+    | {
+        formId: string
+        name: string
+        race: string
+        gender?: CompactNPC['gender']
+        isChild?: boolean
+        pluginName?: string
+      }
+  > = [
+    {
+      formId: PLAYER_FORM_ID,
+      name: playerName,
+      race: playerRace,
+      gender: playerGender,
+      pluginName: 'Skyrim.esm',
+    },
     ...allSkyrimNpcs.filter((n) => !n.isChild),
   ]
 
   const searchLower = searchInput.trim().toLowerCase()
-  const displayNpcs = searchLower.length === 0
-    ? baseCandidates
-    : baseCandidates.filter(
-      (n) =>
-        n.name.toLowerCase().includes(searchLower) ||
-        n.race.toLowerCase().includes(searchLower) ||
-        n.formId.toLowerCase().includes(searchLower) ||
-        (n.pluginName && n.pluginName.toLowerCase().includes(searchLower)),
-    )
+  const displayNpcs =
+    searchLower.length === 0
+      ? baseCandidates
+      : baseCandidates.filter(
+          (n) =>
+            n.name.toLowerCase().includes(searchLower) ||
+            n.race.toLowerCase().includes(searchLower) ||
+            n.formId.toLowerCase().includes(searchLower) ||
+            (n.pluginName && n.pluginName.toLowerCase().includes(searchLower)),
+        )
 
-  // Get current relationships for selected NPC
   const selectedRelSummary = selectedId
     ? relationships
-      .filter((r) => r.actorA === selectedId || r.actorB === selectedId)
-      .map((r) => {
-        const partnerId = r.actorA === selectedId ? r.actorB : r.actorA
-        const partnerName =
-          partnerId === PLAYER_FORM_ID
-            ? playerName
-            : npcProfiles.get(partnerId)?.name || t('shared.unknown')
-        return t('matchmaking.picker.statusWithPartner', {
-          status: getStatusLabel(r.status),
-          partner: partnerName,
+        .filter((r) => r.actorA === selectedId || r.actorB === selectedId)
+        .map((r) => {
+          const partnerId = r.actorA === selectedId ? r.actorB : r.actorA
+          const partnerName =
+            partnerId === PLAYER_FORM_ID
+              ? playerName
+              : npcProfiles.get(partnerId)?.name || t('shared.unknown')
+          return t('matchmaking.picker.statusWithPartner', {
+            status: getStatusLabel(r.status),
+            partner: partnerName,
+          })
         })
-      })
     : []
 
   const selectedNpc =
     selectedId === PLAYER_FORM_ID
-      ? (npcProfiles.get(PLAYER_FORM_ID) || { name: playerName, race: playerRace, gender: playerGender, pluginName: 'Skyrim.esm' })
+      ? npcProfiles.get(PLAYER_FORM_ID) || {
+          formId: PLAYER_FORM_ID,
+          name: playerName,
+          race: playerRace,
+          gender: playerGender,
+          pluginName: 'Skyrim.esm',
+        }
       : selectedId
         ? npcProfiles.get(selectedId) || allSkyrimNpcs.find((n) => n.formId === selectedId)
         : null
 
-  const handleSelectNpc = (npc: CompactNPC | { formId: string; name: string; race: string; gender?: CompactNPC['gender']; pluginName?: string }) => {
+  const handleSelectNpc = (
+    npc:
+      | CompactNPC
+      | {
+          formId: string
+          name: string
+          race: string
+          gender?: CompactNPC['gender']
+          pluginName?: string
+        },
+  ) => {
     if (npc.formId === otherSelectedId) return
     const isSelected = selectedId === npc.formId
     if (isSelected) {
@@ -104,26 +144,44 @@ export const NpcPickerPanel: React.FC<NpcPickerPanelProps> = ({ side, title }) =
         } as Partial<NPCProfile>)
       }
       setSelected(npc.formId)
+      onSelected?.(npc.formId)
     }
   }
 
   return (
-    <div className="flex-1 bg-panel border border-border-subtle rounded-lg flex flex-col h-full overflow-hidden">
+    <div
+      className={`w-full min-w-0 obs-plate flex flex-col overflow-hidden ${
+        fullHeight ? 'flex-1 h-full min-h-0' : 'cq-match-pane'
+      }`}
+    >
       {/* Header */}
-      <div className="p-[0.75rem] border-b border-border-divider bg-panel-raised flex flex-col gap-[0.5rem]">
-        <div className="text-xs font-semibold uppercase tracking-wider text-accent-bright flex items-center justify-between">
-          <span>{title} ({displayNpcs.length})</span>
-          <button
-            onClick={() => fetchAllSkyrimNpcs()}
-            disabled={isLoadingAllNpcs}
-            title={t('matchmaking.picker.refreshTooltip')}
-            className="flex items-center gap-[0.25rem] text-[0.6875rem] text-foreground-muted hover:text-accent p-[0.125rem] rounded transition-colors cursor-pointer normal-case font-normal"
-          >
-            <RefreshCw className={`w-[0.875em] h-[0.875em] ${isLoadingAllNpcs ? 'animate-spin text-accent' : ''}`} />
-            <span>
-              {isLoadingAllNpcs ? t('matchmaking.picker.refreshing') : t('matchmaking.picker.refresh')}
+      <div className="px-[0.75rem] py-[0.625rem] border-b border-border-divider bg-panel-inset/60 flex flex-col gap-[0.5rem] shrink-0">
+        <div className="flex items-center justify-between gap-[0.5rem]">
+          <span className="rpg-title text-xs text-accent-bright truncate">
+            {title}{' '}
+            <span className="text-foreground-muted font-normal">({displayNpcs.length})</span>
+          </span>
+          <AppTooltip content={t('matchmaking.picker.refreshTooltip')}>
+            <span className="inline-flex shrink-0">
+              <button
+                type="button"
+                onClick={() => fetchAllSkyrimNpcs()}
+                disabled={isLoadingAllNpcs}
+                className="flex items-center gap-[0.25rem] text-[0.6875rem] text-foreground-muted hover:text-accent-bright px-[0.375rem] py-[0.125rem] rounded-sm border border-transparent hover:border-border-subtle transition-colors cursor-pointer"
+              >
+                <RefreshCw
+                  className={`w-[0.875em] h-[0.875em] ${
+                    isLoadingAllNpcs ? 'animate-spin text-accent' : ''
+                  }`}
+                />
+                <span>
+                  {isLoadingAllNpcs
+                    ? t('matchmaking.picker.refreshing')
+                    : t('matchmaking.picker.refresh')}
+                </span>
+              </button>
             </span>
-          </button>
+          </AppTooltip>
         </div>
         <SearchInput
           value={searchInput}
@@ -132,24 +190,25 @@ export const NpcPickerPanel: React.FC<NpcPickerPanelProps> = ({ side, title }) =
         />
       </div>
 
-      {/* Selected Summary Header */}
+      {/* Selected Summary Banner */}
       {selectedNpc && (
-        <div className="p-[0.625rem] bg-accent-soft border-b border-border-subtle flex flex-col gap-[0.25rem]">
-          <div className="text-xs font-bold text-accent-bright flex items-center justify-between">
-            <div className="flex items-center gap-[0.25rem] flex-wrap">
-              <Heart className="w-[0.875em] h-[0.875em] text-accent" />
-              <span>{t('matchmaking.picker.selectedLabel', { name: selectedNpc.name })}</span>
-              {selectedNpc.pluginName && (
-                <span className="text-[0.625rem] font-mono text-foreground-muted bg-panel-inset px-[0.25rem] py-[0.0625rem] rounded border border-border-subtle" title={t('shared.pluginTooltip', { plugin: selectedNpc.pluginName })}>
-                  {selectedNpc.pluginName}
-                </span>
-              )}
+        <div className="px-[0.75rem] py-[0.5rem] bg-accent-soft border-b border-border-strong/50 flex flex-col gap-[0.2rem] shrink-0">
+          <div className="text-xs font-bold text-accent-bright flex items-center justify-between gap-[0.5rem]">
+            <div className="flex items-center gap-[0.375rem] min-w-0 flex-wrap">
+              <Heart className="w-[0.875em] h-[0.875em] text-accent shrink-0" />
+              <span className="truncate">
+                {t('matchmaking.picker.selectedLabel', { name: selectedNpc.name })}
+              </span>
+              <TechnicalBadge
+                formId={'formId' in selectedNpc ? selectedNpc.formId : selectedId || undefined}
+                pluginName={selectedNpc.pluginName}
+              />
             </div>
             {'socialClass' in selectedNpc && (
               <NpcTraitBadges npc={selectedNpc as NPCProfile} size="sm" showIconOnly />
             )}
           </div>
-          <div className="text-[0.6875rem] text-foreground-secondary">
+          <div className="text-[0.6875rem] text-foreground-secondary truncate">
             {selectedRelSummary.length > 0
               ? selectedRelSummary.join(', ')
               : t('matchmaking.picker.noExistingRelationships')}
@@ -160,8 +219,9 @@ export const NpcPickerPanel: React.FC<NpcPickerPanelProps> = ({ side, title }) =
       {/* Virtualized NPC List */}
       <VirtualList
         items={displayNpcs}
-        estimateSize={52}
+        estimateSize={56}
         overscan={8}
+        className={`${fullHeight ? 'flex-1 min-h-0' : 'cq-match-list'} overflow-y-auto p-[0.5rem]`}
         emptyMessage={
           isLoadingAllNpcs
             ? t('matchmaking.picker.loadingNpcs')
@@ -177,49 +237,63 @@ export const NpcPickerPanel: React.FC<NpcPickerPanelProps> = ({ side, title }) =
           const genderLabel = isFemale
             ? t('matchmaking.picker.genderFemale')
             : t('matchmaking.picker.genderMale')
-          const genderColor = isFemale ? 'text-pink-400 bg-pink-950/40 border-pink-800/40' : 'text-blue-400 bg-blue-950/40 border-blue-800/40'
 
           return (
             <div
               onClick={() => handleSelectNpc(npc)}
-              className={`flex items-center justify-between p-[0.5rem] rounded-md transition-all ${isDisabled
-                ? 'opacity-40 bg-panel-inset border border-transparent cursor-not-allowed'
-                : isSelected
-                  ? 'bg-accent-soft border-l-2 border-l-accent border-t border-r border-b border-border-accent cursor-pointer'
-                  : 'bg-panel-raised border border-border-subtle hover:border-border-strong hover:bg-interactive-hover cursor-pointer'
-                }`}
+              className={`flex items-center justify-between gap-[0.5rem] px-[0.625rem] py-[0.5rem] rounded-sm transition-colors ${
+                isDisabled
+                  ? 'opacity-35 bg-panel-inset border border-transparent cursor-not-allowed'
+                  : isSelected
+                    ? 'obs-plate-hero cursor-pointer'
+                    : 'obs-plate obs-plate-interactive cursor-pointer'
+              }`}
             >
-              <div className="flex items-center gap-[0.5rem] min-w-0">
-                {isPlayer ? (
-                  <Crown className="w-[1em] h-[1em] text-accent flex-shrink-0" />
-                ) : (
-                  <User className="w-[1em] h-[1em] text-foreground-muted flex-shrink-0" />
-                )}
-                <div className="min-w-0">
-                  <div className="flex items-center gap-[0.375rem]">
-                    <span className="text-xs font-semibold text-foreground-primary truncate">
+              <div className="flex items-center gap-[0.5625rem] min-w-0 flex-1">
+                <span
+                  className={`medallion w-[1.875rem] h-[1.875rem] ${
+                    isSelected ? 'medallion-glow' : ''
+                  }`}
+                >
+                  {isPlayer ? (
+                    <Crown className="w-[0.95rem] h-[0.95rem] text-accent-bright" />
+                  ) : (
+                    <User
+                      className={`w-[0.9rem] h-[0.9rem] ${
+                        isSelected ? 'text-accent-bright' : 'text-foreground-muted'
+                      }`}
+                    />
+                  )}
+                </span>
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-[0.375rem] min-w-0">
+                    <span
+                      className={`text-xs font-bold truncate ${
+                        isSelected ? 'text-accent-bright' : 'text-foreground-primary'
+                      }`}
+                    >
                       {npc.name}
                     </span>
-                    <span className={`px-[0.375rem] py-[0.0625rem] rounded-full text-[0.625rem] border font-normal flex-shrink-0 ${genderColor}`}>
+                    <span
+                      className={`px-[0.3125rem] py-[0.03125rem] rounded-sm text-[0.5625rem] font-semibold uppercase tracking-wider border shrink-0 ${
+                        isFemale
+                          ? 'bg-status-rose-soft text-status-rose border-status-rose/35'
+                          : 'bg-panel-inset text-foreground-secondary border-border-divider'
+                      }`}
+                    >
                       {genderLabel}
                     </span>
+                    <TechnicalBadge formId={npc.formId} pluginName={plugin} />
                   </div>
-                  <div className="text-[0.6875rem] text-foreground-muted flex items-center gap-[0.375rem] flex-wrap">
-                    <span>{npc.race}</span>
-                    <span>•</span>
-                    <span className="font-mono">{npc.formId}</span>
-                    {plugin && (
-                      <>
-                        <span>•</span>
-                        <span className="font-mono text-[0.625rem] text-foreground-muted bg-panel-inset px-[0.25rem] py-[0.0625rem] rounded border border-border-subtle truncate max-w-[6.5rem]" title={t('shared.pluginTooltip', { plugin })}>
-                          {plugin}
-                        </span>
-                      </>
-                    )}
+                  <div className="text-[0.6875rem] text-foreground-muted flex items-center gap-[0.375rem] mt-[0.1rem] flex-wrap">
+                    <span className="truncate">{npc.race}</span>
                     {profile && <NpcTraitBadges npc={profile} size="sm" showIconOnly />}
                   </div>
                 </div>
               </div>
+
+              {isSelected && <Check className="w-[1rem] h-[1rem] text-accent-bright shrink-0" />}
             </div>
           )
         }}

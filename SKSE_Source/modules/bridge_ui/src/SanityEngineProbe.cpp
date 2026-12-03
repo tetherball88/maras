@@ -3,9 +3,11 @@
 #include "maras/engine/BedOwnershipReconciler.h"
 #include "maras/engine/BonusesConfigLoader.h"
 #include "maras/engine/ChildVisualReconciler.h"
+#include "maras/engine/CityPoiIndex.h"
 #include "maras/engine/DeferredActorResolver.h"
 #include "maras/engine/FormCache.h"
 #include "maras/engine/FormUtils.h"
+#include "maras/engine/PackageReconciler.h"
 #include "maras/engine/SpatialWorldIndex.h"
 #include "maras/foundation/StrongIds.h"
 #include "maras/state/WorldStore.h"
@@ -89,6 +91,79 @@ namespace MARAS::Bridge::Ui {
             }
             q["loveInterestHex"] = std::move(loveInterestHex);
             return q;
+        }
+
+        [[nodiscard]] std::size_t CountActiveHousedMerchantFactions(RE::Actor* actor) {
+            if (!actor) {
+                return 0;
+            }
+            auto& fc = MARAS::FormCache::GetSingleton();
+            const std::array<RE::TESFaction*, 9> merchantFactions{{
+                fc.GetApothecaryMerchantHousedFaction(),
+                fc.GetBlacksmithMerchantHousedFaction(),
+                fc.GetFletcherMerchantHousedFaction(),
+                fc.GetHunterMerchantHousedFaction(),
+                fc.GetInnkeeperMerchantHousedFaction(),
+                fc.GetJewelerMerchantHousedFaction(),
+                fc.GetMiscMerchantHousedFaction(),
+                fc.GetSpellsMerchantHousedFaction(),
+                fc.GetTailorMerchantHousedFaction()
+            }};
+            std::size_t count = 0;
+            for (auto* fac : merchantFactions) {
+                if (fac && actor->IsInFaction(fac) && actor->GetFactionRank(fac, false) >= 0) {
+                    ++count;
+                }
+            }
+            return count;
+        }
+
+        [[nodiscard]] nlohmann::json BuildPropertySystemProbe() {
+            auto& fc = MARAS::FormCache::GetSingleton();
+            constexpr RE::FormID kWhiterunLocationId = 0x00018A56u;
+            const auto whiterunPois = MARAS::Engine::CityPoiIndex::GetSingleton().GetPoisForSettlement(kWhiterunLocationId);
+            std::size_t curatedCount = 0;
+            std::size_t autoCount = 0;
+            for (const auto& poi : whiterunPois) {
+                if (poi.isCurated) {
+                    ++curatedCount;
+                } else {
+                    ++autoCount;
+                }
+            }
+
+            nlohmann::json sandboxQ = nlohmann::json::object();
+            auto* quest = fc.GetChildrenSandboxQuest();
+            sandboxQ["formPresent"] = (quest != nullptr);
+            sandboxQ["isRunning"] = (quest != nullptr && quest->IsRunning());
+            nlohmann::json filledAliases = nlohmann::json::array();
+            if (quest) {
+                constexpr std::array<std::pair<std::uint32_t, const char*>, 7> kCustomAliasIds{{
+                    { 12u, "DollMarker" },
+                    { 14u, "ChildChest" },
+                    { 16u, "SandboxOutside" },
+                    { 17u, "SandboxHome" },
+                    { 21u, "SandboxRoom" },
+                    { 22u, "PatrolChores1" },
+                    { 23u, "PatrolChores2" }
+                }};
+                for (const auto& [aliasId, aliasName] : kCustomAliasIds) {
+                    const auto refPtr = quest->GetAliasedRef(aliasId);
+                    if (refPtr.get() != nullptr) {
+                        filledAliases.push_back(aliasName);
+                    }
+                }
+            }
+            sandboxQ["filledCustomAliases"] = std::move(filledAliases);
+
+            return {
+                { "cityOutingKeywordPresent", fc.GetCityOutingKeyword() != nullptr },
+                { "cityOutingPackagePresent", fc.GetSpouseCityOutingSandboxPackage() != nullptr },
+                { "whiterunPoiCount", whiterunPois.size() },
+                { "whiterunCuratedPoiCount", curatedCount },
+                { "whiterunAutoPoiCount", autoCount },
+                { "childrenSandboxQuest", std::move(sandboxQ) }
+            };
         }
 
         [[nodiscard]] bool IsPlayerHouseholdChildFaction(RE::TESFaction* faction) {
@@ -263,6 +338,11 @@ namespace MARAS::Bridge::Ui {
             auto* linkedSandboxRef = (actor && fc.GetHomeSandboxKeyword())
                 ? actor->extraList.GetLinkedRef(fc.GetHomeSandboxKeyword())
                 : nullptr;
+            auto* linkedCityOutingRef = (actor && fc.GetCityOutingKeyword())
+                ? actor->extraList.GetLinkedRef(fc.GetCityOutingKeyword())
+                : nullptr;
+            const auto& pkgReconciler = MARAS::PackageReconciler::GetSingleton();
+            const RE::FormID cityOutingMarkerId = pkgReconciler.GetActorCityOutingMarker(rawId);
             auto* crimeFaction = actor ? actor->GetCrimeFaction() : nullptr;
             auto* hairColor = (base && base->headRelatedData) ? base->headRelatedData->hairColor : nullptr;
 
@@ -365,6 +445,10 @@ namespace MARAS::Bridge::Ui {
             j["homeMarkerResolved"] = (markerRef != nullptr && !markerRef->IsDeleted());
             j["homeMarkerIsDynamic"] = ((storedMarkerId >> 24) == 0xFFu);
             j["linkedHomeSandboxRefHex"] = linkedSandboxRef ? FormatHex(linkedSandboxRef->GetFormID()) : "";
+            j["commuteRegistered"] = pkgReconciler.IsCommuteRegistered(rawId);
+            j["cityOutingMarkerHex"] = FormatHex(cityOutingMarkerId);
+            j["linkedCityOutingRefHex"] = linkedCityOutingRef ? FormatHex(linkedCityOutingRef->GetFormID()) : "";
+            j["housedMerchantFactionCount"] = CountActiveHousedMerchantFactions(actor);
 
             j["actorBaseHex"] = base ? FormatHex(base->GetFormID()) : "";
             j["originalAdultBaseHex"] = origAdultBase ? FormatHex(origAdultBase->GetFormID()) : "";
@@ -472,7 +556,8 @@ namespace MARAS::Bridge::Ui {
             0x0001A66B,  // Braith
             0x0001B11C,  // Niranye
             0x0001A675,  // Carlotta Valentia
-            0x0001A671   // Mikael
+            0x0001A671,  // Mikael
+            0x0001A66D   // Arcadia (native Whiterun merchant for S7 CommuteOffWork check)
         };
         if (snap && snap->actors) {
             for (const auto& [refId, prof] : snap->actors->AllProfiles()) {
@@ -532,6 +617,9 @@ namespace MARAS::Bridge::Ui {
             }
         }
         root["npcHomes"] = std::move(npcHomes);
+
+        // 7. Property System, City POIs & Custom Child Sandbox Quest Probes
+        root["propertySystem"] = BuildPropertySystemProbe();
 
         return root;
     }

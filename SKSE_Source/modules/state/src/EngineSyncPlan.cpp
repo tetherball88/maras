@@ -203,6 +203,9 @@ namespace MARAS::State {
         plan.isRegisteredAdult = isRegisteredAdult;
         plan.isGraduatedAdultChild = isGraduatedAdultChild;
         plan.isHousedAdultTenant = isTenant;
+        plan.isCommuteOffWork =
+            isTenant &&
+            snap.household->GetTenantScheduleMode(actorId.raw()) == TenantScheduleMode::CommuteOffWork;
         plan.isBlockedPlayerFamily = blockedPlayerFamily;
         if (blockedPlayerFamily) {
             plan.playerFamilyBlockedRank = std::int8_t{ 0 };
@@ -495,7 +498,8 @@ namespace MARAS::State {
     ActorPackagePlan ComputeActorPackagePlan(
         const WorldStateSnapshot& snap,
         RefId actorId,
-        RefId resolvedChildFollowTargetId) {
+        RefId resolvedChildFollowTargetId,
+        RefId activeCityOutingMarkerId) {
         ActorPackagePlan plan{};
         if (!snap.actors || !snap.relationships || !snap.lineage || !snap.household || !snap.deceased) {
             return plan;
@@ -515,18 +519,33 @@ namespace MARAS::State {
         const auto& tenants = snap.household->AllTenants();
         if (const auto tenantIt = tenants.find(actorId.raw()); tenantIt != tenants.end()) {
             plan.isTenant = true;
-            if (childRec != nullptr &&
-                (childRec->stage == ChildStage::Child || childRec->stage == ChildStage::Infant)) {
+            const bool isYoungChildTenant =
+                childRec != nullptr &&
+                (childRec->stage == ChildStage::Child || childRec->stage == ChildStage::Infant);
+            if (isYoungChildTenant) {
                 plan.homeSandboxTargetId = hhChildRec ? hhChildRec->homeMarkerId : RefId{};
-            } else {
-                const auto* profile = snap.actors->Find(actorId);
-                if (profile != nullptr && profile->legacyHomeMarker.has_value() && !profile->legacyHomeMarker->IsNull()) {
-                    plan.homeSandboxTargetId = *profile->legacyHomeMarker;
-                } else {
-                    plan.needsAdultHomeMarker = true;
-                }
+                plan.role = tenantIt->second.stayAtHome ? PackageRole::HousedTenant : PackageRole::None;
+                return plan;
             }
-            plan.role = tenantIt->second.stayAtHome ? PackageRole::HousedTenant : PackageRole::None;
+
+            const auto* profile = snap.actors->Find(actorId);
+            if (profile != nullptr && profile->legacyHomeMarker.has_value() && !profile->legacyHomeMarker->IsNull()) {
+                plan.homeSandboxTargetId = *profile->legacyHomeMarker;
+            } else {
+                plan.needsAdultHomeMarker = true;
+            }
+
+            const TenantScheduleMode mode = tenantIt->second.scheduleMode;
+            if (mode == TenantScheduleMode::CommuteOffWork) {
+                plan.role = PackageRole::CommuteOffWork;
+            } else if (mode == TenantScheduleMode::OriginalRoutine || !tenantIt->second.stayAtHome) {
+                plan.role = PackageRole::None;
+            } else if (!activeCityOutingMarkerId.IsNull()) {
+                plan.role = PackageRole::SpouseCityOuting;
+                plan.cityOutingTargetId = activeCityOutingMarkerId;
+            } else {
+                plan.role = PackageRole::HousedTenant;
+            }
             return plan;
         }
 

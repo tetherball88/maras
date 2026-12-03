@@ -22,11 +22,11 @@ interface TourStepConfig {
 
 const TOUR_STEPS: TourStepConfig[] = [
   {
-    selector: '[data-tour="sidebar-nav"]',
+    selector: '[data-tour="top-nav"]',
     tab: 'overview',
     titleKey: 'onboarding.tour.step1Title',
     descKey: 'onboarding.tour.step1Desc',
-    preferredSide: 'right',
+    preferredSide: 'bottom',
   },
   {
     selector: '[data-tour="header-actions"]',

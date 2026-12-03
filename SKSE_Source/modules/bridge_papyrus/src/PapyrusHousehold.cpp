@@ -1,8 +1,11 @@
 #include "maras/bridge_papyrus/PapyrusInterface.h"
 
 #include "maras/app/HouseholdUseCases.h"
+#include "maras/app/LineageUseCases.h"
+#include "maras/app/PropertyCoordinator.h"
 #include "maras/app/RelationshipUseCases.h"
 #include "maras/engine/EngineLogging.h"
+#include "maras/engine/PropertyInspector.h"
 #include "maras/engine/SpatialWorldIndex.h"
 #include "maras/state/WorldStore.h"
 
@@ -50,9 +53,14 @@ namespace MARAS::PapyrusInterface {
             return false;
         }
 
+        RE::BGSLocation* rootLoc = Engine::PropertyInspector::ResolveRootPlayerHouseLocation(loc);
+        if (!rootLoc) {
+            rootLoc = loc;
+        }
+
         const RE::FormID markerId = homeMarker ? homeMarker->GetFormID() : 0;
         std::lock_guard<MARAS::PapyrusDomainMutex> lock(GetPapyrusMutex());
-        return App::HouseholdUseCases::GetSingleton().RegisterPlayerHouseCell(loc->GetFormID(), markerId);
+        return App::HouseholdUseCases::GetSingleton().RegisterPlayerHouseCell(rootLoc->GetFormID(), markerId);
     }
 
     std::vector<RE::BGSLocation*> GetAllPlayerHouses(RE::StaticFunctionTag*) {
@@ -146,6 +154,40 @@ namespace MARAS::PapyrusInterface {
     int32_t CountPlayerHouses(RE::StaticFunctionTag*) {
         std::lock_guard<MARAS::PapyrusDomainMutex> lock(GetPapyrusMutex());
         return static_cast<int32_t>(App::HouseholdUseCases::GetSingleton().CountPlayerHouses());
+    }
+
+    int32_t GetCurrentPlayerHouseFormID(RE::StaticFunctionTag*) {
+        std::lock_guard<MARAS::PapyrusDomainMutex> lock(GetPapyrusMutex());
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        if (!player) {
+            return 0;
+        }
+        const auto snap = State::WorldStore::GetSingleton().Snapshot();
+        if (!snap || !snap->household) {
+            return 0;
+        }
+        const RE::FormID houseId = Engine::PropertyInspector::GetSingleton().FindRegisteredHouseForCellOrLocation(
+            player->GetParentCell(), player->GetCurrentLocation(), *snap);
+        return static_cast<int32_t>(houseId);
+    }
+
+    std::vector<RE::Actor*> GetChildrenAssignedToHouseById(RE::StaticFunctionTag*, int32_t houseFormId) {
+        if (houseFormId == 0) {
+            return {};
+        }
+        std::lock_guard<MARAS::PapyrusDomainMutex> lock(GetPapyrusMutex());
+        const auto rawId = static_cast<RE::FormID>(static_cast<std::uint32_t>(houseFormId));
+        return ResolveActorsById(
+            App::LineageUseCases::GetSingleton().GetChildrenForHouse(rawId, /*onlyRealActors=*/true));
+    }
+
+    bool FillCustomHouseSandboxAliases(RE::StaticFunctionTag*, RE::TESQuest* sandboxQuest, int32_t houseFormId) {
+        if (!sandboxQuest || houseFormId == 0) {
+            return false;
+        }
+        std::lock_guard<MARAS::PapyrusDomainMutex> lock(GetPapyrusMutex());
+        const auto rawId = static_cast<RE::FormID>(static_cast<std::uint32_t>(houseFormId));
+        return App::PropertyCoordinator::GetSingleton().FillCustomHouseSandboxAliases(sandboxQuest, rawId);
     }
 
     RE::TESObjectREFR* GetNpcOriginalHouseCenterMarker(RE::StaticFunctionTag*, RE::Actor* npc) {

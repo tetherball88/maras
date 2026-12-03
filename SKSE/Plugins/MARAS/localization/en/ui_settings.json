@@ -1,5 +1,14 @@
 {
   "settings": {
+    "searchPlaceholder": "Search all settings (e.g. paternity, wedding, pause, SkyrimNet)...",
+    "searchActiveHint": "Filtering across all categories",
+    "groups": {
+      "general": "General & Confirmations",
+      "agency": "Relationships & Agency",
+      "family": "Family & Fertility",
+      "ai": "AI & SkyrimNet",
+      "debug": "Compatibility & Debug"
+    },
     "general": {
       "interfaceTitle": "Interface & Accessibility",
       "languageLabel": "Language",
@@ -391,6 +400,7 @@
       "logLevelNone": "None",
       "logDestLabel": "Log Output Destination",
       "logDestDesc": "Select where plugin log messages are written.",
+      "logTestSignalDesc": "Write a diagnostic test ping to MARAS.log to verify the SKSE UI bridge.",
       "logDestFile": "Log File",
       "logDestConsole": "Console",
       "logDestScreen": "Floating Screen",

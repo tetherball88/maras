@@ -133,14 +133,6 @@ namespace MARAS {
             return true;
         }
 
-        void NotifyListenersForRank(RE::Actor* a_actor, RE::TESFaction* a_faction, std::int8_t rank) {
-            if (rank < 0) {
-                FactionReconciler::GetSingleton().NotifyFactionRemoved(a_actor, a_faction);
-            } else {
-                FactionReconciler::GetSingleton().NotifyFactionAdded(a_actor, a_faction, rank);
-            }
-        }
-
         template <typename ApplyOriginalFn, typename ResolveFinalRankFn>
         void HandleExternalFactionRankMutation(
             RE::Actor* a_actor,
@@ -153,18 +145,15 @@ namespace MARAS {
                 return;
             }
 
-            // Internal MARAS writes skip external auto-promote/demote hooks and notify listeners directly.
+            // Internal MARAS writes skip external auto-promote/demote hooks directly.
             if (FactionReconciler::IsInternalFactionUpdate()) {
                 applyOriginalFn();
-                if (FactionReconciler::GetSingleton().HasListeners()) {
-                    NotifyListenersForRank(a_actor, a_faction, resolveFinalRankFn());
-                }
                 return;
             }
 
             const RE::FormID factionId = a_faction->GetFormID();
             const bool isTrackedFaction = State::IsInterceptedMarriageOrCourtshipFaction(factionId);
-            if (!isTrackedFaction && !FactionReconciler::GetSingleton().HasListeners()) {
+            if (!isTrackedFaction) {
                 applyOriginalFn();
                 return;
             }
@@ -174,7 +163,7 @@ namespace MARAS {
             const Foundation::ActorId domainActorId =
                 isPlayer ? Foundation::ActorId::Player() : Foundation::ActorId{ actorId };
 
-            if (isTrackedFaction && isPlayer) {
+            if (isPlayer) {
                 const auto snap = State::WorldStore::GetSingleton().Snapshot();
                 const auto action = State::EvaluateExternalFactionWrite(
                     *snap, domainActorId, factionId, a_preCheckRank, false);
@@ -197,68 +186,65 @@ namespace MARAS {
             if (!DeferredActorResolver::GetSingleton().CanSyncEngineInline()) {
                 applyOriginalFn();
                 const std::int8_t finalRank = resolveFinalRankFn();
-                if (actorId != 0 && factionId != 0) {
+                if (!isPlayer && actorId != 0 && factionId != 0) {
                     AddCurrentEpochTask(
                         "FactionReconciler::ExternalFactionWrite",
-                        [actorId, factionId, finalRank, isPlayer, isTrackedFaction]() {
+                        [actorId, factionId, finalRank]() {
                             auto* actor = RE::TESForm::LookupByID<RE::Actor>(actorId);
                             auto* faction = RE::TESForm::LookupByID<RE::TESFaction>(factionId);
                             if (!actor || actor->IsDeleted() || !faction) {
                                 return;
                             }
-                            if (isTrackedFaction && !isPlayer) {
-                                std::lock_guard papyrusLock(GetPapyrusMutex());
-                                const auto snap = State::WorldStore::GetSingleton().Snapshot();
-                                const bool isBlockedFamily =
-                                    (finalRank >= 0 && factionId != State::kVanillaPlayerMarriedFactionRawId)
-                                        ? FactionReconciler::IsBlockedPlayerFamilyActor(actorId, *snap)
-                                        : false;
-                                const auto action = State::EvaluateExternalFactionWrite(
-                                    *snap,
-                                    Foundation::ActorId{ actorId },
-                                    factionId,
-                                    finalRank,
-                                    isBlockedFamily);
-                                auto* hooks = Engine::GetEngineEventHooks();
+                            std::lock_guard papyrusLock(GetPapyrusMutex());
+                            const auto snap = State::WorldStore::GetSingleton().Snapshot();
+                            const bool isBlockedFamily =
+                                (finalRank >= 0 && factionId != State::kVanillaPlayerMarriedFactionRawId)
+                                    ? FactionReconciler::IsBlockedPlayerFamilyActor(actorId, *snap)
+                                    : false;
+                            const auto action = State::EvaluateExternalFactionWrite(
+                                *snap,
+                                Foundation::ActorId{ actorId },
+                                factionId,
+                                finalRank,
+                                isBlockedFamily);
+                            auto* hooks = Engine::GetEngineEventHooks();
 
-                                if (action == State::ExternalFactionWriteAction::BlockPlayerFamilyCourtship) {
-                                    MARAS_LOG_DEBUG(
-                                        "FactionReconciler: Reconciling off-thread vanilla courtship/potential faction {:08X} for blocked Player family NPC {:08X}",
-                                        factionId, actorId);
+                            if (action == State::ExternalFactionWriteAction::BlockPlayerFamilyCourtship) {
+                                MARAS_LOG_DEBUG(
+                                    "FactionReconciler: Reconciling off-thread vanilla courtship/potential faction {:08X} for blocked Player family NPC {:08X}",
+                                    factionId, actorId);
+                                FactionReconciler::GetSingleton().ReconcileActor(actorId);
+                                return;
+                            }
+                            if (action == State::ExternalFactionWriteAction::PromoteNpcToPlayerMarried) {
+                                if (hooks && !hooks->CanAcceptExternalMarriage(actorId)) {
+                                    MARAS_LOG_WARN(
+                                        "FactionReconciler: Blocked/reverted off-thread auto-promoting NPC {:08X} ({}) to Married via PlayerMarriedFaction addition",
+                                        actorId, actor->GetName());
                                     FactionReconciler::GetSingleton().ReconcileActor(actorId);
                                     return;
                                 }
-                                if (action == State::ExternalFactionWriteAction::PromoteNpcToPlayerMarried) {
-                                    if (hooks && !hooks->CanAcceptExternalMarriage(actorId)) {
-                                        MARAS_LOG_WARN(
-                                            "FactionReconciler: Blocked/reverted off-thread auto-promoting NPC {:08X} ({}) to Married via PlayerMarriedFaction addition",
-                                            actorId, actor->GetName());
-                                        FactionReconciler::GetSingleton().ReconcileActor(actorId);
-                                        return;
-                                    }
-                                    MARAS_LOG_INFO(
-                                        "FactionReconciler: Auto-promoting NPC {:08X} ({}) to Married via PlayerMarriedFaction addition (deferred from off-thread)",
-                                        actorId, actor->GetName());
-                                    if (hooks) {
-                                        hooks->OnExternalMarriageFactionAdded(actorId, finalRank);
-                                    }
-                                    FactionReconciler::GetSingleton().SanitizePlayerMarriedFaction();
-                                } else if (action == State::ExternalFactionWriteAction::DemoteNpcToPlayerDivorced) {
-                                    MARAS_LOG_INFO(
-                                        "FactionReconciler: Auto-demoting NPC {:08X} ({}) to Divorced via PlayerMarriedFaction removal/rank reset (deferred from off-thread)",
-                                        actorId, actor->GetName());
-                                    if (hooks) {
-                                        hooks->OnExternalMarriageFactionRemoved(actorId);
-                                    }
+                                MARAS_LOG_INFO(
+                                    "FactionReconciler: Auto-promoting NPC {:08X} ({}) to Married via PlayerMarriedFaction addition (deferred from off-thread)",
+                                    actorId, actor->GetName());
+                                if (hooks) {
+                                    hooks->OnExternalMarriageFactionAdded(actorId, finalRank);
+                                }
+                                FactionReconciler::GetSingleton().SanitizePlayerMarriedFaction();
+                            } else if (action == State::ExternalFactionWriteAction::DemoteNpcToPlayerDivorced) {
+                                MARAS_LOG_INFO(
+                                    "FactionReconciler: Auto-demoting NPC {:08X} ({}) to Divorced via PlayerMarriedFaction removal/rank reset (deferred from off-thread)",
+                                    actorId, actor->GetName());
+                                if (hooks) {
+                                    hooks->OnExternalMarriageFactionRemoved(actorId);
                                 }
                             }
-                            NotifyListenersForRank(actor, faction, finalRank);
                         });
                 }
                 return;
             }
 
-            if (isTrackedFaction && !isPlayer) {
+            if (!isPlayer) {
                 if (factionId != State::kVanillaPlayerMarriedFactionRawId && a_preCheckRank >= 0) {
                     const auto snap = State::WorldStore::GetSingleton().Snapshot();
                     if (snap &&
@@ -277,53 +263,45 @@ namespace MARAS {
                 }
 
                 if (factionId == State::kVanillaPlayerMarriedFactionRawId) {
-                    std::int8_t finalRank = a_preCheckRank;
-                    {
-                        std::lock_guard papyrusLock(GetPapyrusMutex());
-                        const auto snap = State::WorldStore::GetSingleton().Snapshot();
-                        const auto action = State::EvaluateExternalFactionWrite(
-                            *snap, domainActorId, factionId, a_preCheckRank, false);
-                        auto* hooks = Engine::GetEngineEventHooks();
+                    std::lock_guard papyrusLock(GetPapyrusMutex());
+                    const auto snap = State::WorldStore::GetSingleton().Snapshot();
+                    const auto action = State::EvaluateExternalFactionWrite(
+                        *snap, domainActorId, factionId, a_preCheckRank, false);
+                    auto* hooks = Engine::GetEngineEventHooks();
 
-                        if (action == State::ExternalFactionWriteAction::PromoteNpcToPlayerMarried) {
-                            if (hooks && !hooks->CanAcceptExternalMarriage(actorId)) {
-                                MARAS_LOG_WARN(
-                                    "FactionReconciler: Blocked auto-promoting NPC {:08X} ({}) to Married with Player via PlayerMarriedFaction addition",
-                                    actorId, a_actor->GetName());
-                                return;
-                            }
-                            MARAS_LOG_INFO(
-                                "FactionReconciler: Auto-promoting NPC {:08X} ({}) to Married via PlayerMarriedFaction addition",
+                    if (action == State::ExternalFactionWriteAction::PromoteNpcToPlayerMarried) {
+                        if (hooks && !hooks->CanAcceptExternalMarriage(actorId)) {
+                            MARAS_LOG_WARN(
+                                "FactionReconciler: Blocked auto-promoting NPC {:08X} ({}) to Married with Player via PlayerMarriedFaction addition",
                                 actorId, a_actor->GetName());
-                            applyOriginalFn();
-                            finalRank = resolveFinalRankFn();
-                            if (finalRank >= 0) {
-                                if (hooks) {
-                                    hooks->OnExternalMarriageFactionAdded(actorId, finalRank);
-                                }
-                                FactionReconciler::GetSingleton().SanitizePlayerMarriedFaction();
-                            }
-                        } else if (action == State::ExternalFactionWriteAction::DemoteNpcToPlayerDivorced) {
-                            MARAS_LOG_INFO(
-                                "FactionReconciler: Auto-demoting NPC {:08X} ({}) to Divorced via PlayerMarriedFaction removal/rank reset",
-                                actorId, a_actor->GetName());
-                            applyOriginalFn();
-                            finalRank = resolveFinalRankFn();
-                            if (finalRank < 0 && hooks) {
-                                hooks->OnExternalMarriageFactionRemoved(actorId);
-                            }
-                        } else {
-                            applyOriginalFn();
-                            finalRank = resolveFinalRankFn();
+                            return;
                         }
+                        MARAS_LOG_INFO(
+                            "FactionReconciler: Auto-promoting NPC {:08X} ({}) to Married via PlayerMarriedFaction addition",
+                            actorId, a_actor->GetName());
+                        applyOriginalFn();
+                        if (resolveFinalRankFn() >= 0) {
+                            if (hooks) {
+                                hooks->OnExternalMarriageFactionAdded(actorId, resolveFinalRankFn());
+                            }
+                            FactionReconciler::GetSingleton().SanitizePlayerMarriedFaction();
+                        }
+                    } else if (action == State::ExternalFactionWriteAction::DemoteNpcToPlayerDivorced) {
+                        MARAS_LOG_INFO(
+                            "FactionReconciler: Auto-demoting NPC {:08X} ({}) to Divorced via PlayerMarriedFaction removal/rank reset",
+                            actorId, a_actor->GetName());
+                        applyOriginalFn();
+                        if (resolveFinalRankFn() < 0 && hooks) {
+                            hooks->OnExternalMarriageFactionRemoved(actorId);
+                        }
+                    } else {
+                        applyOriginalFn();
                     }
-                    NotifyListenersForRank(a_actor, a_faction, finalRank);
                     return;
                 }
             }
 
             applyOriginalFn();
-            NotifyListenersForRank(a_actor, a_faction, resolveFinalRankFn());
         }
 
         void Hook_AddToFaction(RE::Actor* a_actor, RE::TESFaction* a_faction, std::int8_t a_rank) {

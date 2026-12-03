@@ -5,9 +5,11 @@ import { useOnboardingStore } from '@/store/useOnboardingStore'
 import { sendMarasAction } from '@/store/uiBridge'
 import { DashboardLayout } from '@/components/layout/DashboardLayout'
 import { ModalHost } from '@/components/modals/ModalHost'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import '@/components/onboarding/WelcomeIntroModal'
 import { OverviewPage } from '@/components/pages/OverviewPage'
 import { MyHouseholdPage } from '@/components/pages/MyHouseholdPage'
+import { SocietyPage } from '@/components/pages/SocietyPage'
 import { MatchmakingPage } from '@/components/pages/MatchmakingPage'
 import { SettingsPage } from '@/components/pages/SettingsPage'
 import { NpcDetailShell } from '@/components/npcDetail/NpcDetailShell'
@@ -143,6 +145,8 @@ export const App: React.FC = () => {
       case 'household':
       case 'partners':
         return <MyHouseholdPage />
+      case 'society':
+        return <SocietyPage />
       case 'matchmaking':
         return <MatchmakingPage />
       case 'settings':
@@ -153,10 +157,10 @@ export const App: React.FC = () => {
   }
 
   return (
-    <>
+    <TooltipProvider delayDuration={200} skipDelayDuration={120}>
       {isOpen && <DashboardLayout style={style}>{renderContent()}</DashboardLayout>}
       {hasActiveModal && <ModalHost style={!isOpen ? style : undefined} />}
-    </>
+    </TooltipProvider>
   )
 }
 

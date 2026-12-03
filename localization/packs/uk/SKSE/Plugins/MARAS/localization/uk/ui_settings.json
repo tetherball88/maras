@@ -1,5 +1,14 @@
 {
   "settings": {
+    "searchPlaceholder": "Пошук по всіх налаштуваннях (наприклад: батьківство, весілля, пауза, SkyrimNet)...",
+    "searchActiveHint": "Фільтрація за всіма категоріями",
+    "groups": {
+      "general": "Загальні та підтвердження",
+      "agency": "Стосунки та ініціатива",
+      "family": "Родина та плідність",
+      "ai": "ШІ та SkyrimNet",
+      "debug": "Сумісність і налагодження"
+    },
     "general": {
       "interfaceTitle": "Інтерфейс і доступність",
       "languageLabel": "Мова",
@@ -401,6 +410,7 @@
       "logLevelNone": "Вимкнено",
       "logDestLabel": "Місце виведення логу",
       "logDestDesc": "Оберіть, куди записуватимуться повідомлення логу плагіна.",
+      "logTestSignalDesc": "Записати діагностичний тестовий сигнал у MARAS.log для перевірки UI-мосту SKSE.",
       "logDestFile": "Файл логу",
       "logDestConsole": "Консоль",
       "logDestScreen": "На екрані",
@@ -422,6 +432,50 @@
       "dumpNpcIndexFailed": "Помилка дампу індексу NPC",
       "totalIndexedNpcsPrefix": "Усього проіндексованих NPC:",
       "dumpNpcIndexUnknownError": "Під час збереження дампу індексу NPC сталася невідома помилка."
+    },
+    "compatibility": {
+      "autoDetectionTitle": "Автоматичне виявлення голосів і розширень діалогів",
+      "globalStorageNote": "Перемикачі сумісності й стани активності патчів зберігаються глобально у файлі Data/SKSE/Plugins/MARAS/userNpcCompatibility.json і діють для всіх збережень. Блокування заручин і шлюбу знімаються автоматично, щойно NPC побереться з вами, щоб розлучення й повторний шлюб через M.A.R.A.S працювали належним чином.",
+      "refreshBtn": "Оновити",
+      "autoCustomVoiceLabel": "Автоматично вмикати власні вітання для нестандартних голосів",
+      "autoCustomVoiceDesc": "Автоматично застосовувати TTM_UseNpcVoiceInMisc до всіх дорослих гуманоїдних NPC, чий VoiceType походить зі стороннього плагіна не від Bethesda (типово вимкнено - вбудовані патчі супутників із власними шлюбними квестами вже активують це індивідуально, а всіх виявлених NPC із нестандартними голосами можна перемкнути нижче).",
+      "autoDialogueExpansionLabel": "Автоматично вмикати власні вітання для розширень діалогів",
+      "autoDialogueExpansionDesc": "Сканувати завантажені теми Hello/Goodbye під час запуску й автоматично застосовувати TTM_UseNpcVoiceInMisc до NPC зі стандартними голосами, які мають індивідуальні розширення діалогів (наприклад, FDE для Лідії, Ейли чи Ізольди).",
+      "questPatchesTitle": "Активні патчі сторонніх квестів і шлюбів",
+      "activeCount": "Активних: {count}",
+      "noQuestPatches": "Жоден патч квестових подій не відповідає плагінам у вашому активному списку завантаження.",
+      "currentStageBadge": "Етап {stage}",
+      "ruleEnabled": "Увімкнено",
+      "ruleDisabled": "Вимкнено",
+      "triggerStage": "На етапі {stage}",
+      "triggerStart": "При запуску",
+      "triggerStop": "При завершенні",
+      "statusSynced": "Синхронізовано",
+      "statusStageDone": "Етап завершено",
+      "statusWaiting": "Очікування",
+      "syncNowBtn": "Синхронізувати",
+      "npcRulesTitle": "Правила сумісності NPC",
+      "managedCount": "Відстежується: {count}",
+      "addNpcTitle": "Налаштувати будь-якого NPC Скайріму (включно з незареєстрованими)",
+      "addNpcPlaceholder": "Пошук будь-якого NPC Скайріму за ім'ям, плагіном або FormID...",
+      "doneBtn": "Готово",
+      "tabOverrides": "Перевизначення й патчі ({count})",
+      "tabExpansions": "Розширення діалогів ({count})",
+      "tabCustomVoice": "Нестандартні голоси ({count})",
+      "tabAll": "Усі ({count})",
+      "filterRulesPlaceholder": "Фільтрувати правила за ім'ям, плагіном або голосом...",
+      "noMatchingNpcRules": "Жодне правило сумісності NPC не відповідає поточному фільтру.",
+      "showMoreBtn": "Показати ще (залишилося: {remaining})",
+      "resetBtn": "Скинути",
+      "flagIgnoreInitialShort": "Ігнорувати вступний діалог",
+      "flagIgnoreProposalShort": "Блокувати пропозицію MARAS",
+      "flagUseCustomVoiceShort": "Власні вітання / прощання",
+      "expansionBadge": "{plugin} (реплік: {count})",
+      "sourceUser": "Ручне перевизначення",
+      "sourcePatch": "Патч",
+      "sourceSpid": "Зовнішнє / SPID",
+      "sourceAutoExpansion": "Авто: розширення діалогів",
+      "sourceAutoCustomVoice": "Авто: нестандартний голос"
     }
   }
 }

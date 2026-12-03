@@ -28,7 +28,7 @@ import { cn } from '@/lib/utils'
 import { useTranslation } from '@/i18n'
 
 const modalContainerVariants = cva(
-  'w-full max-h-[86vh] rounded-lg border border-border-strong bg-window shadow-window flex flex-col overflow-hidden relative text-foreground-primary font-ui focus:outline-none',
+  'w-full max-h-[86vh] rounded-lg border border-border-strong maras-modal-surface flex flex-col overflow-hidden relative text-foreground-primary font-ui focus:outline-none',
   {
     variants: {
       size: {

@@ -21,6 +21,9 @@ namespace MARAS::State {
 
         constexpr std::uint32_t kMaxSerializedEntries = 100000u;
         constexpr std::uint32_t kMaxHouses = 1000u;
+        constexpr std::uint32_t kMaxHouseLinkedCells = 64u;
+        constexpr std::uint32_t kMaxHouseNameLen = 128u;
+        constexpr std::uint32_t kPhx1Version = 1u;
         constexpr std::uint32_t kMaxTenants = 10000u;
         constexpr std::uint32_t kMaxSharedCells = 10000u;
         constexpr std::uint32_t kMaxChildStringLen = 512u;
@@ -206,7 +209,11 @@ namespace MARAS::State {
                 dst.RegisterHouse(h.houseId, h.markerId, h.initialMoveDone);
                 for (const std::uint32_t tid : h.tenantOrder) {
                     dst.AssignTenant(tid, h.houseId, src.GetTenantStayAtHome(tid), false);
+                    dst.SetTenantScheduleMode(tid, src.GetTenantScheduleMode(tid));
                 }
+            }
+            for (const auto& [hId, meta] : src.AllHouseMetadata()) {
+                dst.UpsertHouseMetadata(hId, meta);
             }
             dst.SetChildChestIntroduced(src.IsChildChestIntroduced());
             dst.SetPoorCounter(src.GetPoorCounter());
@@ -771,6 +778,87 @@ namespace MARAS::State {
                     }
                 }
             }
+
+            // Optional trailing extension 'PHX1' (omitted when all houses/tenants use default metadata)
+            if (hh.HasAnyPhx1State()) {
+                std::vector<HouseId> metaHouseIds;
+                metaHouseIds.reserve(hh.AllHouseMetadata().size());
+                for (const auto& [hId, meta] : hh.AllHouseMetadata()) {
+                    if (!meta.IsDefaultEmpty()) {
+                        metaHouseIds.push_back(hId);
+                    }
+                }
+                std::sort(metaHouseIds.begin(), metaHouseIds.end());
+
+                std::vector<std::pair<std::uint32_t, std::uint8_t>> scheduleOverrides;
+                for (const auto& [tid, assignment] : hh.AllTenants()) {
+                    if (assignment.scheduleMode == TenantScheduleMode::CommuteOffWork) {
+                        scheduleOverrides.emplace_back(tid, static_cast<std::uint8_t>(assignment.scheduleMode));
+                    }
+                }
+                std::sort(scheduleOverrides.begin(), scheduleOverrides.end(),
+                          [](const auto& a, const auto& b) { return a.first < b.first; });
+
+                if (!writer.WritePod(CoSaveConstants::kExtPropertyMetaPHX1) ||
+                    !writer.WritePod(kPhx1Version) ||
+                    !writer.WritePod(static_cast<std::uint32_t>(metaHouseIds.size()))) {
+                    return false;
+                }
+
+                for (const HouseId hId : metaHouseIds) {
+                    const auto& meta = hh.AllHouseMetadata().at(hId);
+                    const std::uint8_t customFlag = meta.isCustomRegistered ? 1u : 0u;
+                    const std::uint8_t cellKeyedFlag = meta.isCellKeyed ? 1u : 0u;
+                    const std::uint8_t scannedFlag = meta.cachedScan.scanned ? 1u : 0u;
+                    const auto extKindRaw = static_cast<std::uint8_t>(meta.cachedScan.exteriorKind);
+
+                    if (!writer.WritePod(hId.raw()) ||
+                        !writer.WritePod(customFlag) ||
+                        !writer.WritePod(cellKeyedFlag) ||
+                        !WriteLengthPrefixedString(writer, meta.customName) ||
+                        !writer.WritePod(meta.anchorCellId.raw()) ||
+                        !writer.WritePod(static_cast<std::uint32_t>(meta.linkedExtraCellIds.size()))) {
+                        return false;
+                    }
+                    for (const CellId extraCell : meta.linkedExtraCellIds) {
+                        if (!writer.WritePod(extraCell.raw())) {
+                            return false;
+                        }
+                    }
+
+                    if (!writer.WritePod(scannedFlag) ||
+                        !writer.WritePod(meta.cachedScan.adultDoubleBeds) ||
+                        !writer.WritePod(meta.cachedScan.adultSingleBeds) ||
+                        !writer.WritePod(meta.cachedScan.childBeds) ||
+                        !writer.WritePod(meta.cachedScan.nativeChildMarkerMask) ||
+                        !writer.WritePod(meta.cachedScan.amenityMask) ||
+                        !writer.WritePod(extKindRaw) ||
+                        !writer.WritePod(meta.cachedScan.discoveredCellCount)) {
+                        return false;
+                    }
+
+                    const auto& cm = meta.customChildMarkers;
+                    if (!writer.WritePod(cm.sandboxHome.raw()) ||
+                        !writer.WritePod(cm.sandboxRoom.raw()) ||
+                        !writer.WritePod(cm.sandboxOutside.raw()) ||
+                        !writer.WritePod(cm.patrolChores1.raw()) ||
+                        !writer.WritePod(cm.patrolChores2.raw()) ||
+                        !writer.WritePod(cm.dollMarker.raw()) ||
+                        !writer.WritePod(cm.childChest.raw())) {
+                        return false;
+                    }
+                }
+
+                if (!writer.WritePod(static_cast<std::uint32_t>(scheduleOverrides.size()))) {
+                    return false;
+                }
+                for (const auto& [tid, modeRaw] : scheduleOverrides) {
+                    if (!writer.WritePod(tid) || !writer.WritePod(modeRaw)) {
+                        return false;
+                    }
+                }
+            }
+
             return true;
         }
 
@@ -2536,6 +2624,181 @@ namespace MARAS::State {
                 }
             }
 
+            // Optional trailing extension 'PHX1'
+            if (chunk.HasRemaining(1u)) {
+                std::uint32_t extTag = 0;
+                std::uint32_t extVer = 0;
+                std::uint32_t metaCount = 0;
+                if (!chunk.ReadValue(extTag) ||
+                    extTag != CoSaveConstants::kExtPropertyMetaPHX1 ||
+                    !chunk.ReadValue(extVer) ||
+                    extVer != kPhx1Version ||
+                    !chunk.ReadValue(metaCount) ||
+                    metaCount > kMaxHouses) {
+                    return false;
+                }
+
+                auto resolveOptionalRef = [&](std::uint32_t oldRaw) -> RefId {
+                    if (oldRaw == 0) {
+                        return RefId{};
+                    }
+                    std::uint32_t resolved = 0;
+                    if (resolver.ResolveFormId(oldRaw, resolved) && resolved != 0) {
+                        return RefId{ resolved };
+                    }
+                    return RefId{};
+                };
+
+                for (std::uint32_t m = 0; m < metaCount; ++m) {
+                    std::uint32_t savedHouse = 0;
+                    std::uint8_t customFlag = 0;
+                    std::uint8_t cellKeyedFlag = 0;
+                    std::string customName;
+                    std::uint32_t savedAnchorCell = 0;
+                    std::uint32_t linkedCellCount = 0;
+
+                    if (!chunk.ReadValue(savedHouse) ||
+                        !chunk.ReadValue(customFlag) ||
+                        !chunk.ReadValue(cellKeyedFlag) ||
+                        !chunk.ReadLengthPrefixedString(customName, kMaxHouseNameLen) ||
+                        !chunk.ReadValue(savedAnchorCell) ||
+                        !chunk.ReadValue(linkedCellCount) ||
+                        linkedCellCount > kMaxHouseLinkedCells) {
+                        return false;
+                    }
+
+                    std::vector<std::uint32_t> savedLinkedCells(linkedCellCount);
+                    for (std::uint32_t c = 0; c < linkedCellCount; ++c) {
+                        if (!chunk.ReadValue(savedLinkedCells[c])) {
+                            return false;
+                        }
+                    }
+
+                    std::uint8_t scannedFlag = 0;
+                    std::uint16_t adultDoubleBeds = 0;
+                    std::uint16_t adultSingleBeds = 0;
+                    std::uint16_t childBeds = 0;
+                    std::uint32_t nativeChildMarkerMask = 0;
+                    std::uint32_t amenityMask = 0;
+                    std::uint8_t extKindRaw = 0;
+                    std::uint16_t discoveredCellCount = 0;
+
+                    if (!chunk.ReadValue(scannedFlag) ||
+                        !chunk.ReadValue(adultDoubleBeds) ||
+                        !chunk.ReadValue(adultSingleBeds) ||
+                        !chunk.ReadValue(childBeds) ||
+                        !chunk.ReadValue(nativeChildMarkerMask) ||
+                        !chunk.ReadValue(amenityMask) ||
+                        !chunk.ReadValue(extKindRaw) ||
+                        !chunk.ReadValue(discoveredCellCount)) {
+                        return false;
+                    }
+
+                    std::uint32_t savedSandboxHome = 0;
+                    std::uint32_t savedSandboxRoom = 0;
+                    std::uint32_t savedSandboxOutside = 0;
+                    std::uint32_t savedPatrolChores1 = 0;
+                    std::uint32_t savedPatrolChores2 = 0;
+                    std::uint32_t savedDollMarker = 0;
+                    std::uint32_t savedChildChest = 0;
+
+                    if (!chunk.ReadValue(savedSandboxHome) ||
+                        !chunk.ReadValue(savedSandboxRoom) ||
+                        !chunk.ReadValue(savedSandboxOutside) ||
+                        !chunk.ReadValue(savedPatrolChores1) ||
+                        !chunk.ReadValue(savedPatrolChores2) ||
+                        !chunk.ReadValue(savedDollMarker) ||
+                        !chunk.ReadValue(savedChildChest)) {
+                        return false;
+                    }
+
+                    std::uint32_t resolvedHouse = 0;
+                    if (savedHouse == 0 || !resolver.ResolveFormId(savedHouse, resolvedHouse) || resolvedHouse == 0) {
+                        continue;
+                    }
+                    const HouseId houseId{ resolvedHouse };
+                    if (staged.FindHouse(houseId) == nullptr) {
+                        continue;
+                    }
+
+                    HouseMetadataRecord meta{};
+                    meta.isCustomRegistered = (customFlag != 0);
+                    meta.isCellKeyed = (cellKeyedFlag != 0);
+                    meta.customName = std::move(customName);
+                    if (savedAnchorCell != 0) {
+                        std::uint32_t resolvedAnchor = 0;
+                        if (resolver.ResolveFormId(savedAnchorCell, resolvedAnchor) && resolvedAnchor != 0) {
+                            meta.anchorCellId = CellId{ resolvedAnchor };
+                        }
+                    }
+                    meta.linkedExtraCellIds.reserve(savedLinkedCells.size());
+                    for (const std::uint32_t oldCell : savedLinkedCells) {
+                        if (oldCell == 0) {
+                            continue;
+                        }
+                        std::uint32_t resolvedCell = 0;
+                        if (resolver.ResolveFormId(oldCell, resolvedCell) && resolvedCell != 0) {
+                            const CellId cid{ resolvedCell };
+                            if (std::find(meta.linkedExtraCellIds.begin(), meta.linkedExtraCellIds.end(), cid) ==
+                                meta.linkedExtraCellIds.end()) {
+                                meta.linkedExtraCellIds.push_back(cid);
+                            }
+                        }
+                    }
+
+                    meta.cachedScan.scanned = (scannedFlag != 0);
+                    meta.cachedScan.adultDoubleBeds = adultDoubleBeds;
+                    meta.cachedScan.adultSingleBeds = adultSingleBeds;
+                    meta.cachedScan.childBeds = childBeds;
+                    meta.cachedScan.nativeChildMarkerMask = nativeChildMarkerMask;
+                    meta.cachedScan.amenityMask = amenityMask;
+                    meta.cachedScan.exteriorKind =
+                        (extKindRaw < static_cast<std::uint8_t>(HouseExteriorKind::_Count))
+                            ? static_cast<HouseExteriorKind>(extKindRaw)
+                            : HouseExteriorKind::None;
+                    meta.cachedScan.discoveredCellCount = discoveredCellCount;
+
+                    meta.customChildMarkers.sandboxHome = resolveOptionalRef(savedSandboxHome);
+                    meta.customChildMarkers.sandboxRoom = resolveOptionalRef(savedSandboxRoom);
+                    meta.customChildMarkers.sandboxOutside = resolveOptionalRef(savedSandboxOutside);
+                    meta.customChildMarkers.patrolChores1 = resolveOptionalRef(savedPatrolChores1);
+                    meta.customChildMarkers.patrolChores2 = resolveOptionalRef(savedPatrolChores2);
+                    meta.customChildMarkers.dollMarker = resolveOptionalRef(savedDollMarker);
+                    meta.customChildMarkers.childChest = resolveOptionalRef(savedChildChest);
+
+                    if (!meta.IsDefaultEmpty()) {
+                        staged.UpsertHouseMetadata(houseId, std::move(meta));
+                    }
+                }
+
+                std::uint32_t scheduleCount = 0;
+                if (!chunk.ReadValue(scheduleCount) || scheduleCount > kMaxTenants) {
+                    return false;
+                }
+                for (std::uint32_t s = 0; s < scheduleCount; ++s) {
+                    std::uint32_t savedTid = 0;
+                    std::uint8_t modeRaw = 0;
+                    if (!chunk.ReadValue(savedTid) || !chunk.ReadValue(modeRaw)) {
+                        return false;
+                    }
+                    if (modeRaw >= static_cast<std::uint8_t>(TenantScheduleMode::_Count)) {
+                        continue;
+                    }
+                    std::uint32_t resolvedTid = 0;
+                    if (!ResolveActorOrSpecialRaw(resolver, savedTid, resolvedTid, false, false, /*allowSynthetic=*/false, true)) {
+                        continue;
+                    }
+                    if (resolvedTid != 0 && resolvedTid != Foundation::kPlayerRefRawId &&
+                        !staged.GetTenantHouse(resolvedTid).IsNull()) {
+                        staged.SetTenantScheduleMode(resolvedTid, static_cast<TenantScheduleMode>(modeRaw));
+                    }
+                }
+            }
+
+            if (chunk.HasRemaining(1u)) {
+                return false;
+            }
+
             // Preserve any richer ChildHouseholdRecord fields loaded if PLCH arrived prior to PHOU
             for (const auto& [cId, prevState] : preExistingChildStates) {
                 ChildHouseholdRecord merged = prevState;
@@ -3836,6 +4099,35 @@ namespace MARAS::State {
                     mutableState->transientCritterId = RefId{};
                     result.changed = true;
                 }
+            }
+
+            // Prune orphaned 'PHX1' house metadata whose house no longer exists
+            std::vector<HouseId> staleHouseMeta;
+            for (const auto& [hId, meta] : state.household->AllHouseMetadata()) {
+                (void)meta;
+                if (state.household->FindHouse(hId) == nullptr) {
+                    staleHouseMeta.push_back(hId);
+                }
+            }
+            for (const HouseId hId : staleHouseMeta) {
+                state.household.Write().EraseHouseMetadata(hId);
+                result.changed = true;
+            }
+
+            // Ensure child tenants never retain adult-only CommuteOffWork schedule mode
+            std::vector<std::uint32_t> childScheduleRepairs;
+            for (const auto& [tid, assignment] : state.household->AllTenants()) {
+                if (assignment.scheduleMode != TenantScheduleMode::StayAtHome) {
+                    const auto* cRec = state.lineage->FindChild(ChildId{ tid });
+                    if (Foundation::IsSyntheticChildRawId(tid) ||
+                        (cRec != nullptr && cRec->stage != ChildStage::Adult)) {
+                        childScheduleRepairs.push_back(tid);
+                    }
+                }
+            }
+            for (const std::uint32_t tid : childScheduleRepairs) {
+                state.household.Write().SetTenantScheduleMode(tid, TenantScheduleMode::StayAtHome);
+                result.changed = true;
             }
 
             // Prune stale CFSN snapshots & ACTR travel entries

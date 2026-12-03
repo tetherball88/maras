@@ -37,7 +37,6 @@
   user-select: none;
 }
 
-
 html,
 body,
 #root {
@@ -49,17 +48,18 @@ body,
 html {
   font-size: calc(var(--ui-font-size) * var(--ui-scale, 1));
   font-family: var(--font-ui);
+  color-scheme: dark;
 }
 
 /* Custom Themed Scrollbar (Chromium CEF / Webkit & Firefox) */
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--border-strong) transparent;
+  scrollbar-color: var(--border-subtle) transparent;
 }
 
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 0.3125rem;
+  height: 0.3125rem;
 }
 
 ::-webkit-scrollbar-track {
@@ -67,7 +67,7 @@ html {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--border-strong);
+  background: var(--border-subtle);
   border-radius: 9999px;
 }
 
@@ -77,4 +77,493 @@ html {
 
 ::-webkit-scrollbar-corner {
   background: transparent;
+}
+
+/* =====================================================================
+   Modern Skyrim Dark-Amber RPG Surfaces, Rules & Container Queries
+   Zero backdrop-filter · Zero filter: blur() · GPU-cheap gradients only
+   ===================================================================== */
+@layer components {
+  .maras-window-surface {
+    background:
+      radial-gradient(ellipse 68% 36% at 50% -2%, rgba(235, 168, 70, 0.13) 0%, rgba(190, 118, 34, 0.03) 48%, transparent 74%),
+      radial-gradient(ellipse 46% 22% at 50% 104%, rgba(214, 134, 40, 0.07) 0%, transparent 72%),
+      var(--window-bg);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 218, 142, 0.2),
+      var(--shadow-window);
+    container-type: inline-size;
+    container-name: maraswin;
+  }
+
+  .maras-modal-surface {
+    background:
+      radial-gradient(ellipse 80% 45% at 50% 0%, rgba(235, 168, 70, 0.15) 0%, transparent 70%),
+      var(--window-bg);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 218, 142, 0.24),
+      var(--shadow-window);
+  }
+
+  /* Solid opaque obsidian drawer surface — zero underlying bleed-through */
+  .maras-drawer-surface {
+    background:
+      radial-gradient(ellipse 90% 35% at 50% 0%, rgba(235, 168, 70, 0.12) 0%, transparent 65%),
+      rgb(16, 13, 11);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 218, 142, 0.16),
+      -0.75rem 0 2rem rgba(0, 0, 0, 0.72);
+  }
+
+  .obs-plate {
+    background: linear-gradient(180deg, rgba(26, 22, 19, 0.76) 0%, rgba(16, 14, 12, 0.70) 100%);
+    border: 1px solid var(--border-divider);
+    border-top-color: var(--border-subtle);
+    border-radius: var(--radius-md);
+    box-shadow: inset 0 1px 0 rgba(255, 216, 140, 0.06);
+    transition: background var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+  }
+
+  .obs-plate-interactive {
+    cursor: pointer;
+  }
+
+  .obs-plate-interactive:hover {
+    background: linear-gradient(180deg, rgba(44, 33, 21, 0.84) 0%, rgba(22, 17, 13, 0.82) 100%);
+    border-color: var(--border-strong);
+    box-shadow: inset 0 1px 0 rgba(255, 220, 150, 0.2), 0 0 1.25rem rgba(235, 168, 70, 0.1);
+  }
+
+  .obs-plate-hero {
+    background:
+      radial-gradient(ellipse 55% 85% at 14% 50%, rgba(235, 168, 70, 0.13), transparent 72%),
+      linear-gradient(180deg, rgba(32, 26, 20, 0.86) 0%, rgba(17, 14, 12, 0.84) 100%);
+    border: 1px solid var(--border-subtle);
+    border-top-color: var(--border-strong);
+    border-radius: var(--radius-md);
+    box-shadow: inset 0 1px 0 rgba(255, 220, 150, 0.16), 0 0.5rem 1.5rem rgba(0, 0, 0, 0.36);
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  }
+
+  .obs-plate-hero:hover {
+    border-color: var(--border-accent);
+    box-shadow: inset 0 1px 0 rgba(255, 228, 166, 0.26), 0 0 1.5rem rgba(235, 168, 70, 0.14);
+  }
+
+  .amber-rule {
+    height: max(1px, 0.0625rem);
+    width: 100%;
+    flex-shrink: 0;
+    background: linear-gradient(90deg, transparent 0%, rgba(235, 168, 70, 0.18) 15%, rgba(255, 214, 133, 0.52) 50%, rgba(235, 168, 70, 0.18) 85%, transparent 100%);
+  }
+
+  .amber-rule-left {
+    height: max(1px, 0.0625rem);
+    width: 100%;
+    flex-shrink: 0;
+    background: linear-gradient(90deg, rgba(242, 182, 88, 0.48) 0%, rgba(242, 182, 88, 0.12) 48%, transparent 100%);
+  }
+
+  /* Seamless glowing custom MARAS icon blending (dissolves dark charcoal PNG backgrounds) */
+  .maras-icon-blend {
+    mix-blend-mode: lighten;
+    object-fit: contain;
+    display: block;
+    border-radius: 9999px;
+    -webkit-mask-image: radial-gradient(circle closest-side, #000 70%, rgba(0, 0, 0, 0.65) 86%, transparent 100%);
+    mask-image: radial-gradient(circle closest-side, #000 70%, rgba(0, 0, 0, 0.65) 86%, transparent 100%);
+  }
+
+  .medallion {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    background: radial-gradient(circle at 50% 35%, rgba(36, 28, 20, 0.94), rgba(22, 19, 17, 0.96));
+    border: 1px solid var(--border-subtle);
+    box-shadow: inset 0 1px 0 rgba(255, 214, 133, 0.14);
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+
+  .medallion-glow {
+    border-color: var(--border-strong);
+    background: radial-gradient(circle at 50% 45%, rgba(68, 44, 18, 0.78), rgba(22, 19, 17, 0.96));
+    box-shadow: inset 0 1px 0 rgba(255, 218, 145, 0.28), 0 0 0.95rem rgba(235, 168, 70, 0.18);
+  }
+
+  .rpg-title {
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-wide);
+    font-weight: 600;
+  }
+
+  .rpg-label {
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .rpg-num {
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+  }
+
+  /* Top game-menu active tab candlelight glow & diamond pip */
+  .rpg-nav-tab {
+    position: relative;
+    padding: 0.75rem 0.95rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    transition: color var(--transition-fast);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .rpg-nav-tab:hover {
+    color: var(--text-primary);
+  }
+
+  .rpg-nav-tab.is-active {
+    color: var(--accent-bright);
+    background: radial-gradient(ellipse 75% 65% at 50% 100%, rgba(235, 168, 70, 0.18), transparent 72%);
+  }
+
+  .rpg-nav-tab.is-active::after {
+    content: "";
+    position: absolute;
+    left: 0.65rem;
+    right: 0.65rem;
+    bottom: 0;
+    height: 0.125rem;
+    background: linear-gradient(90deg, transparent, var(--accent-bright), transparent);
+  }
+
+  .rpg-nav-tab.is-active::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 0.0625rem;
+    width: 0.3125rem;
+    height: 0.3125rem;
+    background: var(--accent-bright);
+    transform: translateX(-50%) rotate(45deg);
+    box-shadow: 0 0 0.5rem rgba(255, 214, 133, 0.85);
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .rpg-sub-tab {
+    padding: 0.4375rem 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    border-bottom: 0.125rem solid transparent;
+    transition: color var(--transition-fast), border-color var(--transition-fast);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .rpg-sub-tab:hover {
+    color: var(--text-primary);
+  }
+
+  .rpg-sub-tab.is-active {
+    color: var(--accent-bright);
+    border-bottom-color: var(--accent);
+  }
+
+  /* Container-Query Adaptive Layout Primitives */
+  .cq-hero-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.85fr) minmax(0, 0.78fr) minmax(0, 0.78fr);
+    gap: 0.85rem;
+  }
+
+  .cq-two-col {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+
+  .cq-master-detail {
+    display: grid;
+    grid-template-columns: 16.5rem minmax(0, 1fr);
+    gap: 1rem;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .cq-flex-fill {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .cq-master-list {
+    flex: 1 1 0%;
+    min-height: 0;
+  }
+
+  .cq-detail-pane {
+    min-height: 0;
+  }
+
+  .cq-detail-list {
+    flex: 1 1 0%;
+    min-height: 0;
+  }
+
+  .cq-match-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 15.5rem minmax(0, 1fr);
+    gap: 0.9rem;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .cq-match-pane {
+    height: 100%;
+    min-height: 0;
+  }
+
+  .cq-match-list {
+    flex: 1 1 0%;
+    min-height: 0;
+  }
+
+  .cq-buffs-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.85rem;
+  }
+
+  .cq-roster-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+    gap: 0.75rem;
+  }
+
+  .cq-settings-layout {
+    display: grid;
+    grid-template-columns: 13.5rem minmax(0, 1fr);
+    gap: 1.25rem;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .cq-prop-gauges {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .cq-pair-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 10rem minmax(0, 1fr) 8.25rem;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  /* Universal Container-Query Responsive Grids (always respond to window width, never 1920px viewport) */
+  .cq-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .cq-grid-2-wide {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .cq-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.625rem;
+  }
+
+  .cq-flex-row {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 0.75rem;
+  }
+
+  .cq-setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .cq-hide-narrow {
+    display: inline-flex;
+  }
+
+  .cq-hide-compact {
+    display: inline-flex;
+  }
+
+  /* Hide empty SectionCards during live Settings search */
+  .settings-search-active section.obs-plate:not(:has([data-setting-row="true"])) {
+    display: none;
+  }
+
+  /* Responsive Top Header (single row wide, clean 2-row full-width nav when narrow) */
+  .cq-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 1rem;
+    gap: 0.5rem;
+    flex-shrink: 0;
+  }
+
+  .cq-header-nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.125rem;
+    flex-wrap: nowrap;
+  }
+
+  @container maraswin (max-width: 56rem) {
+    .cq-header {
+      flex-wrap: wrap;
+      padding: 0 0.625rem;
+      row-gap: 0;
+    }
+
+    .cq-header-nav {
+      order: 3;
+      flex: 1 0 100%;
+      flex-wrap: wrap;
+      justify-content: space-around;
+      border-top: 1px solid var(--border-divider);
+      padding: 0 0.125rem;
+    }
+
+    .rpg-nav-tab {
+      padding: 0.5rem 0.425rem;
+      font-size: 0.6875rem;
+      letter-spacing: 0.05em;
+    }
+
+    .cq-grid-2-wide {
+      grid-template-columns: 1fr;
+    }
+
+    .cq-match-grid {
+      grid-template-columns: 1fr;
+      grid-auto-rows: auto;
+      align-content: start;
+      overflow-y: auto;
+      padding-right: 0.375rem;
+    }
+
+    .cq-match-pane {
+      height: auto;
+    }
+
+    .cq-match-list {
+      flex: 0 0 auto;
+      height: 13.5rem;
+    }
+  }
+
+  @container maraswin (max-width: 48rem) {
+    .cq-hero-row {
+      grid-template-columns: 1fr;
+    }
+    .cq-two-col {
+      grid-template-columns: 1fr;
+    }
+    .cq-grid-3 {
+      grid-template-columns: 1fr;
+    }
+    .cq-flex-row {
+      flex-direction: column;
+    }
+    .cq-master-detail {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto auto;
+      align-content: start;
+      overflow-y: auto;
+      padding-right: 0.375rem;
+    }
+    .cq-flex-fill {
+      flex: 0 0 auto;
+      height: auto;
+      overflow: visible;
+    }
+    .cq-master-list {
+      flex: 0 0 auto;
+      height: 13.5rem;
+    }
+    .cq-detail-pane {
+      min-height: 18rem;
+    }
+    .cq-detail-list {
+      flex: 0 0 auto;
+      height: 18rem;
+    }
+    .cq-buffs-grid {
+      grid-template-columns: 1fr;
+    }
+    .cq-settings-layout {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 0.625rem;
+    }
+    .cq-prop-gauges {
+      grid-template-columns: 1fr;
+    }
+    .cq-pair-row {
+      grid-template-columns: minmax(0, 1fr) 5.5rem minmax(0, 1fr) 2rem;
+      gap: 0.5rem;
+    }
+    .cq-hide-narrow {
+      display: none;
+    }
+  }
+
+  @container maraswin (max-width: 38rem) {
+    .cq-grid-2 {
+      grid-template-columns: 1fr;
+    }
+    .cq-setting-row {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.5rem;
+    }
+    .cq-hide-compact {
+      display: none;
+    }
+  }
+
+  @container maraswin (min-width: 72rem) {
+    .cq-buffs-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .cq-master-detail {
+      grid-template-columns: 19rem minmax(0, 1fr);
+    }
+  }
 }

@@ -101,6 +101,7 @@ bool Function GetMigrationDone()
 EndFunction
 
 bool adoptionInProgress = false
+int activeSandboxHouseId = 0
 
 Function AdoptChild(Actor child, Actor spouseToAdopWith = none, Location houseToMove = None, int childStage = 2, bool multipleAdoptions = false, Actor bioMother = none, Actor bioFather = none, int syntheticID = 0, bool forceSingleParent = false, bool isMigrating = false)
     if(child == none)
@@ -736,27 +737,50 @@ Function PlayerLocationChanged(Location newLoc, Location oldLoc, bool onGameLoad
         PoorCounter = MARAS.GetChildPoorCounter()
     endif
     TTM_Debug.debug("TTM_ServiceChildrenLogic:PlayerLocationChanged:newLoc:" + newLoc + ":oldLoc:" + oldLoc + ":currLoc:"+ Game.GetPlayer().GetCurrentLocation())
-    ;Determine whether to trigger a Welcome Home event.
-    bool isNewLocPlayerHouse = (newLoc != None) && newLoc.HasKeywordString("LocTypePlayerHouse")
+    int currentHouseId = MARAS.GetCurrentPlayerHouseFormID()
+    bool isNewLocPlayerHouse = (currentHouseId != 0) || ((newLoc != None) && newLoc.HasKeywordString("LocTypePlayerHouse"))
+    if (currentHouseId == 0 && newLoc != None && newLoc.HasKeywordString("LocTypePlayerHouse"))
+        currentHouseId = newLoc.GetFormID()
+    endif
     bool isOldLocPlayerHouse = (oldLoc != None) && oldLoc.HasKeywordString("LocTypePlayerHouse")
     bool enteredPlayerHouse = (!isOldLocPlayerHouse && isNewLocPlayerHouse)
     bool leftPlayerHouse = (isOldLocPlayerHouse && !isNewLocPlayerHouse)
+    SyncHouseSandbox(currentHouseId, newLoc, enteredPlayerHouse, leftPlayerHouse, onGameLoad)
+EndFunction
+
+Function OnPlayerCustomHouseCellChanged(int houseFormId, bool entered)
+    ForcegreetEventReady = false
+    Location currLoc = Game.GetPlayer().GetCurrentLocation()
+    if (entered && houseFormId != 0)
+        SyncHouseSandbox(houseFormId, currLoc, true, false, false)
+    else
+        int fallbackHouseId = MARAS.GetCurrentPlayerHouseFormID()
+        SyncHouseSandbox(fallbackHouseId, currLoc, false, true, false)
+    endif
+EndFunction
+
+Function SyncHouseSandbox(int currentHouseId, Location newLoc, bool enteredPlayerHouse, bool leftPlayerHouse, bool onGameLoad = false)
+    bool isInPlayerHouse = (currentHouseId != 0)
     bool needQstStart = false
 
-    TTM_Debug.debug("TTM_ServiceChildrenLogic:PlayerLocationChanged:enteredPlayerHouse:" + enteredPlayerHouse)
-    TTM_Debug.debug("TTM_ServiceChildrenLogic:PlayerLocationChanged:leftPlayerHouse:" + leftPlayerHouse)
     Quest TTM_ChildreSandboxQst = TTM_Data.GetChildreSandboxQuest()
 
-    TTM_Debug.debug("TTM_ServiceChildrenLogic:PlayerLocationChanged:onGameLoad:" + onGameLoad)
-    TTM_Debug.debug("TTM_ServiceChildrenLogic:PlayerLocationChanged:TTM_ChildreSandboxQst.IsRunning():" + TTM_ChildreSandboxQst.IsRunning())
+    TTM_Debug.debug("TTM_ServiceChildrenLogic:SyncHouseSandbox:houseId:" + currentHouseId + ":entered:" + enteredPlayerHouse + ":left:" + leftPlayerHouse + ":onGameLoad:" + onGameLoad + ":running:" + TTM_ChildreSandboxQst.IsRunning())
 
-    if(onGameLoad && isNewLocPlayerHouse)
+    if(isInPlayerHouse)
         if(TTM_ChildreSandboxQst.IsRunning())
             LocationAlias qstHomeLocAL = TTM_ChildreSandboxQst.GetAliasByName("CurrentHomeLocation") as LocationAlias
-            Location qstHomeLoc = qstHomeLocAL.GetLocation()
-            if(qstHomeLoc != newLoc)
-                TTM_Debug.debug("TTM_ServiceChildrenLogic:PlayerLocationChanged:qstHomeLoc:" + qstHomeLoc)
+            Location qstHomeLoc = None
+            if (qstHomeLocAL != None)
+                qstHomeLoc = qstHomeLocAL.GetLocation()
+            endif
+            bool mismatch = (activeSandboxHouseId != 0 && activeSandboxHouseId != currentHouseId)
+            if (!mismatch && newLoc != None && qstHomeLoc != None && qstHomeLoc != newLoc)
+                mismatch = true
+            endif
+            if(onGameLoad || mismatch)
                 TTM_ChildreSandboxQst.Stop()
+                activeSandboxHouseId = 0
                 needQstStart = true
             endif
         else
@@ -764,16 +788,18 @@ Function PlayerLocationChanged(Location newLoc, Location oldLoc, bool onGameLoad
         endif
     endif
 
-    if(onGameLoad && !isNewLocPlayerHouse && TTM_ChildreSandboxQst.IsRunning())
+    if(onGameLoad && !isInPlayerHouse && TTM_ChildreSandboxQst.IsRunning())
         TTM_ChildreSandboxQst.Stop()
+        activeSandboxHouseId = 0
     endif
 
-    TTM_Debug.debug("TTM_ServiceChildrenLogic:PlayerLocationChanged:enteredPlayerHouse:" + enteredPlayerHouse + ":needQstStart:" + needQstStart)
+    if(isInPlayerHouse && (enteredPlayerHouse || needQstStart))
+        Actor[] children = MARAS.GetChildrenAssignedToHouseById(currentHouseId)
+        if (children.Length == 0 && newLoc != None)
+            children = MARAS.GetChildrenAssignedToHouse(newLoc)
+        endif
 
-    if(enteredPlayerHouse || needQstStart)
-        Actor[] children = MARAS.GetChildrenAssignedToHouse(newLoc)
-
-        TTM_Debug.debug("TTM_ServiceChildrenLogic:PlayerLocationChanged:children.Length:" + children.Length)
+        TTM_Debug.debug("TTM_ServiceChildrenLogic:SyncHouseSandbox:children.Length:" + children.Length)
 
         ; Only Stage 2 Young Children join TTM_ChildrenSandbox (Stage 1 physical Infants stay on base sandbox FE0AF06A without ForceGreet).
         int eligibleCount = 0
@@ -787,46 +813,53 @@ Function PlayerLocationChanged(Location newLoc, Location oldLoc, bool onGameLoad
 
         if(eligibleCount > 0)
             bool started = TTM_ChildreSandboxQst.Start()
-            TTM_Debug.debug("TTM_ServiceChildrenLogic:PlayerLocationChanged:started:" + started)
+            TTM_Debug.debug("TTM_ServiceChildrenLogic:SyncHouseSandbox:started:" + started)
             int tries = 4
             int j = 0
             while (j < tries && !TTM_ChildreSandboxQst.IsRunning())
                 Utility.Wait(0.5)
                 j += 1
             endwhile
-            int i = 0
-            int aliasSlot = 0
-            while(aliasSlot < numOfChildrenPerLocation && i < children.Length)
-                Actor child = children[i]
-                if (child != None && MARAS.GetChildStage(child.GetFormID()) == 2)
-                    int childAliasIndex = aliasSlot + 1
-                    string normalizedIndex = ""
-                    if(childAliasIndex < 10)
-                        normalizedIndex = "0" + childAliasIndex
-                    else
-                        normalizedIndex = "" + childAliasIndex
+            if (TTM_ChildreSandboxQst.IsRunning())
+                activeSandboxHouseId = currentHouseId
+                int i = 0
+                int aliasSlot = 0
+                while(aliasSlot < numOfChildrenPerLocation && i < children.Length)
+                    Actor child = children[i]
+                    if (child != None && MARAS.GetChildStage(child.GetFormID()) == 2)
+                        int childAliasIndex = aliasSlot + 1
+                        string normalizedIndex = ""
+                        if(childAliasIndex < 10)
+                            normalizedIndex = "0" + childAliasIndex
+                        else
+                            normalizedIndex = "" + childAliasIndex
+                        endif
+                        TTM_Utils.SetActorAlias(TTM_ChildreSandboxQst, "Child0" + normalizedIndex, child)
+                        aliasSlot += 1
                     endif
-                    TTM_Utils.SetActorAlias(TTM_ChildreSandboxQst, "Child0" + normalizedIndex, child)
-                    aliasSlot += 1
-                endif
-                i += 1
-            endwhile
-            ReadyForcegreetEvent(newLoc)
+                    i += 1
+                endwhile
+                MARAS.FillCustomHouseSandboxAliases(TTM_ChildreSandboxQst, currentHouseId)
+                ReadyForcegreetEvent(newLoc)
+            endif
         endif
     endif
 
-    if(!isNewLocPlayerHouse && TTM_ChildreSandboxQst.IsRunning())
+    if(!isInPlayerHouse && TTM_ChildreSandboxQst.IsRunning())
         TTM_ChildreSandboxQst.Stop()
+        activeSandboxHouseId = 0
     endif
 
-    if(enteredPlayerHouse || leftPlayerHouse)
-        Actor[] children = MARAS.GetChildrenAssignedToHouse(newLoc)
-        if(children.Length > 0)
-            int i = 0
-            while(i < numOfChildrenPerLocation && i < children.Length)
-                Actor child = children[i]
-                child.EvaluatePackage()
-                i += 1
+    if(isInPlayerHouse && (enteredPlayerHouse || leftPlayerHouse))
+        Actor[] evalChildren = MARAS.GetChildrenAssignedToHouseById(currentHouseId)
+        if(evalChildren.Length > 0)
+            int k = 0
+            while(k < numOfChildrenPerLocation && k < evalChildren.Length)
+                Actor evalChild = evalChildren[k]
+                if (evalChild != None)
+                    evalChild.EvaluatePackage()
+                endif
+                k += 1
             endwhile
         endif
     endif

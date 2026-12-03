@@ -4,6 +4,8 @@ import { RelationshipStatus } from '../../types'
 import { PLAYER_FORM_ID } from '../../data/mockData'
 import { SearchInput } from '../shared/SearchInput'
 import { AppTooltip } from '../shared/AppTooltip'
+import { TechnicalBadge } from '../shared/TechnicalBadge'
+import { useWindowLayout } from '../layout/WindowLayoutContext'
 import { HouseSelectionModal, HouseOccupantInfo } from './HouseSelectionModal'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import {
@@ -24,6 +26,8 @@ import { useTranslation } from '../../i18n'
 
 export const AdoptionSubPage: React.FC = () => {
   const { t, revision } = useTranslation()
+  const { isNarrow } = useWindowLayout()
+  const [narrowPane, setNarrowPane] = useState<'children' | 'parents'>('children')
   const npcProfiles = useMarasStore((s) => s.npcProfiles)
   const childrenStore = useMarasStore((s) => s.children)
   const relationships = useMarasStore((s) => s.relationships)
@@ -560,73 +564,58 @@ export const AdoptionSubPage: React.FC = () => {
     })
   }
 
-  return (
-    <div className="flex h-full w-full gap-[1rem] overflow-hidden select-none font-ui">
-      {/* LEFT COLUMN: Child-Centric List of All Skyrim Children */}
-      <div className="w-[22rem] flex flex-col gap-[0.75rem] bg-panel border border-border-divider rounded-lg p-[1rem] overflow-hidden flex-shrink-0">
+  const childrenPane = (
+    <div className="w-full h-full min-h-0 flex flex-col gap-[0.625rem] obs-plate p-[0.875rem] overflow-hidden">
         {/* Header */}
-        <div className="flex items-center gap-[0.5rem] pb-[0.5rem] border-b border-border-divider">
-          <Baby className="w-[1.25em] h-[1.25em] text-accent" />
-          <div>
-            <h2 className="text-sm font-bold text-accent-bright">{t('matchmaking.adoption.childrenHeader')}</h2>
-            <p className="text-[0.6875rem] text-foreground-muted">{t('matchmaking.adoption.childrenSubheader')}</p>
+        <div className="flex items-center gap-[0.5rem] pb-[0.5rem] border-b border-border-divider shrink-0">
+          <span className="medallion w-[2rem] h-[2rem] border-status-rose/40">
+            <Baby className="w-[1rem] h-[1rem] text-status-rose" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="rpg-title text-xs text-accent-bright truncate">{t('matchmaking.adoption.childrenHeader')}</h2>
+            <p className="text-[0.6875rem] text-foreground-muted truncate">{t('matchmaking.adoption.childrenSubheader')}</p>
           </div>
         </div>
 
-        {/* Filter Controls */}
-        <div className="space-y-[0.5rem]">
+        {/* Search + Compact Wrapping Filter Pills */}
+        <div className="space-y-[0.5rem] shrink-0">
           <SearchInput
             value={searchChildQuery}
             placeholder={t('matchmaking.adoption.searchChildPlaceholder')}
             onChange={setSearchChildQuery}
           />
 
-          <div className="grid grid-cols-2 gap-[0.25rem] text-xs">
-            <button
-              onClick={() => setFilterStatus('all')}
-              className={`py-[0.375rem] px-[0.5rem] rounded border font-semibold transition-colors cursor-pointer text-[0.6875rem] flex items-center justify-between ${filterStatus === 'all'
-                ? 'bg-accent text-panel border-accent'
-                : 'bg-panel-inset hover:bg-interactive-hover text-foreground-secondary border-border-subtle'
-                }`}
-            >
-              <span>{t('matchmaking.adoption.filterAll')}</span>
-              <span className="opacity-80">({childrenWithAdoptionInfo.length})</span>
-            </button>
-            <button
-              onClick={() => setFilterStatus('available')}
-              className={`py-[0.375rem] px-[0.5rem] rounded border font-semibold transition-colors cursor-pointer text-[0.6875rem] flex items-center justify-between ${filterStatus === 'available'
-                ? 'bg-status-success text-panel border-status-success'
-                : 'bg-panel-inset hover:bg-interactive-hover text-foreground-secondary border-border-subtle'
-                }`}
-            >
-              <span>{t('matchmaking.adoption.filterAvailable')}</span>
-              <span className="opacity-80">({availableUnassignedCount})</span>
-            </button>
-            <button
-              onClick={() => setFilterStatus('adopted')}
-              className={`py-[0.375rem] px-[0.5rem] rounded border font-semibold transition-colors cursor-pointer text-[0.6875rem] flex items-center justify-between ${filterStatus === 'adopted'
-                ? 'bg-accent-soft text-accent-bright border-border-accent'
-                : 'bg-panel-inset hover:bg-interactive-hover text-foreground-secondary border-border-subtle'
-                }`}
-            >
-              <span>{t('matchmaking.adoption.filterAdopted')}</span>
-              <span className="opacity-80">({adoptedChildrenCount})</span>
-            </button>
-            <button
-              onClick={() => setFilterStatus('biological')}
-              className={`py-[0.375rem] px-[0.5rem] rounded border font-semibold transition-colors cursor-pointer text-[0.6875rem] flex items-center justify-between ${filterStatus === 'biological'
-                ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                : 'bg-panel-inset hover:bg-interactive-hover text-foreground-secondary border-border-subtle'
-                }`}
-            >
-              <span>{t('matchmaking.adoption.filterBiological')}</span>
-              <span className="opacity-80">({biologicalChildrenCount})</span>
-            </button>
+          <div className="flex flex-wrap gap-[0.3125rem] text-[0.6875rem]">
+            {(
+              [
+                { id: 'all' as const, label: t('matchmaking.adoption.filterAll'), count: childrenWithAdoptionInfo.length },
+                { id: 'available' as const, label: t('matchmaking.adoption.filterAvailable'), count: availableUnassignedCount },
+                { id: 'adopted' as const, label: t('matchmaking.adoption.filterAdopted'), count: adoptedChildrenCount },
+                { id: 'biological' as const, label: t('matchmaking.adoption.filterBiological'), count: biologicalChildrenCount },
+              ]
+            ).map((f) => {
+              const active = filterStatus === f.id
+              return (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setFilterStatus(f.id)}
+                  className={`px-[0.5rem] py-[0.2rem] rounded-sm border font-semibold transition-colors cursor-pointer inline-flex items-center gap-[0.3rem] ${
+                    active
+                      ? 'bg-accent-soft text-accent-bright border-border-strong'
+                      : 'bg-panel-inset text-foreground-secondary border-border-divider hover:border-border-accent hover:text-foreground-primary'
+                  }`}
+                >
+                  <span>{f.label}</span>
+                  <span className="rpg-num text-[0.625rem] opacity-80">{f.count}</span>
+                </button>
+              )
+            })}
           </div>
         </div>
 
         {/* Children Scroll List */}
-        <ScrollArea className="flex-1 min-h-0 border border-border-subtle rounded-md p-[0.375rem] bg-panel-inset">
+        <ScrollArea className="flex-1 min-h-0 border border-border-divider rounded-sm p-[0.375rem] bg-panel-inset/50">
           <div className="space-y-[0.375rem]">
             {filteredChildren.map((item) => {
               const child = item.profile
@@ -638,78 +627,82 @@ export const AdoptionSubPage: React.FC = () => {
               return (
                 <div
                   key={child.formId}
-                  onClick={() => setSelectedChildId(child.formId)}
-                  className={`p-[0.625rem] rounded-md border flex items-center justify-between text-xs cursor-pointer transition-all ${isSelected
-                    ? 'bg-accent-soft text-accent-bright border-border-accent font-semibold shadow-sm'
-                    : 'bg-panel-raised hover:bg-interactive-hover text-foreground-primary border-border-divider'
+                  onClick={() => {
+                    setSelectedChildId(child.formId)
+                    if (isNarrow) setNarrowPane('parents')
+                  }}
+                  className={`p-[0.625rem] rounded-sm border space-y-[0.3125rem] text-xs cursor-pointer transition-colors min-w-0 ${isSelected
+                    ? 'obs-plate-hero font-semibold'
+                    : 'obs-plate obs-plate-interactive'
                     }`}
                 >
-                  <div className="flex items-center gap-[0.5rem]">
-                    <Baby className={`w-[1.125em] h-[1.125em] flex-shrink-0 ${isSelected ? 'text-accent' : 'text-foreground-muted'}`} />
-                    <div>
-                      <div className="text-xs font-bold flex items-center gap-[0.375rem]">
-                        <span>{child.name}</span>
-                        <span className="text-[0.6875rem] font-mono text-foreground-muted">({child.formId})</span>
-                      </div>
-                      <div className="text-[0.6875rem] text-foreground-muted flex items-center gap-[0.25rem] flex-wrap">
-                        <span>{child.currentHome || child.race}</span>
-                        {child.pluginName && (
-                          <>
-                            <span>•</span>
-                            <span className="font-mono text-[0.625rem] text-foreground-muted bg-panel-inset px-[0.25rem] py-[0.0625rem] rounded border border-border-subtle" title={t('shared.pluginTooltip', { plugin: child.pluginName })}>
-                              {child.pluginName}
-                            </span>
-                          </>
-                        )}
-                        {item.isAdopted && item.childRecord?.timestamp != null && item.childRecord.timestamp > 0 && (
-                          <span className="ml-[0.25rem]">
-                            • {formatGameDay(item.childRecord.timestamp, currentGameDay)}
+                  {/* Row 1: Icon + Child Name (left) & Status Badge (right, never clipped) */}
+                  <div className="flex items-center justify-between gap-[0.375rem] min-w-0">
+                    <div className="flex items-center gap-[0.375rem] min-w-0 flex-1">
+                      <Baby className={`w-[1.05em] h-[1.05em] shrink-0 ${isSelected ? 'text-accent-bright' : 'text-status-rose'}`} />
+                      <span className="text-xs font-bold truncate">{child.name}</span>
+                    </div>
+
+                    <div className="shrink-0 whitespace-nowrap">
+                      {item.isAdopted ? (
+                        <span className="px-[0.375rem] py-[0.125rem] rounded-sm text-[0.625rem] font-semibold bg-accent-soft text-accent-bright border border-border-strong whitespace-nowrap">
+                          {t('matchmaking.adoption.adoptedNounBadge', { noun: sonOrDaughter, symbol: genderSymbol })}
+                        </span>
+                      ) : item.isBiological ? (
+                        <span className="px-[0.375rem] py-[0.125rem] rounded-sm text-[0.625rem] font-semibold bg-status-success-soft text-status-success border border-status-success/40 whitespace-nowrap">
+                          {t('matchmaking.adoption.biologicalNounBadge', { noun: sonOrDaughter, symbol: genderSymbol })}
+                        </span>
+                      ) : item.isBlocked ? (
+                        <AppTooltip content={item.blockedReason || t('matchmaking.adoption.blockedTitleFallback')}>
+                          <span className="px-[0.375rem] py-[0.125rem] rounded-sm text-[0.625rem] font-semibold bg-status-warning-soft text-status-warning border border-status-warning/40 whitespace-nowrap">
+                            {t('matchmaking.adoption.blockedBadge', { symbol: genderSymbol })}
                           </span>
-                        )}
-                        {item.isBiological && (item.parentAName || item.parentBName) && (
-                          <span className="ml-[0.25rem] text-emerald-400/90 truncate max-w-[10rem]">
-                            •{' '}
-                            {item.parentAName && item.parentBName
-                              ? t('matchmaking.adoption.parentsPair', {
-                                  parentA: item.parentAName,
-                                  parentB: item.parentBName,
-                                })
-                              : t('matchmaking.adoption.parentSingle', {
-                                  parent: item.parentAName || item.parentBName || '',
-                                })}
-                          </span>
-                        )}
-                        {item.isBlocked && item.blockedReason && (
-                          <span className="ml-[0.25rem] text-amber-400/90 truncate max-w-[14rem]" title={item.blockedReason}>
-                            • {item.blockedReason}
-                          </span>
-                        )}
-                      </div>
+                        </AppTooltip>
+                      ) : (
+                        <span className="px-[0.375rem] py-[0.125rem] rounded-sm text-[0.625rem] font-semibold bg-status-success-soft text-status-success border border-status-success/40 whitespace-nowrap">
+                          {t('matchmaking.adoption.availableBadge', { symbol: genderSymbol })}
+                        </span>
+                      )}
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-[0.25rem] shrink-0 whitespace-nowrap">
-                    {item.isAdopted ? (
-                      <span className="px-[0.375rem] py-[0.125rem] rounded text-[0.625rem] font-semibold bg-accent-soft text-accent-bright border border-border-accent whitespace-nowrap">
-                        {t('matchmaking.adoption.adoptedNounBadge', { noun: sonOrDaughter, symbol: genderSymbol })}
-                      </span>
-                    ) : item.isBiological ? (
-                      <span className="px-[0.375rem] py-[0.125rem] rounded text-[0.625rem] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 whitespace-nowrap">
-                        {t('matchmaking.adoption.biologicalNounBadge', { noun: sonOrDaughter, symbol: genderSymbol })}
-                      </span>
-                    ) : item.isBlocked ? (
-                      <span
-                        className="px-[0.375rem] py-[0.125rem] rounded text-[0.625rem] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30 whitespace-nowrap"
-                        title={item.blockedReason || t('matchmaking.adoption.blockedTitleFallback')}
-                      >
-                        {t('matchmaking.adoption.blockedBadge', { symbol: genderSymbol })}
-                      </span>
-                    ) : (
-                      <span className="px-[0.375rem] py-[0.125rem] rounded text-[0.625rem] font-semibold bg-status-success-soft text-status-success border border-status-success whitespace-nowrap">
-                        {t('matchmaking.adoption.availableBadge', { symbol: genderSymbol })}
+                  {/* Row 2: Location, TechnicalBadge, Adoption Date */}
+                  <div className="text-[0.6875rem] text-foreground-muted flex items-center gap-[0.3125rem] flex-wrap pl-[1.425rem] min-w-0">
+                    <span className="truncate">{child.currentHome || child.race}</span>
+                    <TechnicalBadge formId={child.formId} pluginName={child.pluginName} />
+                    {item.isAdopted && item.childRecord?.timestamp != null && item.childRecord.timestamp > 0 && (
+                      <span>
+                        · {formatGameDay(item.childRecord.timestamp, currentGameDay)}
                       </span>
                     )}
                   </div>
+
+                  {/* Row 3: Biological Parents or Blocked Reason */}
+                  {item.isBiological && (item.parentAName || item.parentBName) && (() => {
+                    const parentsLabel =
+                      item.parentAName && item.parentBName
+                        ? t('matchmaking.adoption.parentsPair', {
+                            parentA: item.parentAName,
+                            parentB: item.parentBName,
+                          })
+                        : t('matchmaking.adoption.parentSingle', {
+                            parent: item.parentAName || item.parentBName || '',
+                          })
+                    return (
+                      <AppTooltip content={parentsLabel}>
+                        <div className="text-[0.6875rem] text-status-success truncate pl-[1.425rem]">
+                          · {parentsLabel}
+                        </div>
+                      </AppTooltip>
+                    )
+                  })()}
+                  {item.isBlocked && item.blockedReason && (
+                    <AppTooltip content={item.blockedReason}>
+                      <div className="text-[0.6875rem] text-status-warning truncate pl-[1.425rem]">
+                        · {item.blockedReason}
+                      </div>
+                    </AppTooltip>
+                  )}
                 </div>
               )
             })}
@@ -722,47 +715,53 @@ export const AdoptionSubPage: React.FC = () => {
           </div>
         </ScrollArea>
       </div>
+  )
 
-      {/* RIGHT COLUMN: Target Adoptive Parent Selection for Selected Child */}
-      <div className="flex-1 flex flex-col gap-[0.75rem] bg-panel border border-border-divider rounded-lg p-[1rem] overflow-hidden">
+  const parentsPane = (
+    <div className="w-full h-full min-w-0 min-h-0 flex flex-col gap-[0.75rem] obs-plate p-[0.875rem] overflow-hidden">
         {selectedChildInfo ? (
           <>
             {/* Header / Selected Child Banner */}
-            <div className="p-[0.875rem] rounded-lg bg-panel-raised border border-border-accent flex items-center justify-between gap-[1rem] shadow-sm">
-              <div className="flex items-center gap-[0.75rem]">
+            <div className="p-[0.875rem] rounded-lg bg-panel-raised border border-border-accent flex flex-wrap items-center justify-between gap-[0.75rem] shadow-sm">
+              <div className="flex items-center gap-[0.75rem] min-w-0 flex-1">
                 <div className="p-[0.625rem] rounded-full bg-accent-soft text-accent border border-border-accent">
                   <Baby className="w-[1.75em] h-[1.75em]" />
                 </div>
                 <div>
                   <div className="flex items-center gap-[0.5rem] flex-wrap">
                     <h2 className="text-base font-bold text-accent-bright">{selectedChildInfo.profile.name}</h2>
-                    <button
-                      onClick={() => openNpcDetail(selectedChildInfo.profile.formId)}
-                      className="text-foreground-muted hover:text-accent p-[0.125rem] rounded cursor-pointer transition-colors"
-                      title={t('matchmaking.adoption.inspectChildTooltip')}
-                    >
-                      <ExternalLink className="w-[0.875em] h-[0.875em]" />
-                    </button>
+                    <AppTooltip content={t('matchmaking.adoption.inspectChildTooltip')}>
+                      <button
+                        onClick={() => openNpcDetail(selectedChildInfo.profile.formId)}
+                        className="text-foreground-muted hover:text-accent p-[0.125rem] rounded cursor-pointer transition-colors"
+                        aria-label={t('matchmaking.adoption.inspectChildTooltip')}
+                      >
+                        <ExternalLink className="w-[0.875em] h-[0.875em]" />
+                      </button>
+                    </AppTooltip>
 
                     {(() => {
                       const isF = resolveIsFemale(selectedChildInfo.childRecord, selectedChildInfo.profile)
                       if (isF === undefined) return null
                       return (
-                        <span
-                          className={`text-[0.625rem] font-bold px-[0.25rem] py-[0.0625rem] rounded border ${isF ? 'bg-pink-500/20 text-pink-300 border-pink-500/30' : 'bg-blue-500/20 text-blue-300 border-blue-500/30'}`}
-                          title={isF ? t('household.children.daughterTitle') : t('household.children.sonTitle')}
-                        >
-                          {isF ? t('household.children.daughterBadge') : t('household.children.sonBadge')}
-                        </span>
+                        <AppTooltip content={isF ? t('household.children.daughterTitle') : t('household.children.sonTitle')}>
+                          <span
+                            className={`text-[0.625rem] font-bold px-[0.3125rem] py-[0.0625rem] rounded-sm border ${isF ? 'bg-status-rose-soft text-status-rose border-status-rose/40' : 'bg-accent-soft text-accent-bright border-border-subtle'}`}
+                          >
+                            {isF ? t('household.children.daughterBadge') : t('household.children.sonBadge')}
+                          </span>
+                        </AppTooltip>
                       )
                     })()}
                   </div>
                   <div className="flex items-center gap-[0.5rem] flex-wrap">
                     <span className="text-xs text-foreground-muted font-mono">({selectedChildInfo.profile.formId})</span>
                     {selectedChildInfo.profile.pluginName && (
-                      <span className="text-[0.625rem] font-mono text-foreground-muted bg-panel-inset px-[0.25rem] py-[0.0625rem] rounded border border-border-subtle" title={t('shared.pluginTooltip', { plugin: selectedChildInfo.profile.pluginName })}>
-                        {selectedChildInfo.profile.pluginName}
-                      </span>
+                      <AppTooltip content={t('shared.pluginTooltip', { plugin: selectedChildInfo.profile.pluginName })}>
+                        <span className="text-[0.625rem] font-mono text-foreground-muted bg-panel-inset px-[0.25rem] py-[0.0625rem] rounded border border-border-subtle">
+                          {selectedChildInfo.profile.pluginName}
+                        </span>
+                      </AppTooltip>
                     )}
                   </div>
 
@@ -813,7 +812,7 @@ export const AdoptionSubPage: React.FC = () => {
             </div>
 
             {/* Sub-Header & Search Parent Filter */}
-            <div className="flex items-center justify-between pt-[0.25rem]">
+            <div className="flex flex-wrap items-center justify-between gap-[0.5rem] pt-[0.25rem]">
               <div className="flex items-center gap-[0.375rem]">
                 <User className="w-[1.125em] h-[1.125em] text-accent" />
                 <h3 className="text-xs font-bold text-foreground-primary uppercase tracking-wider">
@@ -821,13 +820,12 @@ export const AdoptionSubPage: React.FC = () => {
                 </h3>
               </div>
 
-              <div className="w-[14rem]">
-                <SearchInput
-                  value={searchParentQuery}
-                  placeholder={t('matchmaking.adoption.searchParentPlaceholder')}
-                  onChange={setSearchParentQuery}
-                />
-              </div>
+              <SearchInput
+                value={searchParentQuery}
+                placeholder={t('matchmaking.adoption.searchParentPlaceholder')}
+                onChange={setSearchParentQuery}
+                className="w-[14rem] max-w-full"
+              />
             </div>
 
             {/* Blocked Child Warning Banner */}
@@ -859,7 +857,7 @@ export const AdoptionSubPage: React.FC = () => {
             )}
 
             {/* List of Adult Candidate NPCs for Adoption */}
-            <ScrollArea key={selectedChildId} className="flex-1 min-h-0 pr-[0.375rem]">
+            <ScrollArea key={selectedChildId} className="flex-1 min-h-0">
               <div className="space-y-[0.625rem]">
                 {filteredAdults.map((adult) => {
                   const guardianScore = isGuardianCandidate(adult)
@@ -870,35 +868,35 @@ export const AdoptionSubPage: React.FC = () => {
                   return (
                     <div
                       key={adult.key}
-                      className={`p-[0.875rem] rounded-lg border flex items-center justify-between gap-[1rem] transition-all ${
+                      className={`p-[0.875rem] rounded-md border flex flex-wrap items-center justify-between gap-[0.625rem] transition-all ${
                         isCurrentGuardian
                           ? isBioParent
-                            ? 'bg-emerald-500/10 border-emerald-500/30'
+                            ? 'bg-status-success-soft border-status-success/40'
                             : 'bg-accent-soft/40 border-border-accent'
                           : isBioParent
-                          ? 'bg-emerald-500/10 border-emerald-500/30 hover:bg-emerald-500/15'
-                          : 'bg-panel-inset hover:bg-panel-raised border-border-divider'
+                          ? 'bg-status-success-soft border-status-success/35 hover:border-status-success/55'
+                          : 'obs-plate obs-plate-interactive'
                       }`}
                     >
                       {/* Adult NPC Info */}
-                      <div className="flex items-center gap-[0.75rem]">
+                      <div className="flex items-center gap-[0.75rem] min-w-0 flex-1">
                         <div
-                          className={`p-[0.5rem] rounded-full border ${
+                          className={`p-[0.5rem] rounded-full border shrink-0 ${
                             isBioParent
-                              ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
+                              ? 'bg-status-success-soft text-status-success border-status-success/40'
                               : isCurrentGuardian
                               ? 'bg-accent-soft text-accent border-border-accent'
                               : 'bg-panel-raised text-accent border border-border-subtle'
                           }`}
                         >
                           {isBioParent ? (
-                            <Heart className="w-[1.25em] h-[1.25em] fill-emerald-400/30 text-emerald-400" />
+                            <Heart className="w-[1.25em] h-[1.25em] text-status-success" />
                           ) : (
                             <User className="w-[1.25em] h-[1.25em]" />
                           )}
                         </div>
 
-                        <div>
+                        <div className="min-w-0 flex-1">
                           <div className="text-sm font-bold text-foreground-primary flex items-center gap-[0.375rem] flex-wrap">
                             <span>{adult.name}</span>
                             {adult.badgeLabel && (
@@ -907,8 +905,8 @@ export const AdoptionSubPage: React.FC = () => {
                               </span>
                             )}
                             {bioInfo && (
-                              <span className="px-[0.375rem] py-[0.0625rem] rounded text-[0.6875rem] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-[0.25rem] whitespace-nowrap shadow-sm">
-                                <Heart className="w-[0.75rem] h-[0.75rem] fill-emerald-400 text-emerald-400 shrink-0" />
+                              <span className="px-[0.375rem] py-[0.0625rem] rounded-sm text-[0.6875rem] font-semibold bg-status-success-soft text-status-success border border-status-success/40 flex items-center gap-[0.25rem] whitespace-nowrap">
+                                <Heart className="w-[0.75rem] h-[0.75rem] text-status-success shrink-0" />
                                 <span>{bioInfo.label}</span>
                               </span>
                             )}
@@ -924,9 +922,11 @@ export const AdoptionSubPage: React.FC = () => {
                             {adult.pluginName && (
                               <>
                                 <span>•</span>
-                                <span className="font-mono text-[0.625rem] text-foreground-muted bg-panel-inset px-[0.25rem] py-[0.0625rem] rounded border border-border-subtle" title={t('shared.pluginTooltip', { plugin: adult.pluginName })}>
-                                  {adult.pluginName}
-                                </span>
+                                <AppTooltip content={t('shared.pluginTooltip', { plugin: adult.pluginName })}>
+                                  <span className="font-mono text-[0.625rem] text-foreground-muted bg-panel-inset px-[0.25rem] py-[0.0625rem] rounded border border-border-subtle">
+                                    {adult.pluginName}
+                                  </span>
+                                </AppTooltip>
                               </>
                             )}
                           </div>
@@ -939,7 +939,7 @@ export const AdoptionSubPage: React.FC = () => {
                           <span
                             className={`px-[0.75rem] py-[0.375rem] rounded text-xs font-semibold flex items-center gap-[0.25rem] whitespace-nowrap ${
                               isBioParent
-                                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                                ? 'bg-status-success-soft text-status-success border border-status-success/40'
                                 : 'bg-accent-soft text-accent-bright border border-border-accent'
                             }`}
                           >
@@ -979,7 +979,7 @@ export const AdoptionSubPage: React.FC = () => {
                             onClick={() => handleAdopt(adult)}
                             className={`px-[0.875rem] py-[0.375rem] font-semibold text-xs rounded transition-colors cursor-pointer flex items-center gap-[0.375rem] shadow-sm shrink-0 whitespace-nowrap ${
                               isBioParent
-                                ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                                ? 'bg-status-success text-foreground-onAccent hover:opacity-90'
                                 : 'bg-accent hover:bg-accent-bright text-panel'
                             }`}
                           >
@@ -1012,27 +1012,75 @@ export const AdoptionSubPage: React.FC = () => {
           </div>
         )}
       </div>
+  )
 
-      {/* Dedicated Residence Selection Modal */}
-      {houseModalState && (
-        <HouseSelectionModal
-          isOpen={houseModalState.isOpen}
-          onClose={() => setHouseModalState(null)}
-          onSelectHouse={(house) => {
-            addChild({
-              childId: houseModalState.childId,
-              guardianAId: houseModalState.actorA,
-              guardianBId: houseModalState.actorB || undefined,
-              houseId: house.formId,
-              assignSpouseHome: houseModalState.assignSpouseHome,
-            })
-            setHouseModalState(null)
-          }}
-          childName={houseModalState.childName}
-          spouseName={houseModalState.spouseName}
-          houses={housesWithOccupants}
-        />
-      )}
+  const houseModal = houseModalState ? (
+    <HouseSelectionModal
+      isOpen={houseModalState.isOpen}
+      onClose={() => setHouseModalState(null)}
+      onSelectHouse={(house) => {
+        addChild({
+          childId: houseModalState.childId,
+          guardianAId: houseModalState.actorA,
+          guardianBId: houseModalState.actorB || undefined,
+          houseId: house.formId,
+          assignSpouseHome: houseModalState.assignSpouseHome,
+        })
+        setHouseModalState(null)
+      }}
+      childName={houseModalState.childName}
+      spouseName={houseModalState.spouseName}
+      houses={housesWithOccupants}
+    />
+  ) : null
+
+  if (isNarrow) {
+    return (
+      <div className="flex flex-col h-full min-h-0 gap-[0.625rem] select-none font-ui overflow-hidden">
+        <div className="grid grid-cols-2 gap-[0.375rem] shrink-0">
+          <button
+            type="button"
+            onClick={() => setNarrowPane('children')}
+            className={`px-[0.625rem] py-[0.4375rem] rounded-sm border text-xs font-semibold inline-flex items-center justify-center gap-[0.375rem] cursor-pointer transition-colors ${
+              narrowPane === 'children'
+                ? 'bg-accent-soft text-accent-bright border-border-strong shadow-glow'
+                : 'bg-panel text-foreground-secondary border-border-divider hover:border-border-accent'
+            }`}
+          >
+            <Baby className="w-[0.95em] h-[0.95em] shrink-0" />
+            <span className="truncate">
+              {t('matchmaking.adoption.childrenHeader')} ({filteredChildren.length})
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setNarrowPane('parents')}
+            className={`px-[0.625rem] py-[0.4375rem] rounded-sm border text-xs font-semibold inline-flex items-center justify-center gap-[0.375rem] cursor-pointer transition-colors ${
+              narrowPane === 'parents'
+                ? 'bg-accent-soft text-accent-bright border-border-strong shadow-glow'
+                : 'bg-panel text-foreground-secondary border-border-divider hover:border-border-accent'
+            }`}
+          >
+            <Users className="w-[0.95em] h-[0.95em] shrink-0" />
+            <span className="truncate">
+              {selectedChildInfo?.profile.name || t('matchmaking.adoption.selectAdoptiveParentHeader')}
+            </span>
+          </button>
+        </div>
+
+        <div className="flex-1 min-h-0 overflow-hidden">
+          {narrowPane === 'children' ? childrenPane : parentsPane}
+        </div>
+        {houseModal}
+      </div>
+    )
+  }
+
+  return (
+    <div className="cq-master-detail w-full select-none font-ui">
+      {childrenPane}
+      {parentsPane}
+      {houseModal}
     </div>
   )
 }

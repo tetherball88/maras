@@ -36,7 +36,11 @@
     "child_completed_training": "{child} завершує навчання (\"{className}\", {location}) і вже може повернутися в дорослому віці!",
     "child_arrived_in_skyrim": "{actor} прибуває до Скайріму.",
     "legacy_migrated_home_markers": "MARAS: перевірено {total} NPC, перенесено маркерів оселі: {migrated}.",
-    "legacy_migrated_settings": "MARAS: налаштування перенесено до вбудованого сховища."
+    "legacy_migrated_settings": "MARAS: налаштування перенесено до вбудованого сховища.",
+    "awww_refuse_estranged": "Зараз між вами панує відчуження.",
+    "awww_refuse_troubled": "Зараз між вами напружені стосунки.",
+    "awww_refuse_family": "Це ваша родина.",
+    "awww_interrupt_caught": "{witness} застає вас на гарячому!"
   },
   "pet": {
     "possessive_name": "{critter} ({child})"
@@ -303,6 +307,14 @@
       "err_duplicate": "Дитина з таким іменем уже є в родині. Оберіть інше ім'я.",
       "btn_confirm": "Підтвердити ім'я",
       "btn_random": "Випадкове расове ім'я"
+    }
+  },
+  "properties": {
+    "error": {
+      "tamriel_exterior_blocked": "Щоб зареєструвати власний будинок, потрібно перебувати всередині будівлі або приватного маєтку.",
+      "already_registered": "Цю локацію вже зареєстровано як будинок \"{house}\".",
+      "cannot_unregister_occupied": "Переселіть усіх партнерів у шлюбі та дітей, перш ніж вилучати цей будинок із реєстру.",
+      "no_nearby_container": "Поблизу не знайдено безпечного контейнера без оновлення вмісту. Підійдіть ближче до скрині чи шафи та спробуйте ще раз."
     }
   }
 }

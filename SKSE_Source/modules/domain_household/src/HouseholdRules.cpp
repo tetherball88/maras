@@ -233,23 +233,37 @@ namespace MARAS::Domain::Household {
 
         struct PlannedAdultMove {
             ActorId actorId;
-            bool stayAtHome;
+            Foundation::TenantScheduleMode scheduleMode;
         };
         std::vector<PlannedAdultMove> plannedAdults;
         plannedAdults.reserve(candidateAdults.size());
         for (ActorId adult : candidateAdults) {
-            const bool hadTenant = !ws.household.Read().GetTenantHouse(adult.raw()).IsNull();
-            // Unhoused co-parents pulled in via a child anchor default to their original schedule
-            // (stayAtHome = false); unhoused adults relocated directly default to stayAtHome = true.
-            const bool adultStay = hadTenant
-                ? ws.household.Read().GetTenantStayAtHome(adult.raw())
-                : !isAnchorChild;
-            plannedAdults.push_back(PlannedAdultMove{ adult, adultStay });
+            const HouseId prevHouse = ws.household.Read().GetTenantHouse(adult.raw());
+            const bool hadTenant = !prevHouse.IsNull();
+            Foundation::TenantScheduleMode desiredMode = Foundation::TenantScheduleMode::StayAtHome;
+            if (hadTenant) {
+                desiredMode = ws.household.Read().GetTenantScheduleMode(adult.raw());
+                // If a commuter spouse moves to a different house, reset CommuteOffWork -> StayAtHome
+                // so they don't try to commute across holds.
+                if (desiredMode == Foundation::TenantScheduleMode::CommuteOffWork &&
+                    prevHouse != targetHouseId) {
+                    desiredMode = Foundation::TenantScheduleMode::StayAtHome;
+                }
+            } else {
+                // Unhoused co-parents pulled in via a child anchor default to their original schedule;
+                // unhoused adults relocated directly default to StayAtHome.
+                desiredMode = isAnchorChild
+                    ? Foundation::TenantScheduleMode::OriginalRoutine
+                    : Foundation::TenantScheduleMode::StayAtHome;
+            }
+            plannedAdults.push_back(PlannedAdultMove{ adult, desiredMode });
         }
 
         for (const auto& plan : plannedAdults) {
+            const bool stayFlag = (plan.scheduleMode != Foundation::TenantScheduleMode::OriginalRoutine);
             if (ws.household.Write().AssignTenant(
-                    plan.actorId.raw(), targetHouseId, plan.stayAtHome, /*isChildTenant=*/false)) {
+                    plan.actorId.raw(), targetHouseId, stayFlag, /*isChildTenant=*/false)) {
+                (void)ws.household.Write().SetTenantScheduleMode(plan.actorId.raw(), plan.scheduleMode);
                 out.movedAdults.push_back(plan.actorId);
                 MarkUniqueActor(out.dirtyActors, plan.actorId);
             }

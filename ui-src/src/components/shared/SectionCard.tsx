@@ -1,6 +1,7 @@
 import React from 'react'
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { LucideIcon } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { AmberRule } from './AmberRule'
 
 interface SectionCardProps {
   title: string
@@ -20,19 +21,22 @@ export const SectionCard: React.FC<SectionCardProps> = ({
   className = '',
 }) => {
   return (
-    <Card className={`bg-panel-raised border-border-subtle p-[0.75rem] space-y-[0.5rem] ${className}`}>
-      <CardHeader className="p-0 flex flex-row items-center justify-between border-b border-border-divider pb-[0.375rem] space-y-0">
-        <CardTitle className="text-xs font-semibold text-accent-bright flex items-center gap-[0.375rem]">
-          {Icon && <Icon className="w-[1.125em] h-[1.125em] text-accent" />}
-          <span>{title}</span>
-        </CardTitle>
-        {actionSlot}
-        {subtitle && !actionSlot && (
-          <span className="text-xs font-semibold text-accent">{subtitle}</span>
-        )}
-      </CardHeader>
+    <section className={cn('obs-plate p-[0.875rem] space-y-[0.625rem]', className)}>
+      <div className="space-y-[0.4375rem]">
+        <div className="flex flex-row items-center justify-between gap-[0.5rem]">
+          <h3 className="rpg-title text-xs text-accent-bright flex items-center gap-[0.375rem]">
+            {Icon && <Icon className="w-[1.125em] h-[1.125em] text-accent shrink-0" />}
+            <span>{title}</span>
+          </h3>
+          {actionSlot}
+          {subtitle && !actionSlot && (
+            <span className="text-xs font-semibold text-accent">{subtitle}</span>
+          )}
+        </div>
+        <AmberRule variant="left" />
+      </div>
 
-      <CardContent className="p-0 pt-[0.25rem] text-xs">{children}</CardContent>
-    </Card>
+      <div className="text-xs">{children}</div>
+    </section>
   )
 }

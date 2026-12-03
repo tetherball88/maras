@@ -5,7 +5,10 @@ import { PLAYER_FORM_ID } from '../../data/mockData'
 import { SearchInput } from '../shared/SearchInput'
 import { SelectInput } from '../shared/SelectInput'
 import { VirtualList } from '../shared/VirtualList'
-import { getStatusLabel } from '../shared/StatusBadge'
+import { AppTooltip } from '../shared/AppTooltip'
+import { TechnicalBadge } from '../shared/TechnicalBadge'
+import { useWindowLayout } from '../layout/WindowLayoutContext'
+import { getStatusLabel, StatusIcon } from '../shared/StatusBadge'
 import { getAvailableStatuses } from '../../utils/statusAvailability'
 import {
   Bot,
@@ -13,7 +16,6 @@ import {
   User,
   Check,
   HeartHandshake,
-  Award,
   BookOpen,
   Settings2,
   Globe,
@@ -22,6 +24,8 @@ import { useTranslation } from '../../i18n'
 
 export const LlmMatchmakingSubPage: React.FC = () => {
   const { t } = useTranslation()
+  const { isNarrow } = useWindowLayout()
+  const [narrowPane, setNarrowPane] = useState<'setup' | 'results'>('setup')
   const settings = useMarasStore((s) => s.settings)
   const setActiveTab = useMarasStore((s) => s.setActiveTab)
   const setActiveSubSection = useMarasStore((s) => s.setActiveSubSection)
@@ -69,6 +73,7 @@ export const LlmMatchmakingSubPage: React.FC = () => {
   const handleGenerate = () => {
     if (!isSkyrimNetEnabled || !targetNpcId) return
     generateAiSuggestions(targetNpcId)
+    if (isNarrow) setNarrowPane('results')
   }
 
   const handleSelectAll = (selected: boolean) => {
@@ -83,35 +88,35 @@ export const LlmMatchmakingSubPage: React.FC = () => {
     const act = (action || 'new').toLowerCase()
     if (act === 'new' || act === 'create') {
       return (
-        <span className="px-[0.375rem] py-[0.125rem] rounded text-[0.625rem] font-bold uppercase tracking-wider bg-emerald-950/60 text-emerald-400 border border-emerald-800/80">
+        <span className="px-[0.375rem] py-[0.125rem] rounded-sm text-[0.625rem] font-bold uppercase tracking-wider bg-status-success-soft text-status-success border border-status-success/40">
           {t('matchmaking.llm.actionNew')}
         </span>
       )
     }
     if (act === 'advance') {
       return (
-        <span className="px-[0.375rem] py-[0.125rem] rounded text-[0.625rem] font-bold uppercase tracking-wider bg-blue-950/60 text-blue-400 border border-blue-800/80">
+        <span className="px-[0.375rem] py-[0.125rem] rounded-sm text-[0.625rem] font-bold uppercase tracking-wider bg-accent-soft text-accent-bright border border-border-strong">
           {t('matchmaking.llm.actionAdvance')}
         </span>
       )
     }
     if (act === 'breakup') {
       return (
-        <span className="px-[0.375rem] py-[0.125rem] rounded text-[0.625rem] font-bold uppercase tracking-wider bg-rose-950/60 text-rose-400 border border-rose-800/80">
+        <span className="px-[0.375rem] py-[0.125rem] rounded-sm text-[0.625rem] font-bold uppercase tracking-wider bg-status-danger-soft text-status-danger border border-status-danger/45">
           {t('matchmaking.llm.actionBreakup')}
         </span>
       )
     }
     if (act === 'open') {
       return (
-        <span className="px-[0.375rem] py-[0.125rem] rounded text-[0.625rem] font-bold uppercase tracking-wider bg-amber-950/60 text-amber-400 border border-amber-800/80">
+        <span className="px-[0.375rem] py-[0.125rem] rounded-sm text-[0.625rem] font-bold uppercase tracking-wider bg-status-warning-soft text-status-warning border border-status-warning/45">
           {t('matchmaking.llm.actionOpen')}
         </span>
       )
     }
     if (act === 'close') {
       return (
-        <span className="px-[0.375rem] py-[0.125rem] rounded text-[0.625rem] font-bold uppercase tracking-wider bg-purple-950/60 text-purple-400 border border-purple-800/80">
+        <span className="px-[0.375rem] py-[0.125rem] rounded-sm text-[0.625rem] font-bold uppercase tracking-wider bg-status-rose-soft text-status-rose border border-status-rose/45">
           {t('matchmaking.llm.actionClose')}
         </span>
       )
@@ -154,24 +159,27 @@ export const LlmMatchmakingSubPage: React.FC = () => {
     return getStatusLabel(RelationshipStatus.Dating)
   }
 
-  return (
-    <div className="flex h-full w-full gap-[1rem] overflow-hidden select-none font-ui">
-      {/* Left Column: Target NPC & LLM Tuning Config */}
-      <div className="w-[23rem] flex flex-col gap-[0.75rem] bg-panel border border-border-divider rounded-lg p-[1rem] overflow-hidden flex-shrink-0">
+  const showSetup = !isNarrow || narrowPane === 'setup'
+  const showResults = !isNarrow || narrowPane === 'results'
+
+  const setupPane = (
+    <div className="w-full h-full min-h-0 flex flex-col gap-[0.625rem] obs-plate p-[0.875rem] overflow-hidden">
         {/* Header */}
-        <div className="flex items-center gap-[0.5rem] pb-[0.5rem] border-b border-border-divider">
-          <Bot className="w-[1.25em] h-[1.25em] text-accent" />
-          <div>
-            <h2 className="text-sm font-bold text-accent-bright">{t('matchmaking.llm.setupTitle')}</h2>
-            <p className="text-[0.6875rem] text-foreground-muted">{t('matchmaking.llm.setupSubtitle')}</p>
+        <div className="flex items-center gap-[0.5rem] pb-[0.5rem] border-b border-border-divider shrink-0">
+          <span className="medallion w-[2rem] h-[2rem]">
+            <Bot className="w-[1rem] h-[1rem] text-accent" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="rpg-title text-xs text-accent-bright truncate">{t('matchmaking.llm.setupTitle')}</h2>
+            <p className="text-[0.6875rem] text-foreground-muted truncate">{t('matchmaking.llm.setupSubtitle')}</p>
           </div>
         </div>
 
         {/* Target NPC Selection */}
-        <div className="space-y-[0.375rem] flex-1 flex flex-col min-h-0">
-          <label className="text-xs font-semibold text-foreground-secondary flex items-center justify-between">
+        <div className="space-y-[0.375rem] flex-1 flex flex-col min-h-0 overflow-hidden">
+          <label className="text-xs font-semibold text-foreground-secondary flex items-center justify-between shrink-0">
             <span>{t('matchmaking.llm.targetNpcLabel')}</span>
-            <span className="text-[0.6875rem] text-accent font-mono truncate max-w-[9rem]">
+            <span className="text-[0.6875rem] text-accent-bright font-semibold truncate max-w-[10rem]">
               {targetProfile?.name || targetNpcId || t('shared.none')}
             </span>
           </label>
@@ -184,9 +192,9 @@ export const LlmMatchmakingSubPage: React.FC = () => {
 
           <VirtualList
             items={filteredTargetNpcs}
-            estimateSize={48}
+            estimateSize={52}
             overscan={6}
-            className="flex-1 min-h-0 border border-border-subtle rounded-md p-[0.375rem] bg-panel-inset overflow-y-auto"
+            className="flex-1 min-h-0 border border-border-divider rounded-sm p-[0.375rem] bg-panel-inset/60 overflow-y-auto"
             emptyMessage={t('matchmaking.llm.emptyTargetCharacters')}
             renderItem={(npc) => {
               const isSelected = targetNpcId === npc.formId
@@ -198,29 +206,26 @@ export const LlmMatchmakingSubPage: React.FC = () => {
                       useMarasStore.setState({ aiSuggestions: [], matchmakingScanType: 'target' })
                     }
                   }}
-                  className={`p-[0.5rem] rounded flex items-center justify-between text-xs cursor-pointer transition-all ${isSelected
-                      ? 'bg-accent-soft text-accent-bright font-semibold border border-border-accent'
-                      : 'bg-panel-raised hover:bg-interactive-hover text-foreground-primary border border-border-divider'
+                  className={`px-[0.5625rem] py-[0.4375rem] rounded-sm flex items-center justify-between gap-[0.5rem] text-xs cursor-pointer transition-colors ${isSelected
+                      ? 'obs-plate-hero'
+                      : 'obs-plate obs-plate-interactive'
                     }`}
                 >
-                  <div className="flex items-center gap-[0.375rem]">
-                    <User className="w-[0.875em] h-[0.875em] text-foreground-muted" />
-                    <div>
-                      <div>{npc.name}</div>
-                      <div className="text-[0.6875rem] text-foreground-muted flex items-center gap-[0.25rem] flex-wrap">
-                        <span className="font-mono">{npc.formId}</span>
-                        {npc.pluginName && (
-                          <>
-                            <span>•</span>
-                            <span className="font-mono text-[0.625rem] text-foreground-muted bg-panel-inset px-[0.25rem] py-[0.0625rem] rounded border border-border-subtle" title={t('shared.pluginTooltip', { plugin: npc.pluginName })}>
-                              {npc.pluginName}
-                            </span>
-                          </>
-                        )}
+                  <div className="flex items-center gap-[0.5rem] min-w-0 flex-1">
+                    <span className={`medallion w-[1.75rem] h-[1.75rem] ${isSelected ? 'medallion-glow' : ''}`}>
+                      <User className={`w-[0.85rem] h-[0.85rem] ${isSelected ? 'text-accent-bright' : 'text-foreground-muted'}`} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className={`font-semibold truncate ${isSelected ? 'text-accent-bright' : 'text-foreground-primary'}`}>
+                        {npc.name}
+                      </div>
+                      <div className="text-[0.6875rem] text-foreground-muted flex items-center gap-[0.3125rem] flex-wrap">
+                        <span className="truncate">{npc.race}</span>
+                        <TechnicalBadge formId={npc.formId} pluginName={npc.pluginName} />
                       </div>
                     </div>
                   </div>
-                  {isSelected && <Check className="w-[0.875em] h-[0.875em] text-accent" />}
+                  {isSelected && <Check className="w-[0.95rem] h-[0.95rem] text-accent-bright shrink-0" />}
                 </div>
               )
             }}
@@ -229,13 +234,14 @@ export const LlmMatchmakingSubPage: React.FC = () => {
 
         {/* Action Button */}
         <button
+          type="button"
           onClick={handleGenerate}
           disabled={!isSkyrimNetEnabled || isGeneratingAi || !targetNpcId}
-          className={`w-full py-[0.625rem] px-[1rem] rounded-md font-semibold text-xs flex items-center justify-center gap-[0.5rem] transition-all cursor-pointer ${!isSkyrimNetEnabled || !targetNpcId
+          className={`w-full py-[0.5625rem] px-[1rem] rounded-sm font-semibold text-xs flex items-center justify-center gap-[0.5rem] transition-colors cursor-pointer shrink-0 ${!isSkyrimNetEnabled || !targetNpcId
               ? 'bg-panel-inset text-foreground-muted cursor-not-allowed border border-border-divider'
               : isGeneratingAi
-                ? 'bg-accent/50 text-accent-bright animate-pulse cursor-wait'
-                : 'bg-accent hover:bg-accent-bright text-panel shadow-md'
+                ? 'bg-accent/50 text-accent-bright cursor-wait'
+                : 'bg-accent hover:bg-accent-bright text-foreground-onAccent border border-border-accent shadow-glow'
             }`}
         >
           <Sparkles className="w-[1em] h-[1em]" />
@@ -247,20 +253,23 @@ export const LlmMatchmakingSubPage: React.FC = () => {
         </button>
 
         {/* Global Matchmaking Scan */}
-        <div className="pt-[0.5rem] border-t border-border-divider flex flex-col gap-[0.375rem]">
+        <div className="pt-[0.5rem] border-t border-border-divider flex flex-col gap-[0.375rem] shrink-0">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-foreground-secondary">{t('matchmaking.llm.globalMatchmakerLabel')}</span>
             <span className="text-[0.625rem] text-foreground-muted">{t('matchmaking.llm.allSkyrimNpcs')}</span>
           </div>
           <button
             type="button"
-            onClick={() => generateGlobalAiSuggestions(false)}
+            onClick={() => {
+              generateGlobalAiSuggestions(false)
+              if (isNarrow) setNarrowPane('results')
+            }}
             disabled={!isSkyrimNetEnabled || isGeneratingAi}
-            className={`w-full py-[0.5rem] px-[0.75rem] rounded-md font-semibold text-xs flex items-center justify-center gap-[0.375rem] transition-all cursor-pointer border ${!isSkyrimNetEnabled
+            className={`w-full py-[0.5rem] px-[0.75rem] rounded-sm font-semibold text-xs flex items-center justify-center gap-[0.375rem] transition-colors cursor-pointer border ${!isSkyrimNetEnabled
                 ? 'bg-panel-inset text-foreground-muted cursor-not-allowed border-border-divider'
                 : isGeneratingAi
-                  ? 'bg-accent/50 text-accent-bright animate-pulse cursor-wait border-border-accent'
-                  : 'bg-panel-inset hover:bg-interactive-hover text-foreground-primary border-border-subtle hover:border-accent'
+                  ? 'bg-accent/50 text-accent-bright cursor-wait border-border-accent'
+                  : 'bg-panel-inset hover:bg-accent-faint text-foreground-primary border-border-subtle hover:border-border-accent'
               }`}
           >
             <Globe className="w-[1em] h-[1em] text-accent" />
@@ -269,7 +278,7 @@ export const LlmMatchmakingSubPage: React.FC = () => {
         </div>
 
         {/* Quick hint for Settings */}
-        <div className="pt-[0.25rem] text-center">
+        <div className="text-center shrink-0">
           <button
             type="button"
             onClick={() => {
@@ -283,11 +292,12 @@ export const LlmMatchmakingSubPage: React.FC = () => {
           </button>
         </div>
       </div>
+  )
 
-      {/* Right Column: AI Results Matrix */}
-      <div className="flex-1 flex flex-col gap-[0.75rem] bg-panel border border-border-divider rounded-lg p-[1rem] overflow-hidden">
+  const resultsPane = (
+    <div className="w-full h-full min-w-0 min-h-0 flex flex-col gap-[0.75rem] obs-plate p-[0.875rem] overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between pb-[0.5rem] border-b border-border-divider gap-[0.75rem]">
+        <div className="flex flex-wrap items-center justify-between pb-[0.5rem] border-b border-border-divider gap-[0.625rem]">
           <div className="flex items-center gap-[0.5rem] min-w-0">
             <HeartHandshake className="w-[1.25em] h-[1.25em] text-accent flex-shrink-0" />
             <div className="min-w-0">
@@ -411,7 +421,10 @@ export const LlmMatchmakingSubPage: React.FC = () => {
               void score
               const memory = s.memory || s.reasoning || t('matchmaking.llm.defaultReasoning')
               void memory
-              const tags = s.synergyTags || ['#RomanticSynergy', '#SkyrimLore']
+              const tags = s.synergyTags || [
+                t('matchmaking.llm.defaultTagSynergy'),
+                t('matchmaking.llm.defaultTagLore'),
+              ]
 
               const primaryActor = s.actorAFormId || targetNpcId
               const suggestionOptions = getAvailableStatuses(primaryActor, s.formId)
@@ -433,7 +446,7 @@ export const LlmMatchmakingSubPage: React.FC = () => {
                     }`}
                 >
                   {/* Top Row: Checkbox, Partners & Badges */}
-                  <div className="flex items-start justify-between gap-[0.75rem]">
+                  <div className="flex flex-wrap items-start justify-between gap-[0.5rem]">
                     {/* Left: Checkbox + Partner(s) */}
                     <div className="flex items-start gap-[0.625rem] min-w-0 flex-1">
                       <button
@@ -510,24 +523,22 @@ export const LlmMatchmakingSubPage: React.FC = () => {
 
                       {(s.targetStatus?.toLowerCase() === 'lover' || s.suggestedStatus === RelationshipStatus.Lover) && (
                         isLoverCheating ? (
-                          <span
-                            className="px-[0.375rem] py-[0.125rem] rounded text-[0.625rem] font-bold uppercase tracking-wider bg-rose-950/60 text-rose-400 border border-rose-800/80"
-                            title={t('matchmaking.llm.cheatingTooltip')}
-                          >
-                            {t('matchmaking.llm.cheatingBadge')}
-                          </span>
+                          <AppTooltip content={t('matchmaking.llm.cheatingTooltip')}>
+                            <span className="px-[0.375rem] py-[0.125rem] rounded text-[0.625rem] font-bold uppercase tracking-wider bg-rose-950/60 text-rose-400 border border-rose-800/80">
+                              {t('matchmaking.llm.cheatingBadge')}
+                            </span>
+                          </AppTooltip>
                         ) : (
-                          <span
-                            className="px-[0.375rem] py-[0.125rem] rounded text-[0.625rem] font-bold uppercase tracking-wider bg-emerald-950/60 text-emerald-400 border border-emerald-800/80"
-                            title={t('matchmaking.llm.allowedTooltip')}
-                          >
-                            {t('matchmaking.llm.allowedBadge')}
-                          </span>
+                          <AppTooltip content={t('matchmaking.llm.allowedTooltip')}>
+                            <span className="px-[0.375rem] py-[0.125rem] rounded text-[0.625rem] font-bold uppercase tracking-wider bg-emerald-950/60 text-emerald-400 border border-emerald-800/80">
+                              {t('matchmaking.llm.allowedBadge')}
+                            </span>
+                          </AppTooltip>
                         )
                       )}
 
-                      <div className="px-[0.5rem] py-[0.1875rem] rounded-full border text-[0.6875rem] font-bold flex items-center gap-[0.25rem] text-accent-bright bg-accent-soft border-border-accent flex-shrink-0">
-                        <Award className="w-[0.875em] h-[0.875em]" />
+                      <div className="px-[0.5rem] py-[0.125rem] rounded-sm border text-[0.6875rem] font-bold flex items-center gap-[0.3125rem] text-accent-bright bg-accent-soft border-border-strong shrink-0">
+                        <StatusIcon status={s.suggestedStatus} size="1.25rem" showTooltip={false} />
                         <span>{resolveTargetStatusLabel(s.targetStatus, s.suggestedStatus)}</span>
                       </div>
                     </div>
@@ -535,7 +546,7 @@ export const LlmMatchmakingSubPage: React.FC = () => {
 
                   {/* Dual-POV Memories Section (SkyrimNet Integration) */}
                   {s.isGeneratingMemory ? (
-                    <div className="flex items-center gap-[0.5rem] text-xs text-accent-bright bg-accent-soft p-[0.625rem] rounded border border-border-accent animate-pulse">
+                    <div className="flex items-center gap-[0.5rem] text-xs text-accent-bright bg-accent-soft p-[0.625rem] rounded-sm border border-border-strong">
                       <Bot className="w-[1.25em] h-[1.25em] animate-spin" />
                       <span>{t('matchmaking.llm.generatingMemories')}</span>
                     </div>
@@ -555,7 +566,7 @@ export const LlmMatchmakingSubPage: React.FC = () => {
                           <span>{t('matchmaking.llm.regenerateMemories')}</span>
                         </button>
                       </div>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-[0.5rem]">
+                      <div className="cq-grid-2">
                         {s.dualMemories.map((mem, memIdx) => (
                           <div
                             key={memIdx}
@@ -654,29 +665,32 @@ export const LlmMatchmakingSubPage: React.FC = () => {
                           className="w-full text-xs"
                         />
                       </div>
-                      <button
-                        onClick={() => {
-                          const primaryActor = s.actorAFormId || targetNpcId
-                          if (!primaryActor || !canApply) return
-                          if (s.action === 'open') {
-                            setPairIsOpen(primaryActor, s.formId, true, true)
-                          } else if (s.action === 'close') {
-                            setPairIsOpen(primaryActor, s.formId, false, true)
-                          } else if (s.action === 'breakup') {
-                            removeRelationship(primaryActor, s.formId, true)
-                          } else {
-                            assignRelationshipStatus(primaryActor, s.formId, s.suggestedStatus, s.dualMemories, true)
-                          }
-                        }}
-                        disabled={!canApply}
-                        title={!canApply ? currentStatusOpt?.tooltip : undefined}
-                        className={`px-[0.625rem] py-[0.25rem] rounded font-semibold text-xs transition-colors flex items-center gap-[0.25rem] whitespace-nowrap ${canApply
-                            ? 'bg-accent-soft hover:bg-accent/20 text-accent-bright border border-border-accent cursor-pointer'
-                            : 'bg-panel-inset text-foreground-disabled border border-border-subtle cursor-not-allowed opacity-50'
-                          }`}
-                      >
-                        <span>{t('matchmaking.llm.applyMatch')}</span>
-                      </button>
+                      <AppTooltip content={!canApply ? currentStatusOpt?.tooltip : undefined}>
+                        <span className="inline-flex">
+                          <button
+                            onClick={() => {
+                              const primaryActor = s.actorAFormId || targetNpcId
+                              if (!primaryActor || !canApply) return
+                              if (s.action === 'open') {
+                                setPairIsOpen(primaryActor, s.formId, true, true)
+                              } else if (s.action === 'close') {
+                                setPairIsOpen(primaryActor, s.formId, false, true)
+                              } else if (s.action === 'breakup') {
+                                removeRelationship(primaryActor, s.formId, true)
+                              } else {
+                                assignRelationshipStatus(primaryActor, s.formId, s.suggestedStatus, s.dualMemories, true)
+                              }
+                            }}
+                            disabled={!canApply}
+                            className={`px-[0.625rem] py-[0.25rem] rounded font-semibold text-xs transition-colors flex items-center gap-[0.25rem] whitespace-nowrap ${canApply
+                                ? 'bg-accent-soft hover:bg-accent/20 text-accent-bright border border-border-accent cursor-pointer'
+                                : 'bg-panel-inset text-foreground-disabled border border-border-subtle cursor-not-allowed opacity-50'
+                              }`}
+                          >
+                            <span>{t('matchmaking.llm.applyMatch')}</span>
+                          </button>
+                        </span>
+                      </AppTooltip>
                     </div>
                   </div>
                 </div>
@@ -685,6 +699,52 @@ export const LlmMatchmakingSubPage: React.FC = () => {
           </div>
         )}
       </div>
+  )
+
+  if (isNarrow) {
+    return (
+      <div className="flex flex-col h-full min-h-0 gap-[0.625rem] select-none font-ui overflow-hidden">
+        <div className="grid grid-cols-2 gap-[0.375rem] shrink-0">
+          <button
+            type="button"
+            onClick={() => setNarrowPane('setup')}
+            className={`px-[0.625rem] py-[0.4375rem] rounded-sm border text-xs font-semibold inline-flex items-center justify-center gap-[0.375rem] cursor-pointer transition-colors ${
+              narrowPane === 'setup'
+                ? 'bg-accent-soft text-accent-bright border-border-strong shadow-glow'
+                : 'bg-panel text-foreground-secondary border-border-divider hover:border-border-accent'
+            }`}
+          >
+            <Bot className="w-[0.95em] h-[0.95em]" />
+            <span className="truncate">{t('matchmaking.llm.setupTitle')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setNarrowPane('results')}
+            className={`px-[0.625rem] py-[0.4375rem] rounded-sm border text-xs font-semibold inline-flex items-center justify-center gap-[0.375rem] cursor-pointer transition-colors ${
+              narrowPane === 'results'
+                ? 'bg-accent-soft text-accent-bright border-border-strong shadow-glow'
+                : 'bg-panel text-foreground-secondary border-border-divider hover:border-border-accent'
+            }`}
+          >
+            <HeartHandshake className="w-[0.95em] h-[0.95em]" />
+            <span className="truncate">
+              {t('matchmaking.llm.recommendationsTitle')}
+              {aiSuggestions.length > 0 ? ` (${aiSuggestions.length})` : ''}
+            </span>
+          </button>
+        </div>
+
+        <div className="flex-1 min-h-0 overflow-hidden">
+          {showSetup ? setupPane : resultsPane}
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="cq-master-detail w-full select-none font-ui">
+      {showSetup && setupPane}
+      {showResults && resultsPane}
     </div>
   )
 }

@@ -7,12 +7,14 @@
 #include "maras/app/LineageUseCases.h"
 #include "maras/app/NpcCompatibilityCoordinator.h"
 #include "maras/app/PaternityWorkflowCoordinator.h"
+#include "maras/app/PropertyCoordinator.h"
 #include "maras/app/RelationshipUseCases.h"
 #include "maras/app/SettingsCoordinator.h"
 #include "maras/bridge_ui/CompatibilityJsonBuilder.h"
 #include "maras/bridge_ui/HouseholdBuffsJsonBuilder.h"
 #include "maras/bridge_ui/LocaleJsonBuilder.h"
 #include "maras/bridge_ui/ModalManager.h"
+#include "maras/bridge_ui/PropertyJsonBuilder.h"
 #include "maras/bridge_ui/SanityEngineProbe.h"
 #include "maras/bridge_ui/UIManager.h"
 #include "maras/domain/lineage/FertilityLifecycleRules.h"
@@ -560,6 +562,122 @@ namespace MARAS::Bridge::Ui {
             SendOverviewData();
         } else if (type == "fetchHouseholdBuffs") {
             SendHouseholdBuffs();
+        } else if (type == "fetchProperties") {
+            SendPropertiesData();
+        } else if (type == "registerHouseAtPlayer") {
+            const auto res = MARAS::App::PropertyCoordinator::GetSingleton().RegisterHouseAtPlayer(
+                GetJsonString(payload, "customName"));
+            if (!res.success && !res.message.empty()) {
+                nlohmann::json rej{ { "action", "registerHouseAtPlayer" }, { "reason", res.message } };
+                UIManager::GetSingleton().SendToUI("onActionRejected", DumpJsonSafe(rej));
+            }
+        } else if (type == "moveHouseMarkerToPlayer") {
+            const RE::FormID hId = StringToFormID(GetJsonString(payload, "houseId"));
+            const auto res = MARAS::App::PropertyCoordinator::GetSingleton().MoveHouseMarkerToPlayer(hId);
+            if (!res.success && !res.message.empty()) {
+                nlohmann::json rej{ { "action", "moveHouseMarkerToPlayer" }, { "reason", res.message } };
+                UIManager::GetSingleton().SendToUI("onActionRejected", DumpJsonSafe(rej));
+            }
+        } else if (type == "renameHouse") {
+            const RE::FormID hId = StringToFormID(GetJsonString(payload, "houseId"));
+            (void)MARAS::App::PropertyCoordinator::GetSingleton().RenameHouse(
+                hId, GetJsonString(payload, "customName"));
+        } else if (type == "linkCurrentCellToHouse") {
+            const RE::FormID hId = StringToFormID(GetJsonString(payload, "houseId"));
+            (void)MARAS::App::PropertyCoordinator::GetSingleton().LinkCurrentCellToHouse(hId);
+        } else if (type == "unlinkCellFromHouse") {
+            const RE::FormID hId = StringToFormID(GetJsonString(payload, "houseId"));
+            const RE::FormID cId = StringToFormID(GetJsonString(payload, "cellId"));
+            (void)MARAS::App::PropertyCoordinator::GetSingleton().UnlinkCellFromHouse(hId, cId);
+        } else if (type == "unregisterHouse") {
+            const RE::FormID hId = StringToFormID(GetJsonString(payload, "houseId"));
+            const auto res = MARAS::App::PropertyCoordinator::GetSingleton().UnregisterHouse(hId);
+            if (!res.success && !res.message.empty()) {
+                nlohmann::json rej{ { "action", "unregisterHouse" }, { "reason", res.message } };
+                UIManager::GetSingleton().SendToUI("onActionRejected", DumpJsonSafe(rej));
+            }
+        } else if (type == "rescanHouse") {
+            const RE::FormID hId = StringToFormID(GetJsonString(payload, "houseId"));
+            (void)MARAS::App::PropertyCoordinator::GetSingleton().RescanHouse(hId);
+        } else if (type == "evacuateHouse") {
+            const RE::FormID fromId = StringToFormID(GetJsonString(payload, "fromHouseId"));
+            const RE::FormID toId = StringToFormID(GetJsonString(payload, "toHouseId"));
+            (void)MARAS::App::PropertyCoordinator::GetSingleton().EvacuateHouse(fromId, toId);
+        } else if (type == "assignTenantToHouse") {
+            const RE::FormID anchorId = StringToFormID(GetJsonString(payload, "anchorId"));
+            const RE::FormID houseId = StringToFormID(GetJsonString(payload, "houseId"));
+            const std::string modeStr = GetJsonString(payload, "scheduleMode", "stay_at_home");
+            auto mode = MARAS::Foundation::TenantScheduleMode::StayAtHome;
+            if (modeStr == "commute_off_work") {
+                mode = MARAS::Foundation::TenantScheduleMode::CommuteOffWork;
+            } else if (modeStr == "original_routine") {
+                mode = MARAS::Foundation::TenantScheduleMode::OriginalRoutine;
+            }
+            (void)MARAS::App::PropertyCoordinator::GetSingleton().AssignTenantOrFamilyToHouse(
+                anchorId, houseId, mode);
+        } else if (type == "setTenantScheduleMode") {
+            const RE::FormID tenantId = StringToFormID(GetJsonString(payload, "formId"));
+            const std::string modeStr = GetJsonString(payload, "scheduleMode", "stay_at_home");
+            auto mode = MARAS::Foundation::TenantScheduleMode::StayAtHome;
+            if (modeStr == "commute_off_work") {
+                mode = MARAS::Foundation::TenantScheduleMode::CommuteOffWork;
+            } else if (modeStr == "original_routine") {
+                mode = MARAS::Foundation::TenantScheduleMode::OriginalRoutine;
+            }
+            (void)MARAS::App::PropertyCoordinator::GetSingleton().SetTenantScheduleMode(tenantId, mode);
+        } else if (type == "teleportToHouse") {
+            const RE::FormID hId = StringToFormID(GetJsonString(payload, "houseId"));
+            (void)MARAS::App::PropertyCoordinator::GetSingleton().TeleportPlayerToHouse(hId);
+        } else if (type == "teleportToSharedHome") {
+            const RE::FormID cId = StringToFormID(GetJsonString(payload, "cellId"));
+            (void)MARAS::App::PropertyCoordinator::GetSingleton().TeleportPlayerToSharedCell(cId);
+        } else if (type == "summonHouseTenants") {
+            const RE::FormID hId = StringToFormID(GetJsonString(payload, "houseId"));
+            (void)MARAS::App::PropertyCoordinator::GetSingleton().SummonHouseTenants(hId);
+        } else if (type == "trackSharedHomeOnMap") {
+            const RE::FormID spId = StringToFormID(GetJsonString(payload, "spouseId"));
+            (void)MARAS::App::PropertyCoordinator::GetSingleton().TrackSharedHomeOnMap(spId);
+        } else if (type == "stopShareSpouseHome") {
+            const RE::FormID spId = StringToFormID(GetJsonString(payload, "spouseId"));
+            (void)MARAS::App::PropertyCoordinator::GetSingleton().StopShareSpouseHome(spId);
+        } else if (type == "dropCustomChildMarker") {
+            const RE::FormID hId = StringToFormID(GetJsonString(payload, "houseId"));
+            const std::string slotStr = GetJsonString(payload, "slot");
+            auto parseSlot = [](const std::string& s) -> std::optional<MARAS::Foundation::ChildMarkerSlot> {
+                if (s == "sandboxHome") return MARAS::Foundation::ChildMarkerSlot::SandboxHome;
+                if (s == "sandboxRoom") return MARAS::Foundation::ChildMarkerSlot::SandboxRoom;
+                if (s == "sandboxOutside") return MARAS::Foundation::ChildMarkerSlot::SandboxOutside;
+                if (s == "patrolChores1") return MARAS::Foundation::ChildMarkerSlot::PatrolChores1;
+                if (s == "patrolChores2") return MARAS::Foundation::ChildMarkerSlot::PatrolChores2;
+                if (s == "dollMarker") return MARAS::Foundation::ChildMarkerSlot::DollMarker;
+                return std::nullopt;
+            };
+            if (const auto slot = parseSlot(slotStr)) {
+                (void)MARAS::App::PropertyCoordinator::GetSingleton().DropCustomChildMarker(hId, *slot);
+            }
+        } else if (type == "bindNearestChildChest") {
+            const RE::FormID hId = StringToFormID(GetJsonString(payload, "houseId"));
+            const auto res = MARAS::App::PropertyCoordinator::GetSingleton().BindNearestChildChest(hId);
+            if (!res.success && !res.message.empty()) {
+                nlohmann::json rej{ { "action", "bindNearestChildChest" }, { "reason", res.message } };
+                UIManager::GetSingleton().SendToUI("onActionRejected", DumpJsonSafe(rej));
+            }
+        } else if (type == "clearCustomChildMarker") {
+            const RE::FormID hId = StringToFormID(GetJsonString(payload, "houseId"));
+            const std::string slotStr = GetJsonString(payload, "slot");
+            auto parseSlot = [](const std::string& s) -> std::optional<MARAS::Foundation::ChildMarkerSlot> {
+                if (s == "sandboxHome") return MARAS::Foundation::ChildMarkerSlot::SandboxHome;
+                if (s == "sandboxRoom") return MARAS::Foundation::ChildMarkerSlot::SandboxRoom;
+                if (s == "sandboxOutside") return MARAS::Foundation::ChildMarkerSlot::SandboxOutside;
+                if (s == "patrolChores1") return MARAS::Foundation::ChildMarkerSlot::PatrolChores1;
+                if (s == "patrolChores2") return MARAS::Foundation::ChildMarkerSlot::PatrolChores2;
+                if (s == "dollMarker") return MARAS::Foundation::ChildMarkerSlot::DollMarker;
+                if (s == "childChest") return MARAS::Foundation::ChildMarkerSlot::ChildChest;
+                return std::nullopt;
+            };
+            if (const auto slot = parseSlot(slotStr)) {
+                (void)MARAS::App::PropertyCoordinator::GetSingleton().ClearCustomChildMarker(hId, *slot);
+            }
         } else if (type == "fetchCompatibilityData") {
             SendCompatibilityData();
         } else if (type == "setCompatibilityAutoSetting") {
@@ -697,6 +815,7 @@ namespace MARAS::Bridge::Ui {
         }
         SendOverviewDataOnMainThread();
         SendHouseholdBuffsOnMainThread();
+        SendPropertiesDataOnMainThread();
         SendCompatibilityDataOnMainThread();
         SendMatchmakingSettingsOnMainThread();
         const RE::FormID detailNpcId = lastRequestedDetailNpcID_.load(std::memory_order_relaxed);
@@ -780,6 +899,23 @@ namespace MARAS::Bridge::Ui {
             return;
         }
         UIManager::GetSingleton().SendToUI("receiveMARASBuffs", DumpJsonSafe(BuildHouseholdBuffsJson()));
+    }
+
+    void UIDataBridge::SendPropertiesData() {
+        if (!UIManager::GetSingleton().IsDashboardOpen()) {
+            return;
+        }
+        DispatchBridgeMainThread("UIDataBridge::SendPropertiesData", [this]() {
+            SendPropertiesDataOnMainThread();
+        });
+    }
+
+    void UIDataBridge::SendPropertiesDataOnMainThread() {
+        if (!IsDashboardReadyAndOpen()) {
+            return;
+        }
+        UIManager::GetSingleton().SendToUI(
+            "receiveMARASProperties", DumpJsonSafe(BuildPropertiesOverviewJson()));
     }
 
     void UIDataBridge::SendCompatibilityData() {
@@ -1633,6 +1769,18 @@ namespace MARAS::Bridge::Ui {
             profile["currentHome"] = currentHomeName;
         }
         profile["stayAtHome"] = view.Household().GetTenantStayAtHome(npcFormID);
+        switch (view.Household().GetTenantScheduleMode(npcFormID)) {
+            case MARAS::State::TenantScheduleMode::CommuteOffWork:
+                profile["scheduleMode"] = "commute_off_work";
+                break;
+            case MARAS::State::TenantScheduleMode::OriginalRoutine:
+                profile["scheduleMode"] = "original_routine";
+                break;
+            case MARAS::State::TenantScheduleMode::StayAtHome:
+            default:
+                profile["scheduleMode"] = "stay_at_home";
+                break;
+        }
 
         std::string origHomeName;
         if (const auto* npcProf = view.Actors().Find(MARAS::State::RefId{ npcFormID })) {
@@ -2327,6 +2475,7 @@ namespace MARAS::Bridge::Ui {
             MARAS::App::SettingsCoordinator::GetSingleton().SetLanguage(langCode);
             SendOverviewData();
             SendHouseholdBuffs();
+            SendPropertiesData();
             const RE::FormID detailNpcId = lastRequestedDetailNpcID_.load(std::memory_order_relaxed);
             if (detailNpcId != 0) {
                 SendNPCDetail(detailNpcId);
@@ -2393,6 +2542,7 @@ namespace MARAS::Bridge::Ui {
         if (updated && key == "revealSecretsInUI") {
             SendOverviewData();
             SendNPCList();
+            SendPropertiesData();
             if (detailNpcId != 0) {
                 SendNPCDetail(detailNpcId);
             }
@@ -2932,6 +3082,7 @@ namespace MARAS::Bridge::Ui {
             MARAS_LOG_INFO("[UIDataBridge] Relocated family unit ({} members) for NPC {:08X} to house {:08X}",
                            relocated.size(), npcFormID, explicitHouseID);
             SendOverviewData();
+            SendPropertiesData();
             for (const RE::FormID memberID : relocated) {
                 SendNPCDetail(memberID);
             }
@@ -3027,6 +3178,7 @@ namespace MARAS::Bridge::Ui {
                 MARAS_LOG_INFO("[UIDataBridge] SetNPCCurrentHome relocated {} family members for {:08X} to house {:08X}",
                                relocated.size(), npcFormID, targetHouseID);
                 SendOverviewData();
+                SendPropertiesData();
                 SendNPCDetail(npcFormID);
                 for (const RE::FormID memberID : relocated) {
                     SendNPCDetail(memberID);
@@ -3037,6 +3189,7 @@ namespace MARAS::Bridge::Ui {
         }
 
         SendOverviewData();
+        SendPropertiesData();
         SendNPCDetail(npcFormID);
     }
 
@@ -3049,6 +3202,7 @@ namespace MARAS::Bridge::Ui {
         MARAS::App::HouseholdUseCases::GetSingleton().SetTenantStayAtHome(npcFormID, stayAtHome);
         MARAS_LOG_INFO("[UIDataBridge] SetNPCStayAtHome tenant {:08X} stayAtHome={}", npcFormID, stayAtHome);
         SendOverviewData();
+        SendPropertiesData();
         SendNPCDetail(npcFormID);
     }
 
@@ -3394,6 +3548,10 @@ namespace MARAS::Bridge::Ui {
 
             void SendHouseholdBuffs() override {
                 UIDataBridge::GetSingleton().SendHouseholdBuffs();
+            }
+
+            void SendPropertiesData() override {
+                UIDataBridge::GetSingleton().SendPropertiesData();
             }
 
             void SendCompatibilityData() override {

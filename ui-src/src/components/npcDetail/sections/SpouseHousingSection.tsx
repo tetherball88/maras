@@ -1,12 +1,14 @@
-import React from 'react'
+import React, { useMemo } from 'react'
 import { useTranslation } from '../../../i18n'
 import { useMarasStore } from '../../../store/useMarasStore'
+import { usePropertyStore } from '../../../store/usePropertyStore'
 import { SectionCard } from '../../shared/SectionCard'
 import { SelectInput } from '../../shared/SelectInput'
-import { ToggleSwitch } from '../../shared/ToggleSwitch'
-import { Home } from 'lucide-react'
+import { AppTooltip } from '../../shared/AppTooltip'
+import { Building2, Home } from 'lucide-react'
 import { PLAYER_FORM_ID } from '../../../data/mockData'
 import { areSameFormId } from '../../../utils/statusAvailability'
+import { TenantScheduleMode } from '../../../types/property'
 
 interface SpouseHousingSectionProps {
   npcId: string
@@ -23,6 +25,8 @@ export const SpouseHousingSection: React.FC<SpouseHousingSectionProps> = ({
   const playerHomes = useMarasStore((s) => s.playerHomes)
   const children = useMarasStore((s) => s.children)
   const updateNPCProfile = useMarasStore((s) => s.updateNPCProfile)
+  const propertyData = usePropertyStore((s) => s.data)
+  const setTenantScheduleMode = usePropertyStore((s) => s.setTenantScheduleMode)
 
   const npc = npcProfiles.get(npcId)
 
@@ -49,19 +53,54 @@ export const SpouseHousingSection: React.FC<SpouseHousingSectionProps> = ({
   const hasAssignedHome = Boolean(npc?.currentHome && npc.currentHome !== 'Unset')
   const hasOriginalHome = Boolean(npc?.originalHome)
 
+  const propertyUnit = useMemo(() => {
+    if (!propertyData) return null
+    for (const h of propertyData.playerHouses) {
+      const unit = h.familyUnits.find((u) => areSameFormId(u.spouseId, npcId))
+      if (unit) return unit
+    }
+    return null
+  }, [propertyData, npcId])
+
+  const isInHomeCity = Boolean(propertyUnit?.isInHomeCity)
+  const effectiveScheduleMode: TenantScheduleMode =
+    propertyUnit?.scheduleMode ??
+    npc?.scheduleMode ??
+    (npc?.stayAtHome === false ? 'original_routine' : 'stay_at_home')
+
+  const scheduleOptions: Array<{
+    mode: TenantScheduleMode
+    label: string
+    tooltip: string
+  }> = [
+    {
+      mode: 'stay_at_home',
+      label: t('properties.schedule.stay'),
+      tooltip: t('properties.schedule.stayTooltip'),
+    },
+    {
+      mode: 'commute_off_work',
+      label: t('properties.schedule.commute'),
+      tooltip: t('properties.schedule.commuteTooltip'),
+    },
+    {
+      mode: 'original_routine',
+      label: t('properties.schedule.original'),
+      tooltip: t('properties.schedule.originalTooltip'),
+    },
+  ]
+
   return (
     <SectionCard title={t('npcDetail.spouseHousing.title')} icon={Home} className={className}>
       <div className="pt-[0.25rem] space-y-[0.5rem] text-xs">
-        <div className="flex flex-col sm:flex-row items-stretch gap-[0.75rem]">
+        <div className="cq-flex-row">
           {/* 1. Assigned Player House Dropdown */}
           <div className="flex-1 min-w-0 space-y-[0.25rem]">
             <label className="text-foreground-muted block text-xs font-medium">
               {t('npcDetail.spouseHousing.assignedPlayerHome')}
             </label>
             <SelectInput
-              value={
-                npc?.currentHome || 'Unset'
-              }
+              value={npc?.currentHome || 'Unset'}
               options={availableHomes}
               onChange={(val) =>
                 updateNPCProfile(npcId, {
@@ -72,34 +111,56 @@ export const SpouseHousingSection: React.FC<SpouseHousingSectionProps> = ({
             />
           </div>
 
-          {/* 2. Stay at Assigned Home (present when home is assigned) */}
+          {/* 2. Daily Routine 3-Way Selector (present when home is assigned) */}
           {hasAssignedHome && (
             <div className="flex-1 min-w-0 space-y-[0.25rem]">
-              <div className="flex items-center justify-between">
-                <label
-                  htmlFor="stay-at-home-toggle"
-                  className="text-foreground-muted block text-xs font-medium cursor-pointer"
-                >
-                  {t('npcDetail.spouseHousing.stayAtAssignedHome')}
+              <div className="flex items-center justify-between gap-[0.35rem]">
+                <label className="text-foreground-muted block text-xs font-medium">
+                  {t('properties.schedule.label')}
                 </label>
-                <span className="text-[0.6875rem] text-foreground-muted hidden lg:inline truncate">
-                  {npc?.stayAtHome !== false
-                    ? t('npcDetail.spouseHousing.sandboxesAtHome')
-                    : t('npcDetail.spouseHousing.originalRoutine')}
-                </span>
+                {isInHomeCity && (
+                  <span className="inline-flex items-center gap-[0.2rem] text-[0.625rem] font-semibold px-[0.35rem] py-[0.05rem] rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                    <Building2 className="w-[0.85em] h-[0.85em]" />
+                    {t('properties.tenants.homeCityBadge')}
+                  </span>
+                )}
               </div>
-              <div className="flex h-8 w-full items-center justify-between rounded-md border border-border-subtle bg-panel-inset px-3 py-1 text-xs">
-                <span className="text-[0.6875rem] text-foreground-secondary truncate mr-2">
-                  {npc?.stayAtHome !== false
-                    ? t('npcDetail.spouseHousing.stayAtHome')
-                    : t('npcDetail.spouseHousing.normalRoutine')}
-                </span>
-                <ToggleSwitch
-                  checked={npc?.stayAtHome !== false}
-                  onChange={(val) =>
-                    updateNPCProfile(npcId, { stayAtHome: val })
-                  }
-                />
+              <div className="flex h-8 w-full items-stretch rounded-md border border-border-subtle bg-panel-inset overflow-hidden">
+                {scheduleOptions.map((opt) => {
+                  const isActive = effectiveScheduleMode === opt.mode
+                  const isDisabled = opt.mode === 'commute_off_work' && !isInHomeCity
+                  const tip = isDisabled
+                    ? t('properties.schedule.commuteDisabledTooltip')
+                    : opt.tooltip
+                  return (
+                    <AppTooltip key={opt.mode} content={tip}>
+                      <button
+                        disabled={isDisabled}
+                        onClick={() => {
+                          if (isDisabled) return
+                          setTenantScheduleMode(npcId, opt.mode)
+                          updateNPCProfile(
+                            npcId,
+                            {
+                              scheduleMode: opt.mode,
+                              stayAtHome: opt.mode !== 'original_routine',
+                            },
+                            true,
+                          )
+                        }}
+                        className={`flex-1 px-[0.4rem] text-[0.6875rem] font-medium transition-colors border-r last:border-r-0 border-border-divider ${
+                          isActive
+                            ? 'bg-accent-soft text-accent-bright font-semibold'
+                            : isDisabled
+                              ? 'text-foreground-muted/45 cursor-not-allowed'
+                              : 'text-foreground-secondary hover:bg-interactive-hover cursor-pointer'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    </AppTooltip>
+                  )
+                })}
               </div>
             </div>
           )}
@@ -111,33 +172,38 @@ export const SpouseHousingSection: React.FC<SpouseHousingSectionProps> = ({
                 {t('npcDetail.spouseHousing.originalHome')}
               </label>
               <div className="flex h-8 w-full items-center justify-between rounded-md border border-border-subtle bg-panel-inset px-3 py-1 text-xs">
-                <span
-                  className="text-xs text-foreground-secondary font-medium truncate"
-                  title={npc?.originalHome}
-                >
-                  {npc?.originalHome}
-                </span>
+                <AppTooltip content={npc?.originalHome}>
+                  <span className="text-xs text-foreground-secondary font-medium truncate">
+                    {npc?.originalHome}
+                  </span>
+                </AppTooltip>
                 {hasAssignedHome && (
-                  <button
-                    disabled={hasChildrenWithPlayer}
-                    onClick={() =>
-                      !hasChildrenWithPlayer &&
-                      updateNPCProfile(npcId, { currentHome: undefined })
-                    }
-                    className={`text-[0.625rem] font-semibold px-[0.375rem] py-[0.125rem] rounded border transition-colors flex-shrink-0 ml-2 ${hasChildrenWithPlayer
-                      ? 'bg-muted/10 text-foreground-muted border-border-divider cursor-not-allowed opacity-60'
-                      : 'bg-destructive/10 hover:bg-destructive/20 text-destructive border-destructive/20 cursor-pointer'
-                      }`}
-                    title={
+                  <AppTooltip
+                    content={
                       hasChildrenWithPlayer
                         ? t('npcDetail.spouseHousing.cannotReturnWithChildrenTooltip')
                         : t('npcDetail.spouseHousing.returnToOriginalTooltip')
                     }
                   >
-                    {hasChildrenWithPlayer
-                      ? t('npcDetail.spouseHousing.locked')
-                      : t('npcDetail.spouseHousing.returnBtn')}
-                  </button>
+                    <span className="inline-flex flex-shrink-0 ml-2">
+                      <button
+                        disabled={hasChildrenWithPlayer}
+                        onClick={() =>
+                          !hasChildrenWithPlayer &&
+                          updateNPCProfile(npcId, { currentHome: undefined })
+                        }
+                        className={`text-[0.625rem] font-semibold px-[0.375rem] py-[0.125rem] rounded border transition-colors ${
+                          hasChildrenWithPlayer
+                            ? 'bg-panel-inset text-foreground-muted border-border-divider cursor-not-allowed opacity-60'
+                            : 'bg-status-danger-soft hover:bg-status-danger hover:text-foreground-primary text-status-danger border-status-danger/40 cursor-pointer'
+                        }`}
+                      >
+                        {hasChildrenWithPlayer
+                          ? t('npcDetail.spouseHousing.locked')
+                          : t('npcDetail.spouseHousing.returnBtn')}
+                      </button>
+                    </span>
+                  </AppTooltip>
                 )}
               </div>
             </div>
@@ -145,15 +211,16 @@ export const SpouseHousingSection: React.FC<SpouseHousingSectionProps> = ({
         </div>
 
         {/* Warning note if spouse has children and cannot be returned */}
-        {hasChildrenWithPlayer && (hasAssignedHome ? (
-          <p className="text-[0.6875rem] text-amber-500/90 italic pt-[0.125rem]">
-            {t('npcDetail.spouseHousing.cannotReturnWarning')}
-          </p>
-        ) : (
-          <p className="text-[0.6875rem] text-amber-500/90 italic pt-[0.125rem]">
-            {t('npcDetail.spouseHousing.unassignedChildrenWarning')}
-          </p>
-        ))}
+        {hasChildrenWithPlayer &&
+          (hasAssignedHome ? (
+            <p className="text-[0.6875rem] text-amber-500/90 italic pt-[0.125rem]">
+              {t('npcDetail.spouseHousing.cannotReturnWarning')}
+            </p>
+          ) : (
+            <p className="text-[0.6875rem] text-amber-500/90 italic pt-[0.125rem]">
+              {t('npcDetail.spouseHousing.unassignedChildrenWarning')}
+            </p>
+          ))}
       </div>
     </SectionCard>
   )

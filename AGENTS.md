@@ -53,6 +53,7 @@ Architecture docs live in `docs/modder/` (`ARCHITECTURE.md`, `SKYRIMNET_AND_AI_I
   - **UI Dashboard & Dumps — Intrigue Mode (`!SettingsData::revealSecretsInUI`)**: Uniform world-wide masking (`PerspectiveView::ForDashboard`) across Dashboard and JSON dumps—no undiscovered affair, secret paternity, secret werewolf inheritance, or unannounced NPC pregnancy is shown until discovered in-game or `revealSecretsInUI` is enabled. **Never add `0x14` Player exemptions to UI masking.**
 - **Cross-Layer Settings Sync**: Adding/renaming/removing any setting requires updating `WorldTables.h` (`SettingsData`) + `CoSaveCodec.cpp` (`'CNFG'`) + `test_cosave_migrations.cpp`, `SettingsCoordinator.h/.cpp` (`modules/app/`), `UIDataBridge.cpp` (`modules/bridge_ui/`), `ui-src`, and `PapyrusSettings.cpp` / `PapyrusInterface.cpp` (`MARAS.psc` in `modules/bridge_papyrus/`) together (activate `maras-add-setting` skill).
 - **Standalone UI Modals**: All confirmations, retry/cancel prompts, and interactive dialogs **must** use `ModalManager` $\leftrightarrow$ `useModalStore` / `<ModalHost />` (never native `RE::MessageBoxMenu`), mounted independently of `<DashboardLayout>`, pausing the game via `RequestUIMode(..., kUIModeFlagPause)`, and resolvable only via modal control buttons.
+- **Styled UI Tooltips Only (Zero Native `title=`)**: **NEVER** use native HTML `title="..."` attributes on DOM elements anywhere in `ui-src/`—they spawn unstyled white OS/CEF system tooltips. **ALWAYS** use `<AppTooltip content={...}>` (`@/components/shared/AppTooltip`, `z-[70]`).
 
 ---
 

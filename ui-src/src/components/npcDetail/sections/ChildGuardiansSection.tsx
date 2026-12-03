@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react'
 import { useTranslation } from '../../../i18n'
 import { useMarasStore } from '../../../store/useMarasStore'
 import { SectionCard } from '../../shared/SectionCard'
+import { AppTooltip } from '../../shared/AppTooltip'
 import { PLAYER_FORM_ID } from '../../../data/mockData'
 import { Users, Lock, Search, X, RefreshCw, ExternalLink } from 'lucide-react'
 import { areSameFormId } from '../../../utils/statusAvailability'
@@ -340,7 +341,7 @@ export const ChildGuardiansSection: React.FC<ChildGuardiansSectionProps> = ({
           <span className="text-[0.6875rem] font-medium text-foreground-muted block mb-[0.375rem]">
             {t('npcDetail.guardians.custodialHeader')}
           </span>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-[0.75rem]">
+          <div className="cq-grid-2">
             {([
               { slot: 'guardianA' as const, profile: parentAProfile, fallbackLabel: t('npcDetail.guardians.slotGuardianA') },
               { slot: 'guardianB' as const, profile: parentBProfile, fallbackLabel: t('npcDetail.guardians.slotGuardianB') },
@@ -373,13 +374,8 @@ export const ChildGuardiansSection: React.FC<ChildGuardiansSectionProps> = ({
                         {roleInfo.roleLabel}
                       </span>
                       {roleInfo.isSecret && (
-                        <span
-                          className={`text-[0.5625rem] px-[0.25rem] py-[0.0625rem] rounded font-semibold uppercase tracking-wider ${
-                            roleInfo.isPregnancySecretForPartner
-                              ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                              : 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
-                          }`}
-                          title={
+                        <AppTooltip
+                          content={
                             roleInfo.isPregnancySecretForPartner
                               ? t('npcDetail.guardians.secretPregnancyTooltip')
                               : roleInfo.isSecretForPartner
@@ -387,12 +383,20 @@ export const ChildGuardiansSection: React.FC<ChildGuardiansSectionProps> = ({
                                 : t('npcDetail.guardians.secretGenericTooltip')
                           }
                         >
-                          {roleInfo.isPregnancySecretForPartner
-                            ? t('npcDetail.guardians.badgeUnawarePregnancy')
-                            : roleInfo.isSecretForPartner
-                              ? t('npcDetail.guardians.badgeSecretFromPartner')
-                              : t('npcDetail.guardians.badgeSecret')}
-                        </span>
+                          <span
+                            className={`text-[0.5625rem] px-[0.25rem] py-[0.0625rem] rounded font-semibold uppercase tracking-wider ${
+                              roleInfo.isPregnancySecretForPartner
+                                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                                : 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
+                            }`}
+                          >
+                            {roleInfo.isPregnancySecretForPartner
+                              ? t('npcDetail.guardians.badgeUnawarePregnancy')
+                              : roleInfo.isSecretForPartner
+                                ? t('npcDetail.guardians.badgeSecretFromPartner')
+                                : t('npcDetail.guardians.badgeSecret')}
+                          </span>
+                        </AppTooltip>
                       )}
                     </div>
                     {profile ? (
@@ -409,18 +413,19 @@ export const ChildGuardiansSection: React.FC<ChildGuardiansSectionProps> = ({
                       {t('npcDetail.guardians.swap')}
                     </span>
                     {profile?.formId && !isPlayerParent && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          openNpcDetail(profile.formId)
-                        }}
-                        className="px-[0.375rem] py-[0.125rem] rounded bg-panel-raised hover:bg-accent/20 text-[0.625rem] text-accent border border-border-subtle flex items-center gap-[0.25rem] transition-colors cursor-pointer"
-                        title={t('npcDetail.guardians.openProfileTooltip')}
-                      >
-                        <span>{t('npcDetail.guardians.profileBtn')}</span>
-                        <ExternalLink className="w-[0.75em] h-[0.75em]" />
-                      </button>
+                      <AppTooltip content={t('npcDetail.guardians.openProfileTooltip')}>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            openNpcDetail(profile.formId)
+                          }}
+                          className="px-[0.375rem] py-[0.125rem] rounded bg-panel-raised hover:bg-accent/20 text-[0.625rem] text-accent border border-border-subtle flex items-center gap-[0.25rem] transition-colors cursor-pointer"
+                        >
+                          <span>{t('npcDetail.guardians.profileBtn')}</span>
+                          <ExternalLink className="w-[0.75em] h-[0.75em]" />
+                        </button>
+                      </AppTooltip>
                     )}
                   </div>
                 </div>
@@ -436,7 +441,7 @@ export const ChildGuardiansSection: React.FC<ChildGuardiansSectionProps> = ({
               ? t('npcDetail.guardians.bioAndPresumedHeader')
               : t('npcDetail.guardians.bioHeader')}
           </span>
-          <div className={`grid grid-cols-1 ${showPresumedFatherSlot ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-[0.5rem]`}>
+          <div className={showPresumedFatherSlot ? 'cq-grid-3' : 'cq-grid-2'}>
             {/* Slot 3: Biological Mother (Females Only) */}
             {(() => {
               const isSelectedSlot = activeSlot === 'bioMother'
@@ -457,17 +462,19 @@ export const ChildGuardiansSection: React.FC<ChildGuardiansSectionProps> = ({
                     <div className="flex items-center gap-[0.25rem]">
                       <RefreshCw className="w-[0.75em] h-[0.75em] text-foreground-muted" />
                       {bioMotherProfile?.formId && !isPlayerBioMom && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            openNpcDetail(bioMotherProfile.formId)
-                          }}
-                          className="p-[0.125rem] rounded hover:bg-accent/20 text-accent transition-colors cursor-pointer"
-                          title={t('npcDetail.guardians.openBioMotherTooltip')}
-                        >
-                          <ExternalLink className="w-[0.75em] h-[0.75em]" />
-                        </button>
+                        <AppTooltip content={t('npcDetail.guardians.openBioMotherTooltip')}>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              openNpcDetail(bioMotherProfile.formId)
+                            }}
+                            className="p-[0.125rem] rounded hover:bg-accent/20 text-accent transition-colors cursor-pointer"
+                            aria-label={t('npcDetail.guardians.openBioMotherTooltip')}
+                          >
+                            <ExternalLink className="w-[0.75em] h-[0.75em]" />
+                          </button>
+                        </AppTooltip>
                       )}
                     </div>
                   </div>
@@ -501,28 +508,29 @@ export const ChildGuardiansSection: React.FC<ChildGuardiansSectionProps> = ({
                         {t('npcDetail.guardians.slotBioFather')}
                       </span>
                       {childRecord?.isSecretForBioFather && (
-                        <span
-                          className="text-[0.5625rem] px-[0.25rem] py-[0.0625rem] rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-semibold uppercase tracking-wider"
-                          title={t('npcDetail.guardians.secretBioFatherTooltip')}
-                        >
-                          {t('npcDetail.guardians.badgeSecretFromHim')}
-                        </span>
+                        <AppTooltip content={t('npcDetail.guardians.secretBioFatherTooltip')}>
+                          <span className="text-[0.5625rem] px-[0.25rem] py-[0.0625rem] rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-semibold uppercase tracking-wider">
+                            {t('npcDetail.guardians.badgeSecretFromHim')}
+                          </span>
+                        </AppTooltip>
                       )}
                     </div>
                     <div className="flex items-center gap-[0.25rem]">
                       <RefreshCw className="w-[0.75em] h-[0.75em] text-foreground-muted" />
                       {bioFatherProfile?.formId && !isPlayerBioDad && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            openNpcDetail(bioFatherProfile.formId)
-                          }}
-                          className="p-[0.125rem] rounded hover:bg-accent/20 text-accent transition-colors cursor-pointer"
-                          title={t('npcDetail.guardians.openBioFatherTooltip')}
-                        >
-                          <ExternalLink className="w-[0.75em] h-[0.75em]" />
-                        </button>
+                        <AppTooltip content={t('npcDetail.guardians.openBioFatherTooltip')}>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              openNpcDetail(bioFatherProfile.formId)
+                            }}
+                            className="p-[0.125rem] rounded hover:bg-accent/20 text-accent transition-colors cursor-pointer"
+                            aria-label={t('npcDetail.guardians.openBioFatherTooltip')}
+                          >
+                            <ExternalLink className="w-[0.75em] h-[0.75em]" />
+                          </button>
+                        </AppTooltip>
                       )}
                     </div>
                   </div>
@@ -557,36 +565,36 @@ export const ChildGuardiansSection: React.FC<ChildGuardiansSectionProps> = ({
                       </span>
                       {presumedFatherProfile && (
                         isPregnancySecretForPartner ? (
-                          <span
-                            className="text-[0.5625rem] px-[0.25rem] py-[0.0625rem] rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 font-semibold uppercase tracking-wider"
-                            title={t('npcDetail.guardians.secretPregnancyTooltip')}
-                          >
-                            {t('npcDetail.guardians.badgeUnawarePregnancy')}
-                          </span>
+                          <AppTooltip content={t('npcDetail.guardians.secretPregnancyTooltip')}>
+                            <span className="text-[0.5625rem] px-[0.25rem] py-[0.0625rem] rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 font-semibold uppercase tracking-wider">
+                              {t('npcDetail.guardians.badgeUnawarePregnancy')}
+                            </span>
+                          </AppTooltip>
                         ) : isSecretForPartner ? (
-                          <span
-                            className="text-[0.5625rem] px-[0.25rem] py-[0.0625rem] rounded bg-purple-500/20 text-purple-300 border border-purple-500/30 font-semibold uppercase tracking-wider"
-                            title={t('npcDetail.guardians.secretPresumedBioTooltip')}
-                          >
-                            {t('npcDetail.guardians.badgeSecretFromPartner')}
-                          </span>
+                          <AppTooltip content={t('npcDetail.guardians.secretPresumedBioTooltip')}>
+                            <span className="text-[0.5625rem] px-[0.25rem] py-[0.0625rem] rounded bg-purple-500/20 text-purple-300 border border-purple-500/30 font-semibold uppercase tracking-wider">
+                              {t('npcDetail.guardians.badgeSecretFromPartner')}
+                            </span>
+                          </AppTooltip>
                         ) : null
                       )}
                     </div>
                     <div className="flex items-center gap-[0.25rem]">
                       <RefreshCw className="w-[0.75em] h-[0.75em] text-foreground-muted" />
                       {presumedFatherProfile?.formId && !isPlayerPresumedDad && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            openNpcDetail(presumedFatherProfile.formId)
-                          }}
-                          className="p-[0.125rem] rounded hover:bg-accent/20 text-accent transition-colors cursor-pointer"
-                          title={t('npcDetail.guardians.openPresumedFatherTooltip')}
-                        >
-                          <ExternalLink className="w-[0.75em] h-[0.75em]" />
-                        </button>
+                        <AppTooltip content={t('npcDetail.guardians.openPresumedFatherTooltip')}>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              openNpcDetail(presumedFatherProfile.formId)
+                            }}
+                            className="p-[0.125rem] rounded hover:bg-accent/20 text-accent transition-colors cursor-pointer"
+                            aria-label={t('npcDetail.guardians.openPresumedFatherTooltip')}
+                          >
+                            <ExternalLink className="w-[0.75em] h-[0.75em]" />
+                          </button>
+                        </AppTooltip>
                       )}
                     </div>
                   </div>
@@ -615,17 +623,19 @@ export const ChildGuardiansSection: React.FC<ChildGuardiansSectionProps> = ({
                   {slotMeta[activeSlot].filterLabel}
                 </span>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveSlot(null)
-                  setSearchQuery('')
-                }}
-                className="p-[0.25rem] rounded text-foreground-muted hover:text-foreground-primary hover:bg-panel-raised transition-colors cursor-pointer"
-                title={t('npcDetail.guardians.closePickerTooltip')}
-              >
-                <X className="w-[0.875em] h-[0.875em]" />
-              </button>
+              <AppTooltip content={t('npcDetail.guardians.closePickerTooltip')}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveSlot(null)
+                    setSearchQuery('')
+                  }}
+                  className="p-[0.25rem] rounded text-foreground-muted hover:text-foreground-primary hover:bg-panel-raised transition-colors cursor-pointer"
+                  aria-label={t('npcDetail.guardians.closePickerTooltip')}
+                >
+                  <X className="w-[0.875em] h-[0.875em]" />
+                </button>
+              </AppTooltip>
             </div>
 
             <div className="relative">
@@ -723,7 +733,7 @@ export const ChildGuardiansSection: React.FC<ChildGuardiansSectionProps> = ({
               </span>
             </div>
 
-            <div className={isSecretForPartner && isSecretForBio ? "grid grid-cols-1 sm:grid-cols-2 gap-[0.5rem]" : "grid grid-cols-1 gap-[0.5rem]"}>
+            <div className={isSecretForPartner && isSecretForBio ? 'cq-grid-2' : 'grid grid-cols-1 gap-[0.5rem]'}>
               {/* Secret from Partner */}
               {isSecretForPartner && (
                 <label className="flex items-start gap-[0.625rem] p-[0.625rem] bg-panel-inset hover:bg-interactive-hover border border-border-subtle rounded cursor-pointer transition-colors select-none group">

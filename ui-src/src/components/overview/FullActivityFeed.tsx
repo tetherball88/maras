@@ -1,149 +1,109 @@
-import React, { useState, useMemo } from 'react'
+import React, { useMemo, useState } from 'react'
 import { useMarasStore } from '../../store/useMarasStore'
 import { getStatusLabel, StatusBadge, StatusIcon } from '../shared/StatusBadge'
-import { formatGameDay } from '../../utils/dateUtils'
+import { SearchInput } from '../shared/SearchInput'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import {
   Activity,
-  Search,
-  ArrowLeft,
-  Clock,
-  Calendar,
-  Filter,
-  X,
+  Baby,
+  Flame,
+  GraduationCap,
   Heart,
   Sparkles,
 } from 'lucide-react'
-import { PLAYER_FORM_ID } from '../../data/mockData'
-import { RelationshipStatus } from '../../types'
+import { AffairStatus, RelationshipStatus } from '../../types'
 import { useTranslation } from '../../i18n'
+import {
+  buildChronicleEvents,
+  ChronicleCategory,
+  ChronicleEvent,
+  groupChronicleByDay,
+} from './chronicleEvents'
 
-type FilterCategory = 'all' | 'union' | 'romance' | 'ended'
+type FilterCategory = 'all' | ChronicleCategory
+type ChronicleScope = 'all' | 'household' | 'npcSociety'
+
+const TOKEN_SPLIT_RE = /(\{[A-Za-z0-9_.-]+\})/g
 
 export const FullActivityFeed: React.FC = () => {
   const { t, tp, revision } = useTranslation()
   const relationships = useMarasStore((s) => s.relationships)
+  const children = useMarasStore((s) => s.children)
+  const cheatingRecords = useMarasStore((s) => s.cheatingRecords)
   const npcProfiles = useMarasStore((s) => s.npcProfiles)
   const currentGameDay = useMarasStore((s) => s.currentGameDay)
   const openNpcDetail = useMarasStore((s) => s.openNpcDetail)
-  const setActiveSubSection = useMarasStore((s) => s.setActiveSubSection)
 
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedCategory, setSelectedCategory] = useState<FilterCategory>('all')
+  const [scope, setScope] = useState<ChronicleScope>('all')
 
-  // Flatten and sort all relationship status events
   const allEvents = useMemo(() => {
-    const eventsList: Array<{
-      id: string
-      actorA: string
-      actorB: string
-      fromStatus: number
-      toStatus: number
-      timestamp: number
-      orderIndex: number
-    }> = []
-
-    relationships.forEach((r, pairIdx) => {
-      r.statusHistory.forEach((h, histIdx) => {
-        eventsList.push({
-          id: `${pairIdx}-${histIdx}-${h.timestamp}`,
-          actorA: r.actorA,
-          actorB: r.actorB,
-          fromStatus: h.fromStatus,
-          toStatus: h.toStatus,
-          timestamp: h.timestamp,
-          orderIndex: histIdx,
-        })
-      })
-    })
-
-    // Sort newest timestamp first, falling back to chronological history order index
-    eventsList.sort((a, b) => {
-      if (Math.abs(b.timestamp - a.timestamp) > 0.0001) {
-        return b.timestamp - a.timestamp
-      }
-      return b.orderIndex - a.orderIndex
-    })
-    return eventsList
-  }, [relationships])
-
-  const getName = (id: string) => {
-    if (id === PLAYER_FORM_ID) return npcProfiles.get(PLAYER_FORM_ID)?.name || t('shared.playerFallback')
-    return npcProfiles.get(id)?.name || t('shared.npcWithId', { id })
-  }
-
-  // Filter events based on search term & category selection
-  const filteredEvents = useMemo(() => {
     void revision
-    return allEvents.filter((ev) => {
-      const nameA = getName(ev.actorA).toLowerCase()
-      const nameB = getName(ev.actorB).toLowerCase()
-      const searchMatch =
-        !searchTerm.trim() ||
-        nameA.includes(searchTerm.toLowerCase()) ||
-        nameB.includes(searchTerm.toLowerCase()) ||
-        getStatusLabel(ev.toStatus).toLowerCase().includes(searchTerm.toLowerCase())
+    return buildChronicleEvents({
+      relationships,
+      children,
+      cheatingRecords,
+      npcProfiles,
+      t,
+    })
+  }, [relationships, children, cheatingRecords, npcProfiles, t, revision])
 
-      if (!searchMatch) return false
+  const scopedEvents = useMemo(() => {
+    if (scope === 'household') return allEvents.filter((e) => e.involvesPlayer)
+    if (scope === 'npcSociety') return allEvents.filter((e) => !e.involvesPlayer)
+    return allEvents
+  }, [allEvents, scope])
 
-      if (selectedCategory === 'union') {
-        return (
-          ev.toStatus === RelationshipStatus.Married ||
-          ev.toStatus === RelationshipStatus.Engaged
-        )
-      }
-      if (selectedCategory === 'romance') {
-        return (
-          ev.toStatus === RelationshipStatus.Dating ||
-          ev.toStatus === RelationshipStatus.Lover
-        )
-      }
-      if (selectedCategory === 'ended') {
-        return (
-          ev.toStatus === RelationshipStatus.Divorced ||
-          ev.toStatus === RelationshipStatus.Jilted ||
-          ev.toStatus === RelationshipStatus.ExDating ||
-          ev.toStatus === RelationshipStatus.ExLover
-        )
-      }
+  const scopeCounts = useMemo(() => {
+    let household = 0
+    let npcSociety = 0
+    for (const ev of allEvents) {
+      if (ev.involvesPlayer) household++
+      else npcSociety++
+    }
+    return { all: allEvents.length, household, npcSociety }
+  }, [allEvents])
 
+  const categoryCounts = useMemo(() => {
+    const counts: Record<ChronicleCategory, number> = {
+      union: 0,
+      romance: 0,
+      family: 0,
+      affair: 0,
+      ended: 0,
+    }
+    for (const ev of scopedEvents) {
+      counts[ev.category]++
+    }
+    return counts
+  }, [scopedEvents])
+
+  const filteredEvents = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase()
+    return scopedEvents.filter((ev) => {
+      if (selectedCategory !== 'all' && ev.category !== selectedCategory) return false
+      if (q && !ev.searchText.includes(q)) return false
       return true
     })
-  }, [allEvents, searchTerm, selectedCategory, npcProfiles, revision])
+  }, [scopedEvents, selectedCategory, searchTerm])
 
-  // Count stats
-  const unionCount = useMemo(
-    () =>
-      allEvents.filter(
-        (e) =>
-          e.toStatus === RelationshipStatus.Married || e.toStatus === RelationshipStatus.Engaged,
-      ).length,
-    [allEvents],
-  )
-  const romanceCount = useMemo(
-    () =>
-      allEvents.filter(
-        (e) =>
-          e.toStatus === RelationshipStatus.Dating || e.toStatus === RelationshipStatus.Lover,
-      ).length,
-    [allEvents],
-  )
-  const endedCount = useMemo(
-    () =>
-      allEvents.filter(
-        (e) =>
-          e.toStatus === RelationshipStatus.Divorced ||
-          e.toStatus === RelationshipStatus.Jilted ||
-          e.toStatus === RelationshipStatus.ExDating ||
-          e.toStatus === RelationshipStatus.ExLover,
-      ).length,
-    [allEvents],
+  const chapters = useMemo(
+    () => groupChronicleByDay(filteredEvents, currentGameDay, t),
+    [filteredEvents, currentGameDay, t],
   )
 
-  const renderActorName = (actorId: string) => {
-    const name = getName(actorId)
+  const renderActorLink = (actorId: string | undefined, name: string, key: string) => {
+    if (!actorId) {
+      return (
+        <span key={key} className="font-bold text-foreground-primary">
+          {name}
+        </span>
+      )
+    }
     return (
       <span
+        key={key}
         role="button"
         tabIndex={0}
         onClick={(e) => {
@@ -156,196 +116,340 @@ export const FullActivityFeed: React.FC = () => {
             openNpcDetail(actorId)
           }
         }}
-        className="font-semibold text-foreground-primary hover:text-accent-bright hover:underline cursor-pointer transition-colors"
+        className="font-bold text-foreground-primary hover:text-accent-bright hover:underline cursor-pointer transition-colors"
       >
         {name}
       </span>
     )
   }
 
+  const renderChronicleSentence = (ev: ChronicleEvent) => {
+    const rawTemplate = t(ev.templateKey)
+    const parts = rawTemplate.split(TOKEN_SPLIT_RE)
+
+    return (
+      <div className="text-sm text-foreground-secondary leading-snug">
+        {parts.map((part, idx) => {
+          if (part.startsWith('{') && part.endsWith('}')) {
+            const token = part.slice(1, -1)
+            const actorRef = ev.actorTokens[token]
+            if (actorRef) {
+              return renderActorLink(actorRef.id, actorRef.name, `${ev.id}-tok-${idx}`)
+            }
+            const textVal = ev.textTokens?.[token]
+            if (textVal !== undefined) {
+              return (
+                <span key={`${ev.id}-tok-${idx}`} className="font-semibold text-accent-bright">
+                  {textVal}
+                </span>
+              )
+            }
+          }
+          return <React.Fragment key={`${ev.id}-txt-${idx}`}>{part}</React.Fragment>
+        })}
+      </div>
+    )
+  }
+
+  const renderMedallion = (ev: ChronicleEvent) => {
+    if (ev.kind === 'status' && ev.status !== undefined) {
+      return <StatusIcon status={ev.status} size="2.125rem" glow />
+    }
+    if (ev.kind === 'training') {
+      return (
+        <span className="medallion medallion-glow w-[2.125rem] h-[2.125rem] border-status-rose/50">
+          <GraduationCap className="w-[1rem] h-[1rem] text-status-rose" />
+        </span>
+      )
+    }
+    if (ev.kind === 'expecting') {
+      return (
+        <span className="medallion medallion-glow w-[2.125rem] h-[2.125rem] border-status-rose/50">
+          <Heart className="w-[0.95rem] h-[0.95rem] text-status-rose" />
+        </span>
+      )
+    }
+    if (ev.kind === 'birth' || ev.kind === 'adoption') {
+      return (
+        <span className="medallion medallion-glow w-[2.125rem] h-[2.125rem] border-border-accent">
+          <Baby className="w-[1rem] h-[1rem] text-accent-bright" />
+        </span>
+      )
+    }
+    return (
+      <span className="medallion medallion-glow w-[2.125rem] h-[2.125rem] border-status-danger/55">
+        <Flame className="w-[1rem] h-[1rem] text-status-danger" />
+      </span>
+    )
+  }
+
+  const renderEventBadges = (ev: ChronicleEvent) => {
+    if (ev.kind === 'status' && ev.status !== undefined) {
+      const showPriorStatus =
+        ev.timestamp < 0 ||
+        (ev.fromStatus !== undefined &&
+          ev.fromStatus !== RelationshipStatus.Candidate &&
+          ev.fromStatus !== RelationshipStatus.Unknown &&
+          ev.fromStatus !== ev.status)
+      const fromLabel =
+        ev.timestamp < 0
+          ? t('overview.fullActivity.preExisting')
+          : ev.fromStatus !== undefined
+            ? getStatusLabel(ev.fromStatus)
+            : ''
+
+      return (
+        <div className="flex items-center gap-[0.375rem] text-xs text-foreground-muted flex-wrap">
+          {showPriorStatus && fromLabel && (
+            <>
+              <span className="bg-panel-inset px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.6875rem] border border-border-divider">
+                {fromLabel}
+              </span>
+              <span>→</span>
+            </>
+          )}
+          <StatusBadge status={ev.status} showLabel showIcon={false} />
+        </div>
+      )
+    }
+
+    if (ev.kind === 'birth') {
+      return (
+        <span className="inline-flex items-center gap-[0.2rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider bg-accent-soft text-accent-bright border border-border-subtle">
+          <Baby className="w-[0.85em] h-[0.85em]" />
+          <span>{t('overview.fullActivity.badgeBirth')}</span>
+        </span>
+      )
+    }
+    if (ev.kind === 'adoption') {
+      return (
+        <span className="inline-flex items-center gap-[0.2rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider bg-status-success-soft text-status-success border border-status-success/40">
+          <Sparkles className="w-[0.85em] h-[0.85em]" />
+          <span>{t('overview.fullActivity.badgeAdoption')}</span>
+        </span>
+      )
+    }
+    if (ev.kind === 'expecting') {
+      return (
+        <span className="inline-flex items-center gap-[0.2rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider bg-status-rose-soft text-status-rose border border-status-rose/40">
+          <Heart className="w-[0.85em] h-[0.85em]" />
+          <span>{t('overview.fullActivity.badgeExpecting')}</span>
+        </span>
+      )
+    }
+    if (ev.kind === 'training') {
+      return (
+        <span className="inline-flex items-center gap-[0.2rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider bg-status-rose-soft text-status-rose border border-status-rose/40">
+          <GraduationCap className="w-[0.85em] h-[0.85em]" />
+          <span>{t('overview.fullActivity.badgeTraining')}</span>
+        </span>
+      )
+    }
+
+    // Affair badges
+    const affairLabel =
+      ev.affairStatus === AffairStatus.EndedConfronted
+        ? t('overview.fullActivity.badgeAffairConfronted')
+        : ev.affairIsSecret
+          ? t('overview.fullActivity.badgeAffairSecret')
+          : t('overview.fullActivity.badgeAffair')
+
+    return (
+      <span className="inline-flex items-center gap-[0.2rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider bg-status-danger-soft text-status-danger border border-status-danger/40">
+        <Flame className="w-[0.85em] h-[0.85em]" />
+        <span>{affairLabel}</span>
+      </span>
+    )
+  }
+
+  const filterButtons: Array<{
+    id: FilterCategory
+    label: string
+    show: boolean
+    icon: React.ReactNode
+  }> = [
+    {
+      id: 'all',
+      label: t('overview.fullActivity.filterAll', { count: scopedEvents.length }),
+      show: true,
+      icon: null,
+    },
+    {
+      id: 'union',
+      label: t('overview.fullActivity.filterUnion', { count: categoryCounts.union }),
+      show: categoryCounts.union > 0 || selectedCategory === 'union',
+      icon: <StatusIcon status={RelationshipStatus.Married} size="1.125rem" showTooltip={false} />,
+    },
+    {
+      id: 'romance',
+      label: t('overview.fullActivity.filterRomance', { count: categoryCounts.romance }),
+      show: categoryCounts.romance > 0 || selectedCategory === 'romance',
+      icon: <StatusIcon status={RelationshipStatus.Lover} size="1.125rem" showTooltip={false} />,
+    },
+    {
+      id: 'family',
+      label: t('overview.fullActivity.filterFamily', { count: categoryCounts.family }),
+      show: categoryCounts.family > 0 || selectedCategory === 'family',
+      icon: <Baby className="w-[0.95em] h-[0.95em]" />,
+    },
+    {
+      id: 'affair',
+      label: t('overview.fullActivity.filterAffairs', { count: categoryCounts.affair }),
+      show: categoryCounts.affair > 0 || selectedCategory === 'affair',
+      icon: <Flame className="w-[0.95em] h-[0.95em]" />,
+    },
+    {
+      id: 'ended',
+      label: t('overview.fullActivity.filterEnded', { count: categoryCounts.ended }),
+      show: categoryCounts.ended > 0 || selectedCategory === 'ended',
+      icon: <StatusIcon status={RelationshipStatus.Divorced} size="1.125rem" showTooltip={false} />,
+    },
+  ]
+
   return (
-    <div className="flex flex-col gap-[1rem] h-full w-full">
-      {/* Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-[0.75rem] bg-panel border border-border-subtle rounded-lg p-[1rem]">
-        <div className="flex items-center gap-[0.75rem]">
-          <button
-            onClick={() => setActiveSubSection('dashboard')}
-            className="p-[0.5rem] rounded-md bg-panel-raised border border-border-subtle text-foreground-muted hover:text-accent-bright hover:bg-accent-soft transition-colors cursor-pointer"
-            title={t('overview.fullActivity.backTooltip')}
-          >
-            <ArrowLeft className="w-[1.125em] h-[1.125em]" />
-          </button>
-          <div>
-            <h2 className="text-lg font-bold text-foreground-primary flex items-center gap-[0.5rem]">
-              <Activity className="w-[1.25em] h-[1.25em] text-accent" />
-              {t('overview.fullActivity.title')}
-            </h2>
-            <p className="text-xs text-foreground-muted">
-              {t('overview.fullActivity.subtitle')}
-            </p>
+    <div className="flex flex-col gap-[0.6875rem] h-full w-full overflow-hidden">
+      {/* Row 1: Scope Segmented Control + Count + Search */}
+      <div className="flex flex-wrap items-center justify-between gap-[0.5rem] shrink-0">
+        <div className="flex items-center gap-[0.5rem] flex-wrap">
+          <div className="inline-flex rounded-sm border border-border-subtle bg-panel p-[0.125rem]">
+            {(
+              [
+                { id: 'all', label: t('overview.fullActivity.scopeAll'), count: scopeCounts.all },
+                {
+                  id: 'household',
+                  label: t('overview.fullActivity.scopeHousehold'),
+                  count: scopeCounts.household,
+                },
+                {
+                  id: 'npcSociety',
+                  label: t('overview.fullActivity.scopeNpcSociety'),
+                  count: scopeCounts.npcSociety,
+                },
+              ] as const
+            ).map((sc) => (
+              <button
+                key={sc.id}
+                type="button"
+                onClick={() => setScope(sc.id)}
+                className={`inline-flex items-center gap-[0.25rem] px-[0.5625rem] py-[0.1875rem] rounded-sm text-[0.6875rem] font-semibold transition-colors cursor-pointer ${
+                  scope === sc.id
+                    ? 'bg-accent-soft text-accent-bright shadow-glow'
+                    : 'text-foreground-secondary hover:text-foreground-primary'
+                }`}
+              >
+                <span>{sc.label}</span>
+                <span className="rpg-num opacity-75">({sc.count})</span>
+              </button>
+            ))}
           </div>
-        </div>
 
-        <div className="flex items-center gap-[0.5rem]">
-          <span className="text-xs font-semibold px-[0.625rem] py-[0.25rem] bg-accent-soft text-accent-bright rounded-full border border-accent/20">
-            {tp('overview.fullActivity.totalEvents', allEvents.length)}
+          <span className="text-xs text-foreground-muted cq-hide-narrow">
+            {tp('overview.fullActivity.totalEvents', filteredEvents.length)}
           </span>
         </div>
+
+        <SearchInput
+          value={searchTerm}
+          onChange={setSearchTerm}
+          placeholder={t('overview.fullActivity.searchPlaceholder')}
+          className="flex-1 min-w-[12rem] max-w-[19rem]"
+        />
       </div>
 
-      {/* Filter & Search Toolbar */}
-      <div className="bg-panel border border-border-subtle rounded-lg p-[0.75rem] flex flex-col md:flex-row items-center justify-between gap-[0.75rem]">
-        {/* Category Filters */}
-        <div className="flex items-center gap-[0.375rem] flex-wrap w-full md:w-auto">
-          <span className="text-xs text-foreground-muted flex items-center gap-[0.25rem] mr-[0.25rem]">
-            <Filter className="w-[0.875em] h-[0.875em]" /> {t('overview.fullActivity.filterLabel')}
-          </span>
-
-          <button
-            onClick={() => setSelectedCategory('all')}
-            className={`px-[0.625rem] py-[0.3125rem] rounded-md text-xs font-medium transition-colors cursor-pointer ${selectedCategory === 'all'
-              ? 'bg-accent text-white font-semibold shadow-sm'
-              : 'bg-panel-raised text-foreground-secondary hover:bg-interactive-hover'
-              }`}
-          >
-            {t('overview.fullActivity.filterAll', { count: allEvents.length })}
-          </button>
-
-          <button
-            onClick={() => setSelectedCategory('union')}
-            className={`px-[0.625rem] py-[0.3125rem] rounded-md text-xs font-medium transition-colors cursor-pointer flex items-center gap-[0.25rem] ${selectedCategory === 'union'
-              ? 'bg-accent text-white font-semibold shadow-sm'
-              : 'bg-panel-raised text-foreground-secondary hover:bg-interactive-hover'
-              }`}
-          >
-            <StatusIcon status={RelationshipStatus.Engaged} /> {t('overview.fullActivity.filterUnion', { count: unionCount })}
-          </button>
-
-          <button
-            onClick={() => setSelectedCategory('romance')}
-            className={`px-[0.625rem] py-[0.3125rem] rounded-md text-xs font-medium transition-colors cursor-pointer flex items-center gap-[0.25rem] ${selectedCategory === 'romance'
-              ? 'bg-accent text-white font-semibold shadow-sm'
-              : 'bg-panel-raised text-foreground-secondary hover:bg-interactive-hover'
-              }`}
-          >
-            <StatusIcon status={RelationshipStatus.Lover} /> {t('overview.fullActivity.filterRomance', { count: romanceCount })}
-          </button>
-
-          <button
-            onClick={() => setSelectedCategory('ended')}
-            className={`px-[0.625rem] py-[0.3125rem] rounded-md text-xs font-medium transition-colors cursor-pointer flex items-center gap-[0.25rem] ${selectedCategory === 'ended'
-              ? 'bg-accent text-white font-semibold shadow-sm'
-              : 'bg-panel-raised text-foreground-secondary hover:bg-interactive-hover'
-              }`}
-          >
-            <StatusIcon status={RelationshipStatus.ExLover} /> {t('overview.fullActivity.filterEnded', { count: endedCount })}
-          </button>
-        </div>
-
-        {/* Search input */}
-        <div className="relative w-full md:w-[12rem]">
-          <Search className="w-[1em] h-[1em] absolute left-[0.625rem] top-[50%] translate-y-[-50%] text-foreground-muted pointer-events-none" />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder={t('overview.fullActivity.searchPlaceholder')}
-            className="w-full bg-panel-inset border border-border-subtle rounded-md pl-[2rem] pr-[2rem] py-[0.375rem] text-xs text-foreground-primary placeholder:text-foreground-muted focus:outline-none focus:border-accent"
-          />
-          {searchTerm && (
+      {/* Row 2: Category Filter Pills */}
+      <div className="flex items-center gap-[0.3125rem] flex-wrap pb-[0.5625rem] border-b border-border-divider shrink-0">
+        {filterButtons
+          .filter((f) => f.show)
+          .map((f) => (
             <button
-              onClick={() => setSearchTerm('')}
-              className="absolute right-[0.5rem] top-[50%] translate-y-[-50%] text-foreground-muted hover:text-foreground-primary"
+              key={f.id}
+              type="button"
+              onClick={() => setSelectedCategory(f.id)}
+              className={`inline-flex items-center gap-[0.3125rem] px-[0.5625rem] py-[0.25rem] rounded-sm text-xs font-semibold border transition-colors cursor-pointer ${
+                selectedCategory === f.id
+                  ? 'bg-accent-soft text-accent-bright border-border-accent shadow-glow'
+                  : 'bg-panel text-foreground-secondary border-border-subtle hover:border-border-strong hover:text-foreground-primary'
+              }`}
             >
-              <X className="w-[0.875em] h-[0.875em]" />
+              {f.icon}
+              <span>{f.label}</span>
             </button>
-          )}
-        </div>
+          ))}
       </div>
 
-      {/* Main Activity Events Scroll View */}
-      <div className="bg-panel border border-border-subtle rounded-lg p-[1rem] flex-1 flex flex-col overflow-hidden min-h-[22rem]">
-        <ScrollArea className="h-full pr-[0.75rem]">
-          {filteredEvents.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-[4rem] gap-[0.75rem] text-center">
-              <Activity className="w-[2.5rem] h-[2.5rem] text-foreground-muted opacity-40" />
-              <p className="text-sm text-foreground-muted font-medium">
-                {searchTerm || selectedCategory !== 'all'
-                  ? t('overview.fullActivity.emptyFiltered')
-                  : t('overview.fullActivity.emptyAll')}
-              </p>
-              {(searchTerm || selectedCategory !== 'all') && (
-                <button
-                  onClick={() => {
-                    setSearchTerm('')
-                    setSelectedCategory('all')
-                  }}
-                  className="text-xs text-accent hover:underline flex items-center gap-[0.25rem]"
-                >
-                  {t('overview.fullActivity.resetFilters')}
-                </button>
-              )}
-            </div>
-          ) : (
-            <div className="space-y-[0.625rem]">
-              {filteredEvents.map((ev) => {
-                const fromLabel = getStatusLabel(ev.fromStatus)
-                const toLabel = getStatusLabel(ev.toStatus)
-                void toLabel
+      {/* Glowing Day-Grouped Vertical Chronicle Timeline */}
+      <ScrollArea className="flex-1 min-h-0">
+        {filteredEvents.length === 0 ? (
+          <div className="obs-plate flex flex-col items-center justify-center py-[3.5rem] gap-[0.625rem] text-center">
+            <Activity className="w-[2rem] h-[2rem] text-foreground-muted opacity-50" />
+            <p className="text-xs text-foreground-muted">
+              {searchTerm || selectedCategory !== 'all' || scope !== 'all'
+                ? t('overview.fullActivity.emptyFiltered')
+                : t('overview.fullActivity.emptyAll')}
+            </p>
+            {(searchTerm || selectedCategory !== 'all' || scope !== 'all') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchTerm('')
+                  setSelectedCategory('all')
+                  setScope('all')
+                }}
+                className="text-xs text-accent hover:underline cursor-pointer"
+              >
+                {t('overview.fullActivity.resetFilters')}
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="relative pl-[2.875rem] space-y-[1.125rem] pb-[1.25rem] pt-[0.25rem]">
+            {/* Continuous vertical amber timeline spine centered at 1.0625rem (matches 2.125rem medallions) */}
+            <div
+              aria-hidden="true"
+              className="absolute left-[1.0625rem] top-[0.625rem] bottom-[1.75rem] w-[0.0625rem] bg-gradient-to-b from-accent/65 via-border-strong/55 to-accent/10"
+            />
 
-                return (
-                  <div
-                    key={ev.id}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-[0.75rem] p-[0.75rem] bg-panel-raised border-l-4 border-l-accent border border-border-subtle rounded-r-md text-xs hover:border-accent/40 transition-colors"
-                  >
-                    <div className="flex items-start sm:items-center gap-[0.75rem]">
-                      <span className="p-[0.375rem] bg-panel-inset rounded-md border border-border-subtle flex-shrink-0 flex items-center justify-center">
-                        <StatusIcon status={ev.toStatus} size="1.5em" />
+            {chapters.map((chapter) => (
+              <section key={chapter.key} className="space-y-[0.5rem]">
+                {/* Day / Era Chapter Marker pinned directly onto the timeline spine */}
+                <div className="relative flex items-center gap-[0.5rem] py-[0.125rem]">
+                  <span
+                    aria-hidden="true"
+                    className="absolute -left-[2.03125rem] top-1/2 -translate-y-1/2 w-[0.4375rem] h-[0.4375rem] rotate-45 bg-accent-bright border border-panel shadow-glow"
+                  />
+                  <span className="rpg-title text-[0.6875rem] text-accent-bright shrink-0">
+                    {chapter.label}
+                  </span>
+                  <span className="text-[0.6875rem] rpg-num text-foreground-muted shrink-0">
+                    ({chapter.events.length})
+                  </span>
+                  <div className="flex-1 h-[0.0625rem] bg-gradient-to-r from-border-strong/70 to-transparent" />
+                </div>
+
+                {/* Chapter Event Plates */}
+                <div className="space-y-[0.5rem]">
+                  {chapter.events.map((ev) => (
+                    <div
+                      key={ev.id}
+                      className="obs-plate relative px-[0.875rem] py-[0.625rem] flex flex-wrap items-center justify-between gap-[0.5rem]"
+                    >
+                      {/* Glowing medallion centered precisely on the spine */}
+                      <span className="absolute -left-[2.875rem] top-1/2 -translate-y-1/2">
+                        {renderMedallion(ev)}
                       </span>
-                      <div className="flex flex-col gap-[0.25rem]">
-                        <div className="flex items-center gap-[0.375rem] flex-wrap text-sm">
-                          {renderActorName(ev.actorA)}
-                          <span className="text-foreground-secondary font-semibold">&</span>
-                          {renderActorName(ev.actorB)}
-                        </div>
 
-                        <div className="flex items-center gap-[0.375rem] text-foreground-muted text-xs">
-                          {ev.timestamp < 0 ? (
-                            <span className="bg-panel-inset px-[0.375rem] py-[0.0625rem] rounded text-[0.6875rem] text-foreground-secondary">
-                              {t('overview.fullActivity.preExisting')}
-                            </span>
-                          ) : (
-                            <span className="bg-panel-inset px-[0.375rem] py-[0.0625rem] rounded text-[0.6875rem]">
-                              {fromLabel}
-                            </span>
-                          )}
-                          <span>→</span>
-                          <StatusBadge status={ev.toStatus} />
-                        </div>
+                      <div className="space-y-[0.3125rem] min-w-0 flex-1">
+                        {renderChronicleSentence(ev)}
+                        <div>{renderEventBadges(ev)}</div>
                       </div>
                     </div>
-
-                    <div className="flex items-center gap-[0.75rem] text-foreground-muted text-[0.75rem] self-end sm:self-center">
-                      <div className="flex items-center gap-[0.25rem]">
-                        <Clock className="w-[0.875em] h-[0.875em] text-accent" />
-                        <span>{formatGameDay(ev.timestamp, currentGameDay)}</span>
-                      </div>
-                      <div className="flex items-center gap-[0.25rem] bg-panel-inset px-[0.5rem] py-[0.125rem] rounded border border-border-subtle">
-                        <Calendar className="w-[0.75em] h-[0.75em]" />
-                        <span>
-                          {ev.timestamp < 0
-                            ? t('overview.fullActivity.historical')
-                            : t('overview.fullActivity.dayNumber', { day: Math.floor(ev.timestamp) })}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          )}
-        </ScrollArea>
-      </div>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        )}
+      </ScrollArea>
     </div>
   )
 }

@@ -188,6 +188,8 @@ namespace MARAS {
         (void)GetDefaultCrimeFaction();
 
         (void)GetChildLogicQuest();
+        (void)GetChildrenSandboxQuest();
+        (void)GetCheckSpouseHomeQuest();
         (void)GetLoversRadianceAbility();
         (void)GetPlayerSleepQuest();
         (void)GetRestedSpell();
@@ -218,6 +220,20 @@ namespace MARAS {
         (void)GetLocTypeCityKeyword();
         (void)GetLocTypeLumberMillKeyword();
         (void)GetLocTypeFarmKeyword();
+        (void)GetLocTypeCastleKeyword();
+        (void)GetLocTypeHoldKeyword();
+        (void)GetLocTypeDungeonKeyword();
+
+        (void)GetBYOHChildChestRefType();
+        (void)GetBYOHSandboxHomeRefType();
+        (void)GetBYOHSandboxRoomRefType();
+        (void)GetBYOHSandboxOutsideRefType();
+        (void)GetBYOHPatrolChoresRefType();
+        (void)GetBYOHDiningTableRefType();
+        (void)GetBYOHDollMarkerRefType();
+        (void)GetBYOHPracticeDummyRefType();
+        (void)GetBYOHSceneMarkerRefType();
+        (void)GetBYOHPetDoorRefType();
 
         (void)GetHomeSandboxMarkerStatic();
         (void)GetXMarkerStatic();
@@ -231,6 +247,8 @@ namespace MARAS {
         (void)GetChildrenNonPlayerFollowParentPackage();
         (void)GetChildrenFleeIntimateScenePackage();
         (void)GetAdultChildTravelSandboxPackage();
+        (void)GetCityOutingKeyword();
+        (void)GetSpouseCityOutingSandboxPackage();
 
         if (!optionalMcmQuestsProbed_) {
             optionalMcmQuestsProbed_ = true;
@@ -647,6 +665,14 @@ namespace MARAS {
         return LazyLoadForm(childLogicQuest_, 0xC25, "TTM_ServiceChildrenLogic quest");
     }
 
+    RE::TESQuest* FormCache::GetChildrenSandboxQuest() {
+        return LazyLoadForm(childrenSandboxQuest_, 0x2BC, "TTM_ChildrenSandbox quest");
+    }
+
+    RE::TESQuest* FormCache::GetCheckSpouseHomeQuest() {
+        return LazyLoadForm(checkSpouseHomeQuest_, 0x30, "TTM_CheckSpouseHome quest");
+    }
+
     RE::TESQuest* FormCache::GetSkyUiConfigManagerQuest() {
         return skyUiConfigManagerQuest_;
     }
@@ -894,6 +920,55 @@ namespace MARAS {
     }
     RE::BGSKeyword* FormCache::GetLocTypeFarmKeyword() {
         return LazyLoadKeywordByEditorID(locTypeFarmKeyword_, "LocTypeFarm");
+    }
+    RE::BGSKeyword* FormCache::GetLocTypeCastleKeyword() {
+        return LazyLoadKeywordByEditorID(locTypeCastleKeyword_, "LocTypeCastle");
+    }
+    RE::BGSKeyword* FormCache::GetLocTypeHoldKeyword() {
+        return LazyLoadKeywordByEditorID(locTypeHoldKeyword_, "LocTypeHold");
+    }
+    RE::BGSKeyword* FormCache::GetLocTypeDungeonKeyword() {
+        return LazyLoadKeywordByEditorID(locTypeDungeonKeyword_, "LocTypeDungeon");
+    }
+
+    // Hearthfire LocationRefType getters (HearthFires.esm, cached)
+    RE::BGSLocationRefType* FormCache::GetBYOHChildChestRefType() {
+        return LazyLoadPluginForm(byohChildChestRefType_, 0x00425D, HEARTHFIRES_ESM, "BYOH ChildChest ref type");
+    }
+    RE::BGSLocationRefType* FormCache::GetBYOHSandboxHomeRefType() {
+        return LazyLoadPluginForm(byohSandboxHomeRefType_, 0x004259, HEARTHFIRES_ESM, "BYOH SandboxHome ref type");
+    }
+    RE::BGSLocationRefType* FormCache::GetBYOHSandboxRoomRefType() {
+        return LazyLoadPluginForm(byohSandboxRoomRefType_, 0x00425A, HEARTHFIRES_ESM, "BYOH SandboxRoom ref type");
+    }
+    RE::BGSLocationRefType* FormCache::GetBYOHSandboxOutsideRefType() {
+        return LazyLoadPluginForm(byohSandboxOutsideRefType_, 0x00425B, HEARTHFIRES_ESM, "BYOH SandboxOutside ref type");
+    }
+    RE::BGSLocationRefType* FormCache::GetBYOHPatrolChoresRefType() {
+        return LazyLoadPluginForm(byohPatrolChoresRefType_, 0x003F30, HEARTHFIRES_ESM, "BYOH PatrolChores ref type");
+    }
+    RE::BGSLocationRefType* FormCache::GetBYOHDiningTableRefType() {
+        return LazyLoadPluginForm(byohDiningTableRefType_, 0x003F7F, HEARTHFIRES_ESM, "BYOH DiningTable ref type");
+    }
+    RE::BGSLocationRefType* FormCache::GetBYOHDollMarkerRefType() {
+        return LazyLoadPluginForm(byohDollMarkerRefType_, 0x00D82E, HEARTHFIRES_ESM, "BYOH DollMarker ref type");
+    }
+    RE::BGSLocationRefType* FormCache::GetBYOHPracticeDummyRefType() {
+        return LazyLoadPluginForm(byohPracticeDummyRefType_, 0x00425C, HEARTHFIRES_ESM, "BYOH PracticeDummy ref type");
+    }
+    RE::BGSLocationRefType* FormCache::GetBYOHSceneMarkerRefType() {
+        return LazyLoadPluginForm(byohSceneMarkerRefType_, 0x00401B, HEARTHFIRES_ESM, "BYOH SceneMarker ref type");
+    }
+    RE::BGSLocationRefType* FormCache::GetBYOHPetDoorRefType() {
+        return LazyLoadPluginForm(byohPetDoorRefType_, 0x01881B, HEARTHFIRES_ESM, "BYOH PetDoor ref type");
+    }
+
+    RE::BGSKeyword* FormCache::GetCityOutingKeyword() {
+        return LazyLoadForm(cityOutingKeyword_, 0xDD5, "TTM_CityOutingKeyword");
+    }
+
+    RE::TESPackage* FormCache::GetSpouseCityOutingSandboxPackage() {
+        return LazyLoadForm(spouseCityOutingSandboxPackage_, 0xDD6, "TTM_SpouseCityOutingSandbox package");
     }
 
 }  // namespace MARAS

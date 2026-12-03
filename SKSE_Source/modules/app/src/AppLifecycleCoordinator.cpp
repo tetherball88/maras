@@ -11,10 +11,12 @@
 #include "maras/app/NpcCompatibilityCoordinator.h"
 #include "maras/app/OnboardingCoordinator.h"
 #include "maras/app/PaternityWorkflowCoordinator.h"
+#include "maras/app/PropertyCoordinator.h"
 #include "maras/app/RelationshipInteractionCoordinator.h"
 #include "maras/app/RelationshipUseCases.h"
 #include "maras/app/SettingsCoordinator.h"
 #include "maras/app/SkyrimNetActionCoordinator.h"
+#include "maras/app/SpouseOutingCoordinator.h"
 #include "maras/domain/household/HouseholdRules.h"
 #include "maras/engine/ActorEngineUtils.h"
 #include "maras/engine/AwwwIntegrationService.h"
@@ -116,6 +118,7 @@ namespace MARAS::App {
         LineageUseCases::GetSingleton().FinalizeCoSaveLoad(true);
         PaternityWorkflowCoordinator::GetSingleton().FinalizeLoad();
         HouseholdUseCases::GetSingleton().FinalizeLoad();
+        PropertyCoordinator::GetSingleton().ReconcileCustomHousesOnLoad();
         NpcCompatibilityCoordinator::GetSingleton().ReconcileAllKeywordsOnLoad();
         ChildVisualReconciler::GetSingleton().ReassertAllChildVisualsOnLoad();
         BanterSceneCoordinator::GetSingleton().RecoverStaleMutesOnLoad();
@@ -140,6 +143,7 @@ namespace MARAS::App {
             ui.SendSettingsData();
             ui.SendNPCList();
             ui.SendHouseholdBuffs();
+            ui.SendPropertiesData();
             ui.SendCompatibilityData();
         }
 
@@ -166,6 +170,8 @@ namespace MARAS::App {
         LineageUseCases::GetSingleton().Revert();
         PaternityWorkflowCoordinator::GetSingleton().Revert();
         HouseholdUseCases::GetSingleton().Revert();
+        PropertyCoordinator::GetSingleton().Revert();
+        SpouseOutingCoordinator::GetSingleton().Revert();
         AgencyWorkflowCoordinator::GetSingleton().Revert();
         SkyrimNetActionCoordinator::GetSingleton().Revert();
         OnboardingCoordinator::GetSingleton().Revert();
@@ -244,9 +250,16 @@ namespace MARAS::App {
         RelationshipUseCases::GetSingleton().ProcessPollingAutoMarriageTick(currentGameDay);
     }
 
+    void AppLifecycleCoordinator::OnPollingHourChanged(float currentGameHour, float currentGameDay) {
+        std::lock_guard lock(GetPapyrusMutex());
+        SpouseOutingCoordinator::GetSingleton().OnHourChanged(currentGameHour, currentGameDay);
+    }
+
     void AppLifecycleCoordinator::OnPollingDayChanged(float currentGameDay) {
         std::lock_guard lock(GetPapyrusMutex());
-        RelationshipUseCases::GetSingleton().ProcessDailyAffectionTick(currentGameDay);
+        auto& relUseCases = RelationshipUseCases::GetSingleton();
+        relUseCases.ProcessDailyAffectionTick(currentGameDay);
+        relUseCases.ProcessPollingAutoMarriageTick(currentGameDay);
         LineageUseCases::GetSingleton().ProcessDayChange(currentGameDay);
         PaternityWorkflowCoordinator::GetSingleton().ProcessDailyTick(currentGameDay);
         HouseholdUseCases::GetSingleton().ProcessDailyTick(currentGameDay);

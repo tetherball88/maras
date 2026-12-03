@@ -141,6 +141,77 @@ namespace MARAS::Foundation {
         Female = 1
     };
 
+    enum class TenantScheduleMode : std::uint8_t {
+        StayAtHome = 0,
+        CommuteOffWork = 1,
+        OriginalRoutine = 2,
+        _Count
+    };
+
+    enum class HouseExteriorKind : std::uint8_t {
+        None = 0,
+        CityResidence = 1,
+        PrivateHomesteadYard = 2,
+        CustomWorldspace = 3,
+        _Count
+    };
+
+    enum class ChildMarkerSlot : std::uint8_t {
+        SandboxHome = 0,
+        SandboxRoom = 1,
+        SandboxOutside = 2,
+        PatrolChores1 = 3,
+        PatrolChores2 = 4,
+        DollMarker = 5,
+        ChildChest = 6,
+        _Count
+    };
+
+    enum class ChildReadinessTier : std::uint8_t {
+        BasicSandboxOnly = 0,
+        PartialBedsOnly = 1,
+        CustomConfigured = 2,
+        FullHearthfire = 3,
+        _Count
+    };
+
+    enum class CityPoiCategory : std::uint8_t {
+        Market = 0,
+        Shop = 1,
+        Tavern = 2,
+        Temple = 3,
+        Pier = 4,
+        Plaza = 5,
+        Guild = 6,
+        Castle = 7,
+        _Count
+    };
+
+    namespace ChildMarkerMask {
+        inline constexpr std::uint32_t kSandboxHome = 1u << 0;
+        inline constexpr std::uint32_t kSandboxRoom = 1u << 1;
+        inline constexpr std::uint32_t kSandboxOutside = 1u << 2;
+        inline constexpr std::uint32_t kPatrolChores = 1u << 3;
+        inline constexpr std::uint32_t kDiningTable = 1u << 4;
+        inline constexpr std::uint32_t kDollMarker = 1u << 5;
+        inline constexpr std::uint32_t kPracticeDummy = 1u << 6;
+        inline constexpr std::uint32_t kSceneMarker = 1u << 7;
+        inline constexpr std::uint32_t kChildChest = 1u << 8;
+        inline constexpr std::uint32_t kPetDoor = 1u << 9;
+    }  // namespace ChildMarkerMask
+
+    namespace HouseAmenityMask {
+        inline constexpr std::uint32_t kAlchemy = 1u << 0;
+        inline constexpr std::uint32_t kEnchanting = 1u << 1;
+        inline constexpr std::uint32_t kForge = 1u << 2;
+        inline constexpr std::uint32_t kGrindstone = 1u << 3;
+        inline constexpr std::uint32_t kWorkbench = 1u << 4;
+        inline constexpr std::uint32_t kTanningRack = 1u << 5;
+        inline constexpr std::uint32_t kSmelter = 1u << 6;
+        inline constexpr std::uint32_t kCooking = 1u << 7;
+        inline constexpr std::uint32_t kShrine = 1u << 8;
+    }  // namespace HouseAmenityMask
+
     [[nodiscard]] constexpr bool IsMainTierStatus(RelationshipStatus status) noexcept {
         return status == RelationshipStatus::Dating ||
                status == RelationshipStatus::Engaged ||

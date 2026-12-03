@@ -47,7 +47,8 @@ Set-Location ui-src; npm run build
 
 ---
 
-## 5. Components & Vite Build Budget
+## 5. Components, Tooltips & Vite Build Budget
 
+- **ZERO System Tooltips (`title=` Forbidden)**: **NEVER** use native HTML `title="..."` attributes on any DOM element (`<button>`, `<span>`, `<div>`, `<img>`, etc.) anywhere in `ui-src/src/`. Browser/CEF native `title=` tooltips render jarring white OS popups that break immersion. **ALWAYS** use `<AppTooltip content={...}>` (`@/components/shared/AppTooltip`, rendered in a Radix Portal at `z-[70]`). For disabled buttons, wrap the `<button disabled>` in `<span className="inline-flex">` inside `<AppTooltip>` so hover still triggers.
 - **Components**: Reuse primitives (`className` via `cn()`, `React.forwardRef`, variants via **CVA** rather than boolean props, composition over mega-props). Use `React.memo` on list rows, `useCallback` on handlers, and `React.lazy` + `Suspense` on heavy tabs.
 - **Vite**: `base: './'`, no source maps in prod, **~250KB gzipped** main chunk cap, no heavy libs (`moment`, full `lodash`, chart/animation libs).

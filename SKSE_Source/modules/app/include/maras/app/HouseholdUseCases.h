@@ -80,7 +80,6 @@ namespace MARAS::App {
         // Adult Child Independent Travel (AdultChildTravelService)
         // ---------------------------------------------------------------------
 
-        void BuildDestinationIndex();
         bool AssignOrUpdateDestination(RE::FormID childID, bool forceRotate = false);
         void UnregisterAdultChild(RE::FormID childID);
         void TickAdultChildTravel(float currentGameDay);

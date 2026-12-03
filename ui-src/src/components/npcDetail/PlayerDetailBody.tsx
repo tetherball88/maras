@@ -40,7 +40,7 @@ export const PlayerDetailBody: React.FC = () => {
 
       {/* Children and Tracked Relationships (Side-by-side if both present, full width if only one present) */}
       {hasChildren && hasRelationships ? (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-[1rem] items-start">
+        <div className="cq-grid-2-wide items-start">
           <HouseholdChildrenSection npcId={PLAYER_FORM_ID} className="h-full" />
           <TrackedRelationshipsSection npcId={PLAYER_FORM_ID} className="h-full" />
         </div>

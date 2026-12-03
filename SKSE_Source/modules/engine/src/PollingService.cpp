@@ -233,6 +233,11 @@ namespace MARAS {
         // Initialize/reset state to current values to prevent false change events
         previousTeammates_ = GetCurrentTeammates();
         previousGameDay_ = GetCurrentGameDay();
+        if (auto* cal = RE::Calendar::GetSingleton()) {
+            previousGameHour_ = static_cast<int>(cal->GetHour());
+        } else {
+            previousGameHour_ = -1;
+        }
         if (auto* player = RE::PlayerCharacter::GetSingleton()) {
             previousPlayerLevel_ = player->GetLevel();
         } else {
@@ -265,6 +270,7 @@ namespace MARAS {
         previousTeammates_.clear();
         previousPlayerLevel_ = 0;
         previousGameDay_ = -1.0f;
+        previousGameHour_ = -1;
         lastFastTick_ = TimePoint{};
         lastSpatialSnapshot_ = TimePoint{};
         initialized_ = false;
@@ -315,9 +321,10 @@ namespace MARAS {
             lastTeammateCheck_ = now;
         }
 
-        // Check day changes every 5 seconds
+        // Check day & hour changes every 5 seconds
         if (now - lastDayCheck_ >= kDayCheckInterval) {
             CheckDayChanged();
+            CheckHourChanged();
             lastDayCheck_ = now;
         }
 
@@ -401,6 +408,26 @@ namespace MARAS {
 
             SendDayChangeEvent(currentDay);
             previousGameDay_ = currentDay;
+        }
+    }
+
+    void PollingService::CheckHourChanged() {
+        auto* cal = RE::Calendar::GetSingleton();
+        if (!cal) {
+            return;
+        }
+        const float rawHour = cal->GetHour();
+        const int hourInt = static_cast<int>(rawHour);
+        if (previousGameHour_ < 0) {
+            previousGameHour_ = hourInt;
+            return;
+        }
+        if (hourInt != previousGameHour_) {
+            previousGameHour_ = hourInt;
+            PackageReconciler::GetSingleton().EvaluateCommuteActorsOnHourChange();
+            if (auto* hooks = Engine::GetEngineEventHooks()) {
+                hooks->OnPollingHourChanged(rawHour, cal->GetDaysPassed());
+            }
         }
     }
 

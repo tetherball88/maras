@@ -114,7 +114,7 @@ export const NpcCompatibilitySection: React.FC<NpcCompatibilitySectionProps> = (
         </div>
 
         {/* Live Compatibility Toggles */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-[0.5rem]">
+        <div className="cq-grid-3">
           <div className="flex items-center justify-between gap-[0.5rem] p-[0.5rem] rounded bg-panel-inset border border-border-subtle">
             <div className="min-w-0">
               <div className="text-[0.6875rem] font-medium text-foreground-primary">

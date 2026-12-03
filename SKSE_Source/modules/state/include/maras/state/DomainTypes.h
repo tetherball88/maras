@@ -22,8 +22,12 @@ namespace MARAS::State {
     using Foundation::ChildCustodyGenderPolicy;
     using Foundation::ChildCustodyPlayerPolicy;
     using Foundation::ChildId;
+    using Foundation::ChildMarkerSlot;
+    using Foundation::ChildReadinessTier;
     using Foundation::ChildStage;
+    using Foundation::CityPoiCategory;
     using Foundation::FormRawId;
+    using Foundation::HouseExteriorKind;
     using Foundation::HouseId;
     using Foundation::IsActivePartnerStatus;
     using Foundation::IsBreakupStatus;
@@ -38,6 +42,10 @@ namespace MARAS::State {
     using Foundation::SocialClass;
     using Foundation::SyntheticChildId;
     using Foundation::Temperament;
+    using Foundation::TenantScheduleMode;
+
+    namespace ChildMarkerMask = Foundation::ChildMarkerMask;
+    namespace HouseAmenityMask = Foundation::HouseAmenityMask;
 
     // Slot-neutral custodial guardian diff result
     struct GuardianSetDiff {

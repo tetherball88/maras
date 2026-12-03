@@ -730,10 +730,6 @@ namespace MARAS::App {
     // Adult Child Independent Travel (AdultChildTravelService)
     // =========================================================================
 
-    void HouseholdUseCases::BuildDestinationIndex() {
-        SpatialWorldIndex::GetSingleton().BuildInnDestinationIndex();
-    }
-
     bool HouseholdUseCases::AssignOrUpdateDestination(RE::FormID childID, bool forceRotate) {
         if (childID == 0 || Foundation::IsSyntheticChildRawId(childID)) {
             return false;
@@ -1054,14 +1050,70 @@ namespace MARAS::App {
 
             nlohmann::json tenantsArr = nlohmann::json::array();
             for (const RE::FormID tid : h.tenantOrder) {
+                const auto mode = snap->household->GetTenantScheduleMode(tid);
+                const char* modeName = "StayAtHome";
+                if (mode == Foundation::TenantScheduleMode::OriginalRoutine) {
+                    modeName = "OriginalRoutine";
+                } else if (mode == Foundation::TenantScheduleMode::CommuteOffWork) {
+                    modeName = "CommuteOffWork";
+                }
                 nlohmann::json tj = nlohmann::json::object();
                 tj["formID"] = tid;
                 tj["formHex"] = std::format("{:08X}", tid);
                 tj["stayAtHome"] = snap->household->GetTenantStayAtHome(tid);
+                tj["scheduleMode"] = static_cast<int>(mode);
+                tj["scheduleModeName"] = modeName;
                 tj["isChild"] = IsChildTenantEntry(*snap, tid);
                 tenantsArr.push_back(std::move(tj));
             }
             hj["tenants"] = std::move(tenantsArr);
+
+            if (const auto* meta = snap->household->FindHouseMetadata(h.houseId)) {
+                auto fmtOptHex = [](State::RefId r) -> std::string {
+                    return r.IsNull() ? std::string{} : std::format("{:08X}", r.raw());
+                };
+                nlohmann::json linkedCells = nlohmann::json::array();
+                std::vector<std::uint32_t> sortedCells;
+                sortedCells.reserve(meta->linkedExtraCellIds.size());
+                for (const auto cid : meta->linkedExtraCellIds) {
+                    if (!cid.IsNull()) {
+                        sortedCells.push_back(cid.raw());
+                    }
+                }
+                std::sort(sortedCells.begin(), sortedCells.end());
+                for (const auto cid : sortedCells) {
+                    linkedCells.push_back(std::format("{:08X}", cid));
+                }
+
+                const auto& cap = meta->cachedScan;
+                const auto& cm = meta->customChildMarkers;
+                hj["metadata"] = {
+                    { "customName", meta->customName },
+                    { "isCustomRegistered", meta->isCustomRegistered },
+                    { "isCellKeyed", meta->isCellKeyed },
+                    { "anchorCellHex", meta->anchorCellId.IsNull() ? std::string{} : std::format("{:08X}", meta->anchorCellId.raw()) },
+                    { "extraLinkedCells", std::move(linkedCells) },
+                    { "capabilities", {
+                        { "scanned", cap.scanned },
+                        { "adultDoubleBeds", cap.adultDoubleBeds },
+                        { "adultSingleBeds", cap.adultSingleBeds },
+                        { "childBeds", cap.childBeds },
+                        { "nativeChildMarkerMask", cap.nativeChildMarkerMask },
+                        { "amenityMask", cap.amenityMask },
+                        { "exteriorKind", static_cast<int>(cap.exteriorKind) },
+                        { "scannedCellCount", cap.discoveredCellCount }
+                    } },
+                    { "customChildMarkers", {
+                        { "sandboxHomeHex", fmtOptHex(cm.sandboxHome) },
+                        { "sandboxRoomHex", fmtOptHex(cm.sandboxRoom) },
+                        { "sandboxOutsideHex", fmtOptHex(cm.sandboxOutside) },
+                        { "patrolChores1Hex", fmtOptHex(cm.patrolChores1) },
+                        { "patrolChores2Hex", fmtOptHex(cm.patrolChores2) },
+                        { "dollMarkerHex", fmtOptHex(cm.dollMarker) },
+                        { "childChestHex", fmtOptHex(cm.childChest) }
+                    } }
+                };
+            }
             housesArr.push_back(std::move(hj));
         }
 

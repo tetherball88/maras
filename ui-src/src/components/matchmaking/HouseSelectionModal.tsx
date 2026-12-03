@@ -2,6 +2,7 @@ import React from 'react'
 import { Home, Baby, Heart, X, Check, MapPin } from 'lucide-react'
 import { PlayerHouse } from '../../types'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { AppTooltip } from '../shared/AppTooltip'
 import { useTranslation } from '../../i18n'
 
 export interface HouseOccupantInfo extends PlayerHouse {
@@ -53,13 +54,15 @@ export const HouseSelectionModal: React.FC<HouseSelectionModalProps> = ({
               </p>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="p-[0.375rem] text-foreground-muted hover:text-foreground-primary hover:bg-panel-inset rounded-lg transition-colors cursor-pointer"
-            title={t('matchmaking.houseModal.cancelButton')}
-          >
-            <X className="w-[1.25rem] h-[1.25rem]" />
-          </button>
+          <AppTooltip content={t('matchmaking.houseModal.cancelButton')}>
+            <button
+              onClick={onClose}
+              className="p-[0.375rem] text-foreground-muted hover:text-foreground-primary hover:bg-panel-inset rounded-lg transition-colors cursor-pointer"
+              aria-label={t('matchmaking.houseModal.cancelButton')}
+            >
+              <X className="w-[1.25rem] h-[1.25rem]" />
+            </button>
+          </AppTooltip>
         </div>
 
         {/* Houses List */}

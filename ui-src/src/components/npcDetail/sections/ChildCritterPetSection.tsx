@@ -3,6 +3,7 @@ import { useTranslation } from '../../../i18n'
 import { useMarasStore } from '../../../store/useMarasStore'
 import { SectionCard } from '../../shared/SectionCard'
 import { ToggleSwitch } from '../../shared/ToggleSwitch'
+import { AppTooltip } from '../../shared/AppTooltip'
 import { Shield, AlertTriangle } from 'lucide-react'
 import { ChildStage } from '../../../types'
 
@@ -66,13 +67,14 @@ export const ChildCritterPetSection: React.FC<ChildCritterPetSectionProps> = ({
                 </span>
               </div>
             </div>
-            <button
-              onClick={() => dismissChildCritter(npcId)}
-              className="text-xs font-semibold text-red-300 bg-red-500/20 hover:bg-red-500/30 px-[0.625rem] py-[0.375rem] rounded border border-red-500/40 transition-colors flex items-center gap-[0.25rem] cursor-pointer"
-              title={t('npcDetail.critterPet.dismissCritterTooltip')}
-            >
-              <span>{t('npcDetail.critterPet.dismissCritterBtn')}</span>
-            </button>
+            <AppTooltip content={t('npcDetail.critterPet.dismissCritterTooltip')}>
+              <button
+                onClick={() => dismissChildCritter(npcId)}
+                className="text-xs font-semibold text-red-300 bg-red-500/20 hover:bg-red-500/30 px-[0.625rem] py-[0.375rem] rounded border border-red-500/40 transition-colors flex items-center gap-[0.25rem] cursor-pointer"
+              >
+                <span>{t('npcDetail.critterPet.dismissCritterBtn')}</span>
+              </button>
+            </AppTooltip>
           </div>
         ) : (
           <div className="flex justify-between items-center bg-panel-inset p-[0.625rem] rounded border border-border-subtle">
@@ -105,13 +107,14 @@ export const ChildCritterPetSection: React.FC<ChildCritterPetSectionProps> = ({
                 </span>
               </div>
             </div>
-            <button
-              onClick={() => dismissChildPet(npcId)}
-              className="text-xs font-semibold text-amber-300 bg-amber-500/20 hover:bg-amber-500/30 px-[0.625rem] py-[0.375rem] rounded border border-amber-500/40 transition-colors flex items-center gap-[0.25rem] cursor-pointer"
-              title={t('npcDetail.critterPet.dismissPetTooltip')}
-            >
-              <span>{t('npcDetail.critterPet.dismissPetBtn')}</span>
-            </button>
+            <AppTooltip content={t('npcDetail.critterPet.dismissPetTooltip')}>
+              <button
+                onClick={() => dismissChildPet(npcId)}
+                className="text-xs font-semibold text-amber-300 bg-amber-500/20 hover:bg-amber-500/30 px-[0.625rem] py-[0.375rem] rounded border border-amber-500/40 transition-colors flex items-center gap-[0.25rem] cursor-pointer"
+              >
+                <span>{t('npcDetail.critterPet.dismissPetBtn')}</span>
+              </button>
+            </AppTooltip>
           </div>
         ) : (
           <div className="flex justify-between items-center bg-panel-inset p-[0.625rem] rounded border border-border-subtle">

@@ -61,7 +61,9 @@ namespace MARAS::State {
         HousedTenant = 1,
         PetOrCritter = 2,
         FollowParentChild = 3,
-        AdultChildTravel = 4
+        AdultChildTravel = 4,
+        CommuteOffWork = 5,
+        SpouseCityOuting = 6
     };
 
     struct DesiredGlobalsPlan {
@@ -86,6 +88,7 @@ namespace MARAS::State {
         bool isRegisteredAdult{ false };
         bool isGraduatedAdultChild{ false };
         bool isHousedAdultTenant{ false };
+        bool isCommuteOffWork{ false };
         bool isBlockedPlayerFamily{ false };
 
         // MARAS ranked factions (nullopt => EnsureAbsent / remove if present)
@@ -168,6 +171,7 @@ namespace MARAS::State {
         bool needsAdultHomeMarker{ false };
         RefId homeSandboxTargetId{};   // Keyword 0x6B target (home marker for tenant, ownerChildId for pet/critter)
         RefId childFollowTargetId{};   // Keyword 0x377 target (parent/orphanage for Stage 2 child, travel marker for Stage 4 adult child)
+        RefId cityOutingTargetId{};    // Keyword 0xDD5 target (active city POI marker for daytime spouse outing)
 
         bool operator==(const ActorPackagePlan&) const noexcept = default;
     };
@@ -251,7 +255,8 @@ namespace MARAS::State {
     [[nodiscard]] ActorPackagePlan ComputeActorPackagePlan(
         const WorldStateSnapshot& snap,
         RefId actorId,
-        RefId resolvedChildFollowTargetId = {});
+        RefId resolvedChildFollowTargetId = {},
+        RefId activeCityOutingMarkerId = {});
 
     [[nodiscard]] BuffMultipliersPlan ComputeBuffMultipliers(
         const WorldStateSnapshot& snap,

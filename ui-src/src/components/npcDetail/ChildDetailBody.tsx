@@ -1,6 +1,7 @@
 import React from 'react'
-import { useTranslation } from '../../i18n'
 import { useMarasStore } from '../../store/useMarasStore'
+import { TechnicalBadge } from '../shared/TechnicalBadge'
+import { useTranslation } from '../../i18n'
 import {
   ChildProfileResidenceSection,
   ChildGuardiansSection,
@@ -12,6 +13,7 @@ interface ChildDetailBodyProps {
   displayName: string
   displayRace: string
   isPlayerChild?: boolean
+  activeTab?: 'primary' | 'technical'
 }
 
 export const ChildDetailBody: React.FC<ChildDetailBodyProps> = ({
@@ -19,10 +21,9 @@ export const ChildDetailBody: React.FC<ChildDetailBodyProps> = ({
   displayName,
   displayRace,
   isPlayerChild,
+  activeTab = 'primary',
 }) => {
-  const { t, tp } = useTranslation()
-  void t
-  void tp
+  const { t } = useTranslation()
   const npcProfiles = useMarasStore((s) => s.npcProfiles)
   const children = useMarasStore((s) => s.children)
 
@@ -30,8 +31,20 @@ export const ChildDetailBody: React.FC<ChildDetailBodyProps> = ({
   const childRecord = children.get(npcId)
   const hasRefID = childRecord?.hasRefID ?? npc?.hasRefID ?? !npcId.startsWith('FF7')
 
+  if (activeTab === 'technical') {
+    return (
+      <div className="space-y-[1rem] pb-[1rem]">
+        {hasRefID && <AiPackageSection npcId={npcId} />}
+        <div className="obs-plate p-[0.875rem] space-y-[0.5rem]">
+          <div className="rpg-label">{t('npcDetail.technical.formInfoTitle')}</div>
+          <TechnicalBadge formId={npcId} pluginName={npc?.pluginName} forceShow />
+        </div>
+      </div>
+    )
+  }
+
   return (
-    <div className="max-w-2xl mx-auto space-y-[1.25rem]">
+    <div className="space-y-[1rem] pb-[1rem]">
       <ChildProfileResidenceSection
         npcId={npcId}
         displayName={displayName}
@@ -39,7 +52,6 @@ export const ChildDetailBody: React.FC<ChildDetailBodyProps> = ({
         isPlayerChild={isPlayerChild}
       />
       <ChildGuardiansSection npcId={npcId} />
-      {hasRefID && <AiPackageSection npcId={npcId} />}
     </div>
   )
 }

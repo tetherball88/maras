@@ -954,3 +954,45 @@ MARAS_TEST(Reconcilers, AdultActorFactions_IgnoreProposalSuppressesPotentialMarr
     MARAS_CHECK_EQ(postDivorceDatingPlan.marriagePotentialOp, FactionMembershipOp::EnsurePresent);
     MARAS_CHECK(postDivorceDatingPlan.clearIgnoreProposeKeyword);
 }
+
+MARAS_TEST(Reconcilers, PackageRoleAndFactionPlan_CommuteOffWorkRoutine) {
+    WorldStore store{};
+    constexpr HouseId house{ 0x000165A7u };
+    constexpr ActorId spouse{ 0x0001A69Au };
+    constexpr RefId spouseMarker{ 0x00090099u };
+
+    store.Modify([&](WorldState& ws) {
+        ws.household.Write().RegisterHouse(house, RefId{ 0x00050099u });
+        ws.actors.Write().Upsert(MakeAdultProfile(spouse.raw(), SocialClass::Working, SkillType::Orator, Temperament::Humble, spouseMarker.raw()));
+        AddRelationship(ws, spouse, ActorId::Player(), RelationshipStatus::Married);
+        ws.household.Write().AssignTenant(spouse.raw(), house, true, false);
+        ws.household.Write().SetTenantScheduleMode(spouse.raw(), MARAS::State::TenantScheduleMode::CommuteOffWork);
+    });
+
+    const auto snap = store.Snapshot();
+    const auto pkgPlan = ComputeActorPackagePlan(*snap, RefId{ spouse.raw() });
+    MARAS_CHECK_EQ(pkgPlan.role, PackageRole::CommuteOffWork);
+    MARAS_CHECK_EQ(pkgPlan.isTenant, true);
+    MARAS_CHECK_EQ(pkgPlan.homeSandboxTargetId, spouseMarker);
+
+    const auto facPlan = ComputeAdultActorFactionPlan(*snap, spouse);
+    MARAS_CHECK_EQ(facPlan.isHousedAdultTenant, true);
+    MARAS_CHECK_EQ(facPlan.isCommuteOffWork, true);
+
+    store.Modify([&](WorldState& ws) {
+        ws.household.Write().SetTenantScheduleMode(spouse.raw(), MARAS::State::TenantScheduleMode::OriginalRoutine);
+    });
+    const auto origPkgPlan = ComputeActorPackagePlan(*store.Snapshot(), RefId{ spouse.raw() });
+    MARAS_CHECK_EQ(origPkgPlan.role, PackageRole::None);
+    MARAS_CHECK_EQ(ComputeAdultActorFactionPlan(*store.Snapshot(), spouse).isCommuteOffWork, false);
+
+    // StayAtHome with active city outing marker switches to SpouseCityOuting while keeping homeSandboxTargetId intact
+    constexpr RefId poiMarker{ 0x0002158Fu };
+    store.Modify([&](WorldState& ws) {
+        ws.household.Write().SetTenantScheduleMode(spouse.raw(), MARAS::State::TenantScheduleMode::StayAtHome);
+    });
+    const auto outingPlan = ComputeActorPackagePlan(*store.Snapshot(), RefId{ spouse.raw() }, RefId{}, poiMarker);
+    MARAS_CHECK_EQ(outingPlan.role, PackageRole::SpouseCityOuting);
+    MARAS_CHECK_EQ(outingPlan.homeSandboxTargetId, spouseMarker);
+    MARAS_CHECK_EQ(outingPlan.cityOutingTargetId, poiMarker);
+}

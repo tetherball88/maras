@@ -26,12 +26,12 @@
   - Maintains up to `4` ranked spouse slots (`ApplySetHierarchyRank`), auto-promoting and compacting slots cleanly on marriage, divorce, or spouse death while emitting rank-shift events (`maras_hierarchy_changed`) and recalculating player spouse buffs ([`BuffReconciler`](BuffReconciler.md)).
 - **Directional Infidelity & Open Consent (`InfidelityRules`)**:
   - Evaluates asymmetric `AffairRecord` ledgers (`IsActorCheating`, `IsRelationshipCheating`), respecting per-pair `isOpen` consent, `enablePlayerPolygamy`, and Player co-spouse exemptions while separating secret vs. discovered vs. confronted affairs.
-- **Pending Relationship Imports (`TryResolvePendingRelationships`)**:
-  - Resolves vanilla/mod pre-existing relationships queued by `BaseId` during startup scans as soon as both `RE::Actor` references initialize/load (`OnActorLoaded`), setting historical baseline entries (`timestamp = -1.0f`, `fromStatus = Unknown`).
+- **Vanilla Scans & Pending Imports (`ScanExistingRelationships`, `TryResolvePendingRelationships`)**:
+  - Scans vanilla/mod `BGSRelationship` records at startup, importing adult romantic statuses, delegating `ParentChild` (`0x000142C6`) entries through `SetVanillaChildScanHandler` (`VanillaChildScanImporter` + pure `Domain::Lineage::PlanVanillaChildImport`) followed by `SyncAllMarriedCouplesChildCustody()`, and resolving deferred `BaseId` entries as soon as both `RE::Actor` references initialize/load (`OnActorLoaded`), setting historical baseline entries (`timestamp = -1.0f`, `fromStatus = Unknown`).
 - **Quest Command Execution (`ExecuteQuestCommand`)**:
   - Executes scriptless quest stage actions dispatched by [`QuestEventHandler`](QuestEventHandler.md) (`promoteToStatus`, `setAffection`, `changeAffection`, `addDailyAffection`, `setSocialClass`, `setSkillType`, `setTemperament`, `onDeath`).
 - **Death & Unregistration Cleanup**:
-  - Before tearing down live relationship/household rows on `HandleNPCDeath`, captures actor display names and metadata via `CachedActorMetadataProvider`, archives the full record + secret flags into `DeceasedTable`, cleans up third-party affair/intent references, evicts home shares, reconciles surviving partners/children, and refreshes [`BuffReconciler`](BuffReconciler.md).
+  - Adult/child death archival and cleanup are routed centrally through [`LineageUseCases::RecordActorDeath`](LineageUseCases.md) (which calls `WorldState::RecordActorDeath` to archive deceased records + secret flags, close ongoing affairs, clear intents, reassign child custody, evict home shares, and dispatch hierarchy/buff updates via `RelationshipUseCases` and [`BuffReconciler`](BuffReconciler.md)).
 
 ---
 

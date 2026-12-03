@@ -127,7 +127,7 @@ const NpcRuleRow: React.FC<{
         )}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-[0.5rem] pt-[0.25rem] border-t border-border-divider">
+      <div className="cq-grid-3 pt-[0.25rem] border-t border-border-divider">
         {/* Ignore Initial Dialogue */}
         <div className="flex items-center justify-between gap-[0.375rem] px-[0.5rem] py-[0.375rem] rounded bg-panel border border-border-subtle">
           <div className="min-w-0">
@@ -551,7 +551,7 @@ export const CompatibilitySettings: React.FC = () => {
                   {t('settings.compatibility.doneBtn')}
                 </Button>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-[0.5rem]">
+              <div className="cq-grid-3">
                 <div className="flex items-center justify-between gap-[0.375rem] px-[0.5rem] py-[0.375rem] rounded bg-panel-inset border border-border-subtle">
                   <span className="text-[0.6875rem] text-foreground-primary">
                     {t('settings.compatibility.flagIgnoreInitialShort')}

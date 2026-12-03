@@ -1,10 +1,13 @@
 #include "TestHarness.h"
 
 #include "maras/domain/household/ChildForcegreetRules.h"
+#include "maras/domain/household/CommuteRules.h"
 #include "maras/domain/household/DeceasedQueries.h"
 #include "maras/domain/household/HouseholdRules.h"
+#include "maras/domain/household/PropertyRules.h"
 #include "maras/domain/household/SpouseAssetRules.h"
 #include "maras/domain/household/SpouseBuffRules.h"
+#include "maras/domain/household/SpouseOutingRules.h"
 #include "maras/domain/household/TravelRules.h"
 #include "maras/foundation/IRng.h"
 #include "maras/projection/PerspectiveView.h"
@@ -1270,6 +1273,265 @@ namespace MARAS::Tests {
         MARAS_CHECK(!noopPlan.shouldEnsureCellPublic);
         MARAS_CHECK(noopPlan.sharingSpouses.empty());
         MARAS_CHECK(noopPlan.staleTrackedBedsToRestore.empty());
+    }
+
+    MARAS_TEST(DomainHousehold, PropertyRulesCapacityReadinessFamilyUnitsAndCustomLifecycle) {
+        WorldState ws{};
+        const HouseId customHouse{ 0x05009100u };
+        const HouseId backupHouse{ 0x00018A56u };
+        const RefId customMarker{ 0xFF809101u };
+        const CellId anchorCell{ 0x05009110u };
+        const CellId wingCell{ 0x05009111u };
+        const ActorId spouseA{ 0x0001A69Au };
+        const ActorId spouseB{ 0x0001A69Bu };
+        const ChildId sharedChild{ 0x0003F001u };
+        const ChildId soleChild{ 0x0003F002u };
+
+        MARAS_REQUIRE(ApplyRegisterCustomHouse(ws, customHouse, customMarker, anchorCell, true, "  Cliffside Lodge  "));
+        MARAS_REQUIRE(ApplyRegisterHouse(ws, backupHouse, RefId{ 0x0001F88Eu }, true));
+        MARAS_CHECK_EQ(ws.household->FindHouseMetadata(customHouse)->customName, "Cliffside Lodge");
+
+        MARAS_CHECK(ApplyLinkExtraCell(ws, customHouse, wingCell));
+        MARAS_CHECK(!ApplyLinkExtraCell(ws, customHouse, anchorCell));
+        MARAS_CHECK(!ApplyLinkExtraCell(ws, customHouse, wingCell));
+
+        HouseCapabilityCache scan{};
+        scan.scanned = true;
+        scan.adultDoubleBeds = 1;
+        scan.adultSingleBeds = 0;
+        scan.childBeds = 1;
+        scan.nativeChildMarkerMask = ChildMarkerMask::kSandboxHome;
+        MARAS_CHECK(ApplyUpdateHouseCapabilityCache(ws, customHouse, scan));
+
+        // 1. Capacity & child readiness tiers
+        const auto cap = EvaluateHouseCapacity(scan, 3, 2);
+        MARAS_CHECK_EQ(cap.adultSleepSlots, std::uint16_t{ 2 });
+        MARAS_CHECK(cap.adultsOverCapacity);
+        MARAS_CHECK(cap.childrenOverBedCapacity);
+        MARAS_CHECK(!cap.childrenAtSandboxCap);
+
+        CustomChildMarkers noCustom{};
+        MARAS_CHECK_EQ(EvaluateChildReadiness(scan, noCustom), ChildReadinessTier::PartialBedsOnly);
+        RefId prevMarker{};
+        MARAS_CHECK(ApplySetCustomChildMarker(ws, customHouse, ChildMarkerSlot::ChildChest, RefId{ 0x05009120u }, &prevMarker));
+        MARAS_CHECK(prevMarker.IsNull());
+        MARAS_CHECK_EQ(EvaluateChildReadiness(scan, ws.household->FindHouseMetadata(customHouse)->customChildMarkers),
+                       ChildReadinessTier::CustomConfigured);
+        MARAS_CHECK(ApplySetCustomChildMarker(ws, customHouse, ChildMarkerSlot::ChildChest, RefId{}, &prevMarker));
+        MARAS_CHECK_EQ(prevMarker, RefId{ 0x05009120u });
+        MARAS_CHECK_EQ(EvaluateChildReadiness(scan, ws.household->FindHouseMetadata(customHouse)->customChildMarkers),
+                       ChildReadinessTier::PartialBedsOnly);
+        scan.nativeChildMarkerMask =
+            ChildMarkerMask::kSandboxHome | ChildMarkerMask::kSandboxRoom | ChildMarkerMask::kChildChest;
+        MARAS_CHECK_EQ(EvaluateChildReadiness(scan, noCustom), ChildReadinessTier::FullHearthfire);
+
+        // 2. Family-unit grouping, evacuation plan & unregister guard
+        ws.relationships.Write().GetOrCreateEdge(ActorId::Player(), spouseA).status = RelationshipStatus::Married;
+        ws.relationships.Write().GetOrCreateEdge(ActorId::Player(), spouseB).status = RelationshipStatus::Married;
+
+        ChildRecord cShared{};
+        cShared.childId = sharedChild;
+        cShared.stage = ChildStage::Child;
+        cShared.guardians.Assign(ActorId::Player(), spouseA);
+        ws.lineage.Write().UpsertChild(cShared);
+
+        ChildRecord cSole{};
+        cSole.childId = soleChild;
+        cSole.stage = ChildStage::Child;
+        cSole.guardians.Assign(ActorId::Player(), ActorId{});
+        ws.lineage.Write().UpsertChild(cSole);
+
+        MARAS_CHECK(ApplyRegisterTenant(ws, spouseA.raw(), customHouse, true, false));
+        MARAS_CHECK(ApplyRegisterTenant(ws, spouseB.raw(), customHouse, false, false));
+        MARAS_CHECK(ApplyRegisterTenant(ws, sharedChild.raw(), customHouse, true, true));
+        MARAS_CHECK(ApplyRegisterTenant(ws, soleChild.raw(), customHouse, true, true));
+        MARAS_CHECK(ApplySetTenantScheduleMode(ws, spouseB.raw(), TenantScheduleMode::CommuteOffWork));
+        MARAS_CHECK(ApplySetTenantScheduleMode(ws, sharedChild.raw(), TenantScheduleMode::CommuteOffWork));
+        MARAS_CHECK_EQ(ws.household->GetTenantScheduleMode(spouseB.raw()), TenantScheduleMode::CommuteOffWork);
+        MARAS_CHECK_EQ(ws.household->GetTenantScheduleMode(sharedChild.raw()), TenantScheduleMode::StayAtHome);
+
+        const auto units = BuildFamilyUnitsForHouse(ws.Snapshot(), customHouse);
+        MARAS_REQUIRE_EQ(units.size(), std::size_t{ 3 });
+        MARAS_CHECK_EQ(units[0].spouseId, spouseA);
+        MARAS_CHECK(!units[0].canRemoveSpouse);
+        MARAS_REQUIRE_EQ(units[0].children.size(), std::size_t{ 1 });
+        MARAS_CHECK_EQ(units[0].children[0], sharedChild);
+        MARAS_CHECK_EQ(units[1].spouseId, spouseB);
+        MARAS_CHECK(units[1].canRemoveSpouse);
+        MARAS_CHECK(units[2].spouseId.IsNull());
+        MARAS_REQUIRE_EQ(units[2].children.size(), std::size_t{ 1 });
+        MARAS_CHECK_EQ(units[2].children[0], soleChild);
+
+        MARAS_CHECK(!CanUnregisterHouse(ws.Snapshot(), customHouse));
+        MARAS_CHECK(!ApplyUnregisterHouse(ws, customHouse));
+
+        const auto evacAnchors = PlanEvacuateHouse(ws.Snapshot(), customHouse, backupHouse);
+        MARAS_REQUIRE_EQ(evacAnchors.size(), std::size_t{ 3 });
+        for (const auto anchor : evacAnchors) {
+            (void)ApplyRelocateFamilyUnit(ws, anchor, backupHouse, true);
+        }
+        MARAS_CHECK(CanUnregisterHouse(ws.Snapshot(), customHouse));
+        MARAS_CHECK(ApplyUnregisterHouse(ws, customHouse));
+        MARAS_CHECK(ws.household->FindHouse(customHouse) == nullptr);
+        MARAS_CHECK(ws.household->FindHouseMetadata(customHouse) == nullptr);
+    }
+
+    MARAS_TEST(DomainHousehold, CommuteRulesPackageAwareHybridAndRelocationReset) {
+        // 1. Work/services packages ALWAYS run untouched even if inside old home cell at night
+        MARAS_CHECK_EQ(
+            EvaluateCommutePackageDecision({
+                .isWorkOrServicesPackage = true,
+                .isSleepPackage = false,
+                .targetsOldHome = true,
+                .hasDistinctWorkPackages = true,
+                .gameHour = 21.0f
+            }),
+            CommutePackageDecision::AllowVanillaRoutine);
+
+        // 2. Sleep packages ALWAYS redirect to the Player House
+        MARAS_CHECK_EQ(
+            EvaluateCommutePackageDecision({
+                .isWorkOrServicesPackage = false,
+                .isSleepPackage = true,
+                .targetsOldHome = true,
+                .hasDistinctWorkPackages = true,
+                .gameHour = 14.0f
+            }),
+            CommutePackageDecision::InterceptToPlayerHome);
+
+        // 3. Old-home lounging with distinct work packages redirects to Player House
+        MARAS_CHECK_EQ(
+            EvaluateCommutePackageDecision({
+                .isWorkOrServicesPackage = false,
+                .isSleepPackage = false,
+                .targetsOldHome = true,
+                .hasDistinctWorkPackages = true,
+                .gameHour = 13.0f
+            }),
+            CommutePackageDecision::InterceptToPlayerHome);
+
+        // 4. Homebody NPC (no distinct work packages) uses 19:00-08:00 fallback window
+        MARAS_CHECK_EQ(
+            EvaluateCommutePackageDecision({
+                .isWorkOrServicesPackage = false,
+                .isSleepPackage = false,
+                .targetsOldHome = true,
+                .hasDistinctWorkPackages = false,
+                .gameHour = 13.0f
+            }),
+            CommutePackageDecision::AllowVanillaRoutine);
+        MARAS_CHECK_EQ(
+            EvaluateCommutePackageDecision({
+                .isWorkOrServicesPackage = false,
+                .isSleepPackage = false,
+                .targetsOldHome = true,
+                .hasDistinctWorkPackages = false,
+                .gameHour = 20.5f
+            }),
+            CommutePackageDecision::InterceptToPlayerHome);
+        MARAS_CHECK_EQ(
+            EvaluateCommutePackageDecision({
+                .isWorkOrServicesPackage = false,
+                .isSleepPackage = false,
+                .targetsOldHome = true,
+                .hasDistinctWorkPackages = false,
+                .gameHour = 5.0f
+            }),
+            CommutePackageDecision::InterceptToPlayerHome);
+
+        // 5. Authentic city packages (tavern/market/temple) always pass through
+        MARAS_CHECK_EQ(
+            EvaluateCommutePackageDecision({
+                .isWorkOrServicesPackage = false,
+                .isSleepPackage = false,
+                .targetsOldHome = false,
+                .hasDistinctWorkPackages = true,
+                .gameHour = 20.0f
+            }),
+            CommutePackageDecision::AllowVanillaRoutine);
+
+        // 6. Moving a CommuteOffWork spouse to a DIFFERENT house resets CommuteOffWork -> StayAtHome
+        WorldState ws{};
+        constexpr HouseId whiterunHome{ 0x000165A7u };
+        constexpr HouseId solitudeHome{ 0x000165A9u };
+        constexpr ActorId spouse{ 0x0001A69Au };
+        MARAS_CHECK(ApplyRegisterHouse(ws, whiterunHome, RefId{ 0xFF001001u }, true));
+        MARAS_CHECK(ApplyRegisterHouse(ws, solitudeHome, RefId{ 0xFF001002u }, true));
+        ws.relationships.Write().GetOrCreateEdge(spouse, ActorId::Player()).status =
+            RelationshipStatus::Married;
+        MARAS_CHECK(ApplyRegisterTenant(ws, spouse.raw(), whiterunHome, true, false));
+        MARAS_CHECK(ApplySetTenantScheduleMode(ws, spouse.raw(), TenantScheduleMode::CommuteOffWork));
+        MARAS_CHECK_EQ(ws.household->GetTenantScheduleMode(spouse.raw()), TenantScheduleMode::CommuteOffWork);
+
+        // Same house relocation preserves CommuteOffWork
+        (void)ApplyRelocateFamilyUnit(ws, spouse.raw(), whiterunHome, true);
+        MARAS_CHECK_EQ(ws.household->GetTenantScheduleMode(spouse.raw()), TenantScheduleMode::CommuteOffWork);
+
+        // Cross-house relocation resets CommuteOffWork -> StayAtHome
+        (void)ApplyRelocateFamilyUnit(ws, spouse.raw(), solitudeHome, true);
+        MARAS_CHECK_EQ(ws.household->GetTenantScheduleMode(spouse.raw()), TenantScheduleMode::StayAtHome);
+    }
+
+    MARAS_TEST(DomainHousehold, SpouseOutingRulesWeightsWindowCooldownAndReturn) {
+        // Personality weights match SocialClass / SkillType / Temperament
+        const float religiousTemple = ComputeOutingPoiWeight(
+            Foundation::CityPoiCategory::Temple,
+            Foundation::SocialClass::Religious,
+            Foundation::SkillType::Mage,
+            Foundation::Temperament::Humble);
+        const float religiousTavern = ComputeOutingPoiWeight(
+            Foundation::CityPoiCategory::Tavern,
+            Foundation::SocialClass::Religious,
+            Foundation::SkillType::Mage,
+            Foundation::Temperament::Humble);
+        MARAS_CHECK(religiousTemple > religiousTavern * 4.0f);
+
+        const std::vector<OutingPoiCandidate> pois{
+            { 0x0002158Fu, Foundation::CityPoiCategory::Plaza, true },
+            { 0x000847A9u, Foundation::CityPoiCategory::Market, true },
+            { 0x0001A6C1u, Foundation::CityPoiCategory::Tavern, false }
+        };
+
+        // Nighttime hours never start an outing
+        Foundation::DeterministicRng rng{ 42u };
+        OutingActorContext nightCtx{};
+        nightCtx.spouseId = ActorId{ 0x0001A69Au };
+        nightCtx.currentGameHour = 21.0f;
+        nightCtx.currentGameDay = 10.0f;
+        MARAS_CHECK_EQ(EvaluateSpouseOutingTick(nightCtx, pois, rng).action, OutingTickAction::NoChange);
+
+        // Cooldown blocks immediate re-outing
+        OutingActorContext cdCtx = nightCtx;
+        cdCtx.currentGameHour = 12.0f;
+        cdCtx.lastOutingEndGameDay = 9.9f;
+        MARAS_CHECK_EQ(EvaluateSpouseOutingTick(cdCtx, pois, rng).action, OutingTickAction::NoChange);
+
+        // Daytime with clear cooldown starts an outing within deterministic attempts and clamps end before 19:00
+        OutingActorContext dayCtx = nightCtx;
+        dayCtx.currentGameHour = 16.5f;
+        dayCtx.lastOutingEndGameDay = 5.0f;
+        OutingTickDecision started{};
+        for (int attempt = 0; attempt < 30 && started.action != OutingTickAction::StartOuting; ++attempt) {
+            started = EvaluateSpouseOutingTick(dayCtx, pois, rng);
+        }
+        MARAS_REQUIRE_EQ(started.action, OutingTickAction::StartOuting);
+        MARAS_CHECK(started.targetMarkerId != 0);
+        MARAS_CHECK(started.endGameDay > dayCtx.currentGameDay);
+        MARAS_CHECK(started.endGameDay <= dayCtx.currentGameDay + (2.5f / 24.0f) + 0.001f);
+
+        // Active outing ends on duration elapsed OR evening cutoff (19:00)
+        OutingActorContext activeCtx = dayCtx;
+        activeCtx.hasActiveOuting = true;
+        activeCtx.activeOutingEndGameDay = 10.5f;
+        activeCtx.currentGameHour = 14.0f;
+        MARAS_CHECK_EQ(EvaluateSpouseOutingTick(activeCtx, pois, rng).action, OutingTickAction::NoChange);
+
+        activeCtx.currentGameHour = 19.0f;
+        MARAS_CHECK_EQ(EvaluateSpouseOutingTick(activeCtx, pois, rng).action, OutingTickAction::EndOuting);
+
+        activeCtx.currentGameHour = 14.0f;
+        activeCtx.currentGameDay = 10.6f;
+        MARAS_CHECK_EQ(EvaluateSpouseOutingTick(activeCtx, pois, rng).action, OutingTickAction::EndOuting);
     }
 
 }  // namespace MARAS::Tests

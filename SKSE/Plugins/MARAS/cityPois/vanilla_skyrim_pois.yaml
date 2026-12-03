@@ -1,0 +1,77 @@
+# M.A.R.A.S Curated City Points of Interest (POIs)
+# Drop additional *.yaml files into Data/SKSE/Plugins/MARAS/cityPois/ to add custom city landmarks,
+# piers, plazas, or modded city POIs for spouse daytime outings and the Properties Dashboard.
+#
+# Supported categories: market, tavern, shop, temple, guild, pier, plaza, palace
+# Settlement format: "0xXXXXXX|Plugin.esp" (BGSLocation)
+# Marker format: "0xXXXXXX|Plugin.esp" (persistent TESObjectREFR XMarker / CenterMarker)
+
+pois:
+  # Whiterun
+  - settlement: "0x018A56|Skyrim.esm"
+    name: "Gildergreen Plaza"
+    category: plaza
+    marker: "0x02158F|Skyrim.esm"
+    isOutdoor: true
+  - settlement: "0x018A56|Skyrim.esm"
+    name: "Whiterun Market"
+    category: market
+    marker: "0x0847A9|Skyrim.esm"
+    isOutdoor: true
+
+  # Solitude
+  - settlement: "0x018A5A|Skyrim.esm"
+    name: "Solitude Wells Square"
+    category: plaza
+    marker: "0x01B431|Skyrim.esm"
+    isOutdoor: true
+  - settlement: "0x018A5A|Skyrim.esm"
+    name: "Solitude Docks"
+    category: pier
+    marker: "0x062831|Skyrim.esm"
+    isOutdoor: true
+
+  # Riften
+  - settlement: "0x018A58|Skyrim.esm"
+    name: "Riften Marketplace"
+    category: market
+    marker: "0x03558D|Skyrim.esm"
+    isOutdoor: true
+  - settlement: "0x018A58|Skyrim.esm"
+    name: "Riften Docks & Fishery"
+    category: pier
+    marker: "0x044350|Skyrim.esm"
+    isOutdoor: true
+
+  # Windhelm
+  - settlement: "0x018A57|Skyrim.esm"
+    name: "Windhelm Market"
+    category: market
+    marker: "0x0E7BF8|Skyrim.esm"
+    isOutdoor: true
+  - settlement: "0x018A57|Skyrim.esm"
+    name: "Windhelm Docks"
+    category: pier
+    marker: "0x0A24CB|Skyrim.esm"
+    isOutdoor: true
+
+  # Markarth
+  - settlement: "0x018A59|Skyrim.esm"
+    name: "Markarth Market"
+    category: market
+    marker: "0x036F9D|Skyrim.esm"
+    isOutdoor: true
+
+  # Dawnstar
+  - settlement: "0x018A50|Skyrim.esm"
+    name: "Dawnstar Harbor"
+    category: pier
+    marker: "0x0284C5|Skyrim.esm"
+    isOutdoor: true
+
+  # Raven Rock (Dragonborn)
+  - settlement: "0x0143B9|Dragonborn.esm"
+    name: "Raven Rock Pier"
+    category: pier
+    marker: "0x0184DF|Dragonborn.esm"
+    isOutdoor: true

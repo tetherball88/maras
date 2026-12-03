@@ -71,7 +71,6 @@ export const SelectInput: React.FC<SelectInputProps> = ({
                 key={idx}
                 value={opt.value.toString()}
                 disabled={opt.disabled}
-                title={opt.tooltip}
                 className={opt.disabled ? 'cursor-not-allowed opacity-50 text-foreground-disabled' : ''}
               >
                 {content}

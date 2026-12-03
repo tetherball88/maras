@@ -3,6 +3,8 @@
 #include "RE/B/BGSScene.h"
 #include "RE/B/BGSSceneAction.h"
 #include "RE/B/BGSSceneActionPackage.h"
+#include "RE/P/PackageLocation.h"
+#include "maras/domain/household/CommuteRules.h"
 #include "maras/domain/lineage/FertilityLifecycleRules.h"
 #include "maras/engine/ActorEngineUtils.h"
 #include "maras/engine/ActorService.h"
@@ -13,6 +15,7 @@
 #include "maras/engine/FormCache.h"
 #include "maras/engine/HouseholdEngineOps.h"
 #include "maras/engine/PlayerChildrenEngineOps.h"
+#include "maras/engine/SpatialWorldIndex.h"
 #include "maras/engine/TaskDispatcher.h"
 #include "maras/foundation/StringUtils.h"
 #include "maras/state/WorldStore.h"
@@ -93,8 +96,114 @@ namespace MARAS {
             QuestWhitelist,
             QuestPriorityAllowed,
             QuestPrioritySuppressed,
+            CommuteAllowed,
+            CommuteRedirectSandbox,
             SuppressedRedirectSandbox
         };
+
+        [[nodiscard]] bool ContainsCaseInsensitiveAscii(std::string_view haystack, std::string_view needle) noexcept {
+            if (needle.empty() || haystack.size() < needle.size()) {
+                return false;
+            }
+            for (std::size_t i = 0; i + needle.size() <= haystack.size(); ++i) {
+                bool match = true;
+                for (std::size_t j = 0; j < needle.size(); ++j) {
+                    const auto a = static_cast<unsigned char>(haystack[i + j]);
+                    const auto b = static_cast<unsigned char>(needle[j]);
+                    if (std::tolower(a) != std::tolower(b)) {
+                        match = false;
+                        break;
+                    }
+                }
+                if (match) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        [[nodiscard]] bool IsSleepPackage(const RE::TESPackage* pkg) noexcept {
+            if (!pkg) {
+                return false;
+            }
+            if (pkg->packData.packType == RE::PACKAGE_TYPE::kSleep ||
+                pkg->procedureType == RE::PACKAGE_PROCEDURE_TYPE::kSleep ||
+                pkg->packData.packFlags.all(RE::PACKAGE_DATA::GeneralFlag::kWearSleepOutfit)) {
+                return true;
+            }
+            if (const char* edid = pkg->GetFormEditorID(); edid && edid[0] != '\0') {
+                return ContainsCaseInsensitiveAscii(edid, "sleep");
+            }
+            return false;
+        }
+
+        [[nodiscard]] bool DoesPackageTargetOldHome(
+            const RE::TESPackage* pkg,
+            const PackageReconciler::CommuteActorMeta& meta) noexcept {
+            if (!pkg || meta.oldHomeCellId == 0) {
+                return false;
+            }
+            if (const auto* loc = pkg->packLoc) {
+                const auto lt = loc->locType.get();
+                if (lt == RE::PackageLocation::Type::kInCell) {
+                    if (loc->data.object && loc->data.object->GetFormID() == meta.oldHomeCellId) {
+                        return true;
+                    }
+                } else if (lt == RE::PackageLocation::Type::kNearReference) {
+                    if (loc->data.object) {
+                        if (auto* ref = loc->data.object->As<RE::TESObjectREFR>()) {
+                            if (auto* c = ref->GetParentCell(); c && c->GetFormID() == meta.oldHomeCellId) {
+                                return true;
+                            }
+                        }
+                    }
+                } else if (lt == RE::PackageLocation::Type::kNearEditorLocation) {
+                    if (meta.editorCellId == meta.oldHomeCellId) {
+                        return true;
+                    }
+                }
+            }
+            if (const auto* targ = pkg->packTarg; targ && targ->targType == 0 && targ->target.object) {
+                if (auto* ref = targ->target.object->As<RE::TESObjectREFR>()) {
+                    if (auto* c = ref->GetParentCell(); c && c->GetFormID() == meta.oldHomeCellId) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        [[nodiscard]] PackageReconciler::CommuteActorMeta ComputeCommuteActorMeta(
+            RE::Actor* actor,
+            RE::FormID actorId) {
+            PackageReconciler::CommuteActorMeta meta{};
+            meta.oldHomeCellId = SpatialWorldIndex::GetSingleton().GetNpcHome(actorId);
+            if (!actor) {
+                return meta;
+            }
+            if (auto* startCell = actor->GetSaveParentCell()) {
+                meta.editorCellId = startCell->GetFormID();
+            } else if (auto* parentCell = actor->GetParentCell()) {
+                meta.editorCellId = parentCell->GetFormID();
+            }
+
+            if (auto* base = actor->GetActorBase()) {
+                for (auto* pkg : base->aiPackages.packages) {
+                    if (!pkg) {
+                        continue;
+                    }
+                    if (pkg->packData.packFlags.all(RE::PACKAGE_DATA::GeneralFlag::kOffersServices)) {
+                        meta.hasDistinctWorkPackages = true;
+                        break;
+                    }
+                    if (!IsSleepPackage(pkg) && !DoesPackageTargetOldHome(pkg, meta)) {
+                        meta.hasDistinctWorkPackages = true;
+                        break;
+                    }
+                }
+            }
+            return meta;
+        }
 
         struct HookEvalState {
             RE::FormID candidateID{ 0 };
@@ -199,10 +308,12 @@ namespace MARAS {
             RE::TESPackage* pet{ nullptr };
             RE::TESPackage* childFollow{ nullptr };
             RE::TESPackage* adultTravel{ nullptr };
+            RE::TESPackage* cityOuting{ nullptr };
             RE::FormID baseId{ 0 };
             RE::FormID petId{ 0 };
             RE::FormID childFollowId{ 0 };
             RE::FormID adultTravelId{ 0 };
+            RE::FormID cityOutingId{ 0 };
         };
 
         ResolvedStandardPackages ResolveStandardPackages() noexcept {
@@ -212,10 +323,12 @@ namespace MARAS {
             out.pet = fc.GetPetCritterHomeSandboxPackage();
             out.childFollow = fc.GetChildrenNonPlayerFollowParentPackage();
             out.adultTravel = fc.GetAdultChildTravelSandboxPackage();
+            out.cityOuting = fc.GetSpouseCityOutingSandboxPackage();
             out.baseId = out.base ? out.base->GetFormID() : 0;
             out.petId = out.pet ? out.pet->GetFormID() : 0;
             out.childFollowId = out.childFollow ? out.childFollow->GetFormID() : 0;
             out.adultTravelId = out.adultTravel ? out.adultTravel->GetFormID() : 0;
+            out.cityOutingId = out.cityOuting ? out.cityOuting->GetFormID() : 0;
             return out;
         }
 
@@ -225,10 +338,12 @@ namespace MARAS {
             if (draft.petCritterSandboxPkgID == 0) draft.petCritterSandboxPkgID = resolved.petId;
             if (draft.nonPlayerChildFollowPkgID == 0) draft.nonPlayerChildFollowPkgID = resolved.childFollowId;
             if (draft.adultChildTravelPkgID == 0) draft.adultChildTravelPkgID = resolved.adultTravelId;
+            if (draft.cityOutingPkgID == 0) draft.cityOutingPkgID = resolved.cityOutingId;
             if (resolved.base) draft.resolvedPackages[resolved.baseId] = resolved.base;
             if (resolved.pet) draft.resolvedPackages[resolved.petId] = resolved.pet;
             if (resolved.childFollow) draft.resolvedPackages[resolved.childFollowId] = resolved.childFollow;
             if (resolved.adultTravel) draft.resolvedPackages[resolved.adultTravelId] = resolved.adultTravel;
+            if (resolved.cityOuting) draft.resolvedPackages[resolved.cityOutingId] = resolved.cityOuting;
         }
 
     }  // namespace
@@ -275,6 +390,7 @@ namespace MARAS {
         const PackageRegistrySnapshot& snap) const noexcept {
         switch (role) {
             case State::PackageRole::HousedTenant:
+            case State::PackageRole::CommuteOffWork:
                 return snap.baseSandboxPkgID;
             case State::PackageRole::PetOrCritter:
                 return snap.petCritterSandboxPkgID;
@@ -282,6 +398,8 @@ namespace MARAS {
                 return snap.nonPlayerChildFollowPkgID;
             case State::PackageRole::AdultChildTravel:
                 return snap.adultChildTravelPkgID;
+            case State::PackageRole::SpouseCityOuting:
+                return snap.cityOutingPkgID != 0 ? snap.cityOutingPkgID : snap.baseSandboxPkgID;
             case State::PackageRole::None:
             default:
                 return 0;
@@ -427,7 +545,9 @@ namespace MARAS {
                 ChildSpawnService::GetSingleton().ResolveNonPlayerChildTarget(*childRec) };
         }
 
-        auto plan = State::ComputeActorPackagePlan(*worldSnap, Foundation::RefId{ actorId }, resolvedChildFollowTargetId);
+        const Foundation::RefId activeOutingMarkerId{ GetActorCityOutingMarker(actorId) };
+        auto plan = State::ComputeActorPackagePlan(
+            *worldSnap, Foundation::RefId{ actorId }, resolvedChildFollowTargetId, activeOutingMarkerId);
 
         // If tenant (adult or housed child) lacks a home marker yet, create and place one cleanly on the main thread
         ResolveTenantHomeMarkerOnMainThread(actor, actorId, *worldSnap, plan);
@@ -435,14 +555,20 @@ namespace MARAS {
         auto& fc = FormCache::GetSingleton();
         auto* homeKw = fc.GetHomeSandboxKeyword();
         auto* followKw = fc.GetChildSandboxAroundParentKeyword();
+        auto* outingKw = fc.GetCityOutingKeyword();
 
         const bool linkedHomeChanged =
             ConvergeActorLinkedRef(actor, homeKw, plan.homeSandboxTargetId.raw());
         const bool linkedFollowChanged =
             ConvergeActorLinkedRef(actor, followKw, plan.childFollowTargetId.raw());
+        const bool linkedOutingChanged =
+            outingKw ? ConvergeActorLinkedRef(actor, outingKw, plan.cityOutingTargetId.raw()) : false;
 
         // Resolve package IDs and pointers cleanly outside writeMutex_
         const auto stdPkgs = ResolveStandardPackages();
+        const bool isCommuteRole = (plan.role == State::PackageRole::CommuteOffWork);
+        const CommuteActorMeta commuteMeta =
+            isCommuteRole ? ComputeCommuteActorMeta(actor, actorId) : CommuteActorMeta{};
 
         RE::FormID desiredPkgId = 0;
         RE::FormID childFollowPkgId = 0;
@@ -463,18 +589,31 @@ namespace MARAS {
             const RE::FormID existingPkgId = wasRegistered
                 ? ((existingIt->second != 0) ? existingIt->second : next->baseSandboxPkgID)
                 : 0;
+            const auto existingCommuteIt = next->commuteActors.find(actorId);
+            const bool hadCommute = (existingCommuteIt != next->commuteActors.end());
 
             if (plan.role == State::PackageRole::None || desiredPkgId == 0) {
-                if (wasRegistered) {
+                if (wasRegistered || hadCommute) {
                     next->registry.erase(actorId);
+                    next->commuteActors.erase(actorId);
                     registryChanged = true;
                     snapshot_.store(std::move(next), std::memory_order_release);
                 }
             } else {
-                const RE::FormID storedValue =
-                    (plan.role == State::PackageRole::HousedTenant) ? RE::FormID{ 0 } : desiredPkgId;
-                if (!wasRegistered || existingPkgId != desiredPkgId || existingIt->second != storedValue) {
+                const bool usesBaseSandboxSlot =
+                    (plan.role == State::PackageRole::HousedTenant ||
+                     plan.role == State::PackageRole::CommuteOffWork);
+                const RE::FormID storedValue = usesBaseSandboxSlot ? RE::FormID{ 0 } : desiredPkgId;
+                const bool commuteChanged =
+                    (isCommuteRole != hadCommute) ||
+                    (isCommuteRole && hadCommute && existingCommuteIt->second != commuteMeta);
+                if (!wasRegistered || existingPkgId != desiredPkgId || existingIt->second != storedValue || commuteChanged) {
                     next->registry[actorId] = storedValue;
+                    if (isCommuteRole) {
+                        next->commuteActors[actorId] = commuteMeta;
+                    } else {
+                        next->commuteActors.erase(actorId);
+                    }
                     registryChanged = true;
                     snapshot_.store(std::move(next), std::memory_order_release);
                 }
@@ -486,13 +625,13 @@ namespace MARAS {
             if (plan.role == State::PackageRole::None || desiredPkgId == 0) {
                 MARAS_LOG_INFO("PackageReconciler: unregistered actor {:08X}", actorId);
             } else {
-                MARAS_LOG_INFO("PackageReconciler: registered actor {:08X} -> base package {:08X}",
-                               actorId, desiredPkgId);
+                MARAS_LOG_INFO("PackageReconciler: registered actor {:08X} -> base package {:08X} (commute={})",
+                               actorId, desiredPkgId, isCommuteRole);
             }
         }
 
         if (plan.role == State::PackageRole::None || desiredPkgId == 0) {
-            if (wasRegistered || linkedHomeChanged || linkedFollowChanged) {
+            if (wasRegistered || linkedHomeChanged || linkedFollowChanged || linkedOutingChanged) {
                 actor->EvaluatePackage(false, true);
             }
             return;
@@ -502,13 +641,22 @@ namespace MARAS {
             return;
         }
 
+        // Home-city commuters evaluate their vanilla schedule naturally through PackageStartHook
+        // rather than unconditionally forcing run-once 0x6A.
+        if (isCommuteRole) {
+            if (registryChanged || linkedHomeChanged || linkedFollowChanged || linkedOutingChanged) {
+                actor->EvaluatePackage(false, true);
+            }
+            return;
+        }
+
         auto* desiredPkg = RE::TESForm::LookupByID<RE::TESPackage>(desiredPkgId);
         if (!desiredPkg) {
             return;
         }
 
         const bool alreadyRunning = (actor->GetCurrentPackage() == desiredPkg);
-        if (registryChanged || linkedHomeChanged || linkedFollowChanged || !alreadyRunning) {
+        if (registryChanged || linkedHomeChanged || linkedFollowChanged || linkedOutingChanged || !alreadyRunning) {
             ReassertBasePackage(actor, desiredPkg);
         }
     }
@@ -556,6 +704,7 @@ namespace MARAS {
         auto& fc = FormCache::GetSingleton();
         auto* homeKw = fc.GetHomeSandboxKeyword();
         auto* followKw = fc.GetChildSandboxAroundParentKeyword();
+        auto* outingKw = fc.GetCityOutingKeyword();
 
         const auto stdPkgs = ResolveStandardPackages();
 
@@ -599,6 +748,7 @@ namespace MARAS {
         auto nextSnapshot = std::make_shared<PackageRegistrySnapshot>(*oldSnapshot);
         ApplyStandardPackagesToDraft(*nextSnapshot, stdPkgs);
         nextSnapshot->registry.clear();
+        nextSnapshot->commuteActors.clear();
 
         if (nextSnapshot->baseSandboxPkgID == 0) {
             MARAS_LOG_WARN("PackageReconciler::ReconcileWorld: base sandbox package not resolved, skipping");
@@ -622,16 +772,26 @@ namespace MARAS {
                     ChildSpawnService::GetSingleton().ResolveNonPlayerChildTarget(*childRec) };
             }
 
+            Foundation::RefId activeOutingMarkerId{};
+            if (const auto outIt = oldSnapshot->activeCityOutings.find(actorId);
+                outIt != oldSnapshot->activeCityOutings.end()) {
+                activeOutingMarkerId = Foundation::RefId{ outIt->second };
+            }
             auto plan = State::ComputeActorPackagePlan(
-                *worldSnap, Foundation::RefId{ actorId }, resolvedChildFollowTargetId);
+                *worldSnap, Foundation::RefId{ actorId }, resolvedChildFollowTargetId, activeOutingMarkerId);
 
             auto* actor = RE::TESForm::LookupByID<RE::Actor>(actorId);
             if (!actor) {
                 if (plan.role != State::PackageRole::None) {
                     const RE::FormID targetPkgId = ResolveRolePackageId(plan.role, *nextSnapshot);
                     if (targetPkgId != 0) {
-                        nextSnapshot->registry[actorId] =
-                            (plan.role == State::PackageRole::HousedTenant) ? RE::FormID{ 0 } : targetPkgId;
+                        const bool usesBaseSlot =
+                            (plan.role == State::PackageRole::HousedTenant ||
+                             plan.role == State::PackageRole::CommuteOffWork);
+                        nextSnapshot->registry[actorId] = usesBaseSlot ? RE::FormID{ 0 } : targetPkgId;
+                        if (plan.role == State::PackageRole::CommuteOffWork) {
+                            nextSnapshot->commuteActors[actorId] = ComputeCommuteActorMeta(nullptr, actorId);
+                        }
                     }
                     DeferredActorResolver::GetSingleton().MarkUnloaded(
                         actorId, DeferredActorResolver::SyncFlags::Package);
@@ -648,13 +808,19 @@ namespace MARAS {
                 ConvergeActorLinkedRef(actor, homeKw, plan.homeSandboxTargetId.raw());
             const bool linkedFollowChanged =
                 ConvergeActorLinkedRef(actor, followKw, plan.childFollowTargetId.raw());
+            const bool linkedOutingChanged =
+                outingKw ? ConvergeActorLinkedRef(actor, outingKw, plan.cityOutingTargetId.raw()) : false;
 
             const RE::FormID desiredPkgId = ResolveRolePackageId(plan.role, *nextSnapshot);
-            if (plan.role != State::PackageRole::None && desiredPkgId != 0) {
+            if (plan.role == State::PackageRole::CommuteOffWork && desiredPkgId != 0) {
+                nextSnapshot->registry[actorId] = RE::FormID{ 0 };
+                nextSnapshot->commuteActors[actorId] = ComputeCommuteActorMeta(actor, actorId);
+                toClearEval.push_back(actor);
+            } else if (plan.role != State::PackageRole::None && desiredPkgId != 0) {
                 nextSnapshot->registry[actorId] =
                     (plan.role == State::PackageRole::HousedTenant) ? RE::FormID{ 0 } : desiredPkgId;
-                toInject.push_back({ actor, desiredPkgId, linkedHomeChanged || linkedFollowChanged });
-            } else if (oldSnapshot->registry.contains(actorId) || linkedHomeChanged || linkedFollowChanged) {
+                toInject.push_back({ actor, desiredPkgId, linkedHomeChanged || linkedFollowChanged || linkedOutingChanged });
+            } else if (oldSnapshot->registry.contains(actorId) || linkedHomeChanged || linkedFollowChanged || linkedOutingChanged) {
                 toClearEval.push_back(actor);
             }
         }
@@ -824,9 +990,10 @@ namespace MARAS {
         {
             std::lock_guard lock(writeMutex_);
             const auto current = snapshot_.load(std::memory_order_acquire);
-            if (current->registry.contains(actorID)) {
+            if (current->registry.contains(actorID) || current->commuteActors.contains(actorID)) {
                 auto next = std::make_shared<PackageRegistrySnapshot>(*current);
-                erased = (next->registry.erase(actorID) > 0);
+                erased = (next->registry.erase(actorID) > 0) || (next->commuteActors.erase(actorID) > 0);
+                next->commuteActors.erase(actorID);
                 snapshot_.store(std::move(next), std::memory_order_release);
             }
         }
@@ -870,6 +1037,67 @@ namespace MARAS {
         ReconcileWorld();
     }
 
+    void PackageReconciler::EvaluateCommuteActorsOnHourChange() {
+        const auto snap = snapshot_.load(std::memory_order_acquire);
+        if (!snap || snap->commuteActors.empty()) {
+            return;
+        }
+        for (const auto& [actorId, meta] : snap->commuteActors) {
+            (void)meta;
+            auto* actor = RE::TESForm::LookupByID<RE::Actor>(actorId);
+            if (!actor || actor->IsDeleted() || actor->IsDead() || actor->IsPlayerRef()) {
+                continue;
+            }
+            if (Utils::IsPlayerFollower(actor)) {
+                continue;
+            }
+            InvalidateHookEvalActor(actorId);
+            actor->EvaluatePackage(false, true);
+        }
+    }
+
+    void PackageReconciler::SetActorCityOuting(RE::FormID actorId, RE::FormID poiMarkerId) {
+        if (actorId == 0 || actorId == kPlayerFormID || IsSyntheticChildID(actorId)) {
+            return;
+        }
+        {
+            std::lock_guard lock(writeMutex_);
+            const auto current = snapshot_.load(std::memory_order_acquire);
+            auto next = std::make_shared<PackageRegistrySnapshot>(*current);
+            if (poiMarkerId != 0) {
+                next->activeCityOutings[actorId] = poiMarkerId;
+            } else {
+                next->activeCityOutings.erase(actorId);
+            }
+            snapshot_.store(std::move(next), std::memory_order_release);
+        }
+        InvalidateHookEvalActor(actorId);
+        ReconcileActor(actorId);
+    }
+
+    void PackageReconciler::ClearActorCityOuting(RE::FormID actorId) {
+        SetActorCityOuting(actorId, 0);
+    }
+
+    RE::FormID PackageReconciler::GetActorCityOutingMarker(RE::FormID actorId) const {
+        if (actorId == 0) {
+            return 0;
+        }
+        const auto snap = snapshot_.load(std::memory_order_acquire);
+        if (const auto it = snap->activeCityOutings.find(actorId); it != snap->activeCityOutings.end()) {
+            return it->second;
+        }
+        return 0;
+    }
+
+    bool PackageReconciler::IsCommuteRegistered(RE::FormID actorId) const {
+        if (actorId == 0) {
+            return false;
+        }
+        const auto snap = snapshot_.load(std::memory_order_acquire);
+        return snap->commuteActors.contains(actorId);
+    }
+
     void PackageReconciler::Revert() {
         pendingWorldReconcile_.store(false, std::memory_order_release);
         {
@@ -877,6 +1105,8 @@ namespace MARAS {
             const auto current = snapshot_.load(std::memory_order_acquire);
             auto next = std::make_shared<PackageRegistrySnapshot>(*current);
             next->registry.clear();
+            next->commuteActors.clear();
+            next->activeCityOutings.clear();
             next->resolvedPackages.clear();
             snapshot_.store(std::move(next), std::memory_order_release);
         }
@@ -932,6 +1162,14 @@ namespace MARAS {
             }
 
             if (!candidate) {
+                if (const auto commuteIt = snap->commuteActors.find(actorID);
+                    commuteIt != snap->commuteActors.end()) {
+                    const auto* cal = RE::Calendar::GetSingleton();
+                    const float hour = cal ? cal->GetHour() : 12.0f;
+                    if (!Domain::Household::IsCommuteOffWorkWindow(hour)) {
+                        return candidate;
+                    }
+                }
                 auto* sandboxPkg = snap->FindPackage(sandboxID);
                 const RE::FormID resultID = sandboxPkg ? sandboxPkg->GetFormID() : 0;
                 CheckAndLog(actorID, candidateID, resultID, PackageDecision::CandidateNullAssertSandbox, [&]() {
@@ -1031,6 +1269,39 @@ namespace MARAS {
                     });
                     return sandboxPkg;
                 }
+            }
+
+            // Home-City Commuter Routine (CommuteOffWork): allow authentic work/city packages and
+            // intercept only Sleep or old-home off-work packages to send them to the Player House.
+            if (const auto commuteIt = snap->commuteActors.find(actorID);
+                commuteIt != snap->commuteActors.end()) {
+                const auto* cal = RE::Calendar::GetSingleton();
+                const Domain::Household::CommutePackageInput input{
+                    candidate->packData.packFlags.all(RE::PACKAGE_DATA::GeneralFlag::kOffersServices),
+                    IsSleepPackage(candidate),
+                    DoesPackageTargetOldHome(candidate, commuteIt->second),
+                    commuteIt->second.hasDistinctWorkPackages,
+                    cal ? cal->GetHour() : 12.0f
+                };
+                const auto decision = Domain::Household::EvaluateCommutePackageDecision(input);
+                if (decision == Domain::Household::CommutePackageDecision::AllowVanillaRoutine) {
+                    CheckAndLog(actorID, candidateID, candidateID, PackageDecision::CommuteAllowed, [&]() {
+                        MARAS_LOG_DEBUG(
+                            "PackageStartHook: commuter {:08X} keeping vanilla '{}' ({:08X}) (work={}, sleep={}, oldHome={}, hour={:.1f})",
+                            actorID, GetPackageDesc(candidate), candidateID,
+                            input.isWorkOrServicesPackage, input.isSleepPackage, input.targetsOldHome, input.gameHour);
+                    });
+                    return candidate;
+                }
+                auto* sandboxPkg = snap->FindPackage(sandboxID);
+                const RE::FormID resultID = sandboxPkg ? sandboxPkg->GetFormID() : 0;
+                CheckAndLog(actorID, candidateID, resultID, PackageDecision::CommuteRedirectSandbox, [&]() {
+                    MARAS_LOG_DEBUG(
+                        "PackageStartHook: commuter {:08X} redirecting '{}' ({:08X}) to player home {:08X} (sleep={}, oldHome={}, hour={:.1f})",
+                        actorID, GetPackageDesc(candidate), candidateID, resultID,
+                        input.isSleepPackage, input.targetsOldHome, input.gameHour);
+                });
+                return sandboxPkg ? sandboxPkg : candidate;
             }
 
             auto* sandboxPkg = snap->FindPackage(sandboxID);

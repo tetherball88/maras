@@ -1,6 +1,5 @@
 import React from 'react'
 import { RelationshipStatus } from '../../types'
-import { Badge } from '../ui/badge'
 import { AppTooltip } from './AppTooltip'
 import { cn } from '@/lib/utils'
 import { t } from '../../i18n'
@@ -8,6 +7,9 @@ import { useLocaleStore } from '../../store/useLocaleStore'
 
 interface StatusBadgeProps {
   status: RelationshipStatus
+  showLabel?: boolean
+  showIcon?: boolean
+  size?: string
   className?: string
 }
 
@@ -63,7 +65,7 @@ export const getStatusIconUrl = (status: RelationshipStatus): string => {
 export const getStatusBorderColorClass = (status: RelationshipStatus): string => {
   switch (status) {
     case RelationshipStatus.Married:
-      return 'border-status-success'
+      return 'border-border-strong'
     case RelationshipStatus.Dating:
     case RelationshipStatus.Lover:
       return 'border-border-accent'
@@ -77,6 +79,27 @@ export const getStatusBorderColorClass = (status: RelationshipStatus): string =>
     case RelationshipStatus.ExLover:
     default:
       return 'border-border-subtle'
+  }
+}
+
+export const getStatusToneClass = (status: RelationshipStatus): string => {
+  switch (status) {
+    case RelationshipStatus.Married:
+      return 'text-accent-bright border-border-strong bg-accent-soft'
+    case RelationshipStatus.Dating:
+      return 'text-status-success border-status-success/40 bg-status-success-soft'
+    case RelationshipStatus.Lover:
+      return 'text-status-rose border-status-rose/40 bg-status-rose-soft'
+    case RelationshipStatus.Engaged:
+      return 'text-status-warning border-status-warning/40 bg-status-warning-soft'
+    case RelationshipStatus.Divorced:
+    case RelationshipStatus.Jilted:
+    case RelationshipStatus.ExDating:
+    case RelationshipStatus.ExLover:
+      return 'text-status-danger border-status-danger/40 bg-status-danger-soft'
+    case RelationshipStatus.Candidate:
+    default:
+      return 'text-foreground-secondary border-border-divider bg-panel'
   }
 }
 
@@ -95,6 +118,7 @@ export const getStatusIcon = (status: RelationshipStatus): string => {
     case RelationshipStatus.Jilted:
       return '🥀'
     case RelationshipStatus.ExDating:
+      return '🌧️'
     case RelationshipStatus.ExLover:
       return '🌧️'
     default:
@@ -106,67 +130,84 @@ export interface StatusIconProps extends React.ImgHTMLAttributes<HTMLImageElemen
   status: RelationshipStatus
   size?: string
   showTooltip?: boolean
+  glow?: boolean
   className?: string
 }
 
 export const StatusIcon = React.forwardRef<HTMLImageElement, StatusIconProps>(
-  ({ status, size = '2em', showTooltip = true, className, style, alt, ...props }, ref) => {
+  ({ status, size = '2em', showTooltip = true, glow, className, style, alt, ...props }, ref) => {
     const revision = useLocaleStore((s) => s.revision)
     void revision
     const label = getStatusLabel(status)
     const iconUrl = getStatusIconUrl(status)
     const borderColorClass = getStatusBorderColorClass(status)
+    const isGlowing =
+      glow ??
+      (status === RelationshipStatus.Married ||
+        status === RelationshipStatus.Engaged ||
+        status === RelationshipStatus.Lover ||
+        status === RelationshipStatus.Dating)
 
-    const imgNode = (
-      <img
-        ref={ref}
-        src={iconUrl}
-        alt={alt || label}
+    const node = (
+      <span
         style={{ width: size, height: size, ...style }}
         className={cn(
-          'rounded-full border-2 border-solid object-cover inline-block flex-shrink-0 align-middle',
+          'medallion align-middle',
+          isGlowing && 'medallion-glow',
           borderColorClass,
           className,
         )}
-        {...props}
-      />
+      >
+        <img
+          ref={ref}
+          src={iconUrl}
+          alt={alt || label}
+          className="maras-icon-blend w-[86%] h-[86%]"
+          {...props}
+        />
+      </span>
     )
 
     if (showTooltip) {
-      return <AppTooltip content={t('shared.statusTooltip', { label })}>{imgNode}</AppTooltip>
+      return <AppTooltip content={t('shared.statusTooltip', { label })}>{node}</AppTooltip>
     }
 
-    return imgNode
+    return node
   },
 )
 StatusIcon.displayName = 'StatusIcon'
 
-export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, className = '' }) => {
+export const StatusBadge: React.FC<StatusBadgeProps> = ({
+  status,
+  showLabel = false,
+  showIcon = true,
+  size = '2em',
+  className = '',
+}) => {
   const revision = useLocaleStore((s) => s.revision)
   void revision
   const label = getStatusLabel(status)
-  void label
-  void Badge
-  void className
 
-  let badgeVariant: 'default' | 'secondary' | 'outline' | 'success' | 'danger' | 'warning' = 'secondary'
-
-  if (status === RelationshipStatus.Married) {
-    badgeVariant = 'success'
-  } else if (status === RelationshipStatus.Dating || status === RelationshipStatus.Lover) {
-    badgeVariant = 'default'
-  } else if (status === RelationshipStatus.Engaged) {
-    badgeVariant = 'warning'
-  } else if (status === RelationshipStatus.Divorced || status === RelationshipStatus.Jilted) {
-    badgeVariant = 'danger'
-  } else {
-    badgeVariant = 'outline'
+  if (showLabel) {
+    return (
+      <span
+        className={cn(
+          'inline-flex items-center gap-[0.3125rem] px-[0.4375rem] py-[0.125rem] rounded-sm border text-[0.6875rem] font-semibold uppercase tracking-wider whitespace-nowrap',
+          getStatusToneClass(status),
+          className,
+        )}
+      >
+        {showIcon && (
+          <img
+            src={getStatusIconUrl(status)}
+            alt={label}
+            className="maras-icon-blend w-[1.15em] h-[1.15em] shrink-0"
+          />
+        )}
+        <span>{label}</span>
+      </span>
+    )
   }
-  void badgeVariant
 
-  return (
-    <StatusIcon status={status} size="2em" showTooltip />
-  )
+  return <StatusIcon status={status} size={size} showTooltip className={className} />
 }
-
-

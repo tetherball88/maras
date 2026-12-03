@@ -35,6 +35,7 @@ namespace MARAS {
         void PublishSpatialSnapshot();
         void CheckTeammateChanges();
         void CheckDayChanged();
+        void CheckHourChanged();
         void CheckPlayerLevelChanged();
         void SanitizePlayerFactions();
 
@@ -56,6 +57,7 @@ namespace MARAS {
         // State tracking
         std::unordered_set<FormID> previousTeammates_;
         float previousGameDay_ = -1.0f;
+        int previousGameHour_ = -1;
         std::uint16_t previousPlayerLevel_ = 0;
 
         // Intervals (in milliseconds)

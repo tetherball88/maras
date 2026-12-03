@@ -77,7 +77,7 @@ Spawned children belonging to NPC couples operate under realistic custody routin
 
 ## 3. Marriage, Divorce & Custody Policies
 
-Custody management in M.A.R.A.S. is handled via [`WorldState::ResolveSingleCustodian()`](../../SKSE_Source/modules/state/include/maras/state/WorldState.h), [`WorldState::ApplyBirthCustodyRules()`](../../SKSE_Source/modules/state/include/maras/state/WorldState.h), and [`LineageUseCases::EvaluateChildCustodyOnDivorce()`](services/LineageUseCases.md), operating under configurable gameplay rules:
+Custody management in M.A.R.A.S. is handled via [`WorldState::ResolveSingleCustodian()`](../../SKSE_Source/modules/state/include/maras/state/WorldState.h), [`WorldState::ApplyBirthCustodyRules()`](../../SKSE_Source/modules/state/include/maras/state/WorldState.h), and [`WorldState::EvaluateCustodyOnDivorce()`](../../SKSE_Source/modules/state/include/maras/state/WorldState.h) (paired with [`LineageUseCases::HandleDivorceCustodySideEffects()`](services/LineageUseCases.md)), operating under configurable gameplay rules:
 
 ### 3.1 Married vs. Unmarried Birth Custody
 - **Married Parents**: When the mother is married (`RelationshipStatus::Married`), both spouses share household guardianship (`guardianA = motherID`, `guardianB = spouseID`) both while `ChildStage::Unborn` and upon birth.

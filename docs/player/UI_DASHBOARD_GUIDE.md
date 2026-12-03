@@ -50,9 +50,9 @@ The **Overview** tab gives you a bird's-eye view of both your personal love life
 
 ---
 
-## 3. Tab 2: 🏡 My Household — Partners, Kids & Buffs
+## 3. Tab 2: 🏡 My Household — Partners, Kids, Properties & Buffs
 
-Everything under your roof lives here across three sub-pages:
+Everything under your roof lives here across four sub-pages:
 
 ### 💍 Partners
 Manage all of your current and former partners in one place:
@@ -67,6 +67,16 @@ Your family roster! Tracks both **Vanilla/Hearthfire adopted kids** and **biolog
 - See every child's life stage badge: **🤰 Expecting / Unborn**, **🍼 Newborn Infant**, **🧸 Child**, **🎓 In Training**, or **⚔️ Adult Offspring**.
 - View both their **Biological Parents** (genetic lineage) and their **Official Guardians** (who actually has custody and raises them).
 - Spot **Paternity Secrets** (when a partner doesn't know who the real father is, or when a baby looks suspiciously nothing like the spouse!).
+
+### 🏘️ Properties (Player Houses & Shared Spouse Homes)
+Your real-estate command center for both your own properties and spouse homes you share:
+- **Current Location Banner & Custom House Registration**: Standing inside a modded home whose author forgot to tag `LocTypePlayerHouse`? Click **Drop Player House Marker Here** to register it right at your feet (supports both multi-cell homes with their own location and standalone custom interiors; open Tamriel wilderness is disallowed), or click **Link Current Cell to House** to attach an extra wing/basement cell to an existing home!
+- **Capabilities, Beds & Multi-Spouse Shops**: Every house card inspects enabled adult beds, child beds, cooking/alchemy/enchanting/smithing stations, linked interior & outdoor yard cells, **Child Readiness** status, and a **Housed Spouse Shops** summary listing every merchant spouse living there (including shared linked chests when multiple spouses run the same shop type).
+- **Tenants, Family Units, Bulk Evacuate & Quick Actions**: Assign or relocate individual spouses or whole family units (spouse + children), **Evacuate** everyone to another home in one click, **Teleport** to a house, **Summon** tenants home, rename houses inline, move the home marker to your feet, or unregister empty/missing-mod homes.
+- **3-Way Spouse Schedule (`Stay` / `Commute` / `Original`)**: In addition to **Stay at Home** and **Original Routine**, spouses living in a house inside their **Home City** unlock **Commute (Off-Work)**—they keep going to their real town shop or daytime city routine and come home to your house to sleep and relax off-work!
+- **City Points of Interest & Daytime Outings**: Houses inside cities and towns list nearby markets, plazas, piers, taverns, shops, temples, guilds, and palaces; `Stay at Home` city spouses take personality-weighted daytime outings (`09:00–19:00`) and return home by evening (with live outing badges shown on their tenant row).
+- **Custom Child-Support Markers**: For custom homes missing Hearthfire child markers, expand **Custom Child-Support Markers** to drop invisible markers at your feet (`Sandbox Home`, `Bedroom`, `Outside`, `Chores 1/2`, `Doll Marker`) and bind the nearest non-respawning container as a **Child Chest** so children sandbox and use chests there cleanly.
+- **Shared Spouse Homes Tab**: View every spouse residence shared with you (`'SPAS'`), **Mark on Map**, **Teleport** straight inside, or **Stop Sharing** whenever you wish *(initiating sharing stays in spouse dialogue)*.
 
 ### ⚡ Household Buffs
 No calculator required! This page breaks down all **14 Spouse Buffs**:
@@ -109,7 +119,7 @@ Clicking on **any NPC's name or card** anywhere in the Dashboard opens their ful
 ### 🛠️ What You Can Customize Inside an NPC's Profile
 - **Archetype Overrides**: Disagree with how M.A.R.A.S classified an NPC? Use the dropdowns to change their **Social Class**, **Skill Type**, or **Temperament** on the spot!
 - **Affection Slider**: View their exact `0–100` Affection score, see how many days it's been since you last visited, or manually slide their affection up or down.
-- **Spouse Rank & Housing**: Change a spouse's **Hierarchy Rank**, move them (and their kids!) to a different **Player House**, and toggle **Stay at Home** so they don't wander back to their old town.
+- **Spouse Rank & Housing**: Change a spouse's **Hierarchy Rank**, move them (and their kids!) to a different **Player House**, and choose their routine (**Stay at Home**, **Commute (Off-Work)** when living in their home city, or **Original Routine**).
 - **AI Package Inspector**: See the exact Creation Engine AI package the NPC is running right now (great for checking if they're sandboxing at home, following you, or working).
 - **Compatibility, Dialogue & Patch Rules**: Inspect the NPC's origin plugin, voice type, auto-detected dialogue expansion, and any bound custom marriage quest hooks, and toggle **Ignore Initial Dialogue**, **Block MARAS Proposal** *(automatically hidden once married/engaged/divorced/jilted with you so divorce & re-marriage work normally)*, and **Custom Greeting / Goodbye** live in-game.
 - **Parent & Guardian Slot Swapping** *(on a Child's profile)*: Click any of the parent cards (**Guardian A**, **Guardian B**, **Biological Mother** [female NPCs], **Biological Father** [male NPCs], or **Presumed Father** [male NPCs, visible when secrets are revealed]) to open an inline searchable NPC picker and reassign or clear any guardian or lineage slot on the fly! Children who inherited lycanthropy from werewolf parents also display a **`🐺 Beastblood`** badge *(masked in Intrigue Mode when tied to undiscovered paternity unless a visible parent is a known werewolf)*.

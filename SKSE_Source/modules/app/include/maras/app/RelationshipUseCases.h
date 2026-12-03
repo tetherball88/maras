@@ -150,13 +150,12 @@ namespace MARAS::App {
         bool RegisterAsCandidate(RE::FormID npcFormID);
         bool UnregisterCandidate(RE::FormID npcFormID);
         bool UnregisterNPC(RE::FormID npcFormID);
-        bool HandleNPCDeath(RE::FormID npcFormID);
 
         [[nodiscard]] bool IsRegistered(RE::FormID npcFormID) const;
         [[nodiscard]] bool IsChildNPC(RE::FormID formID) const;
 
         // ── Vanilla Scan & Original Relationship Status ──────────────────────────
-        void ScanExistingRelationships(bool isNewGame = false);
+        void ScanExistingRelationships(bool isNewGame = false, bool suppressAuditModal = false);
         bool ApplyImportedVanillaStatus(RE::FormID actorA,
                                         RE::FormID actorB,
                                         Foundation::RelationshipStatus vanillaStatus,

@@ -43,6 +43,7 @@ namespace MARAS::App {
         void OnPollingUpdate(float currentGameDay) override;
         void OnPollingAutoMarriageTick(float currentGameDay) override;
         void OnPollingDayChanged(float currentGameDay) override;
+        void OnPollingHourChanged(float currentGameHour, float currentGameDay) override;
         void OnPollingRefreshChildVisuals() override;
 
         void EnsureActorRegistered(RE::FormID actorId) override;

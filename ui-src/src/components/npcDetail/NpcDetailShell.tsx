@@ -1,11 +1,14 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { useTranslation } from '../../i18n'
 import { useMarasStore } from '../../store/useMarasStore'
 import { confirmRemoveChild } from '../../store/useModalStore'
 import { RelationshipStatus, AffairStatus } from '../../types'
 import { PLAYER_FORM_ID } from '../../data/mockData'
-import { StatusBadge } from '../shared/StatusBadge'
+import { StatusBadge, getStatusIconUrl } from '../shared/StatusBadge'
 import { NpcTraitBadges } from '../shared/TraitIcons'
+import { RadialGauge } from '../shared/RadialGauge'
+import { TechnicalBadge } from '../shared/TechnicalBadge'
+import { useWindowLayout } from '../layout/WindowLayoutContext'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { NpcDetailPartnerPanel } from './NpcDetailPartnerPanel'
 import { MatchmakingModal } from './MatchmakingModal'
@@ -16,6 +19,7 @@ import { ChildDetailBody } from './ChildDetailBody'
 import { PlayerChildDetailBody } from './PlayerChildDetailBody'
 import {
   ArrowLeft,
+  Baby,
   Crown,
   HeartHandshake,
   Navigation,
@@ -27,21 +31,24 @@ import {
   AlertTriangle,
   Trash2,
   Swords,
+  User,
 } from 'lucide-react'
 import { AppTooltip } from '../shared/AppTooltip'
 import { areSameFormId } from '../../utils/statusAvailability'
 import { getPlayerProfileFallback } from '../../utils/playerUtils'
 
 export const NpcDetailShell: React.FC = () => {
-  const { t, tp } = useTranslation()
-  void tp
+  const { t } = useTranslation()
+  const { isCompact, isWide } = useWindowLayout()
   const npcId = useMarasStore((s) => s.npcDetailId)
+  const partnerPanelId = useMarasStore((s) => s.npcDetailPartnerId)
   const closeNpcDetail = useMarasStore((s) => s.closeNpcDetail)
 
   const npcProfiles = useMarasStore((s) => s.npcProfiles)
   const relationships = useMarasStore((s) => s.relationships)
   const cheatingRecords = useMarasStore((s) => s.cheatingRecords)
   const children = useMarasStore((s) => s.children)
+  const affectionData = useMarasStore((s) => s.affectionData)
   const settings = useMarasStore((s) => s.settings)
 
   const teleportPlayerToNpc = useMarasStore((s) => s.teleportPlayerToNpc)
@@ -53,80 +60,111 @@ export const NpcDetailShell: React.FC = () => {
   const evaluateChildSecret = useMarasStore((s) => s.evaluateChildSecret)
   const evaluatingChildId = useMarasStore((s) => s.evaluatingChildId)
 
+  const [detailTab, setDetailTab] = useState<string>('primary')
+
+  useEffect(() => {
+    setDetailTab('primary')
+  }, [npcId])
+
   if (!npcId) return null
 
   const isPlayer = npcId === PLAYER_FORM_ID
+  const npc = isPlayer ? getPlayerProfileFallback(npcProfiles) : npcProfiles.get(npcId)
 
-  const npc = isPlayer
-    ? getPlayerProfileFallback(npcProfiles)
-    : npcProfiles.get(npcId)
-
-  // Find relationship with player if applicable
   const relWithPlayer = !isPlayer
     ? relationships.find(
-      (r) =>
-        (areSameFormId(r.actorA, PLAYER_FORM_ID) && areSameFormId(r.actorB, npcId)) ||
-        (areSameFormId(r.actorA, npcId) && areSameFormId(r.actorB, PLAYER_FORM_ID)),
-    )
+        (r) =>
+          (areSameFormId(r.actorA, PLAYER_FORM_ID) && areSameFormId(r.actorB, npcId)) ||
+          (areSameFormId(r.actorA, npcId) && areSameFormId(r.actorB, PLAYER_FORM_ID)),
+      )
     : undefined
 
-  // Check if this NPC is in an ongoing affair with the player
-  const isAffairPartnerWithPlayer = !isPlayer && cheatingRecords.some(
-    (cr) =>
-      ((areSameFormId(cr.cheaterId, PLAYER_FORM_ID) && areSameFormId(cr.affairPartnerId, npcId)) ||
-        (areSameFormId(cr.cheaterId, npcId) && areSameFormId(cr.affairPartnerId, PLAYER_FORM_ID))) &&
-      (cr.affairStatus === undefined || cr.affairStatus === AffairStatus.Ongoing),
-  )
+  const isAffairPartnerWithPlayer =
+    !isPlayer &&
+    cheatingRecords.some(
+      (cr) =>
+        ((areSameFormId(cr.cheaterId, PLAYER_FORM_ID) &&
+          areSameFormId(cr.affairPartnerId, npcId)) ||
+          (areSameFormId(cr.cheaterId, npcId) &&
+            areSameFormId(cr.affairPartnerId, PLAYER_FORM_ID))) &&
+        (cr.affairStatus === undefined || cr.affairStatus === AffairStatus.Ongoing),
+    )
 
-  // Check if this NPC cheated on the player
-  const hasCheatedOnPlayer = !isPlayer && cheatingRecords.some(
-    (cr) =>
-      areSameFormId(cr.cheaterId, npcId) &&
-      areSameFormId(cr.victimId, PLAYER_FORM_ID) &&
-      (cr.affairStatus === undefined || cr.affairStatus === AffairStatus.Ongoing),
-  )
+  const hasCheatedOnPlayer =
+    !isPlayer &&
+    cheatingRecords.some(
+      (cr) =>
+        areSameFormId(cr.cheaterId, npcId) &&
+        areSameFormId(cr.victimId, PLAYER_FORM_ID) &&
+        (cr.affairStatus === undefined || cr.affairStatus === AffairStatus.Ongoing),
+    )
 
-  const isRomanticPartnerToPlayer = !isPlayer && relWithPlayer && (
-    relWithPlayer.status === RelationshipStatus.Married ||
-    relWithPlayer.status === RelationshipStatus.Engaged ||
-    relWithPlayer.status === RelationshipStatus.Dating ||
-    relWithPlayer.status === RelationshipStatus.Lover
-  )
+  const isRomanticPartnerToPlayer =
+    !isPlayer &&
+    relWithPlayer &&
+    (relWithPlayer.status === RelationshipStatus.Married ||
+      relWithPlayer.status === RelationshipStatus.Engaged ||
+      relWithPlayer.status === RelationshipStatus.Dating ||
+      relWithPlayer.status === RelationshipStatus.Lover)
 
-  // Parent resolution for child NPCs
+  const affection = affectionData.get(npcId)?.permanent ?? 0
+
   const childRecord = children.get(npcId)
   const isChild = !!(npc?.isChild || childRecord)
   const stage = childRecord?.stage || npc?.stage || (isChild ? 'child' : undefined)
   const hasRefID = childRecord?.hasRefID ?? npc?.hasRefID ?? !npcId.startsWith('FF7')
   const canGrowInfant = Boolean(childRecord?.canGrowInfant ?? npc?.canGrowInfant)
-  const isPlayerChild = isChild && !!(
-    childRecord && (
-      areSameFormId(childRecord.guardianAId, PLAYER_FORM_ID) ||
-      areSameFormId(childRecord.guardianBId, PLAYER_FORM_ID) ||
-      ((!childRecord.guardianAId || childRecord.guardianAId === '00000000') && (!childRecord.guardianBId || childRecord.guardianBId === '00000000') && (
-        areSameFormId(childRecord.bioMotherId, PLAYER_FORM_ID) ||
-        areSameFormId(childRecord.bioFatherId, PLAYER_FORM_ID)
-      ))
+  const isPlayerChild =
+    isChild &&
+    !!(
+      childRecord &&
+      (areSameFormId(childRecord.guardianAId, PLAYER_FORM_ID) ||
+        areSameFormId(childRecord.guardianBId, PLAYER_FORM_ID) ||
+        ((!childRecord.guardianAId || childRecord.guardianAId === '00000000') &&
+          (!childRecord.guardianBId || childRecord.guardianBId === '00000000') &&
+          (areSameFormId(childRecord.bioMotherId, PLAYER_FORM_ID) ||
+            areSameFormId(childRecord.bioFatherId, PLAYER_FORM_ID))))
     )
-  )
 
   const hasSecret = Boolean(
-    childRecord && (childRecord.isSecret || childRecord.isSecretForPartner || childRecord.isSecretForBioFather)
+    childRecord &&
+      (childRecord.isSecret ||
+        childRecord.isSecretForPartner ||
+        childRecord.isSecretForBioFather),
   )
   const hasBeastblood = Boolean(childRecord?.hasBeastblood || npc?.hasBeastblood)
   const isEvaluatingSecret = Boolean(
-    childRecord && evaluatingChildId && areSameFormId(evaluatingChildId, childRecord.childId)
+    childRecord && evaluatingChildId && areSameFormId(evaluatingChildId, childRecord.childId),
   )
 
   const isPlaceholderName = !npc?.name || npc.name.startsWith('NPC_')
-  const resolvedChildName = childRecord?.name && !childRecord.name.startsWith('NPC_') ? childRecord.name : undefined
+  const resolvedChildName =
+    childRecord?.name && !childRecord.name.startsWith('NPC_') ? childRecord.name : undefined
   const displayName =
     isPlaceholderName && resolvedChildName
       ? resolvedChildName
       : npc?.name || childRecord?.name || t('store.fallbackNpcName', { formId: npcId })
   const displayRace = npc?.race || t('store.fallbackRace')
 
-  // Render appropriate body component based on NPC resolution
+  const sheetTabs: Array<{ id: string; label: string }> = isPlayer
+    ? []
+    : isChild
+      ? isPlayerChild
+        ? [
+            { id: 'primary', label: t('npcDetail.tabs.overviewLineage') },
+            { id: 'pets', label: t('npcDetail.tabs.petsAndCompanions') },
+            { id: 'technical', label: t('npcDetail.tabs.technical') },
+          ]
+        : [
+            { id: 'primary', label: t('npcDetail.tabs.overviewLineage') },
+            { id: 'technical', label: t('npcDetail.tabs.technical') },
+          ]
+      : [
+          { id: 'primary', label: t('npcDetail.tabs.profileBond') },
+          { id: 'family', label: t('npcDetail.tabs.housingFamily') },
+          { id: 'technical', label: t('npcDetail.tabs.rulesTechnical') },
+        ]
+
   const renderBody = () => {
     if (isPlayer) {
       return <PlayerDetailBody />
@@ -138,6 +176,7 @@ export const NpcDetailShell: React.FC = () => {
             npcId={npcId}
             displayName={displayName}
             displayRace={displayRace}
+            activeTab={detailTab as 'primary' | 'pets' | 'technical'}
           />
         )
       }
@@ -147,274 +186,305 @@ export const NpcDetailShell: React.FC = () => {
           displayName={displayName}
           displayRace={displayRace}
           isPlayerChild={false}
+          activeTab={detailTab === 'technical' ? 'technical' : 'primary'}
         />
       )
     }
     if (isRomanticPartnerToPlayer) {
-      return <SpouseDetailBody npcId={npcId} />
+      return (
+        <SpouseDetailBody
+          npcId={npcId}
+          activeTab={detailTab as 'primary' | 'family' | 'technical'}
+        />
+      )
     }
-    return <NpcDetailBody npcId={npcId} />
+    return (
+      <NpcDetailBody
+        npcId={npcId}
+        activeTab={detailTab as 'primary' | 'family' | 'technical'}
+      />
+    )
   }
 
-  return (
-    <div className="flex-1 bg-panel border border-border-subtle rounded-lg flex flex-col h-full overflow-hidden relative">
-      {/* Page Header */}
-      <header className="p-[1rem] bg-panel-raised border-b border-border-divider flex items-center justify-between">
-        <div className="flex items-center gap-[0.75rem]">
-          <AppTooltip content={t('npcDetail.shell.backTooltip')}>
-            <button
-              onClick={closeNpcDetail}
-              className="p-[0.375rem] rounded-md text-foreground-muted hover:text-accent-bright hover:bg-accent-soft cursor-pointer transition-colors"
-            >
-              <ArrowLeft className="w-[1.25em] h-[1.25em]" />
-            </button>
-          </AppTooltip>
+  const isDockedPartnerPanel = isWide && Boolean(partnerPanelId)
 
-          <div>
-            <h2 className="text-xl font-bold text-accent-bright flex items-center gap-[0.5rem]">
-              {isPlayer ? (
-                <Crown className="w-[0.875em] h-[0.875em] text-accent" />
-              ) : null}
-              <span>{displayName}</span>
-              <span className="text-xs font-mono font-normal text-foreground-muted bg-panel-inset px-[0.375rem] py-[0.125rem] rounded border border-border-subtle">
-                {npcId}
-              </span>
-            </h2>
-            <div className="text-xs text-foreground-secondary flex items-center gap-[0.5rem] mt-[0.125rem] flex-wrap">
-              <span>{displayRace}</span>
-              {npc?.pluginName && (
+  return (
+    <div className="flex-1 flex h-full min-h-0 overflow-hidden relative gap-[0.875rem]">
+      {/* Primary Character Dossier Column */}
+      <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+        {/* Compact 2-Row Dossier Header */}
+        <header className="shrink-0 space-y-[0.5625rem]">
+          {/* Row 1: Navigation & Quick Actions Toolbar (stays compact 1-line even on narrow windows) */}
+          <div className="flex items-center justify-between gap-[0.5rem] flex-wrap">
+            <AppTooltip content={t('npcDetail.shell.backTooltip')}>
+              <button
+                type="button"
+                onClick={closeNpcDetail}
+                className="inline-flex items-center gap-[0.3rem] px-[0.5625rem] py-[0.3125rem] rounded-sm border border-border-subtle bg-panel text-xs font-semibold text-foreground-secondary hover:text-accent-bright hover:border-border-accent cursor-pointer transition-colors shrink-0"
+              >
+                <ArrowLeft className="w-[0.95em] h-[0.95em]" />
+                <span>{t('npcDetail.shell.backButton')}</span>
+              </button>
+            </AppTooltip>
+
+            <div className="flex items-center gap-[0.3125rem] flex-wrap justify-end">
+              {!isPlayer && hasRefID && (
                 <>
-                  <span>•</span>
-                  <span
-                    className="font-mono text-[0.6875rem] text-foreground-muted bg-panel-inset px-[0.375rem] py-[0.0625rem] rounded border border-border-subtle"
-                    title={t('npcDetail.shell.pluginTitle', { plugin: npc.pluginName })}
-                  >
-                    {npc.pluginName}
-                  </span>
+                  <AppTooltip content={t('npcDetail.shell.teleportPlayerToTooltip')}>
+                    <button
+                      type="button"
+                      onClick={() => teleportPlayerToNpc(npcId)}
+                      className="text-xs text-foreground-primary bg-panel hover:bg-accent-faint hover:border-border-accent hover:text-accent-bright px-[0.5rem] py-[0.3125rem] rounded-sm border border-border-subtle transition-colors inline-flex items-center gap-[0.25rem] cursor-pointer"
+                      aria-label={t('npcDetail.shell.teleportPlayerTo')}
+                    >
+                      <Navigation className="w-[0.9em] h-[0.9em] text-accent shrink-0" />
+                      {!isCompact && <span>{t('npcDetail.shell.teleportPlayerTo')}</span>}
+                    </button>
+                  </AppTooltip>
+
+                  <AppTooltip content={t('npcDetail.shell.teleportNpcToPlayerTooltip')}>
+                    <button
+                      type="button"
+                      onClick={() => teleportNpcToPlayer(npcId)}
+                      className="text-xs text-foreground-primary bg-panel hover:bg-accent-faint hover:border-border-accent hover:text-accent-bright px-[0.5rem] py-[0.3125rem] rounded-sm border border-border-subtle transition-colors inline-flex items-center gap-[0.25rem] cursor-pointer"
+                      aria-label={t('npcDetail.shell.teleportNpcToPlayer')}
+                    >
+                      <UserCheck className="w-[0.9em] h-[0.9em] text-accent shrink-0" />
+                      {!isCompact && <span>{t('npcDetail.shell.teleportNpcToPlayer')}</span>}
+                    </button>
+                  </AppTooltip>
                 </>
               )}
-              {isPlayer && (
-                <>
-                  <span>•</span>
+
+              {isChild && stage === 'infant' && canGrowInfant && (
+                <AppTooltip content={t('npcDetail.shell.growInfantTooltip')}>
+                  <button
+                    type="button"
+                    onClick={() => growInfant(npcId)}
+                    className="text-xs font-semibold text-foreground-onAccent bg-accent hover:bg-accent-bright border border-border-accent px-[0.625rem] py-[0.3125rem] rounded-sm transition-colors inline-flex items-center gap-[0.25rem] cursor-pointer shadow-glow"
+                  >
+                    <UserPlus className="w-[0.95em] h-[0.95em]" />
+                    <span>{t('npcDetail.shell.growInfant')}</span>
+                  </button>
+                </AppTooltip>
+              )}
+
+              {isChild && !hasRefID && stage === 'child' && (
+                <AppTooltip content={t('npcDetail.shell.spawnChildTooltip')}>
+                  <button
+                    type="button"
+                    onClick={() => spawnChild(npcId)}
+                    className="text-xs font-semibold text-status-success bg-status-success-soft hover:bg-status-success/25 border border-status-success/45 px-[0.625rem] py-[0.3125rem] rounded-sm transition-colors inline-flex items-center gap-[0.25rem] cursor-pointer"
+                  >
+                    <UserPlus className="w-[0.95em] h-[0.95em]" />
+                    <span>{t('npcDetail.shell.spawnChild')}</span>
+                  </button>
+                </AppTooltip>
+              )}
+
+              {isChild && !hasRefID && stage === 'adult' && (
+                <AppTooltip content={t('npcDetail.shell.spawnAdultTooltip')}>
+                  <button
+                    type="button"
+                    onClick={() => spawnChild(npcId)}
+                    className="text-xs font-semibold text-foreground-onAccent bg-accent hover:bg-accent-bright border border-border-accent px-[0.625rem] py-[0.3125rem] rounded-sm transition-colors inline-flex items-center gap-[0.25rem] cursor-pointer shadow-glow"
+                  >
+                    <Swords className="w-[0.95em] h-[0.95em]" />
+                    <span>{t('npcDetail.shell.spawnAdult')}</span>
+                  </button>
+                </AppTooltip>
+              )}
+
+              {settings.hasSkyrimNet && isChild && hasSecret && (
+                <AppTooltip
+                  content={
+                    isEvaluatingSecret
+                      ? t('npcDetail.shell.evaluatingSecretTooltip')
+                      : t('npcDetail.shell.evaluateSecretTooltip')
+                  }
+                >
+                  <span className="inline-flex">
+                    <button
+                      type="button"
+                      onClick={() => childRecord && evaluateChildSecret(childRecord.childId)}
+                      disabled={isEvaluatingSecret}
+                      className="text-xs font-semibold px-[0.625rem] py-[0.3125rem] rounded-sm border border-status-rose/45 bg-status-rose-soft text-status-rose hover:bg-status-rose/25 disabled:opacity-50 transition-colors inline-flex items-center gap-[0.25rem] cursor-pointer"
+                    >
+                      {isEvaluatingSecret ? (
+                        <RefreshCw className="w-[0.95em] h-[0.95em] animate-spin" />
+                      ) : (
+                        <Sparkles className="w-[0.95em] h-[0.95em]" />
+                      )}
+                      <span>
+                        {isEvaluatingSecret
+                          ? t('npcDetail.shell.evaluatingSecret')
+                          : t('npcDetail.shell.evaluateSecret')}
+                      </span>
+                    </button>
+                  </span>
+                </AppTooltip>
+              )}
+
+              {childRecord && (
+                <AppTooltip content={t('npcDetail.shell.removeChildTooltip')}>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      confirmRemoveChild(npcId, displayName, () => {
+                        removeChild(npcId)
+                        closeNpcDetail()
+                      })
+                    }
+                    className="text-xs font-semibold bg-status-danger-soft text-status-danger hover:bg-status-danger hover:text-foreground-primary border border-status-danger/45 px-[0.5rem] py-[0.3125rem] rounded-sm transition-colors inline-flex items-center gap-[0.25rem] cursor-pointer"
+                    aria-label={t('npcDetail.shell.removeChild')}
+                  >
+                    <Trash2 className="w-[0.9em] h-[0.9em]" />
+                    {!isCompact && <span>{t('npcDetail.shell.removeChild')}</span>}
+                  </button>
+                </AppTooltip>
+              )}
+
+              {!isChild && (
+                <AppTooltip content={t('npcDetail.shell.matchmakingTooltip')}>
+                  <button
+                    type="button"
+                    onClick={() => setMatchmakingModalOpen(true, npcId)}
+                    className="text-xs font-semibold text-foreground-onAccent bg-accent hover:bg-accent-bright px-[0.6875rem] py-[0.3125rem] rounded-sm border border-border-accent shadow-glow transition-colors inline-flex items-center gap-[0.25rem] cursor-pointer"
+                  >
+                    <HeartHandshake className="w-[0.95em] h-[0.95em]" />
+                    <span>{t('npcDetail.shell.matchmaking')}</span>
+                  </button>
+                </AppTooltip>
+              )}
+            </div>
+          </div>
+
+          {/* Row 2: Hero Character Plate */}
+          <div className="obs-plate-hero px-[0.875rem] py-[0.625rem] flex items-center gap-[0.875rem]">
+            {isRomanticPartnerToPlayer && relWithPlayer ? (
+              <RadialGauge
+                value={affection}
+                sizeRem={isCompact ? 3.25 : 4}
+                iconUrl={getStatusIconUrl(relWithPlayer.status)}
+                iconAlt={displayName}
+                tone="affection"
+              />
+            ) : (
+              <span className="medallion medallion-glow w-[3rem] h-[3rem] shrink-0">
+                {isPlayer ? (
+                  <Crown className="w-[1.25rem] h-[1.25rem] text-accent-bright" />
+                ) : isChild ? (
+                  <Baby className="w-[1.25rem] h-[1.25rem] text-status-rose" />
+                ) : (
+                  <User className="w-[1.25rem] h-[1.25rem] text-accent" />
+                )}
+              </span>
+            )}
+
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-[0.4375rem] flex-wrap">
+                <h2 className="rpg-title text-base text-accent-bright truncate">{displayName}</h2>
+                {relWithPlayer &&
+                  relWithPlayer.status !== RelationshipStatus.Unknown &&
+                  relWithPlayer.status !== RelationshipStatus.Candidate && (
+                    <StatusBadge status={relWithPlayer.status} showLabel />
+                  )}
+                {isPlayer && (
                   <span
-                    className={`px-[0.375rem] py-[0.125rem] rounded text-[0.6875rem] font-semibold border ${settings.enablePolygamy
-                        ? 'bg-purple-500/20 text-purple-300 border-purple-500/40'
-                        : 'bg-panel-inset text-foreground-muted border-border-subtle'
-                      }`}
+                    className={`px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider border ${
+                      settings.enablePolygamy
+                        ? 'bg-accent-soft text-accent-bright border-border-strong'
+                        : 'bg-panel-inset text-foreground-muted border-border-divider'
+                    }`}
                   >
                     {settings.enablePolygamy
                       ? t('npcDetail.shell.polygamyEnabled')
                       : t('npcDetail.shell.polygamyDisabled')}
                   </span>
-                </>
-              )}
-              {hasCheatedOnPlayer && (
-                <>
-                  <span>•</span>
-                  <span className="text-[0.6875rem] px-[0.375rem] py-[0.125rem] rounded bg-rose-500/20 text-rose-400 border border-rose-500/30 font-semibold flex items-center gap-[0.25rem]">
+                )}
+                {hasCheatedOnPlayer && (
+                  <span className="text-[0.65rem] uppercase tracking-wider px-[0.4375rem] py-[0.0625rem] rounded-sm bg-status-danger-soft text-status-danger border border-status-danger/40 font-semibold inline-flex items-center gap-[0.25rem]">
                     <AlertTriangle className="w-[0.875em] h-[0.875em]" />
                     <span>{t('npcDetail.shell.badgeCheated')}</span>
                   </span>
-                </>
-              )}
-              {isAffairPartnerWithPlayer && (
-                <>
-                  <span>•</span>
-                  <span className="text-[0.6875rem] px-[0.375rem] py-[0.125rem] rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 font-semibold flex items-center gap-[0.25rem]">
+                )}
+                {isAffairPartnerWithPlayer && (
+                  <span className="text-[0.65rem] uppercase tracking-wider px-[0.4375rem] py-[0.0625rem] rounded-sm bg-status-rose-soft text-status-rose border border-status-rose/40 font-semibold inline-flex items-center gap-[0.25rem]">
                     <Flame className="w-[0.875em] h-[0.875em]" />
                     <span>{t('npcDetail.shell.badgeAffairPartner')}</span>
                   </span>
-                </>
-              )}
-              {relWithPlayer &&
-                relWithPlayer.status !== RelationshipStatus.Unknown &&
-                relWithPlayer.status !== RelationshipStatus.Candidate && (
+                )}
+                {isChild && (
                   <>
-                    <span>•</span>
-                    <StatusBadge status={relWithPlayer.status} />
+                    <span className="px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider border bg-status-rose-soft text-status-rose border-status-rose/40">
+                      {stage === 'unborn'
+                        ? t('npcDetail.shell.stageExpecting')
+                        : stage === 'infant'
+                          ? t('npcDetail.shell.stageInfant')
+                          : stage === 'training'
+                            ? t('npcDetail.shell.stageInTraining')
+                            : stage === 'adult'
+                              ? t('npcDetail.shell.stageAdultOffspring')
+                              : !hasRefID
+                                ? t('npcDetail.shell.stageChildUnspawned')
+                                : t('npcDetail.shell.stageChild')}
+                    </span>
+                    {hasBeastblood && (
+                      <AppTooltip content={t('npcDetail.shell.beastbloodTooltip')}>
+                        <span className="px-[0.4375rem] py-[0.0625rem] bg-status-warning-soft text-status-warning border border-status-warning/40 rounded-sm text-[0.65rem] uppercase tracking-wider font-semibold">
+                          {t('npcDetail.shell.badgeBeastblood')}
+                        </span>
+                      </AppTooltip>
+                    )}
                   </>
                 )}
-              {isChild && (
-                <>
-                  <span>•</span>
-                  {stage === 'unborn' ? (
-                    <span className="px-[0.375rem] py-[0.125rem] bg-pink-500/20 text-pink-300 border border-pink-500/30 rounded text-[0.6875rem] font-bold">
-                      {t('npcDetail.shell.stageExpecting')}
-                    </span>
-                  ) : stage === 'infant' ? (
-                    <span className="px-[0.375rem] py-[0.125rem] bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 rounded text-[0.6875rem] font-bold">
-                      {t('npcDetail.shell.stageInfant')}
-                    </span>
-                  ) : stage === 'training' ? (
-                    <span className="px-[0.375rem] py-[0.125rem] bg-purple-500/20 text-purple-300 border border-purple-500/30 rounded text-[0.6875rem] font-bold">
-                      {t('npcDetail.shell.stageInTraining')}
-                    </span>
-                  ) : stage === 'adult' ? (
-                    <span className="px-[0.375rem] py-[0.125rem] bg-amber-500/20 text-amber-300 border border-amber-500/30 rounded text-[0.6875rem] font-bold">
-                      {t('npcDetail.shell.stageAdultOffspring')}
-                    </span>
-                  ) : !hasRefID ? (
-                    <span className="px-[0.375rem] py-[0.125rem] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 rounded text-[0.6875rem] font-bold">
-                      {t('npcDetail.shell.stageChildUnspawned')}
-                    </span>
-                  ) : (
-                    <span className="px-[0.375rem] py-[0.125rem] bg-amber-500/20 text-amber-300 border border-amber-500/30 rounded text-[0.6875rem] font-bold">
-                      {t('npcDetail.shell.stageChild')}
-                    </span>
-                  )}
-                  {hasBeastblood && (
-                    <AppTooltip content={t('npcDetail.shell.beastbloodTooltip')}>
-                      <span className="px-[0.375rem] py-[0.125rem] bg-amber-600/20 text-amber-200 border border-amber-500/40 rounded text-[0.6875rem] font-bold">
-                        {t('npcDetail.shell.badgeBeastblood')}
-                      </span>
-                    </AppTooltip>
-                  )}
-                </>
-              )}
-              {npc && !isPlayer && !isChild && (
-                <>
-                  <span>•</span>
-                  <NpcTraitBadges npc={npc} size="md" showIconOnly />
-                </>
-              )}
+                <TechnicalBadge formId={npcId} pluginName={npc?.pluginName} />
+              </div>
+
+              <div className="text-xs text-foreground-secondary flex items-center gap-[0.4375rem] mt-[0.2rem] flex-wrap">
+                <span>{displayRace}</span>
+                {npc?.currentHome && (
+                  <>
+                    <span className="text-foreground-muted">·</span>
+                    <span>{npc.currentHome}</span>
+                  </>
+                )}
+                {npc && !isPlayer && !isChild && (
+                  <>
+                    <span className="text-foreground-muted">·</span>
+                    <NpcTraitBadges npc={npc} size="sm" showIconOnly={isCompact} />
+                  </>
+                )}
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Quick Action Buttons Bar */}
-        <div className="flex items-center gap-[0.5rem]">
-          {!isPlayer && hasRefID && (
-            <>
-              <AppTooltip content={t('npcDetail.shell.teleportPlayerToTooltip')}>
+          {/* Row 3: Sheet Internal Sub-Tabs (cleanly wraps on narrow windows — zero right-edge clipping) */}
+          {sheetTabs.length > 0 && (
+            <div className="flex items-center flex-wrap gap-x-[0.375rem] gap-y-[0.125rem] border-b border-border-divider">
+              {sheetTabs.map((st) => (
                 <button
-                  onClick={() => teleportPlayerToNpc(npcId)}
-                  className="text-xs text-foreground-primary bg-panel-inset hover:bg-interactive-hover px-[0.625rem] py-[0.375rem] rounded border border-border-subtle transition-colors flex items-center gap-[0.25rem] cursor-pointer"
+                  key={st.id}
+                  type="button"
+                  onClick={() => setDetailTab(st.id)}
+                  className={`rpg-sub-tab ${detailTab === st.id ? 'is-active' : ''}`}
                 >
-                  <Navigation className="w-[0.875em] h-[0.875em] text-accent" />
-                  <span>{t('npcDetail.shell.teleportPlayerTo')}</span>
+                  {st.label}
                 </button>
-              </AppTooltip>
-
-              <AppTooltip content={t('npcDetail.shell.teleportNpcToPlayerTooltip')}>
-                <button
-                  onClick={() => teleportNpcToPlayer(npcId)}
-                  className="text-xs text-foreground-primary bg-panel-inset hover:bg-interactive-hover px-[0.625rem] py-[0.375rem] rounded border border-border-subtle transition-colors flex items-center gap-[0.25rem] cursor-pointer"
-                >
-                  <UserCheck className="w-[0.875em] h-[0.875em] text-accent" />
-                  <span>{t('npcDetail.shell.teleportNpcToPlayer')}</span>
-                </button>
-              </AppTooltip>
-            </>
+              ))}
+            </div>
           )}
+        </header>
 
-          {isChild && stage === 'infant' && canGrowInfant && (
-            <AppTooltip content={t('npcDetail.shell.growInfantTooltip')}>
-              <button
-                onClick={() => growInfant(npcId)}
-                className="text-xs font-semibold text-cyan-200 bg-cyan-600/20 hover:bg-cyan-600/30 border border-cyan-500/40 px-[0.75rem] py-[0.375rem] rounded transition-colors flex items-center gap-[0.375rem] cursor-pointer shadow-sm"
-              >
-                <UserPlus className="w-[1em] h-[1em] text-cyan-400" />
-                <span>{t('npcDetail.shell.growInfant')}</span>
-              </button>
-            </AppTooltip>
-          )}
-
-          {isChild && !hasRefID && stage === 'child' && (
-            <AppTooltip content={t('npcDetail.shell.spawnChildTooltip')}>
-              <button
-                onClick={() => spawnChild(npcId)}
-                className="text-xs font-semibold text-emerald-200 bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 px-[0.75rem] py-[0.375rem] rounded transition-colors flex items-center gap-[0.375rem] cursor-pointer shadow-sm"
-              >
-                <UserPlus className="w-[1em] h-[1em] text-emerald-400" />
-                <span>{t('npcDetail.shell.spawnChild')}</span>
-              </button>
-            </AppTooltip>
-          )}
-
-          {isChild && !hasRefID && stage === 'adult' && (
-            <AppTooltip content={t('npcDetail.shell.spawnAdultTooltip')}>
-              <button
-                onClick={() => spawnChild(npcId)}
-                className="text-xs font-semibold text-amber-200 bg-amber-600/20 hover:bg-amber-600/30 border border-amber-500/40 px-[0.75rem] py-[0.375rem] rounded transition-colors flex items-center gap-[0.375rem] cursor-pointer shadow-sm"
-              >
-                <Swords className="w-[1em] h-[1em] text-amber-400" />
-                <span>{t('npcDetail.shell.spawnAdult')}</span>
-              </button>
-            </AppTooltip>
-          )}
-
-          {settings.hasSkyrimNet && isChild && hasSecret && (
-            <AppTooltip
-              content={
-                isEvaluatingSecret
-                  ? t('npcDetail.shell.evaluatingSecretTooltip')
-                  : t('npcDetail.shell.evaluateSecretTooltip')
-              }
-            >
-              <button
-                onClick={() => childRecord && evaluateChildSecret(childRecord.childId)}
-                disabled={isEvaluatingSecret}
-                className={`text-xs font-semibold px-[0.75rem] py-[0.375rem] rounded border transition-colors flex items-center gap-[0.375rem] ${isEvaluatingSecret
-                  ? 'opacity-50 cursor-not-allowed bg-purple-950/20 text-purple-400/60 border-purple-900/30'
-                  : 'text-purple-200 bg-purple-500/20 hover:bg-purple-500/30 border-purple-500/40 cursor-pointer shadow-sm shadow-purple-950/40'
-                  }`}
-              >
-                {isEvaluatingSecret ? (
-                  <RefreshCw className="w-[1em] h-[1em] text-purple-300 animate-spin" />
-                ) : (
-                  <Sparkles className="w-[1em] h-[1em] text-purple-300" />
-                )}
-                <span>
-                  {isEvaluatingSecret
-                    ? t('npcDetail.shell.evaluatingSecret')
-                    : t('npcDetail.shell.evaluateSecret')}
-                </span>
-              </button>
-            </AppTooltip>
-          )}
-
-          {childRecord && (
-            <AppTooltip content={t('npcDetail.shell.removeChildTooltip')}>
-              <button
-                onClick={() =>
-                  confirmRemoveChild(npcId, displayName, () => {
-                    removeChild(npcId)
-                    closeNpcDetail()
-                  })
-                }
-                className="text-xs font-medium bg-rose-950/40 text-status-danger hover:bg-rose-900/50 border border-rose-800/50 hover:border-rose-700/70 px-[0.625rem] py-[0.375rem] rounded transition-colors flex items-center gap-[0.375rem] cursor-pointer"
-              >
-                <Trash2 className="w-[0.95em] h-[0.95em]" />
-                <span>{t('npcDetail.shell.removeChild')}</span>
-              </button>
-            </AppTooltip>
-          )}
-
-          {!isChild && (
-            <AppTooltip content={t('npcDetail.shell.matchmakingTooltip')}>
-              <button
-                onClick={() => setMatchmakingModalOpen(true, npcId)}
-                className="text-xs font-semibold text-accent-bright bg-accent-soft hover:bg-accent/20 px-[0.75rem] py-[0.375rem] rounded border border-border-accent transition-colors flex items-center gap-[0.375rem] cursor-pointer"
-              >
-                <HeartHandshake className="w-[1em] h-[1em] text-accent" />
-                <span>{t('npcDetail.shell.matchmaking')}</span>
-              </button>
-            </AppTooltip>
-          )}
-        </div>
-      </header>
-
-      {/* Main Content Body */}
-      <div className="flex-1 flex min-h-0 overflow-hidden relative">
-        <ScrollArea className="flex-1 p-[1.25rem]">
+        {/* Scrollable Dossier Body */}
+        <ScrollArea className="flex-1 min-h-0 pt-[0.625rem] pb-[1rem]">
           {renderBody()}
         </ScrollArea>
-
-        {/* Nested Right Drawer for Partner Detail */}
-        <NpcDetailPartnerPanel />
       </div>
 
-      {/* Matchmaking Modal */}
+      {/* Bond Inspector Drawer — Docks side-by-side when wide, solid full-height overlay on medium/compact */}
+      <NpcDetailPartnerPanel docked={isDockedPartnerPanel} />
+
       <MatchmakingModal />
     </div>
   )

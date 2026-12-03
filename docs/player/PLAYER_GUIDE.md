@@ -31,9 +31,10 @@ Don't want to read a novel while a dragon is circling Whiterun? Here is how to d
 | **Date, Hook Up, or Propose** | Say **`(M) May I have a word with you?`** *(or ask them out / propose in SkyrimNet chat)* | **Matchmaking $\rightarrow$ Manual Match** |
 | **Unlock Player Polygamy** | Marry + absorb 1 Dragon Soul + **Sleep** to start *"The Flame Divides Not"* $\rightarrow$ pray at a Shrine of Mara | **Settings $\rightarrow$ General $\rightarrow$ Enable Polygamy** |
 | **Rank Your Spouses (`1st–4th+`)** | Say **`(M) Can we talk about our life together?`** $\rightarrow$ **`Let's talk about your standing...`** | **My Household $\rightarrow$ Partners** *(or NPC Profile)* |
-| **Move a Spouse Into Your House** | **`(M) Can we talk about our life together?`** $\rightarrow$ **`I'd like us to move somewhere else.`** | Click Spouse $\rightarrow$ **Assigned Residence** dropdown |
-| **Get Legal Access to Spouse's Home** | **`I want to talk about where we're living`** $\rightarrow$ **`Is your home open to me as well?`** *(Affection > 50)* | Automatic quest marker to visit their home |
-| **Let a Housed Spouse Go Back to Work** | **`You can head back to your own home whenever you'd like.`** | Click Spouse $\rightarrow$ uncheck **Stay at Home** |
+| **Move a Spouse Into Your House** | **`(M) Can we talk about our life together?`** $\rightarrow$ **`I'd like us to move somewhere else.`** | **My Household $\rightarrow$ Properties** *(or Spouse Profile $\rightarrow$ Assigned Residence)* |
+| **Register a Custom Modded House** | Stand inside your modded home | **My Household $\rightarrow$ Properties** $\rightarrow$ **Drop Player House Marker Here** |
+| **Get Legal Access to Spouse's Home** | **`I want to talk about where we're living`** $\rightarrow$ **`Is your home open to me as well?`** *(Affection > 50)* | **My Household $\rightarrow$ Properties $\rightarrow$ Shared Homes** *(view, mark, teleport, stop sharing)* |
+| **Let a Housed Spouse Go Back to Work** | **`You can head back to your own home whenever you'd like.`** | **Properties** or Spouse Profile $\rightarrow$ pick **Commute (Off-Work)** *(in Home City)* or **Original Routine** |
 | **Open or Close a Relationship** | Ask via **`(M)` relationship dialogue** *(or negotiate in SkyrimNet chat)* | **My Household $\rightarrow$ Partners** $\rightarrow$ toggle **Open** |
 | **Check or Change Spouse Buffs** | Marry spouses of different **Social Classes** or bring **Skill Type** spouse followers | **My Household $\rightarrow$ Household Buffs** *(override traits on NPC Profile)* |
 | **Adopt Unlimited Kids** | Adopt urchins/orphans in dialogue *(vanilla limit removed!)* | **Matchmaking $\rightarrow$ Child Adoption** *(for you or NPC couples!)* |
@@ -98,12 +99,13 @@ Once married, talk to your spouse and choose:
 - **How It Works**: A mini-quest guides you to **visit your spouse's home**. The moment you step inside, M.A.R.A.S unlocks the doors/gives you the key and makes the interior legally yours—no trespassing warnings, free bed access, and taking items won't count as stealing!
 - **Giving Up Access**: Tell them **`I won't be relying on your house for a while`** if you ever want to return their house to normal private ownership.
 
-### 🏰 3. Moving Spouses Into *Your* Player Houses
-> **`I want to talk about where we're living.`** $\rightarrow$ **`I'd like us to move somewhere else.`** *(or use the **Assigned Residence** dropdown on their Dashboard profile!)*
-- **Requirements**: You own at least one **Player House** (vanilla hearthfire/city homes are detected automatically, and modded homes can be registered in a snap!) and the spouse's **Affection is above `25`**.
-- **Keeping Quest NPCs & Shopkeepers Safe (*"Stay at Home"* Toggle)**:
-  - Moving a spouse into your house gives them an AI package to live and relax there.
-  - **Important Tip**: Did you marry a Jarl, a town blacksmith, or a quest-important NPC who needs to be at their job during the day? Tell them **`You can head back to your own home whenever you'd like`**—or simply uncheck **"Stay at Home"** on their **Dashboard Profile**! That lets them keep their normal daytime routine/quest schedule while still counting as part of your household!
+### 🏰 3. Moving Spouses Into *Your* Player Houses & Property Management
+> **`I want to talk about where we're living.`** $\rightarrow$ **`I'd like us to move somewhere else.`** *(or open **Dashboard (`Alt + B`) $\rightarrow$ My Household $\rightarrow$ Properties**!)*
+- **Vanilla, Multi-Cell & Custom Modded Homes**: Vanilla and Hearthfire homes are detected automatically (including multi-cell interiors and outdoor yards). If a modded home author forgot the player-house keyword, stand inside it, open **My Household $\rightarrow$ Properties**, and click **Drop Player House Marker Here** (you can also link extra interior wings and drop **Custom Child-Support Markers** + bind a nearby **Child Chest** for your kids!).
+- **Spouse Routines — *Stay at Home*, *Commute (Off-Work)* & *Original Routine***:
+  - **Stay at Home**: Your spouse lives and relaxes in your house—and if your house is in a city or town, they will also take occasional daytime outings (`09:00–19:00`) to nearby markets, plazas, taverns, temples, and shops before returning home for the evening!
+  - **Commute (Off-Work)** *(available when the house is in your spouse's Home City)*: Perfect for town shopkeepers, blacksmiths, or quest NPCs! They keep working their real daytime shop/city schedule and come home to your house to sleep and relax off-work (without overriding their real town shop).
+  - **Original Routine**: Lets a spouse follow their vanilla schedule anywhere in Skyrim while still counting as part of your household (switch via dialogue **`You can head back to your own home whenever you'd like`** or in **Properties** / their **Dashboard Profile**).
 
 ![Spouse Profile — Characteristics, Affection, Hierarchy & Residence](../images/npc%20details%20top.jpg)
 

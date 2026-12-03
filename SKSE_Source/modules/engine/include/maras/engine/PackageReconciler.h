@@ -36,13 +36,24 @@ namespace MARAS {
      */
     class PackageReconciler {
     public:
+        struct CommuteActorMeta {
+            RE::FormID oldHomeCellId{ 0 };
+            RE::FormID editorCellId{ 0 };
+            bool hasDistinctWorkPackages{ false };
+
+            bool operator==(const CommuteActorMeta&) const noexcept = default;
+        };
+
         struct PackageRegistrySnapshot {
             std::unordered_map<RE::FormID, RE::FormID> registry{};
+            std::unordered_map<RE::FormID, CommuteActorMeta> commuteActors{};
+            std::unordered_map<RE::FormID, RE::FormID> activeCityOutings{};
             std::unordered_map<RE::FormID, RE::TESPackage*> resolvedPackages{};
             RE::FormID baseSandboxPkgID{ 0 };            // 0x6A
             RE::FormID petCritterSandboxPkgID{ 0 };      // 0xC0
             RE::FormID nonPlayerChildFollowPkgID{ 0 };   // 0x376
             RE::FormID adultChildTravelPkgID{ 0 };       // 0xDD3
+            RE::FormID cityOutingPkgID{ 0 };             // 0xDD6
             std::vector<std::string> whitelistPatterns{};
             std::vector<std::string> pluginWhitelistPatterns{};
             std::vector<std::string> questWhitelistPatterns{};
@@ -84,6 +95,11 @@ namespace MARAS {
         [[nodiscard]] RE::FormID GetBasePackageForActor(RE::FormID actorID) const;
 
         void RebuildFromTenants();
+        void EvaluateCommuteActorsOnHourChange();
+        void SetActorCityOuting(RE::FormID actorId, RE::FormID poiMarkerId);
+        void ClearActorCityOuting(RE::FormID actorId);
+        [[nodiscard]] RE::FormID GetActorCityOutingMarker(RE::FormID actorId) const;
+        [[nodiscard]] bool IsCommuteRegistered(RE::FormID actorId) const;
         void Revert();
 
     private:

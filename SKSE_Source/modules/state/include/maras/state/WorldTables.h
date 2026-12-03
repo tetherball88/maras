@@ -594,9 +594,95 @@ namespace MARAS::State {
         bool operator==(const PlayerHouseRecord&) const = default;
     };
 
+    struct HouseCapabilityCache {
+        bool scanned{ false };
+        std::uint16_t adultDoubleBeds{ 0 };
+        std::uint16_t adultSingleBeds{ 0 };
+        std::uint16_t childBeds{ 0 };
+        std::uint32_t nativeChildMarkerMask{ 0 };
+        std::uint32_t amenityMask{ 0 };
+        HouseExteriorKind exteriorKind{ HouseExteriorKind::None };
+        std::uint16_t discoveredCellCount{ 0 };
+
+        bool operator==(const HouseCapabilityCache&) const = default;
+    };
+
+    struct CustomChildMarkers {
+        RefId sandboxHome{};
+        RefId sandboxRoom{};
+        RefId sandboxOutside{};
+        RefId patrolChores1{};
+        RefId patrolChores2{};
+        RefId dollMarker{};
+        RefId childChest{};
+
+        [[nodiscard]] constexpr bool HasAny() const noexcept {
+            return !sandboxHome.IsNull() || !sandboxRoom.IsNull() || !sandboxOutside.IsNull() ||
+                   !patrolChores1.IsNull() || !patrolChores2.IsNull() || !dollMarker.IsNull() ||
+                   !childChest.IsNull();
+        }
+
+        [[nodiscard]] constexpr std::uint32_t ComputeMask() const noexcept {
+            std::uint32_t mask = 0;
+            if (!sandboxHome.IsNull()) mask |= ChildMarkerMask::kSandboxHome;
+            if (!sandboxRoom.IsNull()) mask |= ChildMarkerMask::kSandboxRoom;
+            if (!sandboxOutside.IsNull()) mask |= ChildMarkerMask::kSandboxOutside;
+            if (!patrolChores1.IsNull() || !patrolChores2.IsNull()) mask |= ChildMarkerMask::kPatrolChores;
+            if (!dollMarker.IsNull()) mask |= ChildMarkerMask::kDollMarker;
+            if (!childChest.IsNull()) mask |= ChildMarkerMask::kChildChest;
+            return mask;
+        }
+
+        [[nodiscard]] constexpr RefId GetSlot(ChildMarkerSlot slot) const noexcept {
+            switch (slot) {
+                case ChildMarkerSlot::SandboxHome: return sandboxHome;
+                case ChildMarkerSlot::SandboxRoom: return sandboxRoom;
+                case ChildMarkerSlot::SandboxOutside: return sandboxOutside;
+                case ChildMarkerSlot::PatrolChores1: return patrolChores1;
+                case ChildMarkerSlot::PatrolChores2: return patrolChores2;
+                case ChildMarkerSlot::DollMarker: return dollMarker;
+                case ChildMarkerSlot::ChildChest: return childChest;
+                default: return RefId{};
+            }
+        }
+
+        constexpr void SetSlot(ChildMarkerSlot slot, RefId refId) noexcept {
+            switch (slot) {
+                case ChildMarkerSlot::SandboxHome: sandboxHome = refId; break;
+                case ChildMarkerSlot::SandboxRoom: sandboxRoom = refId; break;
+                case ChildMarkerSlot::SandboxOutside: sandboxOutside = refId; break;
+                case ChildMarkerSlot::PatrolChores1: patrolChores1 = refId; break;
+                case ChildMarkerSlot::PatrolChores2: patrolChores2 = refId; break;
+                case ChildMarkerSlot::DollMarker: dollMarker = refId; break;
+                case ChildMarkerSlot::ChildChest: childChest = refId; break;
+                default: break;
+            }
+        }
+
+        bool operator==(const CustomChildMarkers&) const = default;
+    };
+
+    struct HouseMetadataRecord {
+        bool isCustomRegistered{ false };
+        bool isCellKeyed{ false };
+        std::string customName{};
+        CellId anchorCellId{};
+        std::vector<CellId> linkedExtraCellIds{};
+        HouseCapabilityCache cachedScan{};
+        CustomChildMarkers customChildMarkers{};
+
+        [[nodiscard]] bool IsDefaultEmpty() const noexcept {
+            return !isCustomRegistered && !isCellKeyed && customName.empty() && anchorCellId.IsNull() &&
+                   linkedExtraCellIds.empty() && !cachedScan.scanned && !customChildMarkers.HasAny();
+        }
+
+        bool operator==(const HouseMetadataRecord&) const = default;
+    };
+
     struct TenantAssignment {
         HouseId houseId{};
         bool stayAtHome{ true };
+        TenantScheduleMode scheduleMode{ TenantScheduleMode::StayAtHome };
 
         bool operator==(const TenantAssignment&) const = default;
     };
@@ -662,17 +748,29 @@ namespace MARAS::State {
 
     class HouseholdTable {
     public:
-        // Player Houses & Tenancy ('PHOU') — atomically synced with ChildHouseholdRecord::currentHouseId
+        // Player Houses & Tenancy ('PHOU' + optional 'PHX1') — atomically synced with ChildHouseholdRecord::currentHouseId
         bool RegisterHouse(HouseId houseId, RefId markerId, bool initialMoveDone = false);
+        bool UnregisterHouse(HouseId houseId) noexcept;
         [[nodiscard]] const PlayerHouseRecord* FindHouse(HouseId houseId) const noexcept;
         [[nodiscard]] PlayerHouseRecord* FindHouseMutable(HouseId houseId) noexcept;
         [[nodiscard]] const std::vector<PlayerHouseRecord>& AllHouses() const noexcept { return houses_; }
+
+        [[nodiscard]] const HouseMetadataRecord* FindHouseMetadata(HouseId houseId) const noexcept;
+        [[nodiscard]] HouseMetadataRecord* FindHouseMetadataMutable(HouseId houseId) noexcept;
+        HouseMetadataRecord& UpsertHouseMetadata(HouseId houseId, HouseMetadataRecord record);
+        bool EraseHouseMetadata(HouseId houseId) noexcept;
+        [[nodiscard]] const std::unordered_map<HouseId, HouseMetadataRecord>& AllHouseMetadata() const noexcept {
+            return houseMetadata_;
+        }
+        [[nodiscard]] bool HasAnyPhx1State() const noexcept;
 
         bool AssignTenant(std::uint32_t tenantRawId, HouseId houseId, bool stayAtHome = true, bool isChildTenant = false);
         bool EvictTenant(std::uint32_t tenantRawId) noexcept;
         [[nodiscard]] HouseId GetTenantHouse(std::uint32_t tenantRawId) const noexcept;
         [[nodiscard]] bool GetTenantStayAtHome(std::uint32_t tenantRawId) const noexcept;
         void SetTenantStayAtHome(std::uint32_t tenantRawId, bool stayAtHome) noexcept;
+        [[nodiscard]] TenantScheduleMode GetTenantScheduleMode(std::uint32_t tenantRawId) const noexcept;
+        void SetTenantScheduleMode(std::uint32_t tenantRawId, TenantScheduleMode mode) noexcept;
         [[nodiscard]] const std::unordered_map<std::uint32_t, TenantAssignment>& AllTenants() const noexcept {
             return tenants_;
         }
@@ -735,6 +833,7 @@ namespace MARAS::State {
 
     private:
         std::vector<PlayerHouseRecord> houses_;
+        std::unordered_map<HouseId, HouseMetadataRecord> houseMetadata_;
         std::unordered_map<std::uint32_t, TenantAssignment> tenants_;
         std::map<CellId, SharedCellRecord> sharedCells_;
         std::unordered_map<RefId, FormRawId> originalBedOwners_;

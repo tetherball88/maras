@@ -44,9 +44,11 @@ Some Playable-Child, Killable-Child, and child race overhaul mods strip Skyrim's
 - **NPC-Level Guard**: `IsEffectiveChild` always returns `false` for the Player (`0x14` / `0x07`), falls back to `MaleChild`/`FemaleChild` base voice or corroborated `Child` class + `BYOHRelationshipAdoptableFaction` for non-standard races, and is shared across `SpatialWorldIndex`, `PollingService` (`LoadedActorFlags::IsChild`), `RelationshipUseCases`, `ChildrenFleeService`, `BanterSceneStarter`, `MatchmakingContextBuilder`, and `PaternityWorkflowCoordinator`.
 - **Diagnostics**: When any detected child race is missing `Flag::kChild`, startup emits a `WARN` listing each race's EditorID, FormID, and last-winning plugin so users can identify the offending ESP.
 
-### Inn Travel Destination Indexing
+### Inn Travel & City POI Indexing (`CityPoiIndex` & `PropertyInspector`)
 
-`BuildInnDestinationIndexLocked()` scans interior cells flagged with `LocTypeInn`, selecting each inn location's `LocationCenterMarker` reference (falling back to the first non-disabled, non-deleted reference in the cell) to build the candidate list consumed by [TravelRules.md](TravelRules.md).
+- **Inn Travel Destinations (`BuildInnDestinationIndexLocked`)**: Scans interior cells flagged with `LocTypeInn`, selecting each inn location's `LocationCenterMarker` reference (falling back to the first non-disabled, non-deleted reference in the cell) to build the candidate list consumed by [TravelRules.md](TravelRules.md).
+- **City Points of Interest (`CityPoiIndex`, `SKSE/Plugins/MARAS/cityPois/*.yaml`)**: Built once at `kDataLoaded` alongside `SpatialWorldIndex`, merging curated outdoor POIs (markets, plazas, piers, docks from `vanilla_skyrim_pois.yaml` and any modder drop-in YAML files) with auto-discovered settlement locations (`LocTypeInn`, `LocTypeStore`, `LocTypeTemple`, `LocTypeGuild`, `LocTypeCastle`/`StewardsDwelling`) keyed by settlement `BGSLocation` FormID. Consumed read-only by `PropertyJsonBuilder` and `SpouseOutingCoordinator`.
+- **Multi-Cell House Inspection (`PropertyInspector`)**: Hooks `RE::TESCellFullyLoadedEvent` (`plugin.cpp`) to lazily scan enabled adult/child beds, crafting amenities, Hearthfire child markers, outdoor yard cells, and bounded same-plugin interior door graphs (`depth <= 2`, `max 8` cells) into `'PHX1'` `HouseCapabilityCache`, and emits `maras_player_house_cell_changed` when the Player enters a registered cell-keyed custom house.
 
 ### Lookup Discipline & `m_mutex` Invariant
 

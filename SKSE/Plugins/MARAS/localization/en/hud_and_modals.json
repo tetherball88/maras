@@ -304,5 +304,13 @@
       "btn_confirm": "Confirm Name",
       "btn_random": "Random Lore Name"
     }
+  },
+  "properties": {
+    "error": {
+      "tamriel_exterior_blocked": "You must be inside a building or private estate to register a custom house.",
+      "already_registered": "This location is already registered as {house}.",
+      "cannot_unregister_occupied": "Move all spouses and children out before unregistering this house.",
+      "no_nearby_container": "No safe non-respawning container found nearby. Stand closer to a chest or cupboard and try again."
+    }
   }
 }

@@ -5,11 +5,8 @@
 #include "maras/state/EngineSyncPlan.h"
 
 #include <atomic>
-#include <functional>
 #include <optional>
-#include <shared_mutex>
 #include <span>
-#include <vector>
 
 namespace MARAS {
 
@@ -17,7 +14,7 @@ namespace MARAS {
      * FactionReconciler
      * -----------------
      * Single owner of SKSE faction hooks, internal-mutation suppression scope,
-     * listener notifications, and idempotent main-thread faction convergence.
+     * and idempotent main-thread faction convergence.
      *
      * All mutations check current actor faction membership & rank (and native
      * TESActorBaseData::factions where applicable) before invoking engine writes,
@@ -25,9 +22,6 @@ namespace MARAS {
      */
     class FactionReconciler {
     public:
-        using FactionAddedCallback = std::function<void(RE::Actor*, RE::TESFaction*, std::int8_t)>;
-        using FactionRemovedCallback = std::function<void(RE::Actor*, RE::TESFaction*)>;
-
         static FactionReconciler& GetSingleton();
 
         static void InstallHooks();
@@ -45,17 +39,6 @@ namespace MARAS {
         };
 
         static bool IsInternalFactionUpdate();
-
-        // Listener registration for external systems (e.g. child adoption tracking)
-        void RegisterFactionAddedListener(FactionAddedCallback callback);
-        void RegisterFactionRemovedListener(FactionRemovedCallback callback);
-        [[nodiscard]] bool HasListeners() const noexcept {
-            return hasListeners_.load(std::memory_order_acquire);
-        }
-
-        // Internal dispatcher called from the engine hooks
-        void NotifyFactionAdded(RE::Actor* a_actor, RE::TESFaction* a_faction, std::int8_t a_rank);
-        void NotifyFactionRemoved(RE::Actor* a_actor, RE::TESFaction* a_faction);
 
         // Engine-level helpers & reconcilers
         [[nodiscard]] static bool IsNativeBaseFaction(const RE::Actor* actor, const RE::TESFaction* faction) noexcept;
@@ -126,10 +109,6 @@ namespace MARAS {
 
         void ClearUnknownActorMarasFactions(RE::Actor* actor);
 
-        std::shared_mutex mutex_{};
-        std::vector<FactionAddedCallback> addedListeners_{};
-        std::vector<FactionRemovedCallback> removedListeners_{};
-        std::atomic<bool> hasListeners_{ false };
         std::atomic<bool> pendingAllOnLoad_{ false };
     };
 

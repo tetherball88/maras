@@ -5,7 +5,7 @@
 
 ## Overview
 
-`PackageReconciler` (`modules/engine`) replaces legacy Papyrus `ActorUtil.AddPackageOverride` writes with a high-frequency, lock-free RCU `PackageStartHook` combined with idempotent main-thread convergence of LinkedRefs (`0x6B`, `0x377`) and active package evaluation (`ComputeActorPackagePlan`).
+`PackageReconciler` (`modules/engine`) replaces legacy Papyrus `ActorUtil.AddPackageOverride` writes with a high-frequency, lock-free RCU `PackageStartHook` combined with idempotent main-thread convergence of LinkedRefs (`0x6B`, `0x377`, `0xDD5`) and active package evaluation (`ComputeActorPackagePlan`).
 
 ---
 
@@ -15,7 +15,7 @@
 
 | Priority Tier | `PackageRole` | Default Package (`TT_MARAS.esp`) | LinkedRef Keyword & Target | Notes |
 | :--- | :--- | :--- | :--- | :--- |
-| **1. Household Tenant** | `HousedTenant` (or `None` if `!stayAtHome`) | `0x6A` (`baseSandboxPkgID`) when `stayAtHome == true` | `0x6B` -> adult spouse home marker or Stage 2 child home marker | Always clears/owns `0x6B` on tenants; moves newly created markers to assigned house marker. Tenants with `stayAtHome == false` keep `0x6B` synced while resolving no sandbox package override. |
+| **1. Household Tenant** | `SpouseCityOuting`, `HousedTenant`, `CommuteOffWork`, or `None` | `0xDD6` (`TTM_SpouseCityOutingSandbox`) when on an active city outing; `0x6A` (`baseSandboxPkgID`) for `StayAtHome` / intercepted `CommuteOffWork` | `0x6B` -> adult spouse home marker or Stage 2 child home marker; `0xDD5` (`TTM_CityOutingKeyword`) -> active city POI marker during outings (cleared otherwise) | Always clears/owns `0x6B` on tenants; moves newly created markers to assigned house marker. `OriginalRoutine` (`!stayAtHome`) keeps `0x6B` synced with no package override. `CommuteOffWork` registers lock-free `CommuteActorMeta` in `PackageRegistrySnapshot` so `PackageStartHook` lets `kOffersServices` work/shop and authentic city packages run while redirecting `Sleep` and off-work old-home packages to `0x6A` (using a `19:00–08:00` fallback window for homebodies with no distinct work packages); `EvaluateCommuteActorsOnHourChange` nudges loaded commuters on hour rollovers. `SpouseCityOuting` temporarily redirects eligible `StayAtHome` city spouses to a POI marker via `SetActorCityOuting`/`ClearActorCityOuting` (`0xDD5`). |
 | **2. Pet or Critter** | `PetOrCritter` | `0xC0` (`petCritterSandboxPkgID`) | `0x6B` -> owner `ChildId` actor RefID | Governed by `ComputeCompanionFactionPlan`. |
 | **3. Stage 2 Unhoused / `0xFF` Child** | `FollowParentChild` | `0x376` (`nonPlayerChildFollowPkgID`) | `0x377` -> resolved guardian parent or Honorhall orphanage marker | Applies to unhoused player-guardian children or dynamic `0xFF` non-player children. |
 | **4. Traveling Stage 4 Adult** | `AdultChildTravel` | `0xDD3` (`adultChildTravelPkgID`) | `0x377` -> `travel->targetMarkerId` | Skipped if married to the Player or already a house tenant. |

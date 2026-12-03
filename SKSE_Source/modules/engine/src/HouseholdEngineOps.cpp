@@ -25,10 +25,20 @@ namespace MARAS {
         if (houseFormId == 0) {
             return {};
         }
+        if (const auto snap = State::WorldStore::GetSingleton().Snapshot(); snap && snap->household) {
+            if (const auto* meta = snap->household->FindHouseMetadata(State::HouseId{ houseFormId });
+                meta && !meta->customName.empty()) {
+                return meta->customName;
+            }
+        }
         if (auto* form = RE::TESForm::LookupByID(houseFormId)) {
             const char* name = form->GetName();
             if (name && name[0] != '\0') {
                 return name;
+            }
+            const char* edid = form->GetFormEditorID();
+            if (edid && edid[0] != '\0') {
+                return edid;
             }
         }
         return {};

@@ -7,11 +7,17 @@ export default {
   theme: {
     extend: {
       colors: {
+        overlay: 'var(--overlay-bg)',
         window: 'var(--window-bg)',
         panel: {
           DEFAULT: 'var(--panel-bg)',
           raised: 'var(--panel-raised-bg)',
           inset: 'var(--inset-bg)',
+        },
+        interactive: {
+          hover: 'var(--interactive-hover-bg)',
+          active: 'var(--interactive-active-bg)',
+          disabled: 'var(--interactive-disabled-bg)',
         },
         accent: {
           DEFAULT: 'var(--accent)',
@@ -39,6 +45,8 @@ export default {
           'success-soft': 'var(--status-success-soft)',
           warning: 'var(--status-warning)',
           'warning-soft': 'var(--status-warning-soft)',
+          rose: 'var(--status-rose)',
+          'rose-soft': 'var(--status-rose-soft)',
         },
       },
       borderRadius: {

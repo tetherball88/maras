@@ -158,6 +158,8 @@ namespace MARAS {
 
         // Quests & sleep/rested spells (TT_MARAS.esp, Skyrim.esm, HearthFires.esm)
         RE::TESQuest* GetChildLogicQuest();
+        RE::TESQuest* GetChildrenSandboxQuest();
+        RE::TESQuest* GetCheckSpouseHomeQuest();
         [[nodiscard]] RE::TESQuest* GetSkyUiConfigManagerQuest();
         [[nodiscard]] RE::TESQuest* GetFmrMcmQuest();
         [[nodiscard]] RE::TESQuest* GetFmrHandlerQuest();
@@ -177,6 +179,7 @@ namespace MARAS {
         RE::BGSKeyword* GetClothingRichKeyword();
         RE::BGSKeyword* GetHomeSandboxKeyword();
         RE::BGSKeyword* GetChildSandboxAroundParentKeyword();
+        RE::BGSKeyword* GetCityOutingKeyword();
 
         // Location type keyword getters (Skyrim.esm & HearthFires.esm)
         RE::BGSKeyword* GetLocTypeTempleKeyword();
@@ -194,6 +197,21 @@ namespace MARAS {
         RE::BGSKeyword* GetLocTypeCityKeyword();
         RE::BGSKeyword* GetLocTypeLumberMillKeyword();
         RE::BGSKeyword* GetLocTypeFarmKeyword();
+        RE::BGSKeyword* GetLocTypeCastleKeyword();
+        RE::BGSKeyword* GetLocTypeHoldKeyword();
+        RE::BGSKeyword* GetLocTypeDungeonKeyword();
+
+        // Hearthfire adoption LocationRefType getters (HearthFires.esm)
+        RE::BGSLocationRefType* GetBYOHChildChestRefType();
+        RE::BGSLocationRefType* GetBYOHSandboxHomeRefType();
+        RE::BGSLocationRefType* GetBYOHSandboxRoomRefType();
+        RE::BGSLocationRefType* GetBYOHSandboxOutsideRefType();
+        RE::BGSLocationRefType* GetBYOHPatrolChoresRefType();
+        RE::BGSLocationRefType* GetBYOHDiningTableRefType();
+        RE::BGSLocationRefType* GetBYOHDollMarkerRefType();
+        RE::BGSLocationRefType* GetBYOHPracticeDummyRefType();
+        RE::BGSLocationRefType* GetBYOHSceneMarkerRefType();
+        RE::BGSLocationRefType* GetBYOHPetDoorRefType();
 
         // Static object & ref type getters
         RE::TESObjectSTAT* GetHomeSandboxMarkerStatic();
@@ -210,6 +228,7 @@ namespace MARAS {
         RE::TESPackage* GetChildrenNonPlayerFollowParentPackage();
         RE::TESPackage* GetChildrenFleeIntimateScenePackage();
         RE::TESPackage* GetAdultChildTravelSandboxPackage();
+        RE::TESPackage* GetSpouseCityOutingSandboxPackage();
 
     private:
         FormCache() = default;
@@ -354,6 +373,8 @@ namespace MARAS {
 
         // Quests & sleep/rested spells (cached)
         RE::TESQuest* childLogicQuest_{ nullptr };
+        RE::TESQuest* childrenSandboxQuest_{ nullptr };
+        RE::TESQuest* checkSpouseHomeQuest_{ nullptr };
         RE::TESQuest* skyUiConfigManagerQuest_{ nullptr };
         RE::TESQuest* fmrMcmQuest_{ nullptr };
         RE::TESQuest* fmrHandlerQuest_{ nullptr };
@@ -377,6 +398,7 @@ namespace MARAS {
         RE::BGSKeyword* clothingRichKeyword_{ nullptr };
         RE::BGSKeyword* homeSandboxKeyword_{ nullptr };
         RE::BGSKeyword* childSandboxAroundParentKeyword_{ nullptr };
+        RE::BGSKeyword* cityOutingKeyword_{ nullptr };
         RE::BGSKeyword* locTypeTempleKeyword_{ nullptr };
         RE::BGSKeyword* locTypeStoreKeyword_{ nullptr };
         RE::BGSKeyword* locTypeStewardsDwellingKeyword_{ nullptr };
@@ -392,6 +414,21 @@ namespace MARAS {
         RE::BGSKeyword* locTypeCityKeyword_{ nullptr };
         RE::BGSKeyword* locTypeLumberMillKeyword_{ nullptr };
         RE::BGSKeyword* locTypeFarmKeyword_{ nullptr };
+        RE::BGSKeyword* locTypeCastleKeyword_{ nullptr };
+        RE::BGSKeyword* locTypeHoldKeyword_{ nullptr };
+        RE::BGSKeyword* locTypeDungeonKeyword_{ nullptr };
+
+        // Hearthfire LocationRefType pointers (cached)
+        RE::BGSLocationRefType* byohChildChestRefType_{ nullptr };
+        RE::BGSLocationRefType* byohSandboxHomeRefType_{ nullptr };
+        RE::BGSLocationRefType* byohSandboxRoomRefType_{ nullptr };
+        RE::BGSLocationRefType* byohSandboxOutsideRefType_{ nullptr };
+        RE::BGSLocationRefType* byohPatrolChoresRefType_{ nullptr };
+        RE::BGSLocationRefType* byohDiningTableRefType_{ nullptr };
+        RE::BGSLocationRefType* byohDollMarkerRefType_{ nullptr };
+        RE::BGSLocationRefType* byohPracticeDummyRefType_{ nullptr };
+        RE::BGSLocationRefType* byohSceneMarkerRefType_{ nullptr };
+        RE::BGSLocationRefType* byohPetDoorRefType_{ nullptr };
 
         // Static objects & refs (cached)
         RE::TESObjectSTAT* homeSandboxMarkerStatic_{ nullptr };
@@ -406,6 +443,7 @@ namespace MARAS {
         RE::TESPackage* childrenNonPlayerFollowParentPackage_{ nullptr };
         RE::TESPackage* childrenFleeIntimateScenePackage_{ nullptr };
         RE::TESPackage* adultChildTravelSandboxPackage_{ nullptr };
+        RE::TESPackage* spouseCityOutingSandboxPackage_{ nullptr };
     };
 
 }  // namespace MARAS

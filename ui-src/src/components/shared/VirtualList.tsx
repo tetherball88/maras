@@ -32,7 +32,13 @@ export function VirtualList<T>({
   const rowVirtualizer = useVirtualizer({
     count: items.length,
     getScrollElement: () => parentRef.current,
-    estimateSize: () => estimateSize,
+    estimateSize: () => {
+      const rootFont =
+        typeof window !== 'undefined'
+          ? parseFloat(getComputedStyle(document.documentElement).fontSize) || 18
+          : 18
+      return Math.round(estimateSize * (rootFont / 18))
+    },
     overscan,
   })
 

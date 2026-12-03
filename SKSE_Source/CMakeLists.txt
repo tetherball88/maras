@@ -129,6 +129,7 @@ add_library(maras_domain_lineage STATIC
     modules/domain_lineage/src/PaternityActionRules.cpp
     modules/domain_lineage/src/FertilityLifecycleRules.cpp
     modules/domain_lineage/src/ChildProfileGuidance.cpp
+    modules/domain_lineage/src/VanillaChildImportRules.cpp
 )
 target_compile_features(maras_domain_lineage PUBLIC cxx_std_23)
 target_include_directories(maras_domain_lineage
@@ -140,8 +141,11 @@ target_precompile_headers(maras_domain_lineage REUSE_FROM maras_foundation)
 
 add_library(maras_domain_household STATIC
     modules/domain_household/src/ChildForcegreetRules.cpp
+    modules/domain_household/src/CommuteRules.cpp
     modules/domain_household/src/HouseholdRules.cpp
+    modules/domain_household/src/PropertyRules.cpp
     modules/domain_household/src/SpouseAssetRules.cpp
+    modules/domain_household/src/SpouseOutingRules.cpp
     modules/domain_household/src/DeceasedQueries.cpp
     modules/domain_household/src/TravelRules.cpp
     modules/domain_household/src/SpouseBuffRules.cpp
@@ -203,6 +207,7 @@ add_library(maras_engine OBJECT
     modules/engine/src/ChildRpgSpecBuilder.cpp
     modules/engine/src/ChildSpawnService.cpp
     modules/engine/src/ChildVisualReconciler.cpp
+    modules/engine/src/CityPoiIndex.cpp
     modules/engine/src/DeathEventHandler.cpp
     modules/engine/src/DebugBundleWriter.cpp
     modules/engine/src/DeferredActorResolver.cpp
@@ -232,6 +237,7 @@ add_library(maras_engine OBJECT
     modules/engine/src/PlayerChildrenEngineOps.cpp
     modules/engine/src/PlayerMiscStatsTracker.cpp
     modules/engine/src/PollingService.cpp
+    modules/engine/src/PropertyInspector.cpp
     modules/engine/src/QuestEventConfigLoader.cpp
     modules/engine/src/QuestEventHandler.cpp
     modules/engine/src/RelationshipEngineReconciler.cpp
@@ -288,10 +294,13 @@ add_library(maras_app OBJECT
     modules/app/src/NpcCompatibilityCoordinator.cpp
     modules/app/src/OnboardingCoordinator.cpp
     modules/app/src/PaternityWorkflowCoordinator.cpp
+    modules/app/src/PropertyCoordinator.cpp
     modules/app/src/RelationshipInteractionCoordinator.cpp
     modules/app/src/RelationshipUseCases.cpp
     modules/app/src/SettingsCoordinator.cpp
     modules/app/src/SkyrimNetActionCoordinator.cpp
+    modules/app/src/SpouseOutingCoordinator.cpp
+    modules/app/src/VanillaChildScanImporter.cpp
 )
 target_compile_features(maras_app PUBLIC cxx_std_23)
 target_include_directories(maras_app
@@ -311,6 +320,8 @@ add_library(maras_bridge_papyrus OBJECT
     modules/bridge_papyrus/src/PapyrusSettings.cpp
     modules/bridge_papyrus/src/PapyrusSkyrimNet.cpp
     modules/bridge_papyrus/src/SanityConsoleCommand.cpp
+    modules/bridge_papyrus/src/SanityLifecycleScenario.cpp
+    modules/bridge_papyrus/src/SanityPropertyScenario.cpp
 )
 target_compile_features(maras_bridge_papyrus PUBLIC cxx_std_23)
 target_include_directories(maras_bridge_papyrus
@@ -326,6 +337,7 @@ add_library(maras_bridge_ui OBJECT
     modules/bridge_ui/src/HouseholdBuffsJsonBuilder.cpp
     modules/bridge_ui/src/LocaleJsonBuilder.cpp
     modules/bridge_ui/src/ModalManager.cpp
+    modules/bridge_ui/src/PropertyJsonBuilder.cpp
     modules/bridge_ui/src/SanityEngineProbe.cpp
     modules/bridge_ui/src/UIDataBridge.cpp
     modules/bridge_ui/src/UIManager.cpp

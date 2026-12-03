@@ -13,9 +13,11 @@
 #include "maras/app/NpcCompatibilityCoordinator.h"
 #include "maras/app/OnboardingCoordinator.h"
 #include "maras/app/PaternityWorkflowCoordinator.h"
+#include "maras/app/PropertyCoordinator.h"
 #include "maras/app/RelationshipUseCases.h"
 #include "maras/app/SettingsCoordinator.h"
 #include "maras/app/SkyrimNetActionCoordinator.h"
+#include "maras/app/VanillaChildScanImporter.h"
 #include "maras/bridge_papyrus/DebugConsoleCommand.h"
 #include "maras/bridge_papyrus/PapyrusInterface.h"
 #include "maras/bridge_papyrus/SanityConsoleCommand.h"
@@ -24,11 +26,13 @@
 #include "maras/bridge_ui/UIDataBridge.h"
 #include "maras/engine/AwwwIntegrationService.h"
 #include "maras/engine/BedOwnershipReconciler.h"
+#include "maras/engine/PropertyInspector.h"
 #include "maras/engine/BonusesConfigLoader.h"
 #include "maras/engine/BuffReconciler.h"
 #include "maras/engine/ChildIdentityClassifier.h"
 #include "maras/engine/ChildVisualReconciler.h"
 #include "maras/engine/ChildrenFleeService.h"
+#include "maras/engine/CityPoiIndex.h"
 #include "maras/engine/DeathEventHandler.h"
 #include "maras/engine/DebugBundleWriter.h"
 #include "maras/engine/DeferredActorResolver.h"
@@ -367,8 +371,15 @@ namespace {
                 }
                 try {
                     std::lock_guard papyrusLock(MARAS::GetPapyrusMutex());
+                    auto* player = RE::PlayerCharacter::GetSingleton();
+                    const RE::FormID playerCellId =
+                        (player && player->GetParentCell()) ? player->GetParentCell()->GetFormID() : 0;
                     for (const RE::FormID cellID : cellIDs) {
                         MARAS::BedOwnershipReconciler::GetSingleton().OnCellFullyLoaded(cellID);
+                        MARAS::Engine::PropertyInspector::GetSingleton().OnCellFullyLoaded(cellID);
+                    }
+                    if (playerCellId != 0) {
+                        MARAS::App::PropertyCoordinator::GetSingleton().OnPlayerCellChanged(playerCellId);
                     }
                 } catch (const std::exception& e) {
                     MARAS_LOG_ERROR("CellFullyLoadedEventSink: exception draining queued cells: {}", e.what());
@@ -406,6 +417,8 @@ namespace {
         MARAS::Bridge::Ui::UIDataBridge::RegisterAppGateway();
         MARAS::Bridge::Ui::ModalManager::RegisterAppGateway();
         MARAS::Bridge::SkyrimNet::RegisterAppGateway();
+        MARAS::App::RelationshipUseCases::GetSingleton().SetVanillaChildScanHandler(
+            &MARAS::App::ImportVanillaScannedChildren);
         MARAS::App::AppLifecycleCoordinator::GetSingleton().RegisterWithEngine();
         MARAS::RegisterPluginEventSinksResetter(&ResetAllPluginEventSinks);
     }
@@ -596,8 +609,9 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse) {
                             MARAS_LOG_WARN("Failed to load NPC type overrides from {}", overrideFolder.string());
                         }
 
-                        // Build spatial index (NPCs, home cells, inn destinations)
+                        // Build spatial index (NPCs, home cells, inn destinations) and city POI index
                         MARAS::SpatialWorldIndex::GetSingleton().BuildIndex();
+                        MARAS::Engine::CityPoiIndex::GetSingleton().BuildIndex();
 
                         // Scan custom voices & vanilla-voiced dialogue expansions, then load global compatibility rules
                         MARAS::Engine::DialogueExpansionScanner::GetSingleton().ScanAtDataLoaded();

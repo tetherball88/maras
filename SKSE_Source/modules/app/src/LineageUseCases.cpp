@@ -1174,21 +1174,12 @@ namespace MARAS::App {
         return true;
     }
 
-    void LineageUseCases::AddPendingChild(
-        RE::FormID childBaseID,
-        RE::FormID parentABaseID,
-        RE::FormID parentBBaseID,
-        bool isAdopted) {
-        if (childBaseID == 0) {
+    void LineageUseCases::AddPendingChild(const State::PendingChildEntry& pending) {
+        if (pending.childBaseId.IsNull()) {
             return;
         }
-        State::PendingChildEntry pending{};
-        pending.childBaseId = State::BaseId{ childBaseID };
-        pending.parentABaseId = State::BaseId{ parentABaseID };
-        pending.parentBBaseId = State::BaseId{ parentBBaseID };
-        pending.isAdopted = isAdopted;
         State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) {
-            ws.lineage.Write().AddPendingChild(State::BaseId{ childBaseID }, pending);
+            ws.lineage.Write().AddPendingChild(pending.childBaseId, pending);
         });
     }
 
@@ -1256,10 +1247,14 @@ namespace MARAS::App {
             RE::FormID pBRef = !pending.parentBRefId.IsNull()
                 ? pending.parentBRefId.raw()
                 : idx.GetRefID(pending.parentBBaseId.raw());
-            if (pARef == 0 && pending.parentABaseId.raw() == kPlayerFormID) {
+            if (pARef == 0 &&
+                (pending.parentABaseId.raw() == kPlayerFormID ||
+                 pending.parentABaseId.raw() == Foundation::kPlayerBaseRawId)) {
                 pARef = kPlayerFormID;
             }
-            if (pBRef == 0 && pending.parentBBaseId.raw() == kPlayerFormID) {
+            if (pBRef == 0 &&
+                (pending.parentBBaseId.raw() == kPlayerFormID ||
+                 pending.parentBBaseId.raw() == Foundation::kPlayerBaseRawId)) {
                 pBRef = kPlayerFormID;
             }
             pending.parentARefId = State::RefId{ pARef };
@@ -1629,30 +1624,6 @@ namespace MARAS::App {
         GetUiBridgeGateway().SendOverviewData();
     }
 
-    void LineageUseCases::EvaluateChildCustodyOnDivorce(RE::FormID actorA, RE::FormID actorB) {
-        if (actorA == 0 || actorB == 0) {
-            return;
-        }
-        const auto preSnap = State::WorldStore::GetSingleton().Snapshot();
-        std::unordered_map<RE::FormID, State::ChildRecord> preChildren;
-        for (const auto& [k, v] : preSnap->lineage->AllChildren()) {
-            preChildren.emplace(k.raw(), v);
-        }
-
-        auto meta = CaptureWorldActorMetadata(preSnap, { actorA, actorB });
-        auto rng = MakeEngineRng();
-        State::WorldMutationResult mut{};
-        State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) {
-            mut = ws.EvaluateCustodyOnDivorce(
-                State::ActorId{ actorA }, State::ActorId{ actorB }, *meta, rng);
-        });
-
-        if (mut.changed) {
-            const auto postSnap = State::WorldStore::GetSingleton().Snapshot();
-            HandleDivorceCustodySideEffects(preChildren, *postSnap, actorA, actorB);
-        }
-    }
-
     void LineageUseCases::HandleDeathCustodySideEffects(
         const std::unordered_map<RE::FormID, State::ChildRecord>& preChildren,
         const State::WorldStateSnapshot& postSnap,
@@ -1799,28 +1770,6 @@ namespace MARAS::App {
 
         for (const RE::FormID motherID : widowedMothers) {
             PaternityWorkflowCoordinator::GetSingleton().EvaluateBioFatherStepIn(motherID, deceasedID);
-        }
-    }
-
-    void LineageUseCases::EvaluateChildCustodyOnDeath(RE::FormID deceasedID) {
-        if (deceasedID == 0 || Utils::MatchesActor(deceasedID, kPlayerFormID)) {
-            return;
-        }
-        const auto preSnap = State::WorldStore::GetSingleton().Snapshot();
-        std::unordered_map<RE::FormID, State::ChildRecord> preChildren;
-        for (const auto& [k, v] : preSnap->lineage->AllChildren()) {
-            preChildren.emplace(k.raw(), v);
-        }
-
-        auto meta = CaptureWorldActorMetadata(preSnap, { deceasedID });
-        State::WorldMutationResult mut{};
-        State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) {
-            mut = ws.EvaluateCustodyOnDeath(State::ActorId{ deceasedID }, *meta);
-        });
-
-        if (mut.changed) {
-            const auto postSnap = State::WorldStore::GetSingleton().Snapshot();
-            HandleDeathCustodySideEffects(preChildren, *postSnap, deceasedID);
         }
     }
 

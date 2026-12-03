@@ -73,7 +73,6 @@ namespace MARAS::App {
         // NPC-NPC Banter Coordination
         // =====================================================================
 
-        void TryScheduledBanter(float currentGameDay);
         [[nodiscard]] bool TryTriggerBanter();
         [[nodiscard]] std::vector<RE::Actor*> FindBanterCoupleCandidates(float scanRadius = 3000.0f) const;
         void RecordScenePlayed(RE::Actor* actorA, RE::Actor* actorB);

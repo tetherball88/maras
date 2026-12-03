@@ -49,6 +49,7 @@ namespace MARAS::Bridge::Ui {
         void SendGeneratedMemories(RE::FormID partnerFormId, const nlohmann::json& memoriesArray);
         void SendMatchmakingSettings();
         void SendHouseholdBuffs();
+        void SendPropertiesData();
         void SendCompatibilityData();
         std::string DumpStoredData(std::string_view tag = {});
         std::string BuildStoredDataDumpJson(std::string_view tag = {});
@@ -92,6 +93,7 @@ namespace MARAS::Bridge::Ui {
             const nlohmann::json& memoriesArray);
         void SendMatchmakingSettingsOnMainThread();
         void SendHouseholdBuffsOnMainThread();
+        void SendPropertiesDataOnMainThread();
         void SendCompatibilityDataOnMainThread();
 
         void OnAffectionChangedOnMainThread(RE::FormID npcFormID, int newValue);

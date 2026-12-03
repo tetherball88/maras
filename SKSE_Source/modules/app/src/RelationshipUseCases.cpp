@@ -1124,67 +1124,6 @@ namespace MARAS::App {
         return true;
     }
 
-    bool RelationshipUseCases::HandleNPCDeath(RE::FormID npcFormID) {
-        if (npcFormID == 0 || IsPlayerFormID(npcFormID)) {
-            return false;
-        }
-        const auto snap = State::WorldStore::GetSingleton().Snapshot();
-        CachedActorMetadataProvider meta;
-        meta.CaptureActors(snap, { npcFormID });
-
-        const bool wasMarriedToPlayer =
-            snap->relationships->GetStatus(State::ActorId{ npcFormID }, State::ActorId::Player()) ==
-            Foundation::RelationshipStatus::Married;
-
-        std::unordered_map<RE::FormID, State::ChildRecord> preChildren;
-        if (snap->lineage) {
-            for (const auto& [cid, rec] : snap->lineage->AllChildren()) {
-                preChildren.emplace(cid.raw(), rec);
-            }
-        }
-
-        State::WorldMutationResult mut;
-        Domain::Relationships::CleanupAffairsOutcome cleanup;
-        const float currentDay = GetCurrentGameDays();
-        State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) {
-            mut = ws.RecordActorDeath(State::ActorId{ npcFormID }, currentDay, false, State::ActorId{}, meta);
-            cleanup = Domain::Relationships::ApplyCleanupActorIntentsAndThirdPartyAffairs(
-                ws, State::ActorId{ npcFormID }, /*eraseRecords=*/false);
-        });
-
-        BedOwnershipReconciler::GetSingleton().ReconcileStoppedSharingFromMutation(npcFormID, mut, "deceased");
-        ClearCurrentHome(npcFormID);
-        BanterSceneCoordinator::GetSingleton().CleanupRetiredSceneMarkers(mut.retiredSceneMarkers);
-        StripVanillaMarriageFactionsOnMainThread(npcFormID);
-
-        for (const auto& delta : cleanup.clearedIntents) {
-            EmitPartnerIntentChangedEvent(delta.partnerId.raw(), Foundation::PartnerIntentType::None);
-        }
-
-        ReconcileDirtyActorsAndChildren(mut, /*reconcilePackages=*/true);
-        DispatchHierarchyShifts(mut);
-        if (mut.changed && !preChildren.empty()) {
-            const auto postSnap = State::WorldStore::GetSingleton().Snapshot();
-            LineageUseCases::GetSingleton().HandleDeathCustodySideEffects(preChildren, *postSnap, npcFormID);
-        }
-        for (const auto affId : cleanup.affectedActors) {
-            if (!affId.IsNull() && !affId.IsPlayer()) {
-                FactionReconciler::GetSingleton().ReconcileActor(affId.raw());
-            }
-        }
-        FactionReconciler::GetSingleton().ReconcileActor(npcFormID);
-        PackageReconciler::GetSingleton().ReconcileActor(npcFormID);
-        FactionReconciler::GetSingleton().ReconcilePlayer();
-        GlobalVarReconciler::GetSingleton().ReconcileGlobals();
-        if (wasMarriedToPlayer) {
-            BuffReconciler::GetSingleton().ReconcilePlayerBuffs();
-            GetUiBridgeGateway().OnHierarchyChanged();
-        }
-        GetUiBridgeGateway().SendOverviewData();
-        MARAS_LOG_INFO("Handled death for NPC {:08X} ({})", npcFormID, ActorSvc::GetName(npcFormID));
-        return mut.changed;
-    }
-
     bool RelationshipUseCases::IsRegistered(RE::FormID npcFormID) const {
         if (npcFormID == 0) {
             return false;
@@ -1215,7 +1154,7 @@ namespace MARAS::App {
     // Vanilla Scan & Original Relationship Status
     // =========================================================================
 
-    void RelationshipUseCases::ScanExistingRelationships(bool isNewGame) {
+    void RelationshipUseCases::ScanExistingRelationships(bool isNewGame, bool suppressAuditModal) {
         auto startTime = std::chrono::steady_clock::now();
         auto* dataHandler = RE::TESDataHandler::GetSingleton();
         if (!dataHandler) {
@@ -1483,7 +1422,7 @@ namespace MARAS::App {
             }
         }
 
-        // Delegate child-parent scan entries if LineageUseCases registered a handler
+        // Delegate child-parent scan entries to the registered vanilla child scan handler
         std::size_t childImportedCount = 0;
         if (!scannedChildren.empty()) {
             VanillaChildScanHandler childHandler;
@@ -1495,6 +1434,7 @@ namespace MARAS::App {
                 childImportedCount = childHandler(scannedChildren, isNewGame);
             }
         }
+        SyncAllMarriedCouplesChildCustody();
 
         // Also include already-completed custom marriage quests from active questEvents patches
         if (!isNewGame) {
@@ -1524,7 +1464,8 @@ namespace MARAS::App {
             }
         }
 
-        if (!playerAuditEntries.empty()) {
+        const std::size_t playerAuditQueuedCount = suppressAuditModal ? 0u : playerAuditEntries.size();
+        if (!suppressAuditModal && !playerAuditEntries.empty()) {
             std::vector<ModalChecklistItem> items;
             items.reserve(playerAuditEntries.size());
 
@@ -1666,7 +1607,7 @@ namespace MARAS::App {
         const auto elapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(endTime - startTime).count();
         MARAS_LOG_INFO(
             "ScanExistingRelationships: Completed in {} ms (scanned={}, importedAdults={}, importedChildren={}, playerAuditQueued={})",
-            elapsedMs, scannedCount, importedCount, childImportedCount, playerAuditEntries.size());
+            elapsedMs, scannedCount, importedCount, childImportedCount, playerAuditQueuedCount);
     }
 
     bool RelationshipUseCases::ApplyImportedVanillaStatus(RE::FormID actorA,

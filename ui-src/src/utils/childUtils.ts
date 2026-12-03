@@ -138,7 +138,7 @@ export function getChildRelationshipStatus(
     return {
       statusLabel: adoptedLabel,
       badgeLabel: adoptedLabel,
-      badgeStyle: 'bg-amber-500/20 text-amber-300 border border-amber-500/30',
+      badgeStyle: 'bg-accent-soft text-accent-bright border border-border-strong',
     }
   }
 
@@ -162,7 +162,7 @@ export function getChildRelationshipStatus(
           t('utils.child.sharedBiologicalChild'),
         ),
         badgeLabel: sonOrDaughter,
-        badgeStyle: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30',
+        badgeStyle: 'bg-status-success-soft text-status-success border border-status-success/40',
       }
     }
     if ((isBioA && isPresumedB) || (isBioB && isPresumedA)) {
@@ -176,7 +176,7 @@ export function getChildRelationshipStatus(
             t('utils.child.presumedChildSecret'),
           ),
           badgeLabel: presumedBadgeLabel,
-          badgeStyle: 'bg-purple-500/20 text-purple-300 border border-purple-500/30',
+          badgeStyle: 'bg-status-rose-soft text-status-rose border border-status-rose/40',
         }
       }
       return {
@@ -187,7 +187,7 @@ export function getChildRelationshipStatus(
           t('utils.child.stepOrBioChild'),
         ),
         badgeLabel: stepNoun,
-        badgeStyle: 'bg-sky-500/20 text-sky-300 border border-sky-500/30',
+        badgeStyle: 'bg-status-warning-soft text-status-warning border border-status-warning/40',
       }
     }
     if (isBioA || isBioB) {
@@ -201,7 +201,7 @@ export function getChildRelationshipStatus(
             t('utils.child.presumedChildSecret'),
           ),
           badgeLabel: presumedBadgeLabel,
-          badgeStyle: 'bg-purple-500/20 text-purple-300 border border-purple-500/30',
+          badgeStyle: 'bg-status-rose-soft text-status-rose border border-status-rose/40',
         }
       }
       return {
@@ -212,13 +212,13 @@ export function getChildRelationshipStatus(
           t('utils.child.stepOrBioChild'),
         ),
         badgeLabel: stepNoun,
-        badgeStyle: 'bg-sky-500/20 text-sky-300 border border-sky-500/30',
+        badgeStyle: 'bg-status-warning-soft text-status-warning border border-status-warning/40',
       }
     }
     return {
       statusLabel: adoptedLabel,
       badgeLabel: adoptedLabel,
-      badgeStyle: 'bg-amber-500/20 text-amber-300 border border-amber-500/30',
+      badgeStyle: 'bg-accent-soft text-accent-bright border border-border-strong',
     }
   }
 
@@ -245,7 +245,7 @@ export function getChildRelationshipStatus(
           t('utils.child.sonSecret'),
           t('utils.child.childSecret'),
         ),
-        badgeStyle: 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30',
+        badgeStyle: 'bg-status-rose-soft text-status-rose border border-status-rose/40',
       }
     }
     return {
@@ -256,7 +256,7 @@ export function getChildRelationshipStatus(
         t('utils.child.biologicalChild'),
       ),
       badgeLabel: sonOrDaughter,
-      badgeStyle: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30',
+      badgeStyle: 'bg-status-success-soft text-status-success border border-status-success/40',
     }
   }
 
@@ -267,7 +267,7 @@ export function getChildRelationshipStatus(
       return {
         statusLabel: t('utils.child.unawareOfPregnancyPresumedFather'),
         badgeLabel: t('utils.child.unawareOfPregnancy'),
-        badgeStyle: 'bg-amber-500/20 text-amber-300 border border-amber-500/30',
+        badgeStyle: 'bg-accent-soft text-accent-bright border border-border-strong',
       }
     }
     if (isSecretPartner) {
@@ -286,14 +286,14 @@ export function getChildRelationshipStatus(
               t('utils.child.presumedChildSecretPartner'),
             ),
         badgeLabel: presumedBadgeLabel,
-        badgeStyle: 'bg-purple-500/20 text-purple-300 border border-purple-500/30',
+        badgeStyle: 'bg-status-rose-soft text-status-rose border border-status-rose/40',
       }
     }
     if (isGuardianMatch) {
       return {
         statusLabel: stepNoun,
         badgeLabel: stepNoun,
-        badgeStyle: 'bg-sky-500/20 text-sky-300 border border-sky-500/30',
+        badgeStyle: 'bg-status-warning-soft text-status-warning border border-status-warning/40',
       }
     }
     return {
@@ -304,7 +304,7 @@ export function getChildRelationshipStatus(
         t('utils.child.formerPresumedChild'),
       ),
       badgeLabel: t('utils.child.formerPresumed'),
-      badgeStyle: 'bg-sky-500/20 text-sky-300 border border-sky-500/30',
+      badgeStyle: 'bg-status-warning-soft text-status-warning border border-status-warning/40',
     }
   }
 
@@ -317,7 +317,7 @@ export function getChildRelationshipStatus(
         t('utils.child.presumedChildSecretPartner'),
       ),
       badgeLabel: presumedBadgeLabel,
-      badgeStyle: 'bg-purple-500/20 text-purple-300 border border-purple-500/30',
+      badgeStyle: 'bg-status-rose-soft text-status-rose border border-status-rose/40',
     }
   }
 
@@ -356,7 +356,7 @@ export function getParentRole(
         : isFemale
           ? t('utils.child.roleAdoptiveMother')
           : t('utils.child.roleCurrentGuardian'),
-      badgeStyle: 'text-amber-300',
+      badgeStyle: 'text-accent-bright',
     }
   }
 
@@ -368,7 +368,7 @@ export function getParentRole(
     return {
       roleLabel: t('utils.child.roleBiologicalMother'),
       isSecret: false,
-      badgeStyle: 'text-emerald-300',
+      badgeStyle: 'text-status-success',
     }
   }
 
@@ -378,7 +378,7 @@ export function getParentRole(
       roleLabel: t('utils.child.roleBiologicalFather'),
       isSecret: isSecretBio,
       isSecretForBioFather: isSecretBio,
-      badgeStyle: 'text-emerald-300',
+      badgeStyle: 'text-status-success',
     }
   }
 
@@ -392,12 +392,12 @@ export function getParentRole(
         isSecret: true,
         isSecretForPartner: true,
         isPregnancySecretForPartner: isPregSecretPartner,
-        badgeStyle: 'text-purple-300',
+        badgeStyle: 'text-status-rose',
       }
     }
     return {
       roleLabel: t('utils.child.roleStepFather'),
-      badgeStyle: 'text-sky-300',
+      badgeStyle: 'text-status-warning',
     }
   }
 
@@ -411,7 +411,7 @@ export function getParentRole(
       isSecret: true,
       isSecretForPartner: true,
       isPregnancySecretForPartner: isPregSecretPartner,
-      badgeStyle: 'text-purple-300',
+      badgeStyle: 'text-status-rose',
     }
   }
 

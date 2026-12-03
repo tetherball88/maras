@@ -213,7 +213,7 @@ const TraitIconBase = React.forwardRef<HTMLImageElement, TraitIconBaseProps>(
         src={iconUrl}
         alt={alt || label}
         style={{ width: dim, height: dim, ...style }}
-        className={cn('object-contain inline-block flex-shrink-0 align-middle', className)}
+        className={cn('maras-icon-blend inline-block flex-shrink-0 align-middle', className)}
         {...props}
       />
     )
@@ -270,7 +270,7 @@ export function TraitBadgeBase({
   const badgeNode = (
     <span
       className={cn(
-        'inline-flex items-center rounded-md font-medium bg-panel-inset border border-border-subtle text-foreground-secondary hover:border-border-strong transition-colors cursor-pointer',
+        'inline-flex items-center rounded-sm font-medium bg-panel border border-border-divider text-foreground-secondary hover:border-border-strong hover:text-foreground-primary transition-colors cursor-pointer',
         sizeClasses,
         className,
       )}

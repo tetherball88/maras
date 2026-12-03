@@ -155,12 +155,11 @@ export const FertilitySettings: React.FC = () => {
                   {t('settings.fertility.phenotypeFormulaTitle')}
                 </span>
                 {isBirth100 ? (
-                  <span
-                    className="text-[0.6875rem] font-mono text-amber-400 bg-amber-500/10 px-[0.375rem] py-[0.125rem] rounded border border-amber-500/20"
-                    title={t('settings.fertility.phenotypeInactiveBadgeTooltip')}
-                  >
-                    {t('settings.fertility.phenotypeInactiveBadge')}
-                  </span>
+                  <AppTooltip content={t('settings.fertility.phenotypeInactiveBadgeTooltip')}>
+                    <span className="text-[0.6875rem] font-mono text-amber-400 bg-amber-500/10 px-[0.375rem] py-[0.125rem] rounded border border-amber-500/20">
+                      {t('settings.fertility.phenotypeInactiveBadge')}
+                    </span>
+                  </AppTooltip>
                 ) : (
                   <span className="text-[0.6875rem] font-mono text-purple-400 bg-purple-500/10 px-[0.375rem] py-[0.125rem] rounded border border-purple-500/20">
                     {t('settings.fertility.formulaBadge')}

@@ -2431,4 +2431,128 @@ namespace MARAS::Tests {
         MARAS_CHECK(rollbackState.lineage->FindChild(morwhaStage2) == nullptr);
     }
 
+    MARAS_TEST(CoSaveMigrations, PHX1PropertyMetadataExtensionRoundTripOmissionAndTruncation) {
+        auto findPhouPayload = [](const std::vector<CoSaveRecordChunk>& recs) -> std::vector<std::uint8_t> {
+            for (const auto& r : recs) {
+                if (r.type == CoSaveConstants::kChunkPHOU) {
+                    return r.payload;
+                }
+            }
+            return {};
+        };
+        auto payloadContainsTag = [](const std::vector<std::uint8_t>& bytes, std::uint32_t tag) -> bool {
+            std::array<std::uint8_t, sizeof(std::uint32_t)> needle{};
+            std::memcpy(needle.data(), &tag, sizeof(tag));
+            return std::search(bytes.begin(), bytes.end(), needle.begin(), needle.end()) != bytes.end();
+        };
+
+        const HouseId oldHouse{ 0x02008001u };
+        const HouseId remappedHouse{ 0x05008001u };
+        const RefId marker{ 0xFF801234u };
+        const ActorId spouse{ 0x0001A69Au };
+        const CellId oldAnchor{ 0x02008010u };
+        const CellId remappedAnchor{ 0x05008010u };
+        const CellId oldWing{ 0x02008011u };
+        const CellId remappedWing{ 0x05008011u };
+        const RefId customChest{ 0x02008020u };
+        const RefId remappedChest{ 0x05008020u };
+        const RefId customOutside{ 0xFF801235u };
+
+        // 1. Omission: plain house + default StayAtHome omits 'PHX1'
+        {
+            WorldState ws{};
+            ws.household.Write().RegisterHouse(oldHouse, marker, true);
+            ws.household.Write().AssignTenant(spouse.raw(), oldHouse, true, false);
+            InMemoryCoSaveWriter w{};
+            MARAS_REQUIRE(SaveWorldState(ws, w));
+            const auto phou = findPhouPayload(w.Records());
+            MARAS_REQUIRE(!phou.empty());
+            MARAS_CHECK(!payloadContainsTag(phou, CoSaveConstants::kExtPropertyMetaPHX1));
+        }
+
+        // 2. Round-trip with FormID remapping, SPAS chunk interleaving, and CommuteOffWork schedule
+        WorldState src{};
+        src.actors.Write().Upsert(ActorProfileRecord{ .refId = spouse.AsRefId(), .baseId = BaseId{ 0x00013BA8u } });
+        src.relationships.Write().GetOrCreateEdge(ActorId::Player(), spouse).status = RelationshipStatus::Married;
+        src.household.Write().RegisterHouse(oldHouse, marker, true);
+        src.household.Write().AssignTenant(spouse.raw(), oldHouse, true, false);
+        src.household.Write().SetTenantScheduleMode(spouse.raw(), TenantScheduleMode::CommuteOffWork);
+
+        HouseMetadataRecord meta{};
+        meta.isCustomRegistered = true;
+        meta.isCellKeyed = true;
+        meta.customName = "Lakeside Cottage";
+        meta.anchorCellId = oldAnchor;
+        meta.linkedExtraCellIds = { oldWing };
+        meta.cachedScan = HouseCapabilityCache{
+            .scanned = true,
+            .adultDoubleBeds = 1,
+            .adultSingleBeds = 2,
+            .childBeds = 2,
+            .nativeChildMarkerMask = ChildMarkerMask::kSandboxHome | ChildMarkerMask::kChildChest,
+            .amenityMask = HouseAmenityMask::kAlchemy | HouseAmenityMask::kEnchanting,
+            .exteriorKind = HouseExteriorKind::PrivateHomesteadYard,
+            .discoveredCellCount = 3
+        };
+        meta.customChildMarkers.sandboxOutside = customOutside;
+        meta.customChildMarkers.childChest = customChest;
+        src.household.Write().UpsertHouseMetadata(oldHouse, meta);
+
+        // Also populate SPAS so SPAS loading after PHOU exercises CloneHouseholdWithoutSpouseAssets
+        SharedCellRecord sharedRec{};
+        sharedRec.sharedWithPlayer = true;
+        sharedRec.sharingSpouses.insert(spouse);
+        src.household.Write().UpsertSharedCell(CellId{ 0x000165A2u }, sharedRec);
+
+        InMemoryCoSaveWriter writer{};
+        MARAS_REQUIRE(SaveWorldState(src, writer));
+        const auto phou = findPhouPayload(writer.Records());
+        MARAS_CHECK(payloadContainsTag(phou, CoSaveConstants::kExtPropertyMetaPHX1));
+
+        MockFormIdResolver resolver{};
+        resolver.remapTable[oldHouse.raw()] = remappedHouse.raw();
+        resolver.remapTable[oldAnchor.raw()] = remappedAnchor.raw();
+        resolver.remapTable[oldWing.raw()] = remappedWing.raw();
+        resolver.remapTable[customChest.raw()] = remappedChest.raw();
+
+        WorldState loaded{};
+        InMemoryCoSaveReader reader(writer.Records());
+        const CoSaveLoadReport rep = LoadWorldState(loaded, reader, resolver);
+        MARAS_REQUIRE(rep.allChunksSucceeded);
+
+        MARAS_CHECK_EQ(loaded.household->GetTenantScheduleMode(spouse.raw()), TenantScheduleMode::CommuteOffWork);
+        MARAS_CHECK(!loaded.household->GetTenantStayAtHome(spouse.raw()));
+        const auto* loadedMeta = loaded.household->FindHouseMetadata(remappedHouse);
+        MARAS_REQUIRE(loadedMeta != nullptr);
+        MARAS_CHECK(loadedMeta->isCustomRegistered);
+        MARAS_CHECK(loadedMeta->isCellKeyed);
+        MARAS_CHECK_EQ(loadedMeta->customName, "Lakeside Cottage");
+        MARAS_CHECK_EQ(loadedMeta->anchorCellId, remappedAnchor);
+        MARAS_REQUIRE_EQ(loadedMeta->linkedExtraCellIds.size(), std::size_t{ 1 });
+        MARAS_CHECK_EQ(loadedMeta->linkedExtraCellIds[0], remappedWing);
+        MARAS_CHECK_EQ(loadedMeta->cachedScan.adultDoubleBeds, std::uint16_t{ 1 });
+        MARAS_CHECK_EQ(loadedMeta->cachedScan.childBeds, std::uint16_t{ 2 });
+        MARAS_CHECK_EQ(loadedMeta->cachedScan.exteriorKind, HouseExteriorKind::PrivateHomesteadYard);
+        MARAS_CHECK_EQ(loadedMeta->customChildMarkers.sandboxOutside, customOutside);
+        MARAS_CHECK_EQ(loadedMeta->customChildMarkers.childChest, remappedChest);
+
+        // 3. Truncated 'PHX1' rolls back 'PHOU' cleanly without losing prior sentinel house
+        for (auto& chunk : writer.MutableRecords()) {
+            if (chunk.type == CoSaveConstants::kChunkPHOU) {
+                MARAS_REQUIRE(chunk.payload.size() > 3u);
+                chunk.payload.resize(chunk.payload.size() - 3u);
+                break;
+            }
+        }
+        WorldState rollbackState{};
+        const HouseId sentinelHouse{ 0x00018A56u };
+        rollbackState.household.Write().RegisterHouse(sentinelHouse, RefId{ 0x0001F88Eu }, false);
+        InMemoryCoSaveReader badReader(writer.Records());
+        const CoSaveLoadReport badRep = LoadWorldState(rollbackState, badReader, resolver);
+        MARAS_CHECK(!badRep.allChunksSucceeded);
+        MARAS_CHECK_EQ(badRep.failedChunkCount, 1u);
+        MARAS_CHECK(rollbackState.household->FindHouse(sentinelHouse) != nullptr);
+        MARAS_CHECK(rollbackState.household->FindHouse(remappedHouse) == nullptr);
+    }
+
 }  // namespace MARAS::Tests

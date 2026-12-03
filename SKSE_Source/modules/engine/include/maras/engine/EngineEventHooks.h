@@ -42,6 +42,10 @@ namespace MARAS::Engine {
         virtual void OnPollingUpdate(float currentGameDay) { (void)currentGameDay; }
         virtual void OnPollingAutoMarriageTick(float currentGameDay) { (void)currentGameDay; }
         virtual void OnPollingDayChanged(float currentGameDay) { (void)currentGameDay; }
+        virtual void OnPollingHourChanged(float currentGameHour, float currentGameDay) {
+            (void)currentGameHour;
+            (void)currentGameDay;
+        }
         virtual void OnPollingRefreshChildVisuals() {}
 
         virtual void EnsureActorRegistered(RE::FormID actorId) { (void)actorId; }

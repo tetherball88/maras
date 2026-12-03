@@ -58,10 +58,8 @@
       "description": "The UI encountered an unexpected error. You can reload the view to recover state.",
       "reloadButton": "Reload UI"
     },
-    "placeholder": {
-      "scheduled": "This module is scheduled for implementation in Phase {phase}.",
-      "description": "The foundation shell is active. Select another tab or proceed with Phase {phase} build out."
-    },
+    "close": "Close",
+    "detailsLabel": "Details",
     "playerFallback": "Prisoner (Player)",
     "unknownNpc": "Unknown NPC",
     "npcWithId": "NPC {id}",
@@ -73,7 +71,8 @@
   "layout": {
     "nav": {
       "overview": "Overview",
-      "household": "My Household",
+      "household": "Household",
+      "society": "Society",
       "matchmaking": "Matchmaking",
       "settings": "Settings"
     },
@@ -87,7 +86,13 @@
       "household": {
         "all": "Partners",
         "children": "Children",
-        "buffs": "Household Buffs"
+        "buffs": "Blessings",
+        "properties": "Properties"
+      },
+      "society": {
+        "couples": "Couples",
+        "people": "People",
+        "chronicle": "Chronicle"
       },
       "matchmaking": {
         "manualMatch": "Manual Match",
@@ -134,7 +139,13 @@
       "windowedModeTooltip": "Windowed Mode — Restore centered dashboard window",
       "fullScreenModeTooltip": "Full Screen Mode — Expand dashboard to fill the screen",
       "guideTooltip": "M.A.R.A.S Feature Guide & Dashboard Tour",
-      "closeTooltip": "Close UI (Esc)"
+      "closeTooltip": "Close UI (Esc)",
+      "utilitiesTooltip": "Display scale, technical IDs, reload & window reset",
+      "utilitiesLabel": "Dashboard utilities",
+      "scaleLabel": "UI Scale",
+      "showTechIds": "Show Technical IDs",
+      "showTechIdsDesc": "Reveal FormIDs & plugin badges",
+      "resetWindowButton": "Reset Window Size & Position"
     },
     "footer": {
       "statusCoreActive": "M.A.R.A.S Core Active",
@@ -156,7 +167,7 @@
     },
     "hierarchy": {
       "title": "Spouse Hierarchy (Top 3 Ranks)",
-      "subtitle": "Managed via Marriage & Spouse Assets",
+      "subtitle": "Assign spouse ranks from each spouse's profile",
       "rank1": "1st Spouse",
       "rank2": "2nd Spouse",
       "rank3": "3rd Spouse",
@@ -166,7 +177,22 @@
       "title": "Affection Health",
       "partnersTracked_one": "{count} Partner Tracked",
       "partnersTracked_other": "{count} Partners Tracked",
+      "average": "Avg: {value}%",
+      "lowCount_one": "{count} Low",
+      "lowCount_other": "{count} Low",
+      "sortLowest": "Lowest first",
+      "sortHighest": "Highest first",
       "empty": "No active partners"
+    },
+    "household": {
+      "occupiedLabel": "Occupied",
+      "adultsLabel": "Adults",
+      "childrenLabel": "Children",
+      "vacant": "Vacant",
+      "alertsCount_one": "{count} Alert",
+      "alertsCount_other": "{count} Alerts",
+      "childrenShort_one": "{count} child",
+      "childrenShort_other": "{count} children"
     },
     "activity": {
       "title": "Recent Activity Feed",
@@ -178,21 +204,67 @@
     "fullActivity": {
       "backTooltip": "Back to Dashboard",
       "title": "Full Activity Feed & Relationship History",
-      "subtitle": "Chronological ledger of relationship milestone transitions across Skyrim",
+      "subtitle": "History of marriages, breakups, and relationship milestones across Skyrim",
       "totalEvents_one": "{count} Total Event",
       "totalEvents_other": "{count} Total Events",
       "filterLabel": "Filter:",
       "filterAll": "All ({count})",
       "filterUnion": "Marriages & Engagements ({count})",
       "filterRomance": "Dating & Lovers ({count})",
+      "filterFamily": "Family ({count})",
+      "filterAffairs": "Affairs ({count})",
       "filterEnded": "Divorced & Ended ({count})",
-      "searchPlaceholder": "Search by actor or status...",
-      "emptyFiltered": "No relationship activity matching your current filter",
-      "emptyAll": "No relationship activity history recorded yet",
+      "scopeAll": "All Skyrim",
+      "scopeHousehold": "Household",
+      "scopeNpcSociety": "NPC Society",
+      "searchPlaceholder": "Search by actor, child, or event...",
+      "emptyFiltered": "No chronicle entries matching your current filter",
+      "emptyAll": "No society chronicle events recorded yet",
       "resetFilters": "Reset filters",
       "preExisting": "Pre-existing",
       "historical": "Historical",
-      "dayNumber": "Day {day}"
+      "dayNumber": "Day {day}",
+      "chapterToday": "Today — Day {day}",
+      "chapterDay": "Day {day} · {relative}",
+      "chapterHistorical": "Historical & Earlier",
+      "chapterUnknownDate": "Undated Events",
+      "entryMarried": "{actorA} and {actorB} were wed",
+      "entryEngaged": "{actorA} and {actorB} became engaged",
+      "entryEngagedInitiator": "{initiator} proposed to {other}",
+      "entryDating": "{actorA} and {actorB} started dating",
+      "entryDatingInitiator": "{initiator} began courting {other}",
+      "entryLover": "{actorA} and {actorB} became lovers",
+      "entryDivorced": "{actorA} and {actorB} divorced",
+      "entryDivorcedInitiator": "{initiator} divorced {other}",
+      "entryJilted": "{actorA} and {actorB} called off their engagement",
+      "entryJiltedInitiator": "{initiator} called off the engagement with {other}",
+      "entryExDating": "{actorA} and {actorB} broke up",
+      "entryExDatingInitiator": "{initiator} ended things with {other}",
+      "entryExLover": "{actorA} and {actorB} ended their affair",
+      "entryExLoverInitiator": "{initiator} ended the affair with {other}",
+      "entryStatusGeneric": "{actorA} and {actorB}: {status}",
+      "entryChildAdoptedPair": "{child} was adopted by {parentA} and {parentB}",
+      "entryChildAdoptedSingle": "{child} was adopted by {parent}",
+      "entryChildAdopted": "{child} joined the household",
+      "entryChildBornPair": "{child} was born to {parentA} and {parentB}",
+      "entryChildBornSingle": "{child} was born to {parent}",
+      "entryChildBorn": "{child} was born",
+      "entryChildExpectingPair": "{parentA} and {parentB} are expecting a child",
+      "entryChildExpectingSingle": "{parent} is expecting a child",
+      "entryChildTraining": "{child} began training at {location}",
+      "entryChildTrainingClass": "{child} began {className} training at {location}",
+      "entryAffairOngoing": "{cheater} began a secret affair with {partner} behind {victim}'s back",
+      "entryAffairPublic": "{cheater}'s affair with {partner} came to light ({victim})",
+      "entryAffairAllowed": "{cheater} and {partner} entered an open affair",
+      "entryAffairConfronted": "{victim} confronted {cheater} over {partner}",
+      "entryAffairEnded": "{cheater} ended an affair with {partner}",
+      "badgeBirth": "Birth",
+      "badgeAdoption": "Adoption",
+      "badgeExpecting": "Expecting",
+      "badgeTraining": "Academy",
+      "badgeAffair": "Affair",
+      "badgeAffairConfronted": "Confronted",
+      "badgeAffairSecret": "Secret Affair"
     }
   },
   "household": {
@@ -201,6 +273,7 @@
       "emptyDescription": "Your household does not have any adopted or natural children registered yet.",
       "openAdoption": "Open Child Adoption",
       "headerTitle": "Household Children",
+      "offEstateLabel": "Children Living Elsewhere",
       "adoptMore": "Adopt More",
       "childFallbackName": "Child {id}",
       "defaultHomePlayer": "Breezehome",
@@ -226,7 +299,33 @@
       "otherParentFallback": "Other Parent",
       "conceivedDate": "Conceived {date}",
       "removeTooltip": "Remove Child Record",
-      "viewDetailsTooltip": "View Child Details"
+      "viewDetailsTooltip": "View Child Details",
+      "searchPlaceholder": "Search children by name, parent, home, or academy...",
+      "filterAll": "All",
+      "filterExpecting": "Expecting",
+      "filterInfants": "Infants",
+      "filterYoung": "Young",
+      "filterTraining": "Training",
+      "filterAdults": "Adults",
+      "groupByStage": "By Stage",
+      "groupByHome": "By Home",
+      "unassignedHome": "No Assigned Home",
+      "groupExpecting": "Expecting",
+      "groupInfants": "Newborn Infants",
+      "groupYoung": "Young Children",
+      "groupTraining": "In Academy Training",
+      "groupAdults": "Adult Offspring",
+      "stageStepExpecting": "Expecting",
+      "stageStepInfant": "Infant",
+      "stageStepChild": "Child",
+      "stageStepTraining": "Training",
+      "stageStepAdult": "Adult",
+      "lifecycleTooltip": "Life Stage: {stage}",
+      "petBadge": "Pet: {name}",
+      "critterBadge": "Critter: {name}",
+      "trainingWithClass": "{className} — {location}",
+      "emptyFiltered": "No children match your current filter.",
+      "openParentTooltip": "Open profile for {name}"
     },
     "buffs": {
       "title": "Household Buffs Summary",
@@ -278,7 +377,29 @@
     }
   },
   "partners": {
-    "removeRecordTooltip": "Remove Relationship Record (Reset to Candidate)"
+    "removeRecordTooltip": "Remove Relationship Record (Reset to Candidate)",
+    "searchPlaceholder": "Search partners by name, race, or home...",
+    "filterAllActive": "All Active",
+    "filterPast": "Past",
+    "groupByStatus": "By Status",
+    "groupByHome": "By Home",
+    "sortRank": "Rank & Status",
+    "sortAffectionDesc": "Affection (High)",
+    "sortAffectionAsc": "Affection (Low)",
+    "sortName": "Name (A–Z)",
+    "viewGridTooltip": "Card Grid View",
+    "viewListTooltip": "Compact List View",
+    "emptyFiltered": "No partners match your current filter.",
+    "unassignedHome": "No Assigned Home",
+    "lowAffectionTooltip": "Low affection — spend time together before it decays further",
+    "lastSeenDays_one": "Seen {count}d ago",
+    "lastSeenDays_other": "Seen {count}d ago",
+    "lastSeenToday": "Seen today",
+    "sharedChildren_one": "{count} Child",
+    "sharedChildren_other": "{count} Children",
+    "expectingBadge": "Expecting",
+    "blessingTooltip": "Active Household Blessing: {name}",
+    "rankBadgeTooltip": "{rank} in Spouse Hierarchy"
   },
   "npcRelations": {
     "allPairs": {
@@ -286,12 +407,26 @@
       "allStatuses": "All Statuses",
       "title": "All NPC Relationship Pairs",
       "pairsCount": "{filtered} / {total} Pairs",
-      "searchPlaceholder": "Search by NPC name...",
+      "searchPlaceholder": "Search by NPC name or home...",
       "emptyTitle": "No relationship pairs found",
       "emptySubtitle": "Try adjusting your search query or status filter.",
       "removeTooltip": "Remove Relationship Record",
       "protagonist": "Protagonist",
-      "npcProfile": "NPC Profile"
+      "npcProfile": "NPC Profile",
+      "scopeAll": "All",
+      "scopeNpcOnly": "NPC–NPC",
+      "scopePlayer": "With Player",
+      "sortRecent": "Most Recent",
+      "sortStatus": "By Status",
+      "sortName": "Name (A–Z)",
+      "inspectBondTooltip": "Inspect relationship details",
+      "openBadge": "Open",
+      "affairBadge": "Affair",
+      "sharedChildren_one": "{count} Child",
+      "sharedChildren_other": "{count} Children",
+      "expectingBadge": "Expecting",
+      "filterActive": "All Active",
+      "filterPast": "Past"
     },
     "selector": {
       "searchPlaceholder": "Search name, race, plugin, or Form ID...",
@@ -314,7 +449,8 @@
   "matchmaking": {
     "manual": {
       "selectNpcA": "Select NPC A",
-      "selectNpcB": "Select NPC B"
+      "selectNpcB": "Select NPC B",
+      "bondStepLabel": "Bond"
     },
     "picker": {
       "statusWithPartner": "{status} with {partner}",
@@ -386,7 +522,9 @@
       "noMemoriesYet": "No memories generated yet for this pairing.",
       "generateMemories": "Generate Memories",
       "statusLabel": "Status:",
-      "applyMatch": "Apply Match"
+      "applyMatch": "Apply Match",
+      "defaultTagSynergy": "#RomanticSynergy",
+      "defaultTagLore": "#SkyrimLore"
     },
     "adoption": {
       "singleParentBadge": "Single Parent",
@@ -462,7 +600,19 @@
     "keyboardHint": "Navigate: {navKeys} {tabKey} • Select: {selectKeys}"
   },
   "npcDetail": {
+    "tabs": {
+      "profileBond": "Profile & Bond",
+      "housingFamily": "Housing & Family",
+      "rulesTechnical": "Rules & Technical",
+      "overviewLineage": "Overview & Lineage",
+      "petsAndCompanions": "Critters & Pets",
+      "technical": "Technical"
+    },
+    "technical": {
+      "formInfoTitle": "FormID & Plugin"
+    },
     "shell": {
+      "backButton": "Back",
       "backTooltip": "Back to Previous Page",
       "pluginTitle": "Plugin: {plugin}",
       "polygamyEnabled": "Polygamy: Enabled",
@@ -1117,5 +1267,236 @@
         "withoutDesc": "All core M.A.R.A.S features work standalone without SkyrimNet using (M) dialogue menus, deterministic daily rolls (Settings -> Fertility & Partner Agency), and Manual Matchmaking."
       }
     }
+  },
+  "properties": {
+      "loading": "Scanning player properties...",
+      "loadingView": "Loading properties...",
+      "capacity": {
+        "adultShort": "A",
+        "childShort": "C",
+        "occupancyShort": "{adults}A · {children}C",
+        "bedsShort": "{adults}A / {children}C"
+      },
+      "common": {
+        "cancel": "Cancel",
+        "save": "Save",
+        "refresh": "Refresh"
+      },
+      "tabs": {
+        "myProperties": "My Properties",
+        "sharedHomes": "Shared Spouse Homes",
+        "residentsAndShops": "Residents & Shops",
+        "bedsAndMarkers": "Beds & Markers",
+        "cellsAndDetails": "Neighborhood & Rooms"
+      },
+      "banner": {
+        "youAreIn": "Current Location",
+        "unknownLocation": "Unknown Location",
+        "registeredAs": "Registered: {name}",
+        "customHomePreview_one": "Custom Home ({count} room)",
+        "customHomePreview_other": "Custom Home ({count} rooms)",
+        "moveMarkerHere": "Move Marker Here",
+        "moveMarkerTooltip": "Relocate this house's home marker to where you are standing",
+        "rescan": "Re-scan",
+        "rescanTooltip": "Re-scan beds, child markers, and amenities in this house",
+        "registerHere": "Drop House Marker Here",
+        "tamrielBlocked": "Step inside a building or private estate to register a custom house.",
+        "customNamePlaceholder": "Optional custom house name (default: {fallback})",
+        "confirmRegister": "Confirm & Place Marker"
+      },
+      "empty": {
+        "title": "No Player Houses Registered Yet",
+        "description": "Walk into any vanilla or modded player home to register it automatically, or click \"Drop House Marker Here\" above while standing inside a custom house."
+      },
+      "list": {
+        "searchPlaceholder": "Filter houses or cities...",
+        "customTag": "Custom",
+        "selectPrompt": "Select a property to inspect."
+      },
+      "detail": {
+        "renameTooltip": "Rename property",
+        "customCellBadge": "Custom Room",
+        "customLocBadge": "Custom Home",
+        "originalName": "Original: {name}",
+        "teleport": "Teleport",
+        "summonTenants": "Summon Tenants",
+        "summonTooltip": "Teleport all non-follower residents assigned to this house back to its marker",
+        "moveMarker": "Move Marker",
+        "moveMarkerTooltip": "Move this house's home marker to where you currently stand",
+        "linkCell": "Link Current Room",
+        "linkCellTooltip": "Attach your current interior ({cell}) as an extra room or wing of this house.",
+        "moveAll": "Move All",
+        "unregister": "Unregister",
+        "confirmUnregister": "Confirm Remove",
+        "unregisterTooltip": "Unregister this empty house from M.A.R.A.S",
+        "unregisterBlockedTooltip": "Move out all residents before unregistering this house.",
+        "missingModWarning": "This house plugin appears to have been uninstalled. Use \"Move All\" to relocate any residents to another property, then unregister this entry.",
+        "missingMarkerWarning": "The home marker for this house is missing. Walk inside the house and click \"Move Marker\" to recreate it."
+      },
+      "readiness": {
+        "fullHearthfire": "Full Hearthfire",
+        "customConfigured": "Custom Configured",
+        "partialBedsOnly": "Partial (Beds Only)",
+        "basicSandboxOnly": "Basic Living Only"
+      },
+      "exterior": {
+        "none": "Interior Only",
+        "city": "City Residence",
+        "homestead": "Private Yard / Homestead",
+        "customWorldspace": "Private Estate"
+      },
+      "capabilities": {
+        "title": "House Layout & Beds",
+        "bedsAndOccupancy": "Beds & Occupancy",
+        "adultsLabel": "Adults",
+        "childrenLabel": "Children",
+        "sceneSlotsTitle": "Child Scene Slots",
+        "childMarkersShort": "Child Markers",
+        "adultBeds": "Adult Beds",
+        "childBeds": "Child Beds",
+        "slots": "slots",
+        "beds": "beds",
+        "adultBedBreakdown": "{double} double · {single} single",
+        "adultOverCapHint": "More adult spouses assigned than detected sleep slots (soft warning — assignment is not blocked).",
+        "childOverCapHint": "More children assigned than detected child beds (soft warning — extra children share beds or roam peacefully).",
+        "sandboxCapHint": "Up to {limit} children join Hearthfire interactive scenes per house; extras still live and play peacefully.",
+        "sandboxLimit": "Scene slots: {count}/{limit}",
+        "visitToScan": "Visit interior to scan beds",
+        "grounds": "Surroundings",
+        "childMarkersTitle": "Hearthfire Child Markers",
+        "boundChest": "Bound Chest: {name}",
+        "cellsTitle": "Linked Rooms / Wings ({count})",
+        "anchorTag": "Main",
+        "unlinkCellTooltip": "Unlink manually added room",
+        "amenitiesTitle": "Crafting & Amenities",
+        "cityPoisTitle": "Nearby Places in {city}"
+      },
+      "markers": {
+        "sandboxHome": "Home Area",
+        "sandboxRoom": "Children's Room",
+        "sandboxOutside": "Outside Play",
+        "patrolChores": "Chores",
+        "childChest": "Child Chest",
+        "dollMarker": "Doll / Toy",
+        "diningTable": "Dining Table",
+        "practiceDummy": "Practice Dummy",
+        "sceneMarker": "Scene Markers",
+        "petDoor": "Pet Door",
+        "customTag": "Custom"
+      },
+      "customMarkers": {
+        "title": "Custom Child-Support Markers",
+        "subtitle": "Stand inside this house or yard to drop markers where you stand or bind the nearest chest.",
+        "stepInsideHint": "Visit this property in-game to place markers or bind a child chest.",
+        "dropHere": "Drop Here",
+        "bindChest": "Bind Nearest Chest",
+        "clear": "Clear",
+        "nativeBadge": "Native",
+        "customBadge": "Custom",
+        "missingBadge": "Missing",
+        "slotSandboxHome": "Main Home Marker",
+        "slotSandboxRoom": "Children's Room Marker",
+        "slotSandboxOutside": "Outside Play Marker",
+        "slotPatrolChores1": "Chores Patrol Marker 1",
+        "slotPatrolChores2": "Chores Patrol Marker 2",
+        "slotDollMarker": "Doll / Toy Play Marker",
+        "slotChildChest": "Child Gift Chest"
+      },
+      "amenities": {
+        "alchemy": "Alchemy Lab",
+        "enchanting": "Arcane Enchanter",
+        "forge": "Forge",
+        "grindstone": "Grindstone",
+        "workbench": "Workbench",
+        "tanning": "Tanning Rack",
+        "smelter": "Smelter",
+        "cooking": "Cooking Pot",
+        "shrine": "Shrine"
+      },
+      "poi": {
+        "market": "Market",
+        "tavern": "Tavern",
+        "shop": "Shop",
+        "temple": "Temple",
+        "guild": "Guild",
+        "pier": "Pier / Docks",
+        "plaza": "Plaza",
+        "palace": "Palace / Keep"
+      },
+      "shops": {
+        "title": "Housed Spouse Shops",
+        "count": "{count} shop type(s)",
+        "empty": "No spouses currently operate shops in this home. Assign a spouse (Affection > 50) to open a household store.",
+        "availableHere": "Available Services Here",
+        "general": "General Goods",
+        "apothecary": "Apothecary",
+        "blacksmith": "Blacksmith",
+        "fletcher": "Fletcher",
+        "hunter": "Hunter",
+        "innkeeper": "Innkeeper / Food",
+        "jeweler": "Jeweler",
+        "spells": "Spell Tomes",
+        "tailor": "Tailor / Clothes"
+      },
+      "schedule": {
+        "label": "Daily Routine",
+        "stay": "Stay",
+        "commute": "Commute",
+        "original": "Original",
+        "stayTooltip": "Live and spend time at this player home (with optional daytime city outings when in a city).",
+        "commuteTooltip": "Home-city commuter: keep daytime job/shop/routine in their home city and return to this house to sleep and relax off-work.",
+        "commuteDisabledTooltip": "Available only when this house is in the spouse's home city.",
+        "originalTooltip": "Keep their full original Skyrim AI schedule while remaining registered to this household."
+      },
+      "tenants": {
+        "title": "Residents & Family Units",
+        "assignBtn": "Assign Spouse / Family",
+        "empty": "No residents currently live here. Click \"Assign Spouse / Family\" to move a spouse or family unit in.",
+        "playerChildrenUnit": "Player Children (Single Parent)",
+        "homeCityBadge": "Home City",
+        "homeCityTooltip": "This house is in this spouse's home city — Commute (Off-Work) routine is available.",
+        "outingBadge": "Out at {place}",
+        "moveFamily": "Move Family",
+        "move": "Move",
+        "moveFamilyTooltip": "Move this spouse and their children to another player house",
+        "sendBack": "Send Back",
+        "sendBackTooltip": "Return spouse to their original Skyrim home",
+        "cannotRemoveTooltip": "Cannot send spouse away while you have children living together — move the family to another house instead.",
+        "visitingAdults": "Visiting Adult Children",
+        "visitingTag": "Visiting"
+      },
+      "assignModal": {
+        "title": "Assign to {house}",
+        "noCandidates": "All married spouses and sole-custody children already live in this house.",
+        "currentlyAt": "At {home}",
+        "unassigned": "Unassigned",
+        "movesWithKids": "Moves with children: {kids}",
+        "initialSchedule": "Initial Daily Routine",
+        "confirm": "Move In"
+      },
+      "moveModal": {
+        "titleSingle": "Move {name}",
+        "titleAll": "Move All Residents from {house}",
+        "noDestinations": "Register another player house first to move residents.",
+        "pickDestination": "Choose the destination player house:",
+        "confirm": "Move Residents"
+      },
+      "shared": {
+        "activeTitle": "Homes Shared by Your Spouses",
+        "count": "{count} shared home(s)",
+        "empty": "No spouses are currently sharing their personal homes with you. Talk to a married spouse (Affection > 50) in-game to ask to share their home.",
+        "markOnMap": "Mark on Map",
+        "markOnMapTooltip": "Activate quest objective pointing to this shared home on your map",
+        "beds": "{count} shared bed(s)",
+        "doors": "{count} unlocked door(s)",
+        "noTrespassing": "No Trespassing",
+        "livesHere": "Lives here",
+        "movedTo": "Moved to {home}",
+        "stopSharing": "Stop Sharing",
+        "otherSpousesTitle": "Other Married Spouses' Homes ({count})",
+        "askInDialogueHint": "Ask in dialogue (Affection > 50) to share",
+        "notSharedYet": "Not shared",
+        "noPrivateHome": "No personal home in Skyrim"
+      }
   }
 }

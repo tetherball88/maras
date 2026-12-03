@@ -69,6 +69,9 @@ namespace MARAS::State {
         // Optional inline extension magic inside 'MKMK' (omitted when no Phase 3 relationship lifecycle state exists)
         inline constexpr std::uint32_t kExtRelationshipStateREL1 = MakeFourCC('R', 'E', 'L', '1');
 
+        // Optional inline extension magic inside 'PHOU' (omitted when all houses/tenants use default metadata)
+        inline constexpr std::uint32_t kExtPropertyMetaPHX1 = MakeFourCC('P', 'H', 'X', '1');
+
         // Optional inline extension magic inside 'PLCH' (omitted when all Phase 7 child/forcegreet state is default/empty)
         inline constexpr std::uint32_t kExtPlayerChildrenStatePLC1 = MakeFourCC('P', 'L', 'C', '1');
 

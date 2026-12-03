@@ -71,6 +71,8 @@ Function Maintenance()
     UnregisterForModEvent("maras_affair_resolved")
     RegisterForModEvent("maras_partner_home_arrival_event", "OnMarasPartnerHomeArrivalEvent")
     RegisterForModEvent("maras_stop_polygamy_quest", "OnStopPolygamyQuest")
+    RegisterForModEvent("maras_track_shared_home", "OnMarasTrackSharedHome")
+    RegisterForModEvent("maras_player_house_cell_changed", "OnMarasPlayerHouseCellChanged")
 
     int fertilityEngine = TTM_ServiceFertility.GetActiveEngine()
     if (fertilityEngine == 1)
@@ -384,6 +386,24 @@ EndEvent
 
 Event OnStopPolygamyQuest(string eventName, string strArg, float numArg, Form sender)
     StopAndResetPolygamyQuest()
+EndEvent
+
+Event OnMarasTrackSharedHome(string eventName, string strArg, float numArg, Form sender)
+    Actor spouse = sender as Actor
+    if (spouse != None)
+        TTM_ServiceSpouseAssets.StartQuest(spouse)
+    endif
+EndEvent
+
+Event OnMarasPlayerHouseCellChanged(string eventName, string strArg, float numArg, Form sender)
+    TTM_ServiceChildrenLogic childrenLogicQst = TTM_Data.GetChildLogicQuest() as TTM_ServiceChildrenLogic
+    if (childrenLogicQst != None)
+        int houseId = 0
+        if (sender != None)
+            houseId = sender.GetFormID()
+        endif
+        childrenLogicQst.OnPlayerCustomHouseCellChanged(houseId, numArg > 0.5)
+    endif
 EndEvent
 
 Function StopAndResetPolygamyQuest()

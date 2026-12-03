@@ -9,6 +9,7 @@
 #include "maras/domain/lineage/NamePool.h"
 #include "maras/domain/lineage/PaternityActionRules.h"
 #include "maras/domain/lineage/TrainingCatalog.h"
+#include "maras/domain/lineage/VanillaChildImportRules.h"
 #include "maras/foundation/IRng.h"
 #include "maras/projection/PerspectiveView.h"
 #include "maras/state/SpatialActorSnapshot.h"
@@ -29,6 +30,14 @@ namespace MARAS::Tests {
         struct StubLineageMeta final : public IActorMetadataProvider {
             std::unordered_map<ActorId, std::string> names{};
             std::unordered_map<ActorId, BaseId> baseIds{};
+            std::unordered_map<ActorId, ActorSex> sexes{};
+
+            ActorSex GetSex(ActorId actorId) const noexcept override {
+                if (const auto it = sexes.find(actorId); it != sexes.end()) {
+                    return it->second;
+                }
+                return IActorMetadataProvider::GetSex(actorId);
+            }
 
             std::string GetActorName(ActorId actorId) const override {
                 if (const auto it = names.find(actorId); it != names.end()) {
@@ -1967,6 +1976,169 @@ namespace MARAS::Tests {
 
             const std::string g = BuildChildProfileGenerationGuidance(in);
             MARAS_CHECK(g.find("MIXED-HERITAGE LINEAGE (Ohmes-kin)") != std::string::npos);
+        }
+    }
+
+    MARAS_TEST(DomainLineage, VanillaChildImport_SingleAndPairedParents) {
+        WorldState ws{};
+        StubLineageMeta meta{};
+        const RefId milaRef{ 0x0001A679u };
+        const BaseId milaBase{ 0x00013BA9u };
+        const RefId carlottaRef{ 0x0001A678u };
+        const BaseId carlottaBase{ 0x00013BA8u };
+        const RefId fatherRef{ 0x0001A601u };
+        const BaseId fatherBase{ 0x00013B01u };
+        const RefId loverRef{ 0x0001A602u };
+
+        meta.sexes[ActorId{ carlottaRef.raw() }] = ActorSex::Female;
+        meta.sexes[ActorId{ fatherRef.raw() }] = ActorSex::Male;
+        meta.baseIds[ActorId{ fatherRef.raw() }] = fatherBase;
+
+        // 1. Single mother + child both spawned (Carlotta <-> Mila)
+        {
+            const auto plan = PlanVanillaChildImport(
+                ws.Snapshot(),
+                VanillaChildImportCandidate{
+                    .childBaseId = milaBase, .childRefId = milaRef,
+                    .parentABaseId = carlottaBase, .parentARefId = carlottaRef,
+                    .isAdopted = false },
+                meta);
+            MARAS_CHECK(plan.shouldRegisterNow);
+            MARAS_CHECK(!plan.shouldDeferPending);
+            MARAS_CHECK_EQ(plan.guardianA, ActorId{ carlottaRef.raw() });
+            MARAS_CHECK(plan.guardianB.IsNull());
+            MARAS_CHECK_EQ(plan.bioMother, ActorId{ carlottaRef.raw() });
+            MARAS_CHECK(plan.bioFather.IsNull());
+        }
+
+        // 2. Reversed slot order (father in slot A, mother in slot B): bio parents strictly by sex
+        {
+            const auto plan = PlanVanillaChildImport(
+                ws.Snapshot(),
+                VanillaChildImportCandidate{
+                    .childBaseId = milaBase, .childRefId = milaRef,
+                    .parentABaseId = fatherBase, .parentARefId = fatherRef,
+                    .parentBBaseId = carlottaBase, .parentBRefId = carlottaRef,
+                    .isAdopted = false },
+                meta);
+            MARAS_CHECK(plan.shouldRegisterNow);
+            MARAS_CHECK_EQ(plan.bioMother, ActorId{ carlottaRef.raw() });
+            MARAS_CHECK_EQ(plan.bioFather, ActorId{ fatherRef.raw() });
+        }
+
+        // 3. Single authored parent with Married + Lover partners: infers Married spouse deterministically
+        {
+            ws.relationships.Write().GetOrCreateEdge(ActorId{ carlottaRef.raw() }, ActorId{ loverRef.raw() }).status =
+                RelationshipStatus::Lover;
+            ws.relationships.Write().GetOrCreateEdge(ActorId{ carlottaRef.raw() }, ActorId{ fatherRef.raw() }).status =
+                RelationshipStatus::Married;
+            const auto plan = PlanVanillaChildImport(
+                ws.Snapshot(),
+                VanillaChildImportCandidate{
+                    .childBaseId = milaBase, .childRefId = milaRef,
+                    .parentABaseId = carlottaBase, .parentARefId = carlottaRef,
+                    .isAdopted = false },
+                meta);
+            MARAS_CHECK(plan.shouldRegisterNow);
+            MARAS_CHECK(!plan.shouldDeferPending);
+            MARAS_CHECK_EQ(plan.guardianA, ActorId{ carlottaRef.raw() });
+            MARAS_CHECK_EQ(plan.guardianB, ActorId{ fatherRef.raw() });
+            MARAS_CHECK_EQ(plan.bioMother, ActorId{ carlottaRef.raw() });
+            MARAS_CHECK_EQ(plan.bioFather, ActorId{ fatherRef.raw() });
+        }
+
+        // 4. Adopted child clears bioMother/bioFather; unknown-sex slot A doesn't steal bioMother from female slot B
+        {
+            const auto [adoptM, adoptF] = AssignBioParentsBySex(
+                ActorId{ carlottaRef.raw() }, ActorSex::Female, ActorId{ fatherRef.raw() }, ActorSex::Male, true);
+            MARAS_CHECK(adoptM.IsNull());
+            MARAS_CHECK(adoptF.IsNull());
+
+            const auto [mixM, mixF] = AssignBioParentsBySex(
+                ActorId{ fatherRef.raw() }, ActorSex::Unknown, ActorId{ carlottaRef.raw() }, ActorSex::Female, false);
+            MARAS_CHECK_EQ(mixM, ActorId{ carlottaRef.raw() });
+            MARAS_CHECK_EQ(mixF, ActorId{ fatherRef.raw() });
+        }
+    }
+
+    MARAS_TEST(DomainLineage, VanillaChildImport_DivorceAndPendingDeferral) {
+        WorldState ws{};
+        StubLineageMeta meta{};
+        const RefId childRef{ 0x0002A001u };
+        const BaseId childBase{ 0x0002B001u };
+        const RefId motherRef{ 0x0002A010u };
+        const BaseId motherBase{ 0x0002B010u };
+        const RefId fatherRef{ 0x0002A020u };
+        const BaseId fatherBase{ 0x0002B020u };
+
+        meta.sexes[ActorId{ motherRef.raw() }] = ActorSex::Female;
+        meta.sexes[ActorId{ fatherRef.raw() }] = ActorSex::Male;
+        meta.sexes[ActorId{ fatherBase.raw() }] = ActorSex::Male;
+
+        // 1. Divorced parents where parent B (father) has non-vanilla main-tier commitment (Married to Player)
+        {
+            auto& divorced = ws.relationships.Write().GetOrCreateEdge(
+                ActorId{ motherRef.raw() }, ActorId{ fatherRef.raw() });
+            divorced.status = RelationshipStatus::Divorced;
+            divorced.originalStatus = RelationshipStatus::Married;
+
+            auto& playerEdge = ws.relationships.Write().GetOrCreateEdge(
+                ActorId::Player(), ActorId{ fatherRef.raw() });
+            playerEdge.status = RelationshipStatus::Married;
+            playerEdge.originalStatus = RelationshipStatus::Unknown;
+
+            const auto plan = PlanVanillaChildImport(
+                ws.Snapshot(),
+                VanillaChildImportCandidate{
+                    .childBaseId = childBase, .childRefId = childRef,
+                    .parentABaseId = motherBase, .parentARefId = motherRef,
+                    .parentBBaseId = fatherBase, .parentBRefId = fatherRef,
+                    .isAdopted = false },
+                meta);
+            MARAS_CHECK(plan.shouldRegisterNow);
+            MARAS_CHECK(!plan.shouldDeferPending);
+            MARAS_CHECK_EQ(plan.guardianA, ActorId{ fatherRef.raw() });
+            MARAS_CHECK(plan.guardianB.IsNull());
+            MARAS_CHECK_EQ(plan.bioMother, ActorId{ motherRef.raw() });
+            MARAS_CHECK_EQ(plan.bioFather, ActorId{ fatherRef.raw() });
+        }
+
+        // 2. Unspawned child -> deferred only (not registered yet)
+        {
+            const auto plan = PlanVanillaChildImport(
+                ws.Snapshot(),
+                VanillaChildImportCandidate{
+                    .childBaseId = childBase, .childRefId = {},
+                    .parentABaseId = motherBase, .parentARefId = motherRef,
+                    .parentBBaseId = fatherBase, .parentBRefId = {},
+                    .isAdopted = false },
+                meta);
+            MARAS_CHECK(!plan.shouldRegisterNow);
+            MARAS_CHECK(plan.shouldDeferPending);
+            MARAS_CHECK_EQ(plan.pendingEntry.childBaseId, childBase);
+            MARAS_CHECK_EQ(plan.pendingEntry.parentARefId, motherRef);
+            MARAS_CHECK_EQ(plan.pendingEntry.parentBBaseId, fatherBase);
+            MARAS_CHECK(plan.pendingEntry.parentBRefId.IsNull());
+        }
+
+        // 3. Spawned child + spawned mother + unspawned father -> registers now AND defers pending for father
+        {
+            const auto plan = PlanVanillaChildImport(
+                ws.Snapshot(),
+                VanillaChildImportCandidate{
+                    .childBaseId = childBase, .childRefId = childRef,
+                    .parentABaseId = motherBase, .parentARefId = motherRef,
+                    .parentBBaseId = fatherBase, .parentBRefId = {},
+                    .isAdopted = false },
+                meta);
+            MARAS_CHECK(plan.shouldRegisterNow);
+            MARAS_CHECK(plan.shouldDeferPending);
+            MARAS_CHECK_EQ(plan.guardianA, ActorId{ motherRef.raw() });
+            MARAS_CHECK(plan.guardianB.IsNull());
+            MARAS_CHECK_EQ(plan.bioMother, ActorId{ motherRef.raw() });
+            MARAS_CHECK_EQ(plan.bioFather, ActorId{ fatherBase.raw() });
+            MARAS_CHECK_EQ(plan.pendingEntry.childRefId, childRef);
+            MARAS_CHECK_EQ(plan.pendingEntry.parentBBaseId, fatherBase);
         }
     }
 

@@ -2,8 +2,9 @@ import React from 'react'
 import { useTranslation } from '../../i18n'
 import { RelationshipPair, RelationshipStatus, AffairStatus, AffairStage } from '../../types'
 import { PLAYER_FORM_ID } from '../../data/mockData'
-import { StatusBadge } from '../shared/StatusBadge'
+import { StatusBadge, StatusIcon } from '../shared/StatusBadge'
 import { AffectionBar } from '../shared/AffectionBar'
+import { TechnicalBadge } from '../shared/TechnicalBadge'
 import { AppTooltip } from '../shared/AppTooltip'
 import { useMarasStore } from '../../store/useMarasStore'
 import { confirmRemoveRelationship } from '../../store/useModalStore'
@@ -90,40 +91,35 @@ export const NpcPartnerGroup: React.FC<NpcPartnerGroupProps> = ({
             <div
               key={idx}
               onClick={() => onSelectPartner(partnerId)}
-              className="bg-panel-raised border border-border-subtle hover:border-border-strong hover:bg-interactive-hover rounded-md p-[0.5rem] flex items-center justify-between gap-[0.75rem] transition-all cursor-pointer"
+              className="obs-plate obs-plate-interactive px-[0.625rem] py-[0.5rem] flex items-center justify-between gap-[0.625rem]"
             >
-              <div className="flex items-center gap-[0.625rem] min-w-0 flex-1">
-                {isPlayer ? (
-                  <Crown className="w-[1em] h-[1em] text-accent flex-shrink-0" />
+              <div className="flex items-center gap-[0.5625rem] min-w-0 flex-1">
+                {r.status !== RelationshipStatus.Unknown && r.status !== RelationshipStatus.Candidate ? (
+                  <StatusIcon status={r.status} size="1.875rem" showTooltip={false} />
                 ) : (
-                  <User className="w-[1em] h-[1em] text-foreground-muted flex-shrink-0" />
-                )}
-                <div className="min-w-0">
-                  <div className="text-xs font-semibold text-foreground-primary truncate">
-                    {partnerName}
-                  </div>
-                  <div className="text-[0.6875rem] text-foreground-muted flex items-center gap-[0.375rem] flex-wrap">
-                    <span className="font-mono">{partnerId}</span>
-                    <span>•</span>
-                    <span>{partnerRace}</span>
-                    {partnerPlugin && (
-                      <>
-                        <span>•</span>
-                        <span
-                          className="font-mono text-[0.625rem] text-foreground-muted bg-panel-inset px-[0.25rem] py-[0.0625rem] rounded border border-border-subtle truncate max-w-[6.5rem]"
-                          title={t('npcDetail.shell.pluginTitle', { plugin: partnerPlugin })}
-                        >
-                          {partnerPlugin}
-                        </span>
-                      </>
+                  <span className="medallion w-[1.875rem] h-[1.875rem]">
+                    {isPlayer ? (
+                      <Crown className="w-[0.9rem] h-[0.9rem] text-accent" />
+                    ) : (
+                      <User className="w-[0.9rem] h-[0.9rem] text-foreground-muted" />
                     )}
+                  </span>
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-bold text-foreground-primary flex items-center gap-[0.375rem] min-w-0">
+                    {isPlayer && <Crown className="w-[0.85em] h-[0.85em] text-accent shrink-0" />}
+                    <span className="truncate">{partnerName}</span>
+                    <TechnicalBadge formId={partnerId} pluginName={partnerPlugin} />
+                  </div>
+                  <div className="text-[0.6875rem] text-foreground-muted truncate">
+                    {partnerRace}
                   </div>
                 </div>
               </div>
 
-              {/* Show affection bar if in romantic relationship with player (Married, Engaged, Dating, Lover) */}
+              {/* Show affection bar if in romantic relationship with player (container-query hidden on narrow) */}
               {hasAffection && (
-                <div className="w-[6rem] flex-shrink-0 hidden sm:block">
+                <div className="w-[5.75rem] shrink-0 cq-hide-narrow">
                   <AffectionBar value={aff} size="sm" />
                 </div>
               )}

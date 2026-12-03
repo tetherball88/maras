@@ -3,6 +3,7 @@ import { useTranslation } from '../../../i18n'
 import { useMarasStore } from '../../../store/useMarasStore'
 import { SectionCard } from '../../shared/SectionCard'
 import { SelectInput } from '../../shared/SelectInput'
+import { AppTooltip } from '../../shared/AppTooltip'
 import { ChildRelocationModal } from '../ChildRelocationModal'
 import { ChildTrainingModal } from '../ChildTrainingModal'
 import { PLAYER_FORM_ID } from '../../../data/mockData'
@@ -230,21 +231,21 @@ export const ChildProfileResidenceSection: React.FC<ChildProfileResidenceSection
                 {t('npcDetail.childResidence.status')}
               </span>
               <span
-                className={`inline-flex items-center gap-[0.25rem] px-[0.375rem] py-[0.125rem] rounded text-[0.6875rem] font-bold ${stage === 'unborn'
-                  ? 'bg-pink-500/20 text-pink-300 border border-pink-500/30'
+                className={`inline-flex items-center gap-[0.25rem] px-[0.4375rem] py-[0.125rem] rounded-sm text-[0.6875rem] font-bold ${stage === 'unborn'
+                  ? 'bg-status-rose-soft text-status-rose border border-status-rose/40'
                   : stage === 'infant'
-                    ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
+                    ? 'bg-accent-soft text-accent-bright border border-border-strong'
                     : stage === 'training'
-                      ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
+                      ? 'bg-status-rose-soft text-status-rose border border-status-rose/40'
                       : stage === 'adult'
-                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                        ? 'bg-accent-soft text-accent-bright border border-border-strong'
                         : !hasRefID
-                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                          ? 'bg-status-success-soft text-status-success border border-status-success/40'
                           : !childRecord
-                            ? 'bg-status-success-soft text-status-success border border-status-success'
+                            ? 'bg-status-success-soft text-status-success border border-status-success/40'
                             : childRecord.isAdopted !== false
-                              ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                              : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                              ? 'bg-accent-soft text-accent-bright border border-border-strong'
+                              : 'bg-status-success-soft text-status-success border border-status-success/40'
                   }`}
               >
                 {stage === 'unborn' ? (
@@ -303,12 +304,11 @@ export const ChildProfileResidenceSection: React.FC<ChildProfileResidenceSection
                 )}
               </span>
               {hasBeastblood && (
-                <span
-                  className="inline-flex items-center gap-[0.25rem] ml-[0.375rem] px-[0.375rem] py-[0.125rem] rounded text-[0.6875rem] font-bold bg-amber-600/20 text-amber-200 border border-amber-500/40"
-                  title={t('npcDetail.childResidence.beastbloodInheritedTooltip')}
-                >
-                  <span>{t('npcDetail.shell.badgeBeastblood')}</span>
-                </span>
+                <AppTooltip content={t('npcDetail.childResidence.beastbloodInheritedTooltip')}>
+                  <span className="inline-flex items-center gap-[0.25rem] ml-[0.375rem] px-[0.375rem] py-[0.125rem] rounded text-[0.6875rem] font-bold bg-amber-600/20 text-amber-200 border border-amber-500/40">
+                    <span>{t('npcDetail.shell.badgeBeastblood')}</span>
+                  </span>
+                </AppTooltip>
               )}
             </div>
 
@@ -535,7 +535,7 @@ export const ChildProfileResidenceSection: React.FC<ChildProfileResidenceSection
                 <div className="flex items-center justify-between gap-[0.75rem]">
                   <div>
                     <span className="font-semibold text-foreground-primary flex items-center gap-[0.375rem]">
-                      <GraduationCap className="w-[1em] h-[1em] text-purple-400" />
+                      <GraduationCap className="w-[1em] h-[1em] text-accent" />
                       <span>{t('npcDetail.childResidence.trainingSectionTitle')}</span>
                     </span>
                     <p className="text-[0.6875rem] text-foreground-muted mt-[0.125rem]">
@@ -547,9 +547,9 @@ export const ChildProfileResidenceSection: React.FC<ChildProfileResidenceSection
                   </div>
                   <button
                     onClick={() => setIsTrainingModalOpen(true)}
-                    className="text-xs font-semibold px-[0.875rem] py-[0.4375rem] rounded border transition-colors flex items-center gap-[0.375rem] flex-shrink-0 text-purple-100 bg-purple-600/25 hover:bg-purple-600/40 border-purple-500/45 cursor-pointer"
+                    className="text-xs font-semibold px-[0.875rem] py-[0.4375rem] rounded-sm border transition-colors flex items-center gap-[0.375rem] flex-shrink-0 text-foreground-onAccent bg-accent hover:bg-accent-bright border-border-accent shadow-glow cursor-pointer"
                   >
-                    <GraduationCap className="w-[0.95em] h-[0.95em] text-purple-300" />
+                    <GraduationCap className="w-[0.95em] h-[0.95em]" />
                     <span>
                       {hasRefID
                         ? t('npcDetail.childResidence.despawnAndTrainBtn')

@@ -25,56 +25,6 @@ namespace MARAS {
         return instance;
     }
 
-    void FactionReconciler::RegisterFactionAddedListener(FactionAddedCallback callback) {
-        if (!callback) {
-            return;
-        }
-        std::unique_lock lock(mutex_);
-        addedListeners_.push_back(std::move(callback));
-        hasListeners_.store(true, std::memory_order_release);
-    }
-
-    void FactionReconciler::RegisterFactionRemovedListener(FactionRemovedCallback callback) {
-        if (!callback) {
-            return;
-        }
-        std::unique_lock lock(mutex_);
-        removedListeners_.push_back(std::move(callback));
-        hasListeners_.store(true, std::memory_order_release);
-    }
-
-    void FactionReconciler::NotifyFactionAdded(RE::Actor* a_actor, RE::TESFaction* a_faction, std::int8_t a_rank) {
-        if (!HasListeners()) {
-            return;
-        }
-        std::vector<FactionAddedCallback> listeners;
-        {
-            std::shared_lock lock(mutex_);
-            listeners = addedListeners_;
-        }
-        for (const auto& listener : listeners) {
-            if (listener) {
-                listener(a_actor, a_faction, a_rank);
-            }
-        }
-    }
-
-    void FactionReconciler::NotifyFactionRemoved(RE::Actor* a_actor, RE::TESFaction* a_faction) {
-        if (!HasListeners()) {
-            return;
-        }
-        std::vector<FactionRemovedCallback> listeners;
-        {
-            std::shared_lock lock(mutex_);
-            listeners = removedListeners_;
-        }
-        for (const auto& listener : listeners) {
-            if (listener) {
-                listener(a_actor, a_faction);
-            }
-        }
-    }
-
     namespace {
 
         class EngineFamilyMetadataProvider final : public State::IActorMetadataProvider {
@@ -395,7 +345,14 @@ namespace MARAS {
             (void)ApplyMembershipOp(actor, fc.GetFrostmoonWerewolvesFaction(), State::FactionMembershipOp::EnsurePresent, 0, true);
         }
 
-        ReconcileMerchantFactions(actor, plan.isHousedAdultTenant, plan.isRelevantAdult);
+        // For home-city commuters who already operate a native Skyrim shop (MerchantFaction on base),
+        // skip adding duplicate MARAS housed merchant factions so their city store never clashes.
+        const bool suppressHousedShopForCommuter =
+            plan.isCommuteOffWork && IsNativeBaseFaction(actor, fc.GetMerchantFaction());
+        ReconcileMerchantFactions(
+            actor,
+            plan.isHousedAdultTenant && !suppressHousedShopForCommuter,
+            plan.isRelevantAdult);
     }
 
     void FactionReconciler::ReconcileChildFactions(

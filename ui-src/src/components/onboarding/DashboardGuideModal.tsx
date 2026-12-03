@@ -379,7 +379,7 @@ export const DashboardGuideModal: React.FC = () => {
       aria-label={t('onboarding.guide.title')}
     >
       <div
-        className="w-full max-w-[54rem] max-h-[82vh] rounded-lg border border-border-strong bg-window shadow-window flex flex-col overflow-hidden"
+        className="w-full max-w-[54rem] max-h-[82vh] rounded-lg border border-border-strong maras-modal-surface flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

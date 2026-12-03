@@ -2,6 +2,7 @@ import React from 'react'
 import { useTranslation } from '../../../i18n'
 import { useMarasStore } from '../../../store/useMarasStore'
 import { SectionCard } from '../../shared/SectionCard'
+import { AppTooltip } from '../../shared/AppTooltip'
 import { Cpu } from 'lucide-react'
 
 interface AiPackageSectionProps {
@@ -28,9 +29,9 @@ export const AiPackageSection: React.FC<AiPackageSectionProps> = ({
           </label>
           <div className="p-[0.5rem] bg-panel-inset border border-border-subtle rounded text-accent-bright font-mono text-[0.6875rem] flex items-center gap-[0.375rem]">
             <Cpu className="w-[1em] h-[1em] text-accent flex-shrink-0" />
-            <span className="truncate" title={currentPackage}>
-              {currentPackage}
-            </span>
+            <AppTooltip content={currentPackage}>
+              <span className="truncate">{currentPackage}</span>
+            </AppTooltip>
           </div>
         </div>
       </div>

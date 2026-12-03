@@ -18,15 +18,15 @@ export const AffectionBar: React.FC<AffectionBarProps> = ({
 
   let indicatorColor = 'bg-accent'
   if (clampedValue >= 70) {
-    indicatorColor = 'bg-status-success'
+    indicatorColor = 'bg-gradient-to-r from-status-success via-accent to-accent-bright'
   } else if (clampedValue >= 40) {
-    indicatorColor = 'bg-accent'
+    indicatorColor = 'bg-gradient-to-r from-accent-deep to-accent-bright'
   } else {
     indicatorColor = 'bg-status-warning'
   }
 
   const heightClass =
-    size === 'sm' ? 'h-[0.375rem]' : size === 'lg' ? 'h-[0.75rem]' : 'h-[0.5rem]'
+    size === 'sm' ? 'h-[0.3125rem]' : size === 'lg' ? 'h-[0.625rem]' : 'h-[0.4375rem]'
 
   return (
     <div className={`flex items-center gap-[0.5rem] w-full ${className}`}>
@@ -36,7 +36,7 @@ export const AffectionBar: React.FC<AffectionBarProps> = ({
         indicatorClassName={indicatorColor}
       />
       {showLabel && (
-        <span className="text-xs font-mono font-semibold text-foreground-secondary min-w-[2.25rem] text-right">
+        <span className="text-xs rpg-num text-accent-bright min-w-[2.25rem] text-right">
           {clampedValue}%
         </span>
       )}

@@ -6,6 +6,7 @@ import {
 import { useModalStore } from './useModalStore'
 import { useLocaleStore } from './useLocaleStore'
 import { useCompatibilityStore } from './useCompatibilityStore'
+import { usePropertyStore } from './usePropertyStore'
 import { t } from '../i18n'
 import {
   NPCProfile,
@@ -26,6 +27,7 @@ declare global {
     receiveMARASLocale?: (data: LocalePayload | string) => void
     receiveMARASOverview?: (data: any) => void
     receiveMARASBuffs?: (data: any) => void
+    receiveMARASProperties?: (data: any) => void
     receiveMARASCompatibility?: (data: any) => void
     receiveNPCList?: (list: any[] | string) => void
     receiveNPCDetail?: (detail: any) => void
@@ -208,6 +210,14 @@ export function initializeUIBridge() {
     useCompatibilityStore.getState().setCompatibilityData(data)
   }
 
+  // 1a3. Receive Properties Snapshot from C++
+  window.receiveMARASProperties = (raw: any) => {
+    const data = parsePayload(raw)
+    if (!data || typeof data !== 'object') return
+    console.log('[UIBridge] receiveMARASProperties payload:', data)
+    usePropertyStore.getState().setPropertiesData(data)
+  }
+
   // 1b. Direct View Show/Open/Close callbacks from SKSE / UI Host
   const refreshActiveDetailViewsOnOpen = () => {
     const store = useMarasStore.getState()
@@ -296,6 +306,7 @@ export function initializeUIBridge() {
       currentHome: item.currentHome,
       originalHome: item.originalHome,
       stayAtHome: item.stayAtHome,
+      scheduleMode: item.scheduleMode,
       currentPackage: item.currentPackage,
       isChild: item.isChild,
       stage: item.stage,
@@ -355,6 +366,7 @@ export function initializeUIBridge() {
           currentHome: detail.currentHome,
           originalHome: detail.originalHome,
           stayAtHome: detail.stayAtHome,
+          scheduleMode: detail.scheduleMode,
           currentPackage: detail.currentPackage,
           isChild,
           stage: detail.stage,

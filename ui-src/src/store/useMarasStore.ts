@@ -1236,18 +1236,25 @@ export const useMarasStore = create<MarasState>((set, get) => ({
   },
 
   setActiveTab: (activeTab: string) => {
+    const normalized = activeTab === 'partners' ? 'household' : activeTab
     let defaultSub: string | null = null
-    if (activeTab === 'overview') defaultSub = 'dashboard'
-    else if (activeTab === 'household' || activeTab === 'partners') defaultSub = 'all'
-    else if (activeTab === 'matchmaking') defaultSub = 'manualMatch'
-    else if (activeTab === 'settings') defaultSub = 'general'
+    if (normalized === 'overview') defaultSub = 'dashboard'
+    else if (normalized === 'household') defaultSub = 'all'
+    else if (normalized === 'society') defaultSub = 'allPairs'
+    else if (normalized === 'matchmaking') defaultSub = 'manualMatch'
+    else if (normalized === 'settings') defaultSub = 'general'
 
-    if (activeTab === 'overview' || activeTab === 'household' || activeTab === 'partners' || activeTab === 'matchmaking') {
+    if (
+      normalized === 'overview' ||
+      normalized === 'household' ||
+      normalized === 'society' ||
+      normalized === 'matchmaking'
+    ) {
       sendMarasAction('fetchNPCList')
     }
 
     set({
-      activeTab,
+      activeTab: normalized,
       activeSubSection: defaultSub,
       npcDetailId: null,
       npcDetailPartnerId: null,

@@ -1,4 +1,6 @@
 #include "maras/bridge_papyrus/SanityConsoleCommand.h"
+#include "maras/bridge_papyrus/SanityLifecycleScenario.h"
+#include "maras/bridge_papyrus/SanityPropertyScenario.h"
 
 #include "RE/Skyrim.h"
 
@@ -175,7 +177,7 @@ namespace MARAS::PapyrusInterface {
 
         void PrintUsage() {
             PrintConsoleLine(
-                "Usage: maras_sanity <prep | s1 | s2 | s3 | s4_pre | s4_post | s5 | all_pre | dump [tag] | migration_test>");
+                "Usage: maras_sanity <prep | s1 | s2 | s3 | s4_pre | s4_post | s5 | s6 | s7 | all_pre | dump [tag] | migration_test>");
         }
 
         bool ExecuteSanityConsoleCommand(
@@ -255,6 +257,32 @@ namespace MARAS::PapyrusInterface {
                 return true;
             }
 
+            if (Foundation::StringUtils::CaseInsensitiveEquals(step, "s6") ||
+                Foundation::StringUtils::CaseInsensitiveEquals(step, "scenario6")) {
+                const auto s6 = RunScenario6LifecycleChecks();
+                if (s6.ok) {
+                    PrintConsoleLine(std::format(
+                        "MARAS Sanity: S6 lifecycle checks complete -> {}, {}",
+                        s6.gateDumpPath, s6.lifecycleDumpPath));
+                } else {
+                    PrintConsoleLine("MARAS Sanity ERROR: S6 lifecycle checks failed to write dumps (check MARAS.log).");
+                }
+                return true;
+            }
+
+            if (Foundation::StringUtils::CaseInsensitiveEquals(step, "s7") ||
+                Foundation::StringUtils::CaseInsensitiveEquals(step, "scenario7")) {
+                const auto s7 = RunScenario7PropertyChecks();
+                if (s7.ok) {
+                    PrintConsoleLine(std::format(
+                        "MARAS Sanity: S7 property checks complete -> {}, {}",
+                        s7.activeDumpPath, s7.cleanupDumpPath));
+                } else {
+                    PrintConsoleLine("MARAS Sanity ERROR: S7 property checks failed to write dumps (check MARAS.log).");
+                }
+                return true;
+            }
+
             const std::string_view fnName = ResolveSanityFunctionName(step);
             if (fnName.empty()) {
                 PrintConsoleLine(std::format("MARAS Sanity: unknown step '{}'.", step));
@@ -264,6 +292,16 @@ namespace MARAS::PapyrusInterface {
 
             if (fnName == "PrepEnvironment" || fnName == "RunAllPreSave") {
                 CleanupPreviousDynamicSanityChildren();
+            }
+            if (fnName == "RunAllPreSave") {
+                const auto s6 = RunScenario6LifecycleChecks();
+                if (!s6.ok) {
+                    PrintConsoleLine("MARAS Sanity ERROR: S6 lifecycle checks failed before RunAllPreSave (check MARAS.log).");
+                }
+                const auto s7 = RunScenario7PropertyChecks();
+                if (!s7.ok) {
+                    PrintConsoleLine("MARAS Sanity ERROR: S7 property checks failed before RunAllPreSave (check MARAS.log).");
+                }
             }
 
             auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
@@ -332,13 +370,13 @@ namespace MARAS::PapyrusInterface {
         }
 
         static RE::SCRIPT_PARAMETER s_params[] = {
-            { "Step (prep|s1|s2|s3|s4_pre|s4_post|s5|all_pre|dump)", RE::SCRIPT_PARAM_TYPE::kChar, true },
+            { "Step (prep|s1|s2|s3|s4_pre|s4_post|s5|s6|s7|all_pre|dump)", RE::SCRIPT_PARAM_TYPE::kChar, true },
             { "Tag (optional, for dump)", RE::SCRIPT_PARAM_TYPE::kChar, true },
         };
 
         cmd->functionName = "maras_sanity";
         cmd->shortName = "msanity";
-        cmd->helpString = "maras_sanity <prep|s1|s2|s3|s4_pre|s4_post|s5|all_pre|dump> [tag]";
+        cmd->helpString = "maras_sanity <prep|s1|s2|s3|s4_pre|s4_post|s5|s6|s7|all_pre|dump> [tag]";
         cmd->referenceFunction = false;
         cmd->SetParameters(s_params);
         cmd->executeFunction = &ExecuteSanityConsoleCommand;

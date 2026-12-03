@@ -1,6 +1,5 @@
 import React from 'react'
 import {
-  TooltipProvider,
   Tooltip,
   TooltipTrigger,
   TooltipContent,
@@ -10,23 +9,23 @@ interface AppTooltipProps {
   content?: string | React.ReactNode
   children: React.ReactElement
   side?: 'top' | 'right' | 'bottom' | 'left'
+  className?: string
 }
 
 export const AppTooltip: React.FC<AppTooltipProps> = ({
   content,
   children,
   side = 'top',
+  className,
 }) => {
   if (!content) return children
 
   return (
-    <TooltipProvider delayDuration={200}>
-      <Tooltip>
-        <TooltipTrigger asChild>{children}</TooltipTrigger>
-        <TooltipContent side={side}>
-          {content}
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+    <Tooltip>
+      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipContent side={side} className={className}>
+        {content}
+      </TooltipContent>
+    </Tooltip>
   )
 }

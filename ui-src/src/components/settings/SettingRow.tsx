@@ -1,4 +1,5 @@
 import React from 'react'
+import { useSettingsSearchQuery } from './SettingsSearchContext'
 
 interface SettingRowProps {
   label: string
@@ -13,21 +14,31 @@ export const SettingRow: React.FC<SettingRowProps> = ({
   disabled = false,
   children,
 }) => {
+  const searchQuery = useSettingsSearchQuery().trim().toLowerCase()
+  if (searchQuery) {
+    const haystack = `${label} ${description || ''}`.toLowerCase()
+    if (!haystack.includes(searchQuery)) {
+      return null
+    }
+  }
+
   return (
     <div
-      className={`flex items-center justify-between p-[0.75rem] border-b border-border-divider last:border-b-0 ${disabled ? 'opacity-50' : ''
-        }`}
+      data-setting-row="true"
+      className={`cq-setting-row py-[0.6875rem] px-[0.25rem] border-b border-border-divider last:border-b-0 ${
+        disabled ? 'opacity-50' : ''
+      }`}
     >
-      <div className="flex flex-col pr-[1rem]">
+      <div className="flex flex-col min-w-0 flex-1">
         <span className="text-xs font-semibold text-foreground-primary">{label}</span>
         {description && (
-          <span className="text-[0.6875rem] text-foreground-muted mt-[0.125rem]">
+          <span className="text-[0.6875rem] text-foreground-muted mt-[0.125rem] leading-relaxed">
             {description}
           </span>
         )}
       </div>
 
-      <div className="flex-shrink-0">{children}</div>
+      <div className="shrink-0">{children}</div>
     </div>
   )
 }

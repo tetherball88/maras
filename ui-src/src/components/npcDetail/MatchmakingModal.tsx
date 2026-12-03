@@ -6,6 +6,7 @@ import { PLAYER_FORM_ID } from '../../data/mockData'
 import { SearchInput } from '../shared/SearchInput'
 import { SelectInput } from '../shared/SelectInput'
 import { VirtualList } from '../shared/VirtualList'
+import { AppTooltip } from '../shared/AppTooltip'
 import { X, Sparkles, User, Check, Bot, Search, HeartHandshake, RefreshCw, BookOpen } from 'lucide-react'
 import { useAvailableStatuses, getAvailableStatuses } from '../../utils/statusAvailability'
 
@@ -197,15 +198,18 @@ export const MatchmakingModal: React.FC = () => {
                     count: displayNpcs.length,
                   })}
                 </span>
-                <button
-                  onClick={() => fetchAllSkyrimNpcs()}
-                  disabled={isLoadingAllNpcs}
-                  title={t('npcDetail.matchmakingModal.refreshTooltip')}
-                  className="flex items-center gap-[0.25rem] text-[0.6875rem] text-foreground-muted hover:text-accent p-[0.125rem] rounded transition-colors cursor-pointer"
-                >
-                  <RefreshCw className={`w-[1em] h-[1em] ${isLoadingAllNpcs ? 'animate-spin text-accent' : ''}`} />
-                  <span>{t('npcDetail.matchmakingModal.refresh')}</span>
-                </button>
+                <AppTooltip content={t('npcDetail.matchmakingModal.refreshTooltip')}>
+                  <span className="inline-flex">
+                    <button
+                      onClick={() => fetchAllSkyrimNpcs()}
+                      disabled={isLoadingAllNpcs}
+                      className="flex items-center gap-[0.25rem] text-[0.6875rem] text-foreground-muted hover:text-accent p-[0.125rem] rounded transition-colors cursor-pointer"
+                    >
+                      <RefreshCw className={`w-[1em] h-[1em] ${isLoadingAllNpcs ? 'animate-spin text-accent' : ''}`} />
+                      <span>{t('npcDetail.matchmakingModal.refresh')}</span>
+                    </button>
+                  </span>
+                </AppTooltip>
               </div>
               <SearchInput
                 value={search}
@@ -240,12 +244,11 @@ export const MatchmakingModal: React.FC = () => {
                           {npc.pluginName && (
                             <>
                               <span>•</span>
-                              <span
-                                className="font-mono text-[0.625rem] text-foreground-muted bg-panel-inset px-[0.25rem] py-[0.0625rem] rounded border border-border-subtle"
-                                title={t('npcDetail.shell.pluginTitle', { plugin: npc.pluginName })}
-                              >
-                                {npc.pluginName}
-                              </span>
+                              <AppTooltip content={t('npcDetail.shell.pluginTitle', { plugin: npc.pluginName })}>
+                                <span className="font-mono text-[0.625rem] text-foreground-muted bg-panel-inset px-[0.25rem] py-[0.0625rem] rounded border border-border-subtle">
+                                  {npc.pluginName}
+                                </span>
+                              </AppTooltip>
                             </>
                           )}
                         </div>
@@ -277,18 +280,21 @@ export const MatchmakingModal: React.FC = () => {
                       className="w-full text-xs"
                     />
                   </div>
-                  <button
-                    onClick={handleConfirmManual}
-                    disabled={!canConfirmManual}
-                    title={!canConfirmManual ? currentSelectedOption?.tooltip : undefined}
-                    className={`px-[1rem] py-[0.375rem] font-semibold text-xs rounded transition-colors flex items-center gap-[0.25rem] ${canConfirmManual
-                      ? 'bg-accent text-panel hover:bg-accent-bright cursor-pointer'
-                      : 'bg-panel-inset text-foreground-disabled border border-border-subtle cursor-not-allowed opacity-50'
-                      }`}
-                  >
-                    <Check className="w-[1em] h-[1em]" />
-                    <span>{t('npcDetail.matchmakingModal.confirmMatch')}</span>
-                  </button>
+                  <AppTooltip content={!canConfirmManual ? currentSelectedOption?.tooltip : undefined}>
+                    <span className="inline-flex">
+                      <button
+                        onClick={handleConfirmManual}
+                        disabled={!canConfirmManual}
+                        className={`px-[1rem] py-[0.375rem] font-semibold text-xs rounded transition-colors flex items-center gap-[0.25rem] ${canConfirmManual
+                          ? 'bg-accent text-panel hover:bg-accent-bright cursor-pointer'
+                          : 'bg-panel-inset text-foreground-disabled border border-border-subtle cursor-not-allowed opacity-50'
+                          }`}
+                      >
+                        <Check className="w-[1em] h-[1em]" />
+                        <span>{t('npcDetail.matchmakingModal.confirmMatch')}</span>
+                      </button>
+                    </span>
+                  </AppTooltip>
                 </div>
               </div>
             )}
@@ -386,19 +392,17 @@ export const MatchmakingModal: React.FC = () => {
                               <div className="flex items-center gap-[0.375rem]">
                                 {(s.targetStatus?.toLowerCase() === 'lover' || s.suggestedStatus === RelationshipStatus.Lover) && (
                                   isCheating ? (
-                                    <span
-                                      className="px-[0.375rem] py-[0.0625rem] rounded text-[0.625rem] font-bold uppercase tracking-wider bg-rose-950/60 text-rose-400 border border-rose-800/80"
-                                      title={t('statusAvailability.loverCheatingTooltip')}
-                                    >
-                                      {t('npcDetail.matchmakingModal.badgeCheating')}
-                                    </span>
+                                    <AppTooltip content={t('statusAvailability.loverCheatingTooltip')}>
+                                      <span className="px-[0.375rem] py-[0.0625rem] rounded text-[0.625rem] font-bold uppercase tracking-wider bg-rose-950/60 text-rose-400 border border-rose-800/80">
+                                        {t('npcDetail.matchmakingModal.badgeCheating')}
+                                      </span>
+                                    </AppTooltip>
                                   ) : (
-                                    <span
-                                      className="px-[0.375rem] py-[0.0625rem] rounded text-[0.625rem] font-bold uppercase tracking-wider bg-emerald-950/60 text-emerald-400 border border-emerald-800/80"
-                                      title={t('statusAvailability.loverAllowedTooltip')}
-                                    >
-                                      {t('npcDetail.matchmakingModal.badgeAllowed')}
-                                    </span>
+                                    <AppTooltip content={t('statusAvailability.loverAllowedTooltip')}>
+                                      <span className="px-[0.375rem] py-[0.0625rem] rounded text-[0.625rem] font-bold uppercase tracking-wider bg-emerald-950/60 text-emerald-400 border border-emerald-800/80">
+                                        {t('npcDetail.matchmakingModal.badgeAllowed')}
+                                      </span>
+                                    </AppTooltip>
                                   )
                                 )}
                                 <div className="min-w-[9rem] w-auto">
@@ -436,7 +440,7 @@ export const MatchmakingModal: React.FC = () => {
                                 <span>{t('npcDetail.matchmakingModal.regenerate')}</span>
                               </button>
                             </div>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-[0.375rem]">
+                            <div className="cq-grid-2">
                               {s.dualMemories.map((mem, memIdx) => {
                                 const povActor =
                                   mem.actor ||

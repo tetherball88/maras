@@ -3,6 +3,7 @@ import { useTranslation } from '../../../i18n'
 import { useMarasStore } from '../../../store/useMarasStore'
 import { confirmRemoveChild } from '../../../store/useModalStore'
 import { SectionCard } from '../../shared/SectionCard'
+import { TechnicalBadge } from '../../shared/TechnicalBadge'
 import { AppTooltip } from '../../shared/AppTooltip'
 import { Baby, Trash2 } from 'lucide-react'
 import { formatGameDay } from '../../../utils/dateUtils'
@@ -54,40 +55,41 @@ export const HouseholdChildrenSection: React.FC<HouseholdChildrenSectionProps> =
               <div
                 key={idx}
                 onClick={() => openNpcDetail(child.childId)}
-                className="p-[0.5rem] bg-panel-inset hover:bg-interactive-hover border border-border-subtle rounded flex items-center justify-between transition-colors cursor-pointer"
+                className="obs-plate obs-plate-interactive px-[0.625rem] py-[0.5rem] flex items-center justify-between gap-[0.5rem]"
               >
-                <div className="flex items-center gap-[0.5rem] min-w-0">
-                  <Baby className="w-[1em] h-[1em] text-accent flex-shrink-0" />
-                  <div className="min-w-0">
-                    <div className="font-semibold text-foreground-primary text-xs flex items-center gap-[0.375rem] truncate">
+                <div className="flex items-center gap-[0.5rem] min-w-0 flex-1">
+                  <span className="medallion w-[1.875rem] h-[1.875rem] border-status-rose/35">
+                    <Baby className="w-[0.95rem] h-[0.95rem] text-status-rose" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="font-semibold text-foreground-primary text-xs flex items-center gap-[0.375rem] min-w-0">
                       <span className="truncate">{childName}</span>
-                      <span className="text-[0.625rem] font-mono text-foreground-muted flex-shrink-0">
-                        {child.childId}
-                      </span>
+                      <TechnicalBadge formId={child.childId} />
                     </div>
                     <span className="text-[0.6875rem] text-foreground-muted truncate block">
                       {statusLabel}
                       {child.timestamp != null &&
-                        ` • ${formatGameDay(child.timestamp, currentGameDay)}`}
+                        ` · ${formatGameDay(child.timestamp, currentGameDay)}`}
                     </span>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-[0.375rem] flex-shrink-0 ml-[0.5rem]">
+                <div className="flex items-center gap-[0.375rem] shrink-0">
                   <span
-                    className={`px-[0.375rem] py-[0.125rem] rounded text-[0.625rem] font-bold ${badgeStyle}`}
+                    className={`px-[0.375rem] py-[0.125rem] rounded-sm text-[0.625rem] font-semibold ${badgeStyle}`}
                   >
                     {badgeLabel}
                   </span>
                   <AppTooltip content={t('npcDetail.shell.removeChild')}>
                     <button
+                      type="button"
                       onClick={(e) => {
                         e.stopPropagation()
                         confirmRemoveChild(child.childId, childName, () =>
                           removeChild(child.childId),
                         )
                       }}
-                      className="p-[0.25rem] rounded text-foreground-muted hover:text-status-danger hover:bg-rose-950/40 transition-colors cursor-pointer"
+                      className="p-[0.25rem] rounded-sm text-foreground-muted hover:text-status-danger hover:bg-status-danger-soft transition-colors cursor-pointer"
                     >
                       <Trash2 className="w-[0.875em] h-[0.875em]" />
                     </button>

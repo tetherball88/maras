@@ -1,6 +1,7 @@
 import React from 'react'
 import { useTranslation } from '../../i18n'
 import { Home, AlertCircle, X, Check, ArrowRight } from 'lucide-react'
+import { AppTooltip } from '../shared/AppTooltip'
 
 interface ChildRelocationModalProps {
   isOpen: boolean
@@ -46,13 +47,15 @@ export const ChildRelocationModal: React.FC<ChildRelocationModalProps> = ({
               </p>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="p-[0.375rem] text-foreground-muted hover:text-foreground-primary hover:bg-panel-inset rounded-lg transition-colors cursor-pointer"
-            title={t('npcDetail.relocationModal.cancel')}
-          >
-            <X className="w-[1.25rem] h-[1.25rem]" />
-          </button>
+          <AppTooltip content={t('npcDetail.relocationModal.cancel')}>
+            <button
+              onClick={onClose}
+              className="p-[0.375rem] text-foreground-muted hover:text-foreground-primary hover:bg-panel-inset rounded-lg transition-colors cursor-pointer"
+              aria-label={t('npcDetail.relocationModal.cancel')}
+            >
+              <X className="w-[1.25rem] h-[1.25rem]" />
+            </button>
+          </AppTooltip>
         </div>
 
         {/* Content */}

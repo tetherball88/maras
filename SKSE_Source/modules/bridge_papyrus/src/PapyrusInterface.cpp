@@ -440,9 +440,11 @@ namespace MARAS::PapyrusInterface {
                 auto* chosenLoc = selectedHouseID != 0
                     ? RE::TESForm::LookupByID<RE::BGSLocation>(selectedHouseID)
                     : nullptr;
+                const bool isValidHouseForm = (chosenLoc != nullptr) ||
+                    (selectedHouseID != 0 && RE::TESForm::LookupByID<RE::TESObjectCELL>(selectedHouseID) != nullptr);
                 const RE::FormID resolvedHouseID = chosenLoc ? selectedHouseID : 0;
 
-                if (chosenLoc && !isChild && targetFormID != 0) {
+                if (isValidHouseForm && !isChild && targetFormID != 0) {
                     const bool stayAtHome = (resp.GetString("schedule_mode", "stay") != "original");
                     std::vector<RE::FormID> relocated;
                     {
@@ -452,6 +454,7 @@ namespace MARAS::PapyrusInterface {
                         svc.SetTenantStayAtHome(targetFormID, stayAtHome);
                     }
                     auto& ui = App::GetUiBridgeGateway();
+                    ui.SendPropertiesData();
                     ui.SendNPCDetail(targetFormID);
                     for (const RE::FormID fid : relocated) {
                         if (fid != targetFormID) {
@@ -1128,6 +1131,9 @@ namespace MARAS::PapyrusInterface {
         RegisterSynced<GetHouseMarker>(vm, "GetHouseMarker");
         RegisterSynced<GetTenantHouse>(vm, "GetTenantHouse");
         RegisterSynced<CountPlayerHouses>(vm, "CountPlayerHouses");
+        RegisterSynced<GetCurrentPlayerHouseFormID>(vm, "GetCurrentPlayerHouseFormID");
+        RegisterSynced<GetChildrenAssignedToHouseById>(vm, "GetChildrenAssignedToHouseById");
+        RegisterSynced<FillCustomHouseSandboxAliases>(vm, "FillCustomHouseSandboxAliases");
 
         // Spouse assets functions
         RegisterSynced<ShareHouseWithPlayer>(vm, "ShareHouseWithPlayer");

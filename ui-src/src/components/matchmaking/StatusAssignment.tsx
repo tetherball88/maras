@@ -3,19 +3,18 @@ import { useMarasStore } from '../../store/useMarasStore'
 import { RelationshipStatus } from '../../types'
 import { PLAYER_FORM_ID } from '../../data/mockData'
 import { StatusBadge, StatusIcon } from '../shared/StatusBadge'
+import { AppTooltip } from '../shared/AppTooltip'
 import { Button } from '../ui/button'
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { HeartHandshake, ArrowRightLeft, AlertCircle, Check, Trash2 } from 'lucide-react'
+import { HeartHandshake, AlertCircle, Check, Trash2 } from 'lucide-react'
 import { useAvailableStatuses, areSameFormId } from '../../utils/statusAvailability'
 import { useTranslation } from '../../i18n'
 
-export const StatusAssignment: React.FC = () => {
+interface StatusAssignmentProps {
+  fullHeight?: boolean
+}
+
+export const StatusAssignment: React.FC<StatusAssignmentProps> = ({ fullHeight = false }) => {
   const { t } = useTranslation()
   const npcA = useMarasStore((s) => s.matchmakingNpcA)
   const npcB = useMarasStore((s) => s.matchmakingNpcB)
@@ -36,15 +35,25 @@ export const StatusAssignment: React.FC = () => {
     }).split(/(\[\[NPCA\]\]|\[\[NPCB\]\])/g)
 
     return (
-      <div className="w-[18rem] flex-shrink-0 bg-panel border border-border-subtle rounded-lg flex items-center justify-center p-[1.5rem] text-center text-foreground-muted">
-        <div className="flex flex-col items-center gap-[0.75rem]">
-          <HeartHandshake className="w-[2em] h-[2em] text-accent" />
-          <span className="text-xs">
+      <div
+        className={`w-full obs-plate flex items-center justify-center p-[1.5rem] text-center text-foreground-muted ${
+          fullHeight ? 'flex-1 h-full min-h-0' : 'cq-match-pane'
+        }`}
+      >
+        <div className="flex flex-col items-center gap-[0.75rem] max-w-[16rem]">
+          <span className="medallion medallion-glow w-[3.25rem] h-[3.25rem]">
+            <HeartHandshake className="w-[1.5rem] h-[1.5rem] text-accent-bright" />
+          </span>
+          <span className="text-xs leading-relaxed">
             {promptSegments.map((seg, idx) =>
               seg === '[[NPCA]]' ? (
-                <strong key={idx}>{t('matchmaking.statusAssignment.npcALabel')}</strong>
+                <strong key={idx} className="text-accent-bright">
+                  {t('matchmaking.statusAssignment.npcALabel')}
+                </strong>
               ) : seg === '[[NPCB]]' ? (
-                <strong key={idx}>{t('matchmaking.statusAssignment.npcBLabel')}</strong>
+                <strong key={idx} className="text-accent-bright">
+                  {t('matchmaking.statusAssignment.npcBLabel')}
+                </strong>
               ) : (
                 <React.Fragment key={idx}>{seg}</React.Fragment>
               ),
@@ -55,7 +64,6 @@ export const StatusAssignment: React.FC = () => {
     )
   }
 
-  // Find existing pair relationship
   const existingRel = relationships.find(
     (r) =>
       (areSameFormId(r.actorA, npcA) && areSameFormId(r.actorB, npcB)) ||
@@ -65,7 +73,8 @@ export const StatusAssignment: React.FC = () => {
   const currentStatus = existingRel ? existingRel.status : RelationshipStatus.Candidate
 
   const getName = (id: string) => {
-    if (id === PLAYER_FORM_ID) return npcProfiles.get(PLAYER_FORM_ID)?.name || t('shared.playerFallback')
+    if (id === PLAYER_FORM_ID)
+      return npcProfiles.get(PLAYER_FORM_ID)?.name || t('shared.playerFallback')
     return npcProfiles.get(id)?.name || t('shared.unknownNpc')
   }
 
@@ -86,119 +95,122 @@ export const StatusAssignment: React.FC = () => {
   }
 
   return (
-    <TooltipProvider delayDuration={150}>
-      <div className="w-[18rem] flex-shrink-0 bg-panel border border-border-subtle rounded-lg flex flex-col h-full overflow-hidden p-[0.75rem] space-y-[0.75rem]">
-        {/* Target Pair Header */}
-        <div className="bg-panel-raised border border-border-subtle rounded p-[0.625rem] text-center space-y-[0.25rem]">
-          <div className="text-xs font-semibold text-accent-bright flex items-center justify-center gap-[0.375rem]">
-            <span>{getName(npcA)}</span>
-            <ArrowRightLeft className="w-[0.875em] h-[0.875em] text-accent" />
-            <span>{getName(npcB)}</span>
-          </div>
-          <div className="text-[0.6875rem] text-foreground-muted flex items-center justify-center gap-[0.375rem]">
-            <span>{t('matchmaking.statusAssignment.currentLabel')}</span>
-            <StatusBadge status={currentStatus} />
-            {existingRel?.isOpen && (
-              <span className="text-[0.5625rem] bg-emerald-950/60 text-emerald-400 border border-emerald-800/80 px-[0.25rem] py-[0.0625rem] rounded font-semibold">
-                {t('matchmaking.statusAssignment.openBadge')}
-              </span>
-            )}
-          </div>
+    <div
+      className={`w-full min-w-0 obs-plate flex flex-col overflow-hidden p-[0.75rem] gap-[0.625rem] ${
+        fullHeight ? 'flex-1 h-full min-h-0' : 'cq-match-pane'
+      }`}
+    >
+      {/* Cinematic Bond Pair Crest */}
+      <div className="obs-plate-hero px-[0.625rem] py-[0.625rem] text-center space-y-[0.375rem] shrink-0">
+        <div className="flex items-center justify-center gap-[0.5rem]">
+          <span className="text-xs font-bold text-foreground-primary truncate max-w-[42%]">
+            {getName(npcA)}
+          </span>
+          <StatusIcon status={currentStatus} size="2rem" glow showTooltip={false} />
+          <span className="text-xs font-bold text-foreground-primary truncate max-w-[42%]">
+            {getName(npcB)}
+          </span>
         </div>
-
-        {/* Status Selection Buttons */}
-        <ScrollArea className="flex-1 min-h-0 pr-[0.25rem]">
-          <div className="space-y-[0.375rem]">
-            <div className="text-xs font-semibold uppercase tracking-wider text-foreground-muted mb-[0.25rem]">
-              {t('matchmaking.statusAssignment.selectNewStatus')}
-            </div>
-
-            {statusOptions.map((opt) => {
-              const isSelected = selectedTargetStatus === opt.status
-
-              const btn = (
-                <button
-                  key={opt.status}
-                  disabled={!opt.enabled}
-                  onClick={() => setSelectedTargetStatus(opt.status)}
-                  className={`w-full flex items-center justify-between p-[0.5rem] rounded text-xs transition-all ${!opt.enabled
-                      ? 'opacity-40 bg-panel-inset text-foreground-disabled cursor-not-allowed border border-transparent'
-                      : isSelected
-                        ? 'bg-accent-soft text-accent-bright border border-accent font-semibold shadow-sm'
-                        : 'bg-panel-raised text-foreground-primary border border-border-subtle hover:border-border-strong hover:bg-interactive-hover cursor-pointer'
-                    }`}
-                >
-                  <span className="flex items-center gap-[0.375rem] min-w-0">
-                    <StatusIcon status={opt.status} size="1em" showTooltip={false} />
-                    <span className="truncate">{opt.label}</span>
-                    {opt.loverType === 'allowed' && (
-                      <span className="px-[0.25rem] py-[0.0625rem] rounded text-[0.5625rem] font-bold uppercase tracking-wider bg-emerald-950/60 text-emerald-400 border border-emerald-800/80">
-                        {t('matchmaking.statusAssignment.allowedBadge')}
-                      </span>
-                    )}
-                    {opt.loverType === 'cheating' && (
-                      <span className="px-[0.25rem] py-[0.0625rem] rounded text-[0.5625rem] font-bold uppercase tracking-wider bg-rose-950/60 text-rose-400 border border-rose-800/80">
-                        {t('matchmaking.statusAssignment.cheatingBadge')}
-                      </span>
-                    )}
-                  </span>
-                  {!opt.enabled && opt.tooltip && (
-                    <span className="text-[0.625rem] text-status-warning flex items-center gap-[0.125rem] max-w-[9rem] truncate ml-auto flex-shrink-0">
-                      <AlertCircle className="w-[0.875em] h-[0.875em] flex-shrink-0" />
-                      <span className="truncate">{opt.tooltip}</span>
-                    </span>
-                  )}
-                </button>
-              )
-
-              if (opt.tooltip) {
-                return (
-                  <Tooltip key={opt.status}>
-                    <TooltipTrigger asChild>{btn}</TooltipTrigger>
-                    <TooltipContent side="right" className="max-w-[18rem] z-[100] text-xs">
-                      <p>{opt.tooltip}</p>
-                    </TooltipContent>
-                  </Tooltip>
-                )
-              }
-
-              return btn
-            })}
-          </div>
-        </ScrollArea>
-
-        {/* Action Footer */}
-        <div className="space-y-[0.375rem] border-t border-border-divider pt-[0.5rem]">
-          <Button
-            variant="default"
-            size="sm"
-            disabled={!canAssign}
-            onClick={handleAssign}
-            className="w-full flex items-center justify-center gap-[0.375rem]"
-          >
-            {successFeedback ? (
-              <>
-                <Check className="w-[1em] h-[1em] text-status-success" />
-                <span>{t('matchmaking.statusAssignment.statusAssigned')}</span>
-              </>
-            ) : (
-              <span>{t('matchmaking.statusAssignment.applyStatusChange')}</span>
-            )}
-          </Button>
-
-          {existingRel && existingRel.status !== RelationshipStatus.Candidate && (
-            <Button
-              variant="danger"
-              size="sm"
-              onClick={handleRemove}
-              className="w-full flex items-center justify-center gap-[0.375rem] text-xs"
-            >
-              <Trash2 className="w-[0.95em] h-[0.95em]" />
-              <span>{t('matchmaking.statusAssignment.removeRecord')}</span>
-            </Button>
+        <div className="text-[0.6875rem] text-foreground-muted flex items-center justify-center gap-[0.375rem] flex-wrap">
+          <span>{t('matchmaking.statusAssignment.currentLabel')}</span>
+          <StatusBadge status={currentStatus} showLabel />
+          {existingRel?.isOpen && (
+            <span className="text-[0.5625rem] bg-status-success-soft text-status-success border border-status-success/40 px-[0.3125rem] py-[0.0625rem] rounded-sm font-semibold uppercase tracking-wider">
+              {t('matchmaking.statusAssignment.openBadge')}
+            </span>
           )}
         </div>
       </div>
-    </TooltipProvider>
+
+      {/* Glowing Status Selection Medallion List */}
+      <ScrollArea className={fullHeight ? 'flex-1 min-h-0' : 'cq-match-list'}>
+        <div className="space-y-[0.375rem]">
+          <div className="rpg-label text-[0.625rem] mb-[0.25rem]">
+            {t('matchmaking.statusAssignment.selectNewStatus')}
+          </div>
+
+          {statusOptions.map((opt) => {
+            const isSelected = selectedTargetStatus === opt.status
+            const buttonEl = (
+              <button
+                type="button"
+                disabled={!opt.enabled}
+                onClick={() => setSelectedTargetStatus(opt.status)}
+                className={`w-full flex items-center justify-between gap-[0.5rem] px-[0.5625rem] py-[0.4375rem] rounded-sm text-xs transition-colors ${
+                  !opt.enabled
+                    ? 'opacity-40 bg-panel-inset text-foreground-disabled cursor-not-allowed border border-transparent'
+                    : isSelected
+                      ? 'bg-accent-soft text-accent-bright border border-border-strong font-semibold shadow-glow cursor-pointer'
+                      : 'bg-panel-inset/70 text-foreground-primary border border-border-divider hover:border-border-accent hover:bg-accent-faint cursor-pointer'
+                }`}
+              >
+                <span className="flex items-center gap-[0.4375rem] min-w-0">
+                  <StatusIcon
+                    status={opt.status}
+                    size="1.5rem"
+                    glow={isSelected}
+                    showTooltip={false}
+                  />
+                  <span className="truncate font-medium">{opt.label}</span>
+                  {opt.loverType === 'allowed' && (
+                    <span className="px-[0.3rem] py-[0.03125rem] rounded-sm text-[0.5625rem] font-bold uppercase tracking-wider bg-status-success-soft text-status-success border border-status-success/40 shrink-0">
+                      {t('matchmaking.statusAssignment.allowedBadge')}
+                    </span>
+                  )}
+                  {opt.loverType === 'cheating' && (
+                    <span className="px-[0.3rem] py-[0.03125rem] rounded-sm text-[0.5625rem] font-bold uppercase tracking-wider bg-status-rose-soft text-status-rose border border-status-rose/40 shrink-0">
+                      {t('matchmaking.statusAssignment.cheatingBadge')}
+                    </span>
+                  )}
+                </span>
+                {!opt.enabled && opt.tooltip && (
+                  <AlertCircle className="w-[0.95em] h-[0.95em] text-status-warning shrink-0" />
+                )}
+              </button>
+            )
+
+            return opt.tooltip ? (
+              <AppTooltip key={opt.status} content={opt.tooltip} side="right">
+                <span className="block w-full">{buttonEl}</span>
+              </AppTooltip>
+            ) : (
+              <React.Fragment key={opt.status}>{buttonEl}</React.Fragment>
+            )
+          })}
+        </div>
+      </ScrollArea>
+
+      {/* Action Footer */}
+      <div className="space-y-[0.375rem] border-t border-border-divider pt-[0.5rem] shrink-0">
+        <Button
+          variant="default"
+          size="sm"
+          disabled={!canAssign}
+          onClick={handleAssign}
+          className="w-full flex items-center justify-center gap-[0.375rem]"
+        >
+          {successFeedback ? (
+            <>
+              <Check className="w-[1em] h-[1em] text-status-success" />
+              <span>{t('matchmaking.statusAssignment.statusAssigned')}</span>
+            </>
+          ) : (
+            <span>{t('matchmaking.statusAssignment.applyStatusChange')}</span>
+          )}
+        </Button>
+
+        {existingRel && existingRel.status !== RelationshipStatus.Candidate && (
+          <Button
+            variant="danger"
+            size="sm"
+            onClick={handleRemove}
+            className="w-full flex items-center justify-center gap-[0.375rem] text-xs"
+          >
+            <Trash2 className="w-[0.95em] h-[0.95em]" />
+            <span>{t('matchmaking.statusAssignment.removeRecord')}</span>
+          </Button>
+        )}
+      </div>
+    </div>
   )
 }

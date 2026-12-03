@@ -9,6 +9,7 @@
 #include "maras/engine/LocalizationService.h"
 #include "maras/engine/NamePoolLoader.h"
 #include "maras/engine/PlayerChildrenEngineOps.h"
+#include "maras/engine/PropertyInspector.h"
 #include "maras/engine/TaskDispatcher.h"
 #include "maras/foundation/StrongIds.h"
 #include "maras/state/WorldStore.h"
@@ -149,6 +150,34 @@ namespace MARAS::App {
             return next;
         }
 
+        [[nodiscard]] Foundation::HouseId ResolveEffectiveHouseId(
+            const State::WorldStateSnapshot& snap,
+            RE::BGSLocation* locHint,
+            RE::TESObjectREFR* refHint = nullptr) {
+            if (!snap.household) {
+                return Foundation::HouseId{ locHint ? locHint->GetFormID() : 0 };
+            }
+            if (locHint && snap.household->FindHouse(Foundation::HouseId{ locHint->GetFormID() }) != nullptr) {
+                return Foundation::HouseId{ locHint->GetFormID() };
+            }
+            RE::TESObjectCELL* cell = refHint ? refHint->GetParentCell() : nullptr;
+            RE::BGSLocation* loc = locHint ? locHint : (refHint ? refHint->GetCurrentLocation() : nullptr);
+            if (!cell) {
+                if (auto* player = RE::PlayerCharacter::GetSingleton()) {
+                    cell = player->GetParentCell();
+                    if (!loc) {
+                        loc = player->GetCurrentLocation();
+                    }
+                }
+            }
+            const RE::FormID matched =
+                Engine::PropertyInspector::GetSingleton().FindRegisteredHouseForCellOrLocation(cell, loc, snap);
+            if (matched != 0) {
+                return Foundation::HouseId{ matched };
+            }
+            return Foundation::HouseId{ loc ? loc->GetFormID() : 0 };
+        }
+
     }  // namespace
 
     ChildInteractionCoordinator& ChildInteractionCoordinator::GetSingleton() {
@@ -162,7 +191,8 @@ namespace MARAS::App {
         std::int32_t critterChance,
         std::int32_t nameCallingChance) {
         const auto snap = State::WorldStore::GetSingleton().Snapshot();
-        const Foundation::HouseId houseId{ currentLoc ? currentLoc->GetFormID() : 0 };
+        const Foundation::HouseId houseId =
+            snap ? ResolveEffectiveHouseId(*snap, currentLoc) : Foundation::HouseId{ currentLoc ? currentLoc->GetFormID() : 0 };
         Domain::Household::ForcegreetSelectionPlan plan{};
 
         if (snap && snap->household) {
@@ -215,7 +245,8 @@ namespace MARAS::App {
 
     std::string ChildInteractionCoordinator::SelectGenericChildForcegreetFallback(RE::BGSLocation* currentLoc) {
         const auto snap = State::WorldStore::GetSingleton().Snapshot();
-        const Foundation::HouseId houseId{ currentLoc ? currentLoc->GetFormID() : 0 };
+        const Foundation::HouseId houseId =
+            snap ? ResolveEffectiveHouseId(*snap, currentLoc) : Foundation::HouseId{ currentLoc ? currentLoc->GetFormID() : 0 };
         Domain::Household::ForcegreetSelectionPlan plan{};
 
         if (snap && snap->household) {
@@ -436,12 +467,11 @@ namespace MARAS::App {
             return;
         }
 
-        RE::FormID houseId = 0;
-        if (houseLoc) {
-            houseId = houseLoc->GetFormID();
-        } else if (auto* chestLoc = childChest->GetCurrentLocation()) {
-            houseId = chestLoc->GetFormID();
-        }
+        const auto snap = State::WorldStore::GetSingleton().Snapshot();
+        const RE::FormID houseId = snap
+            ? ResolveEffectiveHouseId(*snap, houseLoc, childChest).raw()
+            : (houseLoc ? houseLoc->GetFormID()
+                        : (childChest->GetCurrentLocation() ? childChest->GetCurrentLocation()->GetFormID() : 0));
 
         auto houseChildIds =
             LineageUseCases::GetSingleton().GetChildrenForHouse(houseId, /*onlyRealActors=*/true);

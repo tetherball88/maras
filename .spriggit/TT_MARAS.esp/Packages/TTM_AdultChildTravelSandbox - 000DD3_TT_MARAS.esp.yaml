@@ -6,7 +6,6 @@ Flags:
 - PreferredSpeed
 - AllowSwimming
 Type: Package
-PreferredSpeed: Walk
 InterruptFlags:
 - HellosToPlayer
 - RandomConversations

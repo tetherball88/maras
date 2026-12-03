@@ -620,6 +620,15 @@ int Function CountPlayerHouses() global native
 ;/ Get the stored base ObjectReference marker for a player house /;
 ObjectReference Function GetHouseMarker(Location playerHouse) global native
 
+;/ Get the FormID of the registered player house containing the player's current cell/location (supports both Location-keyed and Cell-keyed custom houses; 0 if none) /;
+int Function GetCurrentPlayerHouseFormID() global native
+
+;/ Get real child actors assigned to a player house by its FormID (supports Location-keyed and Cell-keyed custom houses) /;
+Actor[] Function GetChildrenAssignedToHouseById(int houseFormId) global native
+
+;/ Fill unfilled optional aliases on TTM_ChildrenSandbox using custom child-support markers (and house fallback marker) for houseFormId /;
+bool Function FillCustomHouseSandboxAliases(Quest sandboxQuest, int houseFormId) global native
+
 
 ; ── Tenant Management ─────────────────────────────────────────────────
 ;/ Register an NPC (tenant/spouse) to a player house /;

@@ -5,6 +5,7 @@ import { SettingRow } from './SettingRow'
 import { ToggleSwitch } from '../shared/ToggleSwitch'
 import { SelectInput } from '../shared/SelectInput'
 import { SectionCard } from '../shared/SectionCard'
+import { AppTooltip } from '../shared/AppTooltip'
 import {
   Wrench,
   Database,
@@ -13,6 +14,7 @@ import {
   AlertCircle,
   Loader2,
   Users,
+  Terminal,
 } from 'lucide-react'
 
 export const CheatsSettings: React.FC = () => {
@@ -20,6 +22,7 @@ export const CheatsSettings: React.FC = () => {
   void tp
   const settings = useMarasStore((s) => s.settings)
   const updateSetting = useMarasStore((s) => s.updateSetting)
+  const logTestSignal = useMarasStore((s) => s.logTestSignal)
   const dumpData = useMarasStore((s) => s.dumpData)
   const isDumpingData = useMarasStore((s) => s.isDumpingData)
   const lastDumpResult = useMarasStore((s) => s.lastDumpResult)
@@ -99,6 +102,20 @@ export const CheatsSettings: React.FC = () => {
             className="min-w-[11rem] w-auto"
           />
         </SettingRow>
+
+        <SettingRow
+          label={t('layout.footer.logTestSignal')}
+          description={t('settings.cheats.logTestSignalDesc')}
+        >
+          <button
+            type="button"
+            onClick={logTestSignal}
+            className="inline-flex items-center gap-[0.375rem] px-[0.75rem] py-[0.375rem] rounded-sm bg-accent-soft hover:bg-accent/25 text-accent-bright font-semibold text-xs border border-border-strong transition-colors cursor-pointer"
+          >
+            <Terminal className="w-[0.95em] h-[0.95em]" />
+            <span>{t('layout.footer.logTestSignal')}</span>
+          </button>
+        </SettingRow>
       </SectionCard>
 
       <SectionCard title={t('settings.cheats.exportTitle')} icon={Database}>
@@ -110,7 +127,7 @@ export const CheatsSettings: React.FC = () => {
             type="button"
             onClick={() => dumpData()}
             disabled={isDumpingData}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-accent-gold/15 hover:bg-accent-gold/25 text-accent-gold font-medium text-xs border border-accent-gold/40 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-sm active:scale-95"
+            className="inline-flex items-center gap-[0.375rem] px-[0.75rem] py-[0.375rem] rounded-sm bg-accent-soft hover:bg-accent/25 text-accent-bright font-semibold text-xs border border-border-strong transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isDumpingData ? (
               <>
@@ -158,19 +175,21 @@ export const CheatsSettings: React.FC = () => {
                   <span className="text-foreground-muted">
                     {t('settings.cheats.savedFilePrefix')}{' '}
                   </span>
-                  <span className="font-mono text-accent-gold select-all font-medium">
+                  <span className="font-mono text-accent-bright select-all font-medium">
                     {lastDumpResult.fileName || lastDumpResult.filePath}
                   </span>
                 </div>
                 {lastDumpResult.absolutePath && (
-                  <div className="truncate" title={lastDumpResult.absolutePath}>
-                    <span className="text-foreground-muted">
-                      {t('settings.cheats.fullPathPrefix')}{' '}
-                    </span>
-                    <span className="font-mono text-foreground-muted select-all">
-                      {lastDumpResult.absolutePath}
-                    </span>
-                  </div>
+                  <AppTooltip content={lastDumpResult.absolutePath}>
+                    <div className="truncate">
+                      <span className="text-foreground-muted">
+                        {t('settings.cheats.fullPathPrefix')}{' '}
+                      </span>
+                      <span className="font-mono text-foreground-muted select-all">
+                        {lastDumpResult.absolutePath}
+                      </span>
+                    </div>
+                  </AppTooltip>
                 )}
               </div>
             ) : (
@@ -191,7 +210,7 @@ export const CheatsSettings: React.FC = () => {
             type="button"
             onClick={() => dumpNPCIndex()}
             disabled={isDumpingNPCIndex}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-accent-gold/15 hover:bg-accent-gold/25 text-accent-gold font-medium text-xs border border-accent-gold/40 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-sm active:scale-95"
+            className="inline-flex items-center gap-[0.375rem] px-[0.75rem] py-[0.375rem] rounded-sm bg-accent-soft hover:bg-accent/25 text-accent-bright font-semibold text-xs border border-border-strong transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isDumpingNPCIndex ? (
               <>
@@ -239,7 +258,7 @@ export const CheatsSettings: React.FC = () => {
                   <span className="text-foreground-muted">
                     {t('settings.cheats.savedFilePrefix')}{' '}
                   </span>
-                  <span className="font-mono text-accent-gold select-all font-medium">
+                  <span className="font-mono text-accent-bright select-all font-medium">
                     {lastNPCIndexDumpResult.fileName || lastNPCIndexDumpResult.filePath}
                   </span>
                 </div>
@@ -254,14 +273,16 @@ export const CheatsSettings: React.FC = () => {
                   </div>
                 )}
                 {lastNPCIndexDumpResult.absolutePath && (
-                  <div className="truncate" title={lastNPCIndexDumpResult.absolutePath}>
-                    <span className="text-foreground-muted">
-                      {t('settings.cheats.fullPathPrefix')}{' '}
-                    </span>
-                    <span className="font-mono text-foreground-muted select-all">
-                      {lastNPCIndexDumpResult.absolutePath}
-                    </span>
-                  </div>
+                  <AppTooltip content={lastNPCIndexDumpResult.absolutePath}>
+                    <div className="truncate">
+                      <span className="text-foreground-muted">
+                        {t('settings.cheats.fullPathPrefix')}{' '}
+                      </span>
+                      <span className="font-mono text-foreground-muted select-all">
+                        {lastNPCIndexDumpResult.absolutePath}
+                      </span>
+                    </div>
+                  </AppTooltip>
                 )}
               </div>
             ) : (

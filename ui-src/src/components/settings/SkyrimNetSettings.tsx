@@ -81,7 +81,7 @@ export const SkyrimNetSettings: React.FC = () => {
               }
             }}
             disabled={isGatedDisabled}
-            className="w-28 px-2 py-1 bg-surface-secondary border border-border-light rounded text-sm text-foreground-primary focus:outline-none focus:border-primary disabled:opacity-50 text-right"
+            className="w-[7rem] h-[2rem] px-[0.625rem] py-[0.25rem] bg-panel-inset border border-border-subtle rounded-sm text-xs font-mono font-semibold text-foreground-primary focus:outline-none focus:border-border-accent focus:shadow-glow disabled:opacity-50 text-right"
           />
         </SettingRow>
       </SectionCard>

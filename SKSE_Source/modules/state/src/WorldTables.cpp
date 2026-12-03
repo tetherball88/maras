@@ -1247,6 +1247,23 @@ namespace MARAS::State {
         return true;
     }
 
+    bool HouseholdTable::UnregisterHouse(HouseId houseId) noexcept {
+        if (houseId.IsNull()) {
+            return false;
+        }
+        for (auto it = houses_.begin(); it != houses_.end(); ++it) {
+            if (it->houseId == houseId) {
+                if (!it->tenantOrder.empty()) {
+                    return false;
+                }
+                houses_.erase(it);
+                houseMetadata_.erase(houseId);
+                return true;
+            }
+        }
+        return false;
+    }
+
     const PlayerHouseRecord* HouseholdTable::FindHouse(HouseId houseId) const noexcept {
         for (const auto& h : houses_) {
             if (h.houseId == houseId) {
@@ -1263,6 +1280,42 @@ namespace MARAS::State {
             }
         }
         return nullptr;
+    }
+
+    const HouseMetadataRecord* HouseholdTable::FindHouseMetadata(HouseId houseId) const noexcept {
+        const auto it = houseMetadata_.find(houseId);
+        return it != houseMetadata_.end() ? &it->second : nullptr;
+    }
+
+    HouseMetadataRecord* HouseholdTable::FindHouseMetadataMutable(HouseId houseId) noexcept {
+        const auto it = houseMetadata_.find(houseId);
+        return it != houseMetadata_.end() ? &it->second : nullptr;
+    }
+
+    HouseMetadataRecord& HouseholdTable::UpsertHouseMetadata(HouseId houseId, HouseMetadataRecord record) {
+        auto [it, inserted] = houseMetadata_.insert_or_assign(houseId, std::move(record));
+        (void)inserted;
+        return it->second;
+    }
+
+    bool HouseholdTable::EraseHouseMetadata(HouseId houseId) noexcept {
+        return houseMetadata_.erase(houseId) > 0;
+    }
+
+    bool HouseholdTable::HasAnyPhx1State() const noexcept {
+        for (const auto& [hId, meta] : houseMetadata_) {
+            (void)hId;
+            if (!meta.IsDefaultEmpty()) {
+                return true;
+            }
+        }
+        for (const auto& [tid, assignment] : tenants_) {
+            (void)tid;
+            if (assignment.scheduleMode == TenantScheduleMode::CommuteOffWork) {
+                return true;
+            }
+        }
+        return false;
     }
 
     bool HouseholdTable::AssignTenant(
@@ -1288,7 +1341,9 @@ namespace MARAS::State {
         }
 
         PushUnique(dstHouse->tenantOrder, tenantRawId);
-        tenants_[tenantRawId] = TenantAssignment{ houseId, stayAtHome };
+        const TenantScheduleMode mode =
+            stayAtHome ? TenantScheduleMode::StayAtHome : TenantScheduleMode::OriginalRoutine;
+        tenants_[tenantRawId] = TenantAssignment{ houseId, stayAtHome, mode };
 
         // Keep ChildHouseholdRecord::currentHouseId normalized in lockstep
         const ChildId maybeChildId{ tenantRawId };
@@ -1345,6 +1400,20 @@ namespace MARAS::State {
     void HouseholdTable::SetTenantStayAtHome(std::uint32_t tenantRawId, bool stayAtHome) noexcept {
         if (auto it = tenants_.find(tenantRawId); it != tenants_.end()) {
             it->second.stayAtHome = stayAtHome;
+            it->second.scheduleMode =
+                stayAtHome ? TenantScheduleMode::StayAtHome : TenantScheduleMode::OriginalRoutine;
+        }
+    }
+
+    TenantScheduleMode HouseholdTable::GetTenantScheduleMode(std::uint32_t tenantRawId) const noexcept {
+        const auto it = tenants_.find(tenantRawId);
+        return it != tenants_.end() ? it->second.scheduleMode : TenantScheduleMode::StayAtHome;
+    }
+
+    void HouseholdTable::SetTenantScheduleMode(std::uint32_t tenantRawId, TenantScheduleMode mode) noexcept {
+        if (auto it = tenants_.find(tenantRawId); it != tenants_.end()) {
+            it->second.scheduleMode = mode;
+            it->second.stayAtHome = (mode == TenantScheduleMode::StayAtHome);
         }
     }
 
@@ -1446,6 +1515,7 @@ namespace MARAS::State {
 
     void HouseholdTable::Clear() noexcept {
         houses_.clear();
+        houseMetadata_.clear();
         tenants_.clear();
         sharedCells_.clear();
         originalBedOwners_.clear();

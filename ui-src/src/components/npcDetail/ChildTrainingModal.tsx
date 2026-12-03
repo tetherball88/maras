@@ -12,6 +12,7 @@ import {
   Swords,
 } from 'lucide-react'
 import { TrainingCatalogItem, TrainingDiscountEntry } from '../../types'
+import { AppTooltip } from '../shared/AppTooltip'
 
 interface ChildTrainingModalProps {
   isOpen: boolean
@@ -156,13 +157,15 @@ export const ChildTrainingModal: React.FC<ChildTrainingModalProps> = ({
                 </span>
               </div>
             )}
-            <button
-              onClick={onClose}
-              className="p-[0.375rem] text-foreground-muted hover:text-foreground-primary hover:bg-panel-inset rounded-lg transition-colors cursor-pointer"
-              title={t('npcDetail.trainingModal.close')}
-            >
-              <X className="w-[1.25rem] h-[1.25rem]" />
-            </button>
+            <AppTooltip content={t('npcDetail.trainingModal.close')}>
+              <button
+                onClick={onClose}
+                className="p-[0.375rem] text-foreground-muted hover:text-foreground-primary hover:bg-panel-inset rounded-lg transition-colors cursor-pointer"
+                aria-label={t('npcDetail.trainingModal.close')}
+              >
+                <X className="w-[1.25rem] h-[1.25rem]" />
+              </button>
+            </AppTooltip>
           </div>
         </div>
 

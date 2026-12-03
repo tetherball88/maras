@@ -460,6 +460,9 @@ namespace MARAS::PapyrusInterface {
     RE::TESObjectREFR* GetHouseMarker(RE::StaticFunctionTag*, RE::BGSLocation* playerHouse);
     RE::BGSLocation* GetTenantHouse(RE::StaticFunctionTag*, RE::Actor* npc);
     int32_t CountPlayerHouses(RE::StaticFunctionTag*);
+    int32_t GetCurrentPlayerHouseFormID(RE::StaticFunctionTag*);
+    std::vector<RE::Actor*> GetChildrenAssignedToHouseById(RE::StaticFunctionTag*, int32_t houseFormId);
+    bool FillCustomHouseSandboxAliases(RE::StaticFunctionTag*, RE::TESQuest* sandboxQuest, int32_t houseFormId);
     RE::TESObjectREFR* GetNpcOriginalHouseCenterMarker(RE::StaticFunctionTag*, RE::Actor* npc);
     std::vector<RE::TESObjectREFR*> GetNpcBeds(RE::StaticFunctionTag*, RE::Actor* npc);
 

@@ -23,8 +23,7 @@ export const ProfileCharacteristicsSection: React.FC<ProfileCharacteristicsSecti
   npcId,
   className = '',
 }) => {
-  const { t, tp } = useTranslation()
-  void tp
+  const { t } = useTranslation()
   const npcProfiles = useMarasStore((s) => s.npcProfiles)
   const updateNPCProfile = useMarasStore((s) => s.updateNPCProfile)
   const npc = npcProfiles.get(npcId)
@@ -33,10 +32,14 @@ export const ProfileCharacteristicsSection: React.FC<ProfileCharacteristicsSecti
 
   return (
     <SectionCard title={t('npcDetail.characteristics.title')} icon={Shield} className={className}>
-      <div className="pt-[0.25rem] space-y-[0.5rem]">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-[0.5rem] text-xs">
-          <div>
-            <label className="text-foreground-muted block mb-[0.125rem]">
+      <div className="cq-grid-3 pt-[0.25rem]">
+        {/* Social Class Archetype Medallion Card */}
+        <div className="p-[0.625rem] rounded-sm bg-panel-inset/75 border border-border-divider flex items-center gap-[0.625rem] min-w-0">
+          <span className="medallion medallion-glow w-[2.75rem] h-[2.75rem] shrink-0">
+            <SocialClassIcon value={npc.socialClass} size="lg" showTooltip={false} />
+          </span>
+          <div className="flex-1 min-w-0 space-y-[0.25rem]">
+            <label className="rpg-label text-[0.625rem] block truncate">
               {t('npcDetail.characteristics.socialClass')}
             </label>
             <SelectInput
@@ -46,23 +49,21 @@ export const ProfileCharacteristicsSection: React.FC<ProfileCharacteristicsSecti
                 .map((val) => ({
                   value: String(val),
                   label: getSocialClassLabel(val),
-                  icon: (
-                    <SocialClassIcon
-                      value={val}
-                      size="md"
-                      showTooltip={false}
-                    />
-                  ),
+                  icon: <SocialClassIcon value={val} size="sm" showTooltip={false} />,
                 }))}
-              onChange={(val) =>
-                updateNPCProfile(npcId, { socialClass: parseInt(val) })
-              }
+              onChange={(val) => updateNPCProfile(npcId, { socialClass: parseInt(val) })}
               className="w-full text-xs"
             />
           </div>
+        </div>
 
-          <div>
-            <label className="text-foreground-muted block mb-[0.125rem]">
+        {/* Skill Class Archetype Medallion Card */}
+        <div className="p-[0.625rem] rounded-sm bg-panel-inset/75 border border-border-divider flex items-center gap-[0.625rem] min-w-0">
+          <span className="medallion medallion-glow w-[2.75rem] h-[2.75rem] shrink-0">
+            <SkillTypeIcon value={npc.skillType} size="lg" showTooltip={false} />
+          </span>
+          <div className="flex-1 min-w-0 space-y-[0.25rem]">
+            <label className="rpg-label text-[0.625rem] block truncate">
               {t('npcDetail.characteristics.skillType')}
             </label>
             <SelectInput
@@ -72,23 +73,21 @@ export const ProfileCharacteristicsSection: React.FC<ProfileCharacteristicsSecti
                 .map((val) => ({
                   value: String(val),
                   label: getSkillTypeLabel(val),
-                  icon: (
-                    <SkillTypeIcon
-                      value={val}
-                      size="md"
-                      showTooltip={false}
-                    />
-                  ),
+                  icon: <SkillTypeIcon value={val} size="sm" showTooltip={false} />,
                 }))}
-              onChange={(val) =>
-                updateNPCProfile(npcId, { skillType: parseInt(val) })
-              }
+              onChange={(val) => updateNPCProfile(npcId, { skillType: parseInt(val) })}
               className="w-full text-xs"
             />
           </div>
+        </div>
 
-          <div>
-            <label className="text-foreground-muted block mb-[0.125rem]">
+        {/* Temperament Archetype Medallion Card */}
+        <div className="p-[0.625rem] rounded-sm bg-panel-inset/75 border border-border-divider flex items-center gap-[0.625rem] min-w-0">
+          <span className="medallion medallion-glow w-[2.75rem] h-[2.75rem] shrink-0">
+            <TemperamentIcon value={npc.temperament} size="lg" showTooltip={false} />
+          </span>
+          <div className="flex-1 min-w-0 space-y-[0.25rem]">
+            <label className="rpg-label text-[0.625rem] block truncate">
               {t('npcDetail.characteristics.temperament')}
             </label>
             <SelectInput
@@ -98,17 +97,9 @@ export const ProfileCharacteristicsSection: React.FC<ProfileCharacteristicsSecti
                 .map((val) => ({
                   value: String(val),
                   label: getTemperamentLabel(val),
-                  icon: (
-                    <TemperamentIcon
-                      value={val}
-                      size="md"
-                      showTooltip={false}
-                    />
-                  ),
+                  icon: <TemperamentIcon value={val} size="sm" showTooltip={false} />,
                 }))}
-              onChange={(val) =>
-                updateNPCProfile(npcId, { temperament: parseInt(val) })
-              }
+              onChange={(val) => updateNPCProfile(npcId, { temperament: parseInt(val) })}
               className="w-full text-xs"
             />
           </div>

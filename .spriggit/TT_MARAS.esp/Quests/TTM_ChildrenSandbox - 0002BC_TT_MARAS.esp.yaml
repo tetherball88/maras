@@ -38,6 +38,7 @@ Aliases:
   Type: Location
   Name: CurrentHomeLocation
   Flags:
+  - Optional
   - AllowReserved
   Location:
     AliasID: 1
