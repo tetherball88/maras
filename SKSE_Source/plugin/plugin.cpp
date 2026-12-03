@@ -16,6 +16,7 @@
 #include "maras/app/RelationshipUseCases.h"
 #include "maras/app/SettingsCoordinator.h"
 #include "maras/app/SkyrimNetActionCoordinator.h"
+#include "maras/bridge_papyrus/DebugConsoleCommand.h"
 #include "maras/bridge_papyrus/PapyrusInterface.h"
 #include "maras/bridge_papyrus/SanityConsoleCommand.h"
 #include "maras/bridge_skyrimnet/SkyrimNetApiLoader.h"
@@ -29,6 +30,7 @@
 #include "maras/engine/ChildVisualReconciler.h"
 #include "maras/engine/ChildrenFleeService.h"
 #include "maras/engine/DeathEventHandler.h"
+#include "maras/engine/DebugBundleWriter.h"
 #include "maras/engine/DeferredActorResolver.h"
 #include "maras/engine/DialogueEventSink.h"
 #include "maras/engine/DialogueExpansionScanner.h"
@@ -423,6 +425,7 @@ SKSEPluginInfo(
 SKSEPluginLoad(const SKSE::LoadInterface* skse) {
     SKSE::Init(skse);
 
+    MARAS::Engine::CaptureSkseLoadInfo(skse);
     SetupLoggingAndSettings();
     WireLayerGatewaysAndHooks();
     MARAS::DeferredActorResolver::GetSingleton().CaptureMainThread();
@@ -663,6 +666,7 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse) {
                         MARAS::Engine::PromptStringsLoader::GetSingleton().Initialize();
 
                         (void)MARAS::PapyrusInterface::RegisterSanityConsoleCommand();
+                        (void)MARAS::PapyrusInterface::RegisterDebugConsoleCommand();
 
                         if (auto* console = RE::ConsoleLog::GetSingleton()) {
                             console->Print("MARAS: Ready");

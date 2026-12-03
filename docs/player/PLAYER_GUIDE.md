@@ -263,5 +263,20 @@ Whether you want to adopt every orphan in Skyrim or raise a biological family, M
   - If a baby's biological father isn't the mother's partner, M.A.R.A.S tracks the **Paternity Secret** (with higher discovery odds if the baby's race obviously doesn't match the presumed dad!).
   - If a couple divorces, customizable **Custody Rules** (**Settings $\rightarrow$ Children & Pets**) decide who keeps the kids—and if a deceived husband walks out over a secret baby, the real biological father can step in and marry the mother!
 
+---
+
+## 🛠️ 9. Troubleshooting & Bug Reports (`maras debug`)
+
+Running into a bug or missing UI? Open the in-game console (`~`) — even from the **Main Menu** — and type:
+```text
+maras debug
+```
+*(or `marasdebug`, or `maras debug short note about the issue` — and you can click an NPC in the console first to include their details!)*
+
+- M.A.R.A.S automatically zips your logs (`MARAS.log`, `skse64.log`, `Magelight.log`, `Papyrus.0.log`, integration logs), active plugin load order, safe non-secret configs, live diagnostics, and current MARAS state dump into:
+  `Documents\My Games\Skyrim Special Edition\SKSE\MARAS_Debug\MARAS_Debug_<timestamp>.zip`
+- The exact `.zip` path is printed in the console and **copied to your clipboard** so you can paste it directly into File Explorer or Discord when reporting an issue.
+- Type `maras status` in the console anytime for a quick summary of MARAS version, Magelight UI / SkyrimNet / integration status, and world counts.
+
 Go forth, Dragonborn—love wisely, check your affection bars, and never demote a Proud spouse without a backup plan! 😉💖
 

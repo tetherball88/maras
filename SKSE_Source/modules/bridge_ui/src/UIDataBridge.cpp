@@ -3121,12 +3121,7 @@ namespace MARAS::Bridge::Ui {
         return DumpStoredDataImpl(tag, /*notifyUi=*/false);
     }
 
-    void UIDataBridge::ProcessDumpData(const nlohmann::json& payload) {
-        const std::string tag = GetJsonString(payload, "tag");
-        (void)DumpStoredDataImpl(tag, /*notifyUi=*/true);
-    }
-
-    std::string UIDataBridge::DumpStoredDataImpl(std::string_view tag, bool notifyUi) {
+    std::string UIDataBridge::BuildStoredDataDumpJson(std::string_view tag) {
         try {
             const std::string sanitizedTag = SanitizeDumpTag(tag);
 
@@ -3137,11 +3132,8 @@ namespace MARAS::Bridge::Ui {
             localtime_s(&tm, &inTimeT);
 
             std::ostringstream ssTime;
-            std::ostringstream ssFile;
             ssTime << std::put_time(&tm, "%Y-%m-%d %H:%M:%S");
-            ssFile << std::put_time(&tm, "%Y-%m-%d_%H-%M-%S");
             const std::string timeStr = ssTime.str();
-            const std::string fileTimeStr = ssFile.str();
 
             const auto view = MakeDashboardView();
             const bool revealSecrets = view.Settings().revealSecretsInUI;
@@ -3181,6 +3173,39 @@ namespace MARAS::Bridge::Ui {
             root["adultChildTravel"] = household.DumpTravelJson(view);
             root["engineProbe"] = BuildSanityEngineProbeJson(view);
 
+            return DumpJsonSafe(root, 4);
+        } catch (const std::exception& e) {
+            MARAS_LOG_ERROR("[UIDataBridge] Exception building stored data dump JSON: {}", e.what());
+            return {};
+        }
+    }
+
+    void UIDataBridge::ProcessDumpData(const nlohmann::json& payload) {
+        const std::string tag = GetJsonString(payload, "tag");
+        (void)DumpStoredDataImpl(tag, /*notifyUi=*/true);
+    }
+
+    std::string UIDataBridge::DumpStoredDataImpl(std::string_view tag, bool notifyUi) {
+        try {
+            const std::string sanitizedTag = SanitizeDumpTag(tag);
+
+            const auto now = std::chrono::system_clock::now();
+            const auto inTimeT = std::chrono::system_clock::to_time_t(now);
+            std::tm tm{};
+            localtime_s(&tm, &inTimeT);
+
+            std::ostringstream ssTime;
+            std::ostringstream ssFile;
+            ssTime << std::put_time(&tm, "%Y-%m-%d %H:%M:%S");
+            ssFile << std::put_time(&tm, "%Y-%m-%d_%H-%M-%S");
+            const std::string timeStr = ssTime.str();
+            const std::string fileTimeStr = ssFile.str();
+
+            const std::string serialized = BuildStoredDataDumpJson(sanitizedTag);
+            if (serialized.empty()) {
+                return {};
+            }
+
             const std::filesystem::path dumpsDir = "Data/SKSE/Plugins/MARAS/dumps";
             std::error_code ec;
             std::filesystem::create_directories(dumpsDir, ec);
@@ -3191,7 +3216,7 @@ namespace MARAS::Bridge::Ui {
             const std::filesystem::path fullPath = dumpsDir / fileName;
             std::ofstream outFile(fullPath);
             if (outFile.is_open()) {
-                outFile << DumpJsonSafe(root, 4);
+                outFile << serialized;
                 outFile.close();
 
                 const std::string absolutePathStr = std::filesystem::absolute(fullPath).string();
@@ -3419,6 +3444,22 @@ namespace MARAS::Bridge::Ui {
 
             std::string DumpStoredData(std::string_view tag) override {
                 return UIDataBridge::GetSingleton().DumpStoredData(tag);
+            }
+
+            std::string BuildStoredDataDumpJson(std::string_view tag) override {
+                return UIDataBridge::GetSingleton().BuildStoredDataDumpJson(tag);
+            }
+
+            MARAS::App::UiDiagnosticStatus GetUiDiagnosticStatus() const override {
+                const auto& mgr = UIManager::GetSingleton();
+                MARAS::App::UiDiagnosticStatus status{};
+                status.magelightInitialized = mgr.IsInitialized();
+                status.domReady = mgr.IsDomReady();
+                status.renderDead = mgr.IsRenderDead();
+                status.dashboardVisible = mgr.IsVisible();
+                status.focusOwned = mgr.IsFocusOwned();
+                status.magelightHostVersion = mgr.GetMagelightHostVersion();
+                return status;
             }
         };
 

@@ -43,6 +43,8 @@ namespace MARAS::App {
             void OnChildRemoved(std::uint32_t) override {}
             void OnChildPromoted(std::uint32_t, std::uint32_t) override {}
             std::string DumpStoredData(std::string_view) override { return {}; }
+            std::string BuildStoredDataDumpJson(std::string_view) override { return {}; }
+            UiDiagnosticStatus GetUiDiagnosticStatus() const override { return {}; }
         };
 
         class NullModalGateway final : public IModalGateway {

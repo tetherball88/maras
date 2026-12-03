@@ -32,6 +32,7 @@ add_subdirectory("${CommonLibPath}" ${CMAKE_CURRENT_BINARY_DIR}/_deps/clib-build
 
 find_package(nlohmann_json CONFIG REQUIRED)
 find_package(yaml-cpp CONFIG REQUIRED)
+find_package(ZLIB REQUIRED)
 if(TARGET yaml-cpp::yaml-cpp)
     set(YAML_CPP_TARGET yaml-cpp::yaml-cpp)
 else()
@@ -67,6 +68,7 @@ add_library(maras_state STATIC
     modules/state/src/WorldState.cpp
     modules/state/src/WorldStore.cpp
     modules/state/src/CoSaveCodec.cpp
+    modules/state/src/DiagnosticZipWriter.cpp
     modules/state/src/MigrationReportFormatter.cpp
     modules/state/src/ModalQueueStateMachine.cpp
     modules/state/src/SettingsKeyParser.cpp
@@ -202,6 +204,7 @@ add_library(maras_engine OBJECT
     modules/engine/src/ChildSpawnService.cpp
     modules/engine/src/ChildVisualReconciler.cpp
     modules/engine/src/DeathEventHandler.cpp
+    modules/engine/src/DebugBundleWriter.cpp
     modules/engine/src/DeferredActorResolver.cpp
     modules/engine/src/DialogueEventSink.cpp
     modules/engine/src/DialogueExpansionScanner.cpp
@@ -259,6 +262,8 @@ target_link_libraries(maras_engine
     nlohmann_json::nlohmann_json
     PRIVATE
     ${YAML_CPP_TARGET}
+    ZLIB::ZLIB
+    Version.lib
 )
 target_precompile_headers(maras_engine REUSE_FROM maras_pch_engine)
 
@@ -297,6 +302,7 @@ target_link_libraries(maras_app PRIVATE maras_engine)
 target_precompile_headers(maras_app REUSE_FROM maras_pch_engine)
 
 add_library(maras_bridge_papyrus OBJECT
+    modules/bridge_papyrus/src/DebugConsoleCommand.cpp
     modules/bridge_papyrus/src/PapyrusChildInteractions.cpp
     modules/bridge_papyrus/src/PapyrusChildren.cpp
     modules/bridge_papyrus/src/PapyrusHousehold.cpp
@@ -381,6 +387,8 @@ target_link_libraries(${PROJECT_NAME}
     maras_app
     maras_engine
     ${YAML_CPP_TARGET}
+    ZLIB::ZLIB
+    Version.lib
 )
 
 if(MSVC)
@@ -458,6 +466,7 @@ if(MARAS_BUILD_TESTS)
         tests/test_domain_agency.cpp
         tests/test_localization.cpp
         tests/test_ui_modal_settings.cpp
+        tests/test_diagnostic_zip_writer.cpp
     )
     target_compile_features(maras_tests PRIVATE cxx_std_23)
     target_include_directories(maras_tests PRIVATE

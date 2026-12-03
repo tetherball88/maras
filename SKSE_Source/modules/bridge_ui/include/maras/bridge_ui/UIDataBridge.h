@@ -51,6 +51,7 @@ namespace MARAS::Bridge::Ui {
         void SendHouseholdBuffs();
         void SendCompatibilityData();
         std::string DumpStoredData(std::string_view tag = {});
+        std::string BuildStoredDataDumpJson(std::string_view tag = {});
 
         // Real-time event notifications to frontend
         void OnAffectionChanged(RE::FormID npcFormID, int newValue);

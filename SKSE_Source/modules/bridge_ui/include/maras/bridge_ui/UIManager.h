@@ -53,11 +53,15 @@ namespace MARAS::Bridge::Ui {
                    magelight_->IsViewValid(view_);
         }
         [[nodiscard]] bool IsDomReady() const noexcept { return isDomReady_.load(std::memory_order_acquire); }
+        [[nodiscard]] bool IsRenderDead() const noexcept { return renderDead_.load(std::memory_order_acquire); }
         [[nodiscard]] bool IsDashboardPaused() const noexcept { return isPaused_.load(std::memory_order_acquire); }
         [[nodiscard]] bool IsDashboardOpen() const noexcept { return IsInitialized() && IsVisible(); }
         [[nodiscard]] bool IsFocusOwned() const noexcept { return focusOwned_.load(std::memory_order_acquire); }
         [[nodiscard]] bool IsModalDisplayBlocked() const;
         [[nodiscard]] MAGELIGHT_API::ViewId GetView() const noexcept { return view_; }
+        [[nodiscard]] std::string GetMagelightHostVersion() const {
+            return (magelight_ && magelight_->hostVersion) ? std::string(magelight_->hostVersion) : std::string{};
+        }
 
         /// Registers a JavaScript listener on the active UI view.
         bool RegisterJSListener(const char* eventName, JSListenerCallback callback);

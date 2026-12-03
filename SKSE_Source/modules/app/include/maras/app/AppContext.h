@@ -15,6 +15,15 @@
 
 namespace MARAS::App {
 
+    struct UiDiagnosticStatus {
+        bool magelightInitialized{ false };
+        bool domReady{ false };
+        bool renderDead{ false };
+        bool dashboardVisible{ false };
+        bool focusOwned{ false };
+        std::string magelightHostVersion{};
+    };
+
     class IUiBridgeGateway {
     public:
         virtual ~IUiBridgeGateway() = default;
@@ -49,6 +58,8 @@ namespace MARAS::App {
         virtual void OnChildRemoved(std::uint32_t childID) = 0;
         virtual void OnChildPromoted(std::uint32_t oldID, std::uint32_t newID) = 0;
         virtual std::string DumpStoredData(std::string_view tag = {}) = 0;
+        virtual std::string BuildStoredDataDumpJson(std::string_view tag = {}) = 0;
+        virtual UiDiagnosticStatus GetUiDiagnosticStatus() const = 0;
     };
 
     class IModalGateway {
