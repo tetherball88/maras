@@ -386,12 +386,15 @@ namespace MARAS::App {
         if (npcId == 0 || npcId == RelationshipUseCases::kPlayerFormID) {
             return;
         }
-        if (RelationshipUseCases::GetSingleton().GetRelationshipStatus(
-                npcId, RelationshipUseCases::kPlayerFormID) == Foundation::RelationshipStatus::Unknown) {
+        auto& rel = RelationshipUseCases::GetSingleton();
+        const auto playerStatus = rel.GetRelationshipStatus(npcId, RelationshipUseCases::kPlayerFormID);
+        if (playerStatus == Foundation::RelationshipStatus::Unknown && !rel.IsRegistered(npcId)) {
             RelationshipEngineReconciler::GetSingleton().ApplyNoAiDialogueChanceGlobals({});
             return;
         }
-        AffectionEventCoordinator::GetSingleton().OnDialogueOpened(npcId);
+        if (playerStatus != Foundation::RelationshipStatus::Unknown) {
+            AffectionEventCoordinator::GetSingleton().OnDialogueOpened(npcId);
+        }
         RelationshipInteractionCoordinator::GetSingleton().OnDialogueOpened(npcId);
     }
 

@@ -936,6 +936,17 @@ namespace MARAS::Tests {
             MARAS_CHECK(approx(clamped.datingChance, 100.0f));
             MARAS_CHECK(approx(clamped.loverChance, 100.0f));
             MARAS_CHECK(approx(clamped.marriageChance, 100.0f));
+
+            // Pre-registered adult with no player relationship edge yet (Unknown status) matches Candidate
+            const auto preRegAlways = ComputeNoAiDialogueChances(0.1f, true, RelationshipStatus::Unknown, false, false);
+            MARAS_CHECK(approx(preRegAlways.datingChance, 100.0f));
+            MARAS_CHECK(approx(preRegAlways.loverChance, 100.0f));
+            MARAS_CHECK(approx(preRegAlways.marriageChance, 100.0f));
+
+            const auto preRegBase = ComputeNoAiDialogueChances(0.5f, false, RelationshipStatus::Unknown, false, false);
+            MARAS_CHECK(approx(preRegBase.datingChance, 57.5f));
+            MARAS_CHECK(approx(preRegBase.loverChance, 65.0f));
+            MARAS_CHECK(approx(preRegBase.marriageChance, 50.0f));
         }
 
         // 4. ComputeInitialCandidateAffection

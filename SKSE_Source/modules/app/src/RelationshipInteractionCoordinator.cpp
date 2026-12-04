@@ -53,6 +53,9 @@ namespace MARAS::App {
             outAlwaysSuccess = snap->settings->alwaysSuccessMarriage;
             if (outAlwaysSuccess) {
                 const Domain::Relationships::NoAiDialogueChances allMax{ 100.0f, 100.0f, 100.0f };
+                MARAS_LOG_DEBUG(
+                    "[RelationshipInteractionCoordinator] Dialogue chances for {:08X}: alwaysSuccess=true -> dating=100, lover=100, marriage=100",
+                    npcFormID);
                 RelationshipEngineReconciler::GetSingleton().ApplyNoAiDialogueChanceGlobals(allMax);
                 return;
             }
@@ -123,6 +126,14 @@ namespace MARAS::App {
                 npcHasClosedMainPair,
                 playerHasClosedMainPair);
 
+            MARAS_LOG_DEBUG(
+                "[RelationshipInteractionCoordinator] Dialogue chances for {:08X}: status={}, raw={:.2f}, dating={:.1f}, lover={:.1f}, marriage={:.1f}",
+                npcFormID,
+                Foundation::RelationshipStatusToString(playerNpcStatus),
+                diffResult.chance,
+                chances.datingChance,
+                chances.loverChance,
+                chances.marriageChance);
             RelationshipEngineReconciler::GetSingleton().ApplyNoAiDialogueChanceGlobals(chances);
         }
     }  // namespace
