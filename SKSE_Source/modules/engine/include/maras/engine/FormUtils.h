@@ -23,8 +23,10 @@ namespace MARAS::Utils {
     // Parse JContainers form key format: "__formData|PluginName|0xFormID"
     ParsedFormKey ParseFormKey(std::string_view formKey);
 
-    // Convenience function to parse and resolve in one call
-    std::optional<RE::FormID> ParseAndResolveFormKey(std::string_view formKey);
+    // Convenience function to parse and resolve in one call.
+    // Set logMissingPluginAsError=false for optional third-party mod patches whose plugin may not be installed.
+    std::optional<RE::FormID> ParseAndResolveFormKey(std::string_view formKey,
+                                                     bool logMissingPluginAsError = true);
 
     // Convert hex string to FormID (handles "0x" prefix)
     std::optional<RE::FormID> HexStringToFormID(std::string_view hexStr);
@@ -48,7 +50,10 @@ namespace MARAS::Utils {
 
     // Generic TESDataHandler lookup with error handling - handles both lookup and resolution
     template <typename T>
-    T* LookupForm(RE::FormID localFormID, std::string_view pluginName, std::string_view callerContext = "") {
+    T* LookupForm(RE::FormID localFormID,
+                  std::string_view pluginName,
+                  std::string_view callerContext = "",
+                  bool logMissingPluginAsError = true) {
         auto* dataHandler = RE::TESDataHandler::GetSingleton();
         if (!dataHandler) {
             MARAS_LOG_ERROR("Cannot access TESDataHandler");
@@ -58,8 +63,10 @@ namespace MARAS::Utils {
         // First verify the plugin is loaded
         const auto* file = dataHandler->LookupModByName(pluginName);
         if (!file) {
-            MARAS_LOG_ERROR("Plugin '{}' is not loaded in game (requested by context: '{}')",
-                            pluginName, callerContext.empty() ? typeid(T).name() : callerContext);
+            if (logMissingPluginAsError) {
+                MARAS_LOG_ERROR("Plugin '{}' is not loaded in game (requested by context: '{}')",
+                                pluginName, callerContext.empty() ? typeid(T).name() : callerContext);
+            }
             return nullptr;
         }
 

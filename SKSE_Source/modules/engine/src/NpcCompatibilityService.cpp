@@ -196,7 +196,7 @@ namespace MARAS::Engine {
                 }
 
                 userOverridesByKey_[formKey] = entry;
-                if (const auto resolved = Utils::ParseAndResolveFormKey(formKey)) {
+                if (const auto resolved = Utils::ParseAndResolveFormKey(formKey, /*logMissingPluginAsError=*/false)) {
                     const RE::FormID baseId = ResolveBaseFormID(*resolved);
                     if (baseId != 0) {
                         baseIdToUserKey_[baseId] = formKey;

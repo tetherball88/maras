@@ -423,6 +423,8 @@ namespace {
         MARAS::RegisterPluginEventSinksResetter(&ResetAllPluginEventSinks);
     }
 
+    const SKSE::LoadInterface* g_skseLoadInterface{ nullptr };
+
 }  // namespace
 
 SKSEPluginInfo(
@@ -437,6 +439,7 @@ SKSEPluginInfo(
 
 SKSEPluginLoad(const SKSE::LoadInterface* skse) {
     SKSE::Init(skse);
+    g_skseLoadInterface = skse;
 
     MARAS::Engine::CaptureSkseLoadInfo(skse);
     SetupLoggingAndSettings();
@@ -466,7 +469,7 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse) {
                         SKSE::AllocTrampoline(256);
                         MARAS::PackageReconciler::InstallHooks();
                         MARAS::FactionReconciler::InstallHooks();
-                        MARAS::AwwwIntegrationService::GetSingleton().RegisterSkseMessagingListener();
+                        MARAS::AwwwIntegrationService::GetSingleton().RegisterSkseMessagingListener(g_skseLoadInterface);
                         MARAS::App::GetSkyrimNetGateway().RegisterDecorators();
                         break;
 

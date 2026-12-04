@@ -38,8 +38,8 @@ namespace MARAS {
         AwwwIntegrationService(AwwwIntegrationService&&) = delete;
         AwwwIntegrationService& operator=(AwwwIntegrationService&&) = delete;
 
-        /// Registers the SKSE messaging listener for "Awww" (call at kPostLoad).
-        void RegisterSkseMessagingListener();
+        /// Registers the SKSE messaging listener for "Awww" if present (call at kPostLoad).
+        void RegisterSkseMessagingListener(const SKSE::LoadInterface* skse = nullptr);
 
         /// Registers the ModCallbackEvent sink if Awww.esp or Awww API is present (call at kDataLoaded).
         void RegisterModCallbackSink();

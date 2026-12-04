@@ -278,7 +278,8 @@ namespace MARAS::Engine {
                     return;
                 }
 
-                const auto resolvedId = MARAS::Utils::ParseAndResolveFormKey(formKey);
+                const auto resolvedId =
+                    MARAS::Utils::ParseAndResolveFormKey(formKey, /*logMissingPluginAsError=*/false);
                 if (!resolvedId.has_value()) {
                     ++lastStats_.unresolvedForms;
                     MARAS_LOG_DEBUG("[JsonOverrideLoader] Form '{}' in '{}' did not resolve in active load order",

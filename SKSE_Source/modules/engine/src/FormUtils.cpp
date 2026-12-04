@@ -55,13 +55,15 @@ namespace MARAS::Utils {
         return ParsedFormKey(pluginName, *formID);
     }
 
-    std::optional<RE::FormID> ParseAndResolveFormKey(std::string_view formKey) {
+    std::optional<RE::FormID> ParseAndResolveFormKey(std::string_view formKey,
+                                                     bool logMissingPluginAsError) {
         auto parsed = ParseFormKey(formKey);
         if (!parsed.isValid) {
             return std::nullopt;
         }
 
-        auto* form = LookupForm<RE::TESForm>(parsed.localFormID, parsed.pluginName, "ParseAndResolveFormKey");
+        auto* form = LookupForm<RE::TESForm>(
+            parsed.localFormID, parsed.pluginName, "ParseAndResolveFormKey", logMissingPluginAsError);
         return form ? std::make_optional(form->GetFormID()) : std::nullopt;
     }
 

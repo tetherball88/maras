@@ -123,7 +123,7 @@ namespace MARAS::Engine {
             }
 
             auto* quest = MARAS::Utils::LookupForm<RE::TESQuest>(
-                parsedKey.localFormID, parsedKey.pluginName, "QuestEventConfigLoader");
+                parsedKey.localFormID, parsedKey.pluginName, "QuestEventConfigLoader", /*logMissingPluginAsError=*/false);
             if (!quest) {
                 ++stats.unresolvedQuests;
                 MARAS_LOG_DEBUG("[QuestEventConfigLoader] Quest '{}' in '{}' did not resolve in active load order",

@@ -14,6 +14,7 @@
 #include "maras/state/SessionEpoch.h"
 #include "maras/state/WorldStore.h"
 
+#include <Windows.h>
 #include <fmt/format.h>
 #include <nlohmann/json.hpp>
 
@@ -35,8 +36,15 @@ namespace MARAS {
         return instance;
     }
 
-    void AwwwIntegrationService::RegisterSkseMessagingListener() {
+    void AwwwIntegrationService::RegisterSkseMessagingListener(const SKSE::LoadInterface* skse) {
         if (messagingRegistered_.exchange(true, std::memory_order_acq_rel)) {
+            return;
+        }
+        const bool awwwLoaded = skse
+            ? (skse->GetPluginInfo("Awww") != nullptr)
+            : (::GetModuleHandleW(L"Awww.dll") != nullptr);
+        if (!awwwLoaded) {
+            MARAS_LOG_DEBUG("[AwwwIntegration] Optional SKSE plugin 'Awww' not loaded; skipping messaging listener");
             return;
         }
         const auto* messaging = SKSE::GetMessagingInterface();

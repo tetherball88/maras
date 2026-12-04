@@ -279,29 +279,56 @@ namespace MARAS {
             return false;
         }
 
+        const State::ActorId spouseId{ npcFormId };
+        {
+            const auto snap = State::WorldStore::GetSingleton().Snapshot();
+            bool isSharingAnyCell = false;
+            if (snap && snap->household) {
+                for (const auto& [cellId, rec] : snap->household->AllSharedCells()) {
+                    (void)cellId;
+                    if (rec.sharingSpouses.contains(spouseId)) {
+                        isSharingAnyCell = true;
+                        break;
+                    }
+                }
+            }
+            if (!isSharingAnyCell) {
+                return false;
+            }
+        }
+
         bool found = false;
         std::vector<std::pair<RE::FormID, State::SharedCellRecord>> cellsToRestore;
 
         State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) {
-            const State::ActorId spouseId{ npcFormId };
+            bool isSharing = false;
             for (const auto& [cellId, rec] : ws.household.Read().AllSharedCells()) {
-                if (rec.sharingSpouses.contains(spouseId) && rec.sharingSpouses.size() == 1) {
-                    cellsToRestore.emplace_back(cellId.raw(), rec);
+                if (rec.sharingSpouses.contains(spouseId)) {
+                    isSharing = true;
+                    if (rec.sharingSpouses.size() == 1) {
+                        cellsToRestore.emplace_back(cellId.raw(), rec);
+                    }
                 }
+            }
+            if (!isSharing) {
+                return;
             }
             found = ws.household.Write().StopSharingForSpouse(spouseId);
         });
 
-        if (found) {
-            RestoreFurniture(npcFormId);
-            FactionReconciler::GetSingleton().ReconcileActor(npcFormId);
-            QueueStoppedSharingHudMessage(npcFormId, reason);
+        if (!found) {
+            return false;
         }
+
+        RestoreFurniture(npcFormId);
+        FactionReconciler::GetSingleton().ReconcileActor(npcFormId);
+        QueueStoppedSharingHudMessage(npcFormId, reason);
         RestoreUnsharedCells(cellsToRestore);
 
-        MARAS_LOG_INFO("BedOwnershipReconciler::StopShareHomeWithPlayer: stopped sharing for NPC {:08X} (found: {}, reason: '{}')",
-                       npcFormId, found, reason);
-        return found;
+        MARAS_LOG_INFO(
+            "BedOwnershipReconciler::StopShareHomeWithPlayer: stopped sharing for NPC {:08X} (cells={}, reason='{}')",
+            npcFormId, cellsToRestore.size(), reason);
+        return true;
     }
 
     bool BedOwnershipReconciler::ReconcileStoppedSharingFromMutation(
