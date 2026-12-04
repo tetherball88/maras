@@ -1,7 +1,10 @@
 #include "maras/domain/household/TravelRules.h"
 
 #include <algorithm>
+#include <array>
+#include <cctype>
 #include <string>
+#include <unordered_map>
 
 namespace MARAS::Domain::Household {
 
@@ -35,7 +38,155 @@ namespace MARAS::Domain::Household {
             return true;
         }
 
+        [[nodiscard]] bool IsAsciiAlphaNum(char ch) noexcept {
+            const auto u = static_cast<unsigned char>(ch);
+            return std::isalnum(u) != 0;
+        }
+
+        [[nodiscard]] bool ContainsWordToken(std::string_view text, std::string_view word) noexcept {
+            if (text.empty() || word.empty() || text.size() < word.size()) {
+                return false;
+            }
+            std::size_t pos = 0;
+            while ((pos = text.find(word, pos)) != std::string_view::npos) {
+                const bool leftBoundary = (pos == 0) || !IsAsciiAlphaNum(text[pos - 1]);
+                const std::size_t endPos = pos + word.size();
+                const bool rightBoundary = (endPos == text.size()) || !IsAsciiAlphaNum(text[endPos]);
+                if (leftBoundary && rightBoundary) {
+                    return true;
+                }
+                ++pos;
+            }
+            return false;
+        }
+
+        [[nodiscard]] bool IsBetterInnCellCandidate(
+            const InnDestinationCellCandidate& candidate,
+            const InnDestinationCellCandidate& currentBest) noexcept {
+            if (candidate.hasCenterMarker != currentBest.hasCenterMarker) {
+                return candidate.hasCenterMarker;
+            }
+            if (candidate.isPublicArea != currentBest.isPublicArea) {
+                return candidate.isPublicArea;
+            }
+            if (candidate.isFallbackMarkerXMarker != currentBest.isFallbackMarkerXMarker) {
+                return candidate.isFallbackMarkerXMarker;
+            }
+            return candidate.cellId.raw() < currentBest.cellId.raw();
+        }
+
     }  // namespace
+
+    bool IsNonPublicUtilityInnRoom(std::string_view lowerText) noexcept {
+        if (lowerText.empty()) {
+            return false;
+        }
+
+        static constexpr std::array<std::string_view, 33> kSubstrings = {
+            "shower", "bathroom", "washroom", "restroom", "bathhouse", "bathing",
+            "latrine", "privy", "sauna", "hot tub", "hottub",
+            "basement", "cellar", "storage", "closet", "pantry",
+            "sewer", "prison", "dungeon", "bedchamber", "bedroom", "quarters",
+            "secret room", "back room", "private room", "guest room",
+            "secretroom", "backroom", "privateroom", "guestroom", "showerroom",
+            "holdingcell", "cleanupcell"
+        };
+        for (const std::string_view needle : kSubstrings) {
+            if (lowerText.find(needle) != std::string_view::npos) {
+                return true;
+            }
+        }
+
+        static constexpr std::array<std::string_view, 7> kWordTokens = {
+            "bath", "baths", "attic", "crypt", "vault", "jail", "tub"
+        };
+        for (const std::string_view token : kWordTokens) {
+            if (ContainsWordToken(lowerText, token)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    bool IsValidInnTravelCandidate(const InnDestinationCellCandidate& c) noexcept {
+        if (c.markerId.IsNull() || c.locationId.IsNull() || c.cellId.IsNull()) {
+            return false;
+        }
+        if (!c.isInteriorCell || !c.hasLocTypeInn) {
+            return false;
+        }
+        if (c.isPlayerHouseOrHomestead || c.isDungeon || c.isOffLimitsOrWarnToLeave || c.isHoldingOrDevCell) {
+            return false;
+        }
+        if (!c.isPublicArea && !c.hasCenterMarker) {
+            return false;
+        }
+        if (IsNonPublicUtilityInnRoom(c.lowerLocationName) ||
+            IsNonPublicUtilityInnRoom(c.lowerCellName) ||
+            IsNonPublicUtilityInnRoom(c.lowerLocationEdid) ||
+            IsNonPublicUtilityInnRoom(c.lowerCellEdid)) {
+            return false;
+        }
+        return true;
+    }
+
+    std::vector<TravelDestinationCandidate> SelectBestInnTravelDestinations(
+        std::span<const InnDestinationCellCandidate> rawCandidates) {
+        std::vector<const InnDestinationCellCandidate*> winners;
+        winners.reserve(rawCandidates.size());
+
+        std::unordered_map<std::uint32_t, std::size_t> locToSlot;
+        locToSlot.reserve(rawCandidates.size());
+
+        for (const auto& cand : rawCandidates) {
+            if (!IsValidInnTravelCandidate(cand)) {
+                continue;
+            }
+            const std::uint32_t locRaw = cand.locationId.raw();
+            const auto [it, inserted] = locToSlot.emplace(locRaw, winners.size());
+            if (inserted) {
+                winners.push_back(&cand);
+            } else {
+                const std::size_t slot = it->second;
+                if (IsBetterInnCellCandidate(cand, *winners[slot])) {
+                    winners[slot] = &cand;
+                }
+            }
+        }
+
+        std::vector<TravelDestinationCandidate> result;
+        result.reserve(winners.size());
+        for (const auto* w : winners) {
+            result.push_back(TravelDestinationCandidate{
+                .targetMarkerId = w->markerId,
+                .targetLocationId = w->locationId,
+                .targetCellId = w->cellId,
+                .destinationName = w->destinationName.empty() ? std::string("Local Inn") : w->destinationName,
+                .isFamilyVisit = false
+            });
+        }
+        return result;
+    }
+
+    bool IsTravelDestinationStillValid(
+        const State::AdultChildTravelRecord& record,
+        std::span<const TravelDestinationCandidate> validInnDestinations) noexcept {
+        if (record.targetMarkerId.IsNull()) {
+            return false;
+        }
+        if (record.isFamilyVisit) {
+            return true;
+        }
+        if (validInnDestinations.empty()) {
+            return true;
+        }
+        for (const auto& inn : validInnDestinations) {
+            if (inn.targetMarkerId == record.targetMarkerId) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     bool IsTravelEligibleAdultChild(
         const State::WorldState& ws,

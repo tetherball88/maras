@@ -989,68 +989,109 @@ namespace MARAS {
             return;
         }
 
-        auto* kwInn = FormCache::GetSingleton().GetLocTypeInnKeyword();
+        auto& fc = FormCache::GetSingleton();
+        auto* kwInn = fc.GetLocTypeInnKeyword();
         if (!kwInn) {
             MARAS_LOG_WARN("SpatialWorldIndex: LocTypeInn keyword unavailable");
             return;
         }
 
-        auto* centerLCRT = FormCache::GetSingleton().GetLocationCenterMarkerRefType();
-        std::unordered_set<RE::FormID> seenLocations;
+        auto* kwPlayerHouse = fc.GetLocTypePlayerHouseKeyword();
+        auto* kwHomestead = fc.GetBYOHLocTypeHomesteadKeyword();
+        auto* kwDungeon = fc.GetLocTypeDungeonKeyword();
+        auto* centerLCRT = fc.GetLocationCenterMarkerRefType();
+        auto* xMarkerStatic = fc.GetXMarkerStatic();
+
+        std::vector<Domain::Household::InnDestinationCellCandidate> rawCandidates;
 
         for (auto* cell : dataHandler->interiorCells) {
-            if (!cell) continue;
+            if (!cell || cell->IsDeleted() || !cell->IsInteriorCell()) continue;
 
             auto* location = cell->GetLocation();
             if (!location || !location->HasKeyword(kwInn)) continue;
 
             const RE::FormID locID = location->GetFormID();
-            if (locID == 0 || seenLocations.contains(locID)) continue;
+            if (locID == 0) continue;
 
             RE::FormID centerMarkerID = 0;
-            RE::FormID fallbackMarkerID = 0;
-
-            cell->ForEachReference([&](RE::TESObjectREFR* ref) {
-                if (!ref || ref->IsDisabled() || ref->IsDeleted()) {
-                    return RE::BSContainer::ForEachResult::kContinue;
-                }
-                if (centerLCRT) {
-                    if (auto* lrt = ref->extraList.GetByType<RE::ExtraLocationRefType>()) {
-                        if (lrt->locRefType == centerLCRT) {
+            if (centerLCRT) {
+                for (const auto& special : location->specialRefs) {
+                    if (special.type == centerLCRT && special.refData.refID != 0) {
+                        if (auto* ref = RE::TESForm::LookupByID<RE::TESObjectREFR>(special.refData.refID);
+                            ref && !ref->IsDeleted() && !ref->IsDisabled() && ref->GetParentCell() == cell) {
                             centerMarkerID = ref->GetFormID();
-                            return RE::BSContainer::ForEachResult::kStop;
+                            break;
                         }
                     }
                 }
-                if (fallbackMarkerID == 0 && ref->IsPersistent()) {
-                    fallbackMarkerID = ref->GetFormID();
-                }
-                return RE::BSContainer::ForEachResult::kContinue;
-            });
+            }
 
-            const RE::FormID chosenMarkerID = (centerMarkerID != 0) ? centerMarkerID : fallbackMarkerID;
+            RE::FormID xMarkerFallbackID = 0;
+            RE::FormID anyPersistentFallbackID = 0;
+
+            if (centerMarkerID == 0) {
+                cell->ForEachReference([&](RE::TESObjectREFR* ref) {
+                    if (!ref || ref->IsDisabled() || ref->IsDeleted()) {
+                        return RE::BSContainer::ForEachResult::kContinue;
+                    }
+                    if (centerLCRT) {
+                        if (auto* lrt = ref->extraList.GetByType<RE::ExtraLocationRefType>()) {
+                            if (lrt->locRefType == centerLCRT) {
+                                centerMarkerID = ref->GetFormID();
+                                return RE::BSContainer::ForEachResult::kStop;
+                            }
+                        }
+                    }
+                    if (ref->IsPersistent()) {
+                        if (xMarkerFallbackID == 0 && xMarkerStatic && ref->GetBaseObject() == xMarkerStatic) {
+                            xMarkerFallbackID = ref->GetFormID();
+                        }
+                        if (anyPersistentFallbackID == 0) {
+                            anyPersistentFallbackID = ref->GetFormID();
+                        }
+                    }
+                    return RE::BSContainer::ForEachResult::kContinue;
+                });
+            }
+
+            const RE::FormID chosenMarkerID =
+                (centerMarkerID != 0) ? centerMarkerID
+                                      : ((xMarkerFallbackID != 0) ? xMarkerFallbackID : anyPersistentFallbackID);
             if (chosenMarkerID == 0) continue;
 
-            std::string innName = GetFormDisplayName(location);
-            if (innName.empty()) {
-                innName = GetFormDisplayName(cell);
-            }
-            if (innName.empty()) {
-                innName = "Local Inn";
-            }
+            const std::string locName = GetFormDisplayName(location);
+            const std::string cellName = GetFormDisplayName(cell);
+            std::string innName = !locName.empty() ? locName : (!cellName.empty() ? cellName : std::string("Local Inn"));
 
-            seenLocations.insert(locID);
-            m_innDestinations.push_back(Domain::Household::TravelDestinationCandidate{
-                Domain::Household::RefId{ chosenMarkerID },
-                Domain::Household::LocationId{ locID },
-                Domain::Household::CellId{ cell->GetFormID() },
-                std::move(innName),
-                false
-            });
+            Domain::Household::InnDestinationCellCandidate cand{};
+            cand.markerId = Domain::Household::RefId{ chosenMarkerID };
+            cand.locationId = Domain::Household::LocationId{ locID };
+            cand.cellId = Domain::Household::CellId{ cell->GetFormID() };
+            cand.destinationName = std::move(innName);
+            cand.isInteriorCell = cell->IsInteriorCell();
+            cand.hasLocTypeInn = true;
+            cand.isPlayerHouseOrHomestead =
+                (kwPlayerHouse && location->HasKeyword(kwPlayerHouse)) ||
+                (kwHomestead && location->HasKeyword(kwHomestead));
+            cand.isDungeon = (kwDungeon && location->HasKeyword(kwDungeon));
+            cand.isOffLimitsOrWarnToLeave =
+                ((cell->GetFormFlags() & RE::TESObjectCELL::RecordFlags::kOffLimits) != 0) ||
+                cell->cellFlags.all(RE::TESObjectCELL::Flag::kWarnToLeave);
+            cand.isPublicArea = cell->cellFlags.all(RE::TESObjectCELL::Flag::kPublicArea);
+            cand.isHoldingOrDevCell = IsHoldingCell(cell);
+            cand.hasCenterMarker = (centerMarkerID != 0);
+            cand.isFallbackMarkerXMarker = (centerMarkerID == 0 && xMarkerFallbackID != 0);
+            cand.lowerLocationName = Foundation::StringUtils::ToLowerStd(locName);
+            cand.lowerCellName = Foundation::StringUtils::ToLowerStd(cellName);
+            cand.lowerLocationEdid = Foundation::StringUtils::ToLowerStd(Utils::GetFormEditorIDCStr(location));
+            cand.lowerCellEdid = Foundation::StringUtils::ToLowerStd(Utils::GetFormEditorIDCStr(cell));
+            rawCandidates.push_back(std::move(cand));
         }
 
-        MARAS_LOG_INFO("SpatialWorldIndex: Indexed {} Inn/Tavern destinations across Skyrim",
-                       m_innDestinations.size());
+        m_innDestinations = Domain::Household::SelectBestInnTravelDestinations(rawCandidates);
+
+        MARAS_LOG_INFO("SpatialWorldIndex: Indexed {} Inn/Tavern destinations across Skyrim (from {} LocTypeInn interior cell(s))",
+                       m_innDestinations.size(), rawCandidates.size());
     }
 
     void SpatialWorldIndex::IndexLoadedActorLocked(RE::Actor* actor) {

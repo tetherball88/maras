@@ -1545,4 +1545,63 @@ namespace MARAS::Tests {
         MARAS_CHECK_EQ(EvaluateSpouseOutingTick(activeCtx, pois, rng).action, OutingTickAction::EndOuting);
     }
 
+    MARAS_TEST(DomainHousehold, InnDestinationFilteringRankingAndStaleRecovery) {
+        // Utility/bath/cellar sub-room name & EditorID checks (zero false positives on real inns)
+        MARAS_CHECK(IsNonPublicUtilityInnRoom("shower room"));
+        MARAS_CHECK(IsNonPublicUtilityInnRoom("dibellan baths"));
+        MARAS_CHECK(IsNonPublicUtilityInnRoom("riften bathhouse"));
+        MARAS_CHECK(IsNonPublicUtilityInnRoom("whiterun bannered mare bath"));
+        MARAS_CHECK(IsNonPublicUtilityInnRoom("bannered mare basement"));
+        MARAS_CHECK(IsNonPublicUtilityInnRoom("sleeping giant cellar"));
+        MARAS_CHECK(IsNonPublicUtilityInnRoom("guest room"));
+        MARAS_CHECK(IsNonPublicUtilityInnRoom("kic_showerroom"));
+        MARAS_CHECK(!IsNonPublicUtilityInnRoom("the bannered mare"));
+        MARAS_CHECK(!IsNonPublicUtilityInnRoom("sleeping giant inn"));
+        MARAS_CHECK(!IsNonPublicUtilityInnRoom("candlehearth hall"));
+        MARAS_CHECK(!IsNonPublicUtilityInnRoom("the ragged flagon"));
+        MARAS_CHECK(!IsNonPublicUtilityInnRoom("sabbath tavern"));
+
+        auto makeInn = [](std::uint32_t marker, std::uint32_t loc, std::uint32_t cell,
+                          std::string name, bool hasCenter, bool isPub) {
+            InnDestinationCellCandidate c{};
+            c.markerId = RefId{ marker };
+            c.locationId = LocationId{ loc };
+            c.cellId = CellId{ cell };
+            c.destinationName = name;
+            c.isInteriorCell = true;
+            c.hasLocTypeInn = true;
+            c.isPublicArea = isPub;
+            c.hasCenterMarker = hasCenter;
+            c.lowerLocationName = name;
+            c.lowerCellName = name;
+            return c;
+        };
+
+        // Shared LocationId: main tavern hall with LocationCenterMarker beats fallback sub-cell appearing earlier
+        const auto fallbackSubCell = makeInn(0x67001FDEu, 0x0001F86Du, 0x67000100u, "the bannered mare", false, true);
+        const auto mainTavernHall = makeInn(0x0001F88Cu, 0x0001F86Du, 0x0001605Eu, "the bannered mare", true, true);
+        const auto showerRoom = makeInn(0x67001FDFu, 0x67000200u, 0x67000201u, "shower room", true, true);
+        auto privateNoCenter = makeInn(0x67001FE0u, 0x67000300u, 0x67000301u, "quiet tavern", false, false);
+        auto playerHouseInn = makeInn(0x67001FE1u, 0x67000400u, 0x67000401u, "cozy inn", true, true);
+        playerHouseInn.isPlayerHouseOrHomestead = true;
+        auto offLimitsInn = makeInn(0x67001FE2u, 0x67000500u, 0x67000501u, "locked inn", true, true);
+        offLimitsInn.isOffLimitsOrWarnToLeave = true;
+
+        const std::vector<InnDestinationCellCandidate> raw = {
+            fallbackSubCell, mainTavernHall, showerRoom, privateNoCenter, playerHouseInn, offLimitsInn
+        };
+        const auto selected = SelectBestInnTravelDestinations(raw);
+        MARAS_REQUIRE_EQ(selected.size(), std::size_t{ 1 });
+        MARAS_CHECK_EQ(selected[0].targetMarkerId, RefId{ 0x0001F88Cu });
+        MARAS_CHECK_EQ(selected[0].targetCellId, CellId{ 0x0001605Eu });
+
+        // Stale non-family destination (e.g. Shower Room persisted in old save) is detected for rotation
+        AdultChildTravelRecord staleRec{ .targetMarkerId = RefId{ 0x67001FDFu }, .isFamilyVisit = false };
+        AdultChildTravelRecord validRec{ .targetMarkerId = RefId{ 0x0001F88Cu }, .isFamilyVisit = false };
+        AdultChildTravelRecord familyRec{ .targetMarkerId = RefId{ 0x0001A675u }, .isFamilyVisit = true };
+        MARAS_CHECK(!IsTravelDestinationStillValid(staleRec, selected));
+        MARAS_CHECK(IsTravelDestinationStillValid(validRec, selected));
+        MARAS_CHECK(IsTravelDestinationStillValid(familyRec, selected));
+    }
+
 }  // namespace MARAS::Tests

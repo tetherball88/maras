@@ -61,5 +61,5 @@ flowchart LR
 ## Thread Safety & CQS (`travelMutex_` & `DumpTravelJson`)
 
 - **Leaf Mutex Discipline**: `HouseholdUseCases` guards travel schedule mutations and coordinated snapshots under `travelMutex_` (`std::shared_mutex`). `Unique` locks protect travel assignment/rotation/load-reassertion mutations; `Shared` locks protect query accessors and `DumpTravelJson(view)`.
-- **Load Recovery**: `ReassertAllTravelOnLoad` purges ineligible travelers, re-applies existing valid assignments without needlessly rotating destinations, and assigns first destinations to any eligible Stage 4 adults missing from `AllAdultChildTravel`.
+- **Load Recovery**: `ReassertAllTravelOnLoad` purges ineligible travelers, rotates non-family inn assignments whose saved marker is no longer in `SpatialWorldIndex::GetInnDestinations()` (`IsTravelDestinationStillValid`), re-applies existing valid assignments without needlessly rotating destinations, and assigns first destinations to any eligible Stage 4 adults missing from `AllAdultChildTravel`.
 - **CQS JSON Projection**: `DumpTravelJson(const Projection::PerspectiveView& view)` reads exclusively from the passed `PerspectiveView` and `SpatialWorldIndex::GetInnDestinations()` without mutating travel state or triggering lazy initialization.

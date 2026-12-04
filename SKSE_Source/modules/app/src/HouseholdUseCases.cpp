@@ -938,7 +938,9 @@ namespace MARAS::App {
     void HouseholdUseCases::ReassertAllTravelOnLoad() {
         std::vector<RE::FormID> invalidTravelers;
         std::vector<RE::FormID> activeTravelers;
+        std::vector<std::pair<RE::FormID, std::string>> staleDestinationTravelers;
         std::vector<RE::FormID> missingTravelers;
+        const auto validInnDestinations = SpatialWorldIndex::GetSingleton().GetInnDestinations();
 
         {
             const auto snap = State::WorldStore::GetSingleton().Snapshot();
@@ -946,9 +948,10 @@ namespace MARAS::App {
                 return;
             }
             for (const auto& [cid, tr] : snap->household->AllAdultChildTravel()) {
-                (void)tr;
                 if (!Domain::Household::IsTravelEligibleAdultChild(*snap, cid)) {
                     invalidTravelers.push_back(cid.raw());
+                } else if (!Domain::Household::IsTravelDestinationStillValid(tr, validInnDestinations)) {
+                    staleDestinationTravelers.emplace_back(cid.raw(), tr.destinationName);
                 } else {
                     activeTravelers.push_back(cid.raw());
                 }
@@ -967,6 +970,12 @@ namespace MARAS::App {
         }
         for (const RE::FormID cid : activeTravelers) {
             AssignOrUpdateDestination(cid, false);
+        }
+        for (const auto& [cid, oldDest] : staleDestinationTravelers) {
+            MARAS_LOG_INFO(
+                "HouseholdUseCases::ReassertAllTravelOnLoad: rotating adult child {:08X} away from invalid/removed inn destination '{}'",
+                cid, oldDest);
+            AssignOrUpdateDestination(cid, true);
         }
         for (const RE::FormID cid : missingTravelers) {
             AssignOrUpdateDestination(cid, false);
