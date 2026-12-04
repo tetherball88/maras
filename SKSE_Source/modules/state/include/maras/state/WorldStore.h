@@ -66,8 +66,8 @@ namespace MARAS::State {
             return std::forward<Fn>(fn)(static_cast<const WorldState&>(liveState_));
         }
 
-        // Updates the INI-loaded baseline settings (preserved across SKSE Revert / New Game) and
-        // applies them onto liveState_.settings.
+        // Updates the INI-loaded baseline settings (preserved across SKSE Revert / New Game)
+        // without overwriting live per-save settings in `liveState_.settings`.
         void SetIniBaselineSettings(const SettingsData& iniBaseline);
 
         [[nodiscard]] SettingsData GetIniBaselineSettings() const;

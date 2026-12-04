@@ -4,7 +4,6 @@ Flags:
 - UnlockDoorsAtPackageStart
 - UnlockDoorsAtPackageEnd
 Type: Package
-PreferredSpeed: Walk
 InterruptFlags:
 - HellosToPlayer
 - RandomConversations

@@ -20,8 +20,6 @@ namespace MARAS::State {
     void WorldStore::SetIniBaselineSettings(const SettingsData& iniBaseline) {
         std::lock_guard<std::recursive_mutex> lock(writeMutex_);
         iniBaselineSettings_ = iniBaseline;
-        liveState_.settings.Reset(iniBaselineSettings_);
-        PublishSnapshotLocked();
     }
 
     SettingsData WorldStore::GetIniBaselineSettings() const {

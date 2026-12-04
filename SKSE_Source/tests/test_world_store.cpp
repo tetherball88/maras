@@ -94,10 +94,10 @@ MARAS_TEST(WorldStore, RevertRestoresIniBaselineAndWipesGameplayTables) {
     iniBaseline.uiScale = 1.25f;
     store.SetIniBaselineSettings(iniBaseline);
 
-    const auto snapAfterIni = store.Snapshot();
-    MARAS_CHECK_EQ(snapAfterIni->settings->toggleUIKey, std::uint32_t{ 42 });
-    MARAS_CHECK_EQ(snapAfterIni->settings->logLevel, 2);
-    MARAS_CHECK(!snapAfterIni->settings->enablePlayerPolygamy);
+    const SettingsData storedBaseline = store.GetIniBaselineSettings();
+    MARAS_CHECK_EQ(storedBaseline.toggleUIKey, std::uint32_t{ 42 });
+    MARAS_CHECK_EQ(storedBaseline.logLevel, 2);
+    MARAS_CHECK(!storedBaseline.enablePlayerPolygamy);
 
     constexpr ActorId npc{ 0x00020001 };
     constexpr HouseId house{ 0x00030001 };
@@ -160,6 +160,43 @@ MARAS_TEST(WorldStore, RevertRestoresIniBaselineAndWipesGameplayTables) {
     MARAS_CHECK(store.Snapshot()->actors->IsRegisteredAdult(RefId{ npc.raw() }));
     MARAS_CHECK_EQ(store.Snapshot()->settings->toggleUIKey, std::uint32_t{ 42 });
     MARAS_CHECK(store.Snapshot()->settings->revealSecretsInUI);
+}
+
+MARAS_TEST(WorldStore, SetIniBaselineSettingsPreservesLivePerSaveSettings) {
+    WorldStore store{};
+
+    store.Modify([](WorldState& ws) {
+        auto& s = ws.settings.Write();
+        s.initialRelationshipScanDone = true;
+        s.migratedFromStorageUtil = true;
+        s.introModalShown = true;
+        s.revealSecretsInUI = true;
+        s.affectionDecayMultiplier = 2.5f;
+    });
+
+    SettingsData baseline = store.GetIniBaselineSettings();
+    baseline.language = "uk";
+    baseline.suppressIntroOnNewSaves = true;
+    baseline.dashboardTourCompleted = true;
+    store.SetIniBaselineSettings(baseline);
+
+    const auto snapAfterBaseline = store.Snapshot();
+    MARAS_CHECK(snapAfterBaseline->settings->initialRelationshipScanDone);
+    MARAS_CHECK(snapAfterBaseline->settings->migratedFromStorageUtil);
+    MARAS_CHECK(snapAfterBaseline->settings->introModalShown);
+    MARAS_CHECK(snapAfterBaseline->settings->revealSecretsInUI);
+    MARAS_CHECK_EQ(snapAfterBaseline->settings->affectionDecayMultiplier, 2.5f);
+
+    store.Revert();
+
+    const auto snapAfterRevert = store.Snapshot();
+    MARAS_CHECK_EQ(snapAfterRevert->settings->language, std::string{ "uk" });
+    MARAS_CHECK(snapAfterRevert->settings->suppressIntroOnNewSaves);
+    MARAS_CHECK(snapAfterRevert->settings->dashboardTourCompleted);
+    MARAS_CHECK(!snapAfterRevert->settings->initialRelationshipScanDone);
+    MARAS_CHECK(!snapAfterRevert->settings->migratedFromStorageUtil);
+    MARAS_CHECK(!snapAfterRevert->settings->introModalShown);
+    MARAS_CHECK(!snapAfterRevert->settings->revealSecretsInUI);
 }
 
 MARAS_TEST(WorldStore, ConcurrentReadersStayConsistentDuringWrites) {

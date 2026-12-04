@@ -3,7 +3,7 @@ EditorID: TTM_MainControllerStartTopic
 Name:
   TargetLanguage: English
   Value: (M) Ever think we could be something more?
-Priority: 100
+Priority: 20
 Branch: 000001:TT_MARAS.esp
 Quest: 000800:TT_MARAS.esp
 SubtypeName: CUST
