@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.7.1.alpha - 2026-12-03
+
+### Fixed
+- **Startup Crash with Alias-Based Dialogue Conditions**: Fixed a crash to desktop during game startup when scanning dialogue mods whose `GetIsReference` or `GetIsID` conditions target quest aliases or package data (such as *SexLab Dialogues*), and ensured read-only alias inspection never clears forced quest-alias reference handles.
+- **Per-Save Settings & INI Baseline Preservation**: Fixed updating INI baseline defaults accidentally overwriting active per-save settings in memory, lowered the priority of the `(M) Ever think we could be something more?` courtship opener so it no longer crowds the top of NPC dialogue menus, and removed the forced walking speed restriction during spouse city outings.
+- **No-AI Courtship & Proposal Dialogue Chances**: Fixed dating, lover, and marriage dialogue success chances not refreshing when opening dialogue with registered NPCs who do not yet have an active relationship with you.
+- **Dashboard Settings Search**: Fixed the Settings page search filter properly filtering sections and matching individual setting rows across tabs.
+
 ## 2.7.0.alpha - 2026-12-03
 
 ### Added

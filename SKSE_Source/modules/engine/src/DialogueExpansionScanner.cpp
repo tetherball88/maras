@@ -42,6 +42,14 @@ namespace MARAS::Engine {
             }
         }
 
+        [[nodiscard]] bool IsPlausibleFormPointer(const void* ptr) noexcept {
+            const auto addr = reinterpret_cast<std::uintptr_t>(ptr);
+            // Guard against null, small integer alias/package-data indices (< 0x10000),
+            // 0xFFFFFFFF (-1) / misaligned values, and non-user-mode x64 addresses.
+            return addr >= 0x10000u && addr < 0x0000800000000000ull &&
+                   (addr & (alignof(RE::TESForm) - 1u)) == 0u;
+        }
+
         void CollectDirectNpcTargetsFromCondition(
             const RE::TESCondition& cond,
             const std::unordered_map<std::uint32_t, RE::FormID>& questAliasBaseMap,
@@ -51,6 +59,11 @@ namespace MARAS::Engine {
                 if (data.object.get() != RE::CONDITIONITEMOBJECT::kSelf) {
                     continue;
                 }
+                // Package-data conditions store a small integer slot index in params[0] (not a TESForm*),
+                // and swapTarget redirects kSelf to the dialogue target (Player) instead of the speaker.
+                if (data.flags.usePackData || data.flags.swapTarget) {
+                    continue;
+                }
                 if (!IsPositiveMatch(data)) {
                     continue;
                 }
@@ -58,14 +71,28 @@ namespace MARAS::Engine {
                 RE::FormID baseId = 0;
                 const auto fn = data.functionData.function.get();
                 if (fn == RE::FUNCTION_DATA::FunctionID::kGetIsID) {
-                    if (auto* form = static_cast<RE::TESForm*>(data.functionData.params[0]);
-                        form && form->GetFormType() == RE::FormType::NPC) {
-                        baseId = form->GetFormID();
+                    // When usesAliases is set, params[0] is an integer alias ID, never a TESForm*.
+                    if (!data.flags.usesAliases && IsPlausibleFormPointer(data.functionData.params[0])) {
+                        const auto* form = static_cast<const RE::TESForm*>(data.functionData.params[0]);
+                        if (form->GetFormType() == RE::FormType::NPC) {
+                            baseId = form->GetFormID();
+                        }
                     }
                 } else if (fn == RE::FUNCTION_DATA::FunctionID::kGetIsReference) {
-                    if (auto* form = static_cast<RE::TESForm*>(data.functionData.params[0])) {
-                        if (auto* ref = form->As<RE::TESObjectREFR>()) {
-                            if (auto* base = ref->GetBaseObject(); base && base->GetFormType() == RE::FormType::NPC) {
+                    if (data.flags.usesAliases) {
+                        // Creation Kit "Use Aliases" stores a 32-bit quest alias ID in params[0] instead of TESForm*.
+                        if (!questAliasBaseMap.empty()) {
+                            const auto aliasId = static_cast<std::uint32_t>(
+                                reinterpret_cast<std::uintptr_t>(data.functionData.params[0]));
+                            if (auto it = questAliasBaseMap.find(aliasId); it != questAliasBaseMap.end()) {
+                                baseId = it->second;
+                            }
+                        }
+                    } else if (IsPlausibleFormPointer(data.functionData.params[0])) {
+                        const auto* form = static_cast<const RE::TESForm*>(data.functionData.params[0]);
+                        if (const auto* ref = form->As<RE::TESObjectREFR>()) {
+                            if (const auto* base = ref->GetBaseObject();
+                                base && base->GetFormType() == RE::FormType::NPC) {
                                 baseId = base->GetFormID();
                             }
                         }
@@ -86,27 +113,36 @@ namespace MARAS::Engine {
         }
 
         void BuildQuestUniqueAliasBaseMap(
-            RE::TESQuest* quest,
+            const RE::TESQuest* quest,
             std::unordered_map<std::uint32_t, RE::FormID>& outAliasMap) {
             outAliasMap.clear();
             if (!quest) {
                 return;
             }
-            for (auto* baseAlias : quest->aliases) {
-                auto* refAlias = skyrim_cast<RE::BGSRefAlias*>(baseAlias);
+            for (const auto* baseAlias : quest->aliases) {
+                if (!baseAlias) {
+                    continue;
+                }
+                const auto* refAlias = skyrim_cast<const RE::BGSRefAlias*>(baseAlias);
                 if (!refAlias) {
                     continue;
                 }
                 const auto fillType = refAlias->fillType.get();
                 RE::FormID npcBaseId = 0;
                 if (fillType == RE::BGSBaseAlias::FILL_TYPE::kUniqueActor) {
-                    if (auto* uniqueNpc = refAlias->fillData.uniqueActor.uniqueActor) {
+                    if (const auto* uniqueNpc = refAlias->fillData.uniqueActor.uniqueActor;
+                        IsPlausibleFormPointer(uniqueNpc) && uniqueNpc->GetFormType() == RE::FormType::NPC) {
                         npcBaseId = uniqueNpc->GetFormID();
                     }
                 } else if (fillType == RE::BGSBaseAlias::FILL_TYPE::kForced) {
-                    if (auto refPtr = refAlias->fillData.forced.forcedRef.get(); refPtr) {
-                        if (auto* base = refPtr->GetBaseObject(); base && base->GetFormType() == RE::FormType::NPC) {
-                            npcBaseId = base->GetFormID();
+                    // Use const ObjectRefHandle::get() so we never invoke the non-const overload that clears handles.
+                    const auto& forcedRef = refAlias->fillData.forced.forcedRef;
+                    if (forcedRef) {
+                        if (auto refPtr = forcedRef.get(); refPtr) {
+                            if (const auto* base = refPtr->GetBaseObject();
+                                base && base->GetFormType() == RE::FormType::NPC) {
+                                npcBaseId = base->GetFormID();
+                            }
                         }
                     }
                 }
@@ -186,13 +222,13 @@ namespace MARAS::Engine {
         // 2. Scan HELL / GBYE topics for non-Bethesda NPC-specific dialogue expansions
         // baseFormID -> (pluginName -> count)
         std::unordered_map<RE::FormID, std::unordered_map<std::string, std::uint32_t>> expansionCounts;
-        std::unordered_map<RE::TESQuest*, std::unordered_map<std::uint32_t, RE::FormID>> questAliasCache;
-        std::unordered_map<RE::TESQuest*, std::vector<RE::FormID>> questTargetCache;
+        std::unordered_map<const RE::TESQuest*, std::unordered_map<std::uint32_t, RE::FormID>> questAliasCache;
+        std::unordered_map<const RE::TESQuest*, std::vector<RE::FormID>> questTargetCache;
         std::vector<RE::FormID> infoTargets;
         std::size_t scannedTopics = 0;
 
-        for (auto* topic : dh->GetFormArray<RE::TESTopic>()) {
-            if (!topic || topic->IsDeleted() || !topic->topicInfos || topic->numTopicInfos == 0) {
+        for (const auto* topic : dh->GetFormArray<RE::TESTopic>()) {
+            if (!topic || topic->IsDeleted() || topic->IsIgnored() || !topic->topicInfos || topic->numTopicInfos == 0) {
                 continue;
             }
             const auto subtype = topic->data.subtype.get();
@@ -202,8 +238,11 @@ namespace MARAS::Engine {
             }
             ++scannedTopics;
 
-            RE::TESQuest* ownerQuest = topic->ownerQuest;
+            const RE::TESQuest* ownerQuest = topic->ownerQuest;
             if (ownerQuest) {
+                if (ownerQuest->IsDeleted() || ownerQuest->IsIgnored()) {
+                    continue;
+                }
                 if (const auto* qFile = ownerQuest->GetFile(0);
                     qFile && Foundation::StringUtils::CaseInsensitiveEquals(qFile->GetFilename(), "TT_MARAS.esp")) {
                     continue;
@@ -222,8 +261,8 @@ namespace MARAS::Engine {
             const auto& questTargets = ownerQuest ? questTargetCache[ownerQuest] : kEmptyTargets;
 
             for (std::uint32_t i = 0; i < topic->numTopicInfos; ++i) {
-                auto* topicInfo = topic->topicInfos[i];
-                if (!topicInfo || topicInfo->IsDeleted()) {
+                const auto* topicInfo = topic->topicInfos[i];
+                if (!topicInfo || topicInfo->IsDeleted() || topicInfo->IsIgnored()) {
                     continue;
                 }
                 const auto* infoFile = topicInfo->GetFile(0);
