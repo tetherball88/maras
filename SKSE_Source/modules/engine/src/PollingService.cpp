@@ -244,8 +244,6 @@ namespace MARAS {
             previousPlayerLevel_ = 0;
         }
 
-        SanitizePlayerFactions();
-
         // Check auto-marriage on load in case an engagement matured while away
         if (previousGameDay_ >= 0.0f) {
             const float day = previousGameDay_;
@@ -514,7 +512,6 @@ namespace MARAS {
 
     void PollingService::SanitizePlayerFactions() {
         GlobalVarReconciler::GetSingleton().SyncExternalPolygamyGlobalToStore();
-        FactionReconciler::GetSingleton().SanitizePlayerMarriedFaction();
         FactionReconciler::GetSingleton().ReconcilePlayer();
         GlobalVarReconciler::GetSingleton().ReconcileGlobals();
     }

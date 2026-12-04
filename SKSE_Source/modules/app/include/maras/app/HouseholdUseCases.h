@@ -95,8 +95,6 @@ namespace MARAS::App {
         // Lifecycle & Serialization Hooks
         // ---------------------------------------------------------------------
 
-        void FinalizeLoad();
-        void FinalizeCoSaveLoad(bool loadedAny);
         void PollTick(float currentGameDay);
         void ProcessDailyTick(float currentGameDay);
         void ProcessDayChange(float currentGameDay);

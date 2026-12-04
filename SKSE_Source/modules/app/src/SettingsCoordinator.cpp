@@ -283,7 +283,6 @@ namespace MARAS::App {
         const auto s = Snapshot();
         Engine::ApplyLogLevel(s->logLevel);
         GlobalVarReconciler::GetSingleton().SyncExternalPolygamyGlobalToStore();
-        GlobalVarReconciler::GetSingleton().ReconcileGlobals();
     }
 
     void SettingsCoordinator::RevertGameSettings() {

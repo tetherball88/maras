@@ -242,8 +242,6 @@ namespace MARAS {
         const auto snap = State::WorldStore::GetSingleton().Snapshot();
         const auto& hh = *snap->household;
 
-        GlobalVarReconciler::GetSingleton().ReconcileGlobals();
-
         auto& idx = SpatialWorldIndex::GetSingleton();
         std::size_t syncedCount = 0;
 
@@ -263,10 +261,8 @@ namespace MARAS {
                 if (!assignment.houseId.IsNull()) {
                     UpdateSpouseHomeMarker(tenantId, assignment.houseId.raw());
                 }
-                FactionReconciler::GetSingleton().ReconcileLoadedActor(actor);
                 ++syncedCount;
             }
-            PackageReconciler::GetSingleton().ReconcileActor(tenantId);
         }
 
         MARAS_LOG_INFO("HouseholdEngineOps::ReconcileTenantsOnLoad: synced {} house(s) and {} loaded adult tenant(s)",

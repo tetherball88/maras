@@ -937,7 +937,6 @@ namespace MARAS::App {
 
     void HouseholdUseCases::ReassertAllTravelOnLoad() {
         std::vector<RE::FormID> invalidTravelers;
-        std::vector<RE::FormID> activeTravelers;
         std::vector<std::pair<RE::FormID, std::string>> staleDestinationTravelers;
         std::vector<RE::FormID> missingTravelers;
         const auto validInnDestinations = SpatialWorldIndex::GetSingleton().GetInnDestinations();
@@ -952,8 +951,6 @@ namespace MARAS::App {
                     invalidTravelers.push_back(cid.raw());
                 } else if (!Domain::Household::IsTravelDestinationStillValid(tr, validInnDestinations)) {
                     staleDestinationTravelers.emplace_back(cid.raw(), tr.destinationName);
-                } else {
-                    activeTravelers.push_back(cid.raw());
                 }
             }
             for (const auto& [cid, childRec] : snap->lineage->AllChildren()) {
@@ -967,9 +964,6 @@ namespace MARAS::App {
 
         for (const RE::FormID cid : invalidTravelers) {
             UnregisterAdultChild(cid);
-        }
-        for (const RE::FormID cid : activeTravelers) {
-            AssignOrUpdateDestination(cid, false);
         }
         for (const auto& [cid, oldDest] : staleDestinationTravelers) {
             MARAS_LOG_INFO(
@@ -1017,17 +1011,6 @@ namespace MARAS::App {
     // =========================================================================
     // Lifecycle & Serialization Hooks
     // =========================================================================
-
-    void HouseholdUseCases::FinalizeLoad() {
-        HouseholdEngineOps::GetSingleton().ReconcileTenantsOnLoad();
-        BedOwnershipReconciler::GetSingleton().ReapplyAllSharedCellsOnLoad();
-        ReassertAllTravelOnLoad();
-    }
-
-    void HouseholdUseCases::FinalizeCoSaveLoad(bool loadedAny) {
-        (void)loadedAny;
-        FinalizeLoad();
-    }
 
     void HouseholdUseCases::PollTick(float currentGameDay) {
         TickAdultChildTravel(currentGameDay);

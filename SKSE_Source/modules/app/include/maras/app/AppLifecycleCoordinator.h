@@ -35,6 +35,8 @@ namespace MARAS::App {
         void BeginCoSaveLoad() override;
         void AbortCoSaveLoad() noexcept override;
         void FinalizeCoSaveLoad(bool loadedAny, const State::CoSaveLoadReport& report) override;
+        void ConvergePostLoadState(bool isNewGame);
+        void ClearCoSaveLoadedFlag() noexcept;
         void OnCoSaveRevert() override;
         void ResetPendingDailyAgency() noexcept;
 
@@ -115,6 +117,7 @@ namespace MARAS::App {
         std::optional<ScopedMemorySuppression> loadMemorySuppression_{};
         std::optional<ScopedProfileSuppression> loadProfileSuppression_{};
 
+        std::atomic<bool> coSaveLoadedInEpoch_{ false };
         std::atomic<std::uint8_t> pendingDailyAgencyStep_{ 0 };
         std::atomic<float> pendingDailyAgencyDay_{ -1.0f };
         std::atomic<State::SessionEpoch> pendingDailyAgencyEpoch_{ 0 };

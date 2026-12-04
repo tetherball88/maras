@@ -20,10 +20,16 @@
 #include "maras/domain/household/HouseholdRules.h"
 #include "maras/engine/ActorEngineUtils.h"
 #include "maras/engine/AwwwIntegrationService.h"
+#include "maras/engine/BedOwnershipReconciler.h"
+#include "maras/engine/BuffReconciler.h"
 #include "maras/engine/ChildVisualReconciler.h"
 #include "maras/engine/DeferredActorResolver.h"
 #include "maras/engine/EngineLogging.h"
+#include "maras/engine/FactionReconciler.h"
 #include "maras/engine/GlobalVarReconciler.h"
+#include "maras/engine/HouseholdEngineOps.h"
+#include "maras/engine/PackageReconciler.h"
+#include "maras/engine/PlayerChildrenEngineOps.h"
 #include "maras/engine/RelationshipEngineReconciler.h"
 #include "maras/engine/SpatialWorldIndex.h"
 #include "maras/engine/TaskDispatcher.h"
@@ -73,6 +79,10 @@ namespace MARAS::App {
         ReleaseCoSaveLoadSuppressions();
     }
 
+    void AppLifecycleCoordinator::ClearCoSaveLoadedFlag() noexcept {
+        coSaveLoadedInEpoch_.store(false, std::memory_order_release);
+    }
+
     void AppLifecycleCoordinator::ResetPendingDailyAgency() noexcept {
         pendingDailyAgencyStep_.store(0, std::memory_order_release);
         pendingDailyAgencyDay_.store(-1.0f, std::memory_order_relaxed);
@@ -84,6 +94,7 @@ namespace MARAS::App {
     // =========================================================================
 
     void AppLifecycleCoordinator::BeginCoSaveLoad() {
+        ClearCoSaveLoadedFlag();
         ResetPendingDailyAgency();
         std::lock_guard lock(suppressionMutex_);
         if (!loadMemorySuppression_.has_value()) {
@@ -100,27 +111,20 @@ namespace MARAS::App {
         const State::CoSaveLoadReport& report) {
         ScopedSuppressionGuard releaseOnExit(*this, &AppLifecycleCoordinator::ReleaseCoSaveLoadSuppressions);
 
-        ChildVisualReconciler::GetSingleton().FlushRetiredForms();
         BanterSceneCoordinator::GetSingleton().CleanupRetiredSceneMarkers(report.retiredSceneMarkers);
+        MigrationDiagnosticsCoordinator::GetSingleton().OnCoSaveLoaded(report);
 
         if (!loadedAny) {
             GlobalVarReconciler::GetSingleton().ResetSessionGlobalsToDefaults();
-            GlobalVarReconciler::GetSingleton().ReconcileGlobals();
-            LineageUseCases::GetSingleton().FinalizeCoSaveLoad(false);
-            MigrationDiagnosticsCoordinator::GetSingleton().OnCoSaveLoaded(report);
             MARAS_LOG_INFO("[AppLifecycleCoordinator] FinalizeCoSaveLoad: no prior co-save chunks loaded");
             return;
         }
 
+        coSaveLoadedInEpoch_.store(true, std::memory_order_release);
         SettingsCoordinator::GetSingleton().ApplyPostLoadEngineSideEffects();
-        MigrationDiagnosticsCoordinator::GetSingleton().OnCoSaveLoaded(report);
         RelationshipUseCases::GetSingleton().FinalizeLoad();
-        LineageUseCases::GetSingleton().FinalizeCoSaveLoad(true);
         PaternityWorkflowCoordinator::GetSingleton().FinalizeLoad();
-        HouseholdUseCases::GetSingleton().FinalizeLoad();
         PropertyCoordinator::GetSingleton().ReconcileCustomHousesOnLoad();
-        NpcCompatibilityCoordinator::GetSingleton().ReconcileAllKeywordsOnLoad();
-        ChildVisualReconciler::GetSingleton().ReassertAllChildVisualsOnLoad();
         BanterSceneCoordinator::GetSingleton().RecoverStaleMutesOnLoad();
 
         if (GetSkyrimNetGateway().IsAvailable()) {
@@ -137,20 +141,51 @@ namespace MARAS::App {
             }
         }
 
-        auto& ui = GetUiBridgeGateway();
-        if (ui.IsDashboardOpen()) {
-            ui.SendOverviewData();
-            ui.SendSettingsData();
-            ui.SendNPCList();
-            ui.SendHouseholdBuffs();
-            ui.SendPropertiesData();
-            ui.SendCompatibilityData();
+        MARAS_LOG_INFO("[AppLifecycleCoordinator] FinalizeCoSaveLoad: staged co-save state (awaiting kPostLoadGame convergence)");
+    }
+
+    void AppLifecycleCoordinator::ConvergePostLoadState(bool isNewGame) {
+        const bool hasCoSave = !isNewGame && coSaveLoadedInEpoch_.load(std::memory_order_acquire);
+
+        ChildVisualReconciler::GetSingleton().FlushRetiredForms();
+
+        if (hasCoSave) {
+            HouseholdEngineOps::GetSingleton().ReconcileTenantsOnLoad();
+            BedOwnershipReconciler::GetSingleton().ReapplyAllSharedCellsOnLoad();
+            PlayerChildrenEngineOps::GetSingleton().ReassertChildPackagesOnLoad();
+            HouseholdUseCases::GetSingleton().ReassertAllTravelOnLoad();
+            ChildVisualReconciler::GetSingleton().ReassertAllChildVisualsOnLoad();
         }
 
-        MARAS_LOG_INFO("[AppLifecycleCoordinator] FinalizeCoSaveLoad: completed post-load coordinator convergence");
+        NpcCompatibilityCoordinator::GetSingleton().ReconcileAllKeywordsOnLoad();
+        if (!hasCoSave) {
+            GlobalVarReconciler::GetSingleton().SyncExternalPolygamyGlobalToStore();
+        }
+        GlobalVarReconciler::GetSingleton().ReconcileGlobals();
+        FactionReconciler::GetSingleton().ReconcileAllOnLoad();
+        if (hasCoSave) {
+            PackageReconciler::GetSingleton().ReconcileWorld();
+        }
+        BuffReconciler::GetSingleton().ReconcilePlayerBuffs();
+
+        if (hasCoSave) {
+            auto& ui = GetUiBridgeGateway();
+            if (ui.IsDashboardOpen()) {
+                ui.SendOverviewData();
+                ui.SendSettingsData();
+                ui.SendNPCList();
+                ui.SendHouseholdBuffs();
+                ui.SendPropertiesData();
+                ui.SendCompatibilityData();
+            }
+        }
+
+        MARAS_LOG_INFO("[AppLifecycleCoordinator] ConvergePostLoadState completed (isNewGame={}, hasCoSave={})",
+                       isNewGame, hasCoSave);
     }
 
     void AppLifecycleCoordinator::OnCoSaveRevert() {
+        ClearCoSaveLoadedFlag();
         ResetPendingDailyAgency();
         ReleaseCoSaveLoadSuppressions();
         MigrationDiagnosticsCoordinator::GetSingleton().OnCoSaveRevert();

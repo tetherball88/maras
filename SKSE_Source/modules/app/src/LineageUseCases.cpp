@@ -444,16 +444,6 @@ namespace MARAS::App {
     // Lifecycle
     // =========================================================================
 
-    void LineageUseCases::FinalizeCoSaveLoad(bool loadedAny) {
-        if (!loadedAny) {
-            return;
-        }
-        ReconcileChildHouseholdOnLoad();
-        UpdateAllSpousesChildrenFaction();
-        RefreshAllChildVisuals();
-        MARAS_LOG_INFO("LineageUseCases::FinalizeCoSaveLoad completed");
-    }
-
     void LineageUseCases::ProcessDayChange(float currentGameDay) {
         if (currentGameDay <= 0.0f) {
             return;
@@ -2299,10 +2289,6 @@ namespace MARAS::App {
         MARAS_LOG_INFO("MoveChildToHouse: Child {:08X} assigned to house {:08X} (moveActor: {})",
                        childID, houseID, moveActor);
         return true;
-    }
-
-    void LineageUseCases::ReconcileChildHouseholdOnLoad() {
-        PlayerChildrenEngineOps::GetSingleton().ReassertChildPackagesOnLoad();
     }
 
     bool LineageUseCases::IssueOrder(RE::FormID childID, float orderValue, float durationGameHours) {

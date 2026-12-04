@@ -345,8 +345,6 @@ namespace MARAS {
     void PlayerChildrenEngineOps::ReassertChildPackagesOnLoad() {
         const auto snap = State::WorldStore::GetSingleton().Snapshot();
         const auto& childStates = snap->household->AllChildStates();
-        std::vector<RE::FormID> toReconcile;
-        toReconcile.reserve(childStates.size() * 3);
 
         for (const auto& [childKey, rec] : childStates) {
             const RE::FormID childId = childKey.raw();
@@ -355,20 +353,8 @@ namespace MARAS {
             }
 
             ApplyOrderAndForcegreetOnActor(childId, rec.currentOrder, rec.forcegreetPending);
-            toReconcile.push_back(childId);
-
-            if (!rec.petId.IsNull()) {
-                toReconcile.push_back(rec.petId.raw());
-            }
-            if (!rec.critterId.IsNull()) {
-                toReconcile.push_back(rec.critterId.raw());
-            }
         }
 
-        if (!toReconcile.empty()) {
-            FactionReconciler::GetSingleton().ReconcileActors(toReconcile);
-        }
-        PackageReconciler::GetSingleton().ReconcileWorld();
         MARAS_LOG_INFO("PlayerChildrenEngineOps::ReassertChildPackagesOnLoad: reasserted state for {} children",
                        childStates.size());
     }

@@ -64,7 +64,7 @@ flowchart LR
     LOAD["SKSE LoadCallback"] --> BEG["BeginCoSaveLoad()\n(Suppress Memory/Profile)"]
     BEG --> CODEC_L["LoadWorldState()\nDecode 12 Chunks + FinalizeWorldStateAfterLoad()"]
     CODEC_L --> SWAP["WorldStore::ReplaceState()"]
-    SWAP --> REC["FinalizeCoSaveLoad()\n+ Globals / Factions / Packages Reconcilers"]
+    SWAP --> REC["FinalizeCoSaveLoad() (Staging)\n-> kPostLoadGame ConvergePostLoadState() (Single Pass)"]
 ```
 
 ### The 12 Top-Level Co-Save Chunks (`kDataVersion = 7`)

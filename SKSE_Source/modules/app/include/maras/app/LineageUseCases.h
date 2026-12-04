@@ -39,7 +39,6 @@ namespace MARAS::App {
         // Lifecycle & Shared Engine Metadata Helpers
         // =========================================================================
 
-        void FinalizeCoSaveLoad(bool loadedAny);
         void ProcessDayChange(float currentGameDay);
         void RefreshAllChildVisuals();
         void Revert();
@@ -155,7 +154,6 @@ namespace MARAS::App {
             RE::FormID childID,
             const State::ChildFactionSnapshotRecord* fallbackSnapshot = nullptr);
         bool MoveChildToHouse(RE::FormID childID, RE::FormID houseID, bool moveActor = true);
-        void ReconcileChildHouseholdOnLoad();
 
         bool IssueOrder(RE::FormID childID, float orderValue, float durationGameHours = 24.0f);
         [[nodiscard]] float GetCurrentOrder(RE::FormID childID) const;

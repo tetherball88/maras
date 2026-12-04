@@ -496,6 +496,7 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse) {
                         MARAS::PollingService::GetSingleton().Shutdown();
                         MARAS::ChildVisualReconciler::GetSingleton().Revert();
                         MARAS::SpatialWorldIndex::GetSingleton().ClearLoadedActors();
+                        MARAS::App::AppLifecycleCoordinator::GetSingleton().ClearCoSaveLoadedFlag();
                         MARAS::App::AppLifecycleCoordinator::GetSingleton().ResetPendingDailyAgency();
                         MARAS::App::MigrationDiagnosticsCoordinator::GetSingleton().OnCoSaveRevert();
                         MARAS::App::GetUiBridgeGateway().Revert();
@@ -525,25 +526,19 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse) {
                         MARAS::Engine::EncounterConfigLoader::GetSingleton().Initialize();
                         MARAS::Engine::PromptStringsLoader::GetSingleton().Initialize();
 
+                        if (isNewGame) {
+                            MARAS::GlobalVarReconciler::GetSingleton().ResetSessionGlobalsToDefaults();
+                        }
+
                         // Initialize/reset polling and runtime background services
                         MARAS::PollingService::GetSingleton().Initialize();
                         MARAS::IntimateThreadService::GetSingleton().Initialize();
                         MARAS::ChildrenFleeService::GetSingleton().Initialize();
                         MARAS::PlayerMiscStatsTracker::GetSingleton()->SeedFromVmAsync();
 
-                        // Converge child packages, adult travel, child visuals, globals, factions, and buffs
-                        MARAS::PlayerChildrenEngineOps::GetSingleton().ReassertChildPackagesOnLoad();
-                        MARAS::App::HouseholdUseCases::GetSingleton().ReassertAllTravelOnLoad();
-                        MARAS::ChildVisualReconciler::GetSingleton().FlushRetiredForms();
-                        MARAS::ChildVisualReconciler::GetSingleton().ReassertAllChildVisualsOnLoad();
-
-                        if (isNewGame) {
-                            MARAS::GlobalVarReconciler::GetSingleton().ResetSessionGlobalsToDefaults();
-                        }
-                        MARAS::GlobalVarReconciler::GetSingleton().ReconcileGlobals();
-                        MARAS::App::NpcCompatibilityCoordinator::GetSingleton().ReconcileAllKeywordsOnLoad();
-                        MARAS::FactionReconciler::GetSingleton().ReconcilePlayer();
-                        MARAS::BuffReconciler::GetSingleton().ReconcilePlayerBuffs();
+                        // Single authoritative post-load engine convergence pass (after SpatialWorldIndex,
+                        // runtime config reloads, and PollingService/SpatialSnapshotStore are ready)
+                        MARAS::App::AppLifecycleCoordinator::GetSingleton().ConvergePostLoadState(isNewGame);
 
                         auto& ui = MARAS::App::GetUiBridgeGateway();
                         if (isNewGame) {
