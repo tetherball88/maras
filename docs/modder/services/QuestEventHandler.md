@@ -42,9 +42,11 @@
 
 | Priority | Specifier Format | Resolution Path |
 | :--- | :--- | :--- |
-| **1. FormKey** | Starts with `__formData|` | Resolves local FormID against plugin, then upgrades base FormID to placed `RefID` via `SpatialWorldIndex::GetRefID`. |
+| **1. FormKey** | Starts with `__formData|` | Uses static FormIDs pre-resolved during `LoadConfigFromFolder` (falling back to `ParseAndResolveFormKey`), then upgrades base FormID to placed `RefID` via `SpatialWorldIndex::GetRefID`. |
 | **2. Quest Alias** | Alias name string | Walks `quest->aliases`, checks `RE::BGSRefAlias::GetReference()`, and extracts `RE::Actor*`. |
 | **3. Name Lookup** | Actor display name | Searches loaded/indexed actors via `SpatialWorldIndex::FindActorByName` -> `FindByName` fallback. |
+
+Read-only UI and compatibility audit inspection (`CompatibilityJsonBuilder`, `NpcCompatibilityCoordinator::CollectCompletedCustomMarriages`) passes `quiet = true` and memoizes specifier lookups per request/quest so inspecting NPC details never spams resolution logs or repeatedly parses the same specifiers.
 
 ### Command Routing (`IEngineEventHooks` -> `RelationshipUseCases::ExecuteQuestCommand`)
 

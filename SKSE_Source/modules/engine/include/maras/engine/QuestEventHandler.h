@@ -58,8 +58,11 @@ namespace MARAS {
         // Returns true if `stage` has been executed/completed on `quest`
         [[nodiscard]] static bool IsQuestStageDone(const RE::TESQuest* quest, std::uint16_t stage) noexcept;
 
-        // Helper to resolve NPC FormID from specifier (alias name, form key, or NPC name)
-        [[nodiscard]] RE::FormID ResolveNPC(const std::string& npcSpecifier, RE::TESQuest* quest) const;
+        // Helper to resolve NPC FormID from specifier (alias name, form key, or NPC name).
+        // Pass quiet=true for read-only UI/audit inspection to suppress per-lookup debug/error logs.
+        [[nodiscard]] RE::FormID ResolveNPC(const std::string& npcSpecifier,
+                                            RE::TESQuest* quest,
+                                            bool quiet = false) const;
 
         // Execute a single command immediately (used by retroactive & Dashboard manual sync)
         bool ExecuteCommandNow(const QuestCommand& command, RE::TESQuest* quest, const std::string& context);
@@ -87,6 +90,9 @@ namespace MARAS {
 
         // Configuration storage: quest FormID -> config
         std::unordered_map<RE::FormID, QuestEventConfig> questConfigs_;
+
+        // Pre-resolved static FormIDs for `__formData|...` specifiers (populated during LoadConfigFromFolder)
+        std::unordered_map<std::string, RE::FormID> resolvedFormKeyCache_;
     };
 
     // Event sink for quest start/stop events

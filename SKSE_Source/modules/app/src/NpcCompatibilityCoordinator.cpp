@@ -219,7 +219,7 @@ namespace MARAS::App {
                         !Foundation::StringUtils::CaseInsensitiveEquals(cmd.argument, "married")) {
                         continue;
                     }
-                    const RE::FormID npcId = qm.ResolveNPC(cmd.npcSpecifier, quest);
+                    const RE::FormID npcId = qm.ResolveNPC(cmd.npcSpecifier, quest, /*quiet=*/true);
                     if (npcId == 0 || npcId == Foundation::kPlayerRefRawId || !seenNpcRefs.insert(npcId).second) {
                         continue;
                     }

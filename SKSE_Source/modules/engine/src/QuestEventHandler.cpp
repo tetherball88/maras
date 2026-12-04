@@ -55,7 +55,22 @@ namespace MARAS {
             std::filesystem::path(folderPath), loadedConfigs);
 
         questConfigs_.clear();
+        resolvedFormKeyCache_.clear();
         questConfigs_.reserve(loadedConfigs.size());
+
+        auto cacheCommandFormKeys = [this](const std::vector<QuestCommand>& cmds) {
+            for (const auto& cmd : cmds) {
+                if (!cmd.npcSpecifier.starts_with("__formData|") ||
+                    resolvedFormKeyCache_.contains(cmd.npcSpecifier)) {
+                    continue;
+                }
+                if (const auto parsed = Utils::ParseAndResolveFormKey(cmd.npcSpecifier);
+                    parsed.has_value() && *parsed != 0) {
+                    resolvedFormKeyCache_.emplace(cmd.npcSpecifier, *parsed);
+                }
+            }
+        };
+
         for (const auto& [questID, engineCfg] : loadedConfigs) {
             QuestEventConfig cfg{};
             cfg.questFormID = engineCfg.questFormID != 0 ? engineCfg.questFormID : questID;
@@ -66,8 +81,12 @@ namespace MARAS {
             cfg.comment = engineCfg.comment;
             cfg.onStartCommands = ConvertCommandList(engineCfg.onStartCommands);
             cfg.onStopCommands = ConvertCommandList(engineCfg.onStopCommands);
+            cacheCommandFormKeys(cfg.onStartCommands);
+            cacheCommandFormKeys(cfg.onStopCommands);
             for (const auto& [stage, stageCmds] : engineCfg.onStageChangeCommands) {
-                cfg.onStageChangeCommands.emplace(stage, ConvertCommandList(stageCmds));
+                auto converted = ConvertCommandList(stageCmds);
+                cacheCommandFormKeys(converted);
+                cfg.onStageChangeCommands.emplace(stage, std::move(converted));
             }
             questConfigs_.emplace(questID, std::move(cfg));
         }
@@ -77,6 +96,7 @@ namespace MARAS {
 
     void QuestEventManager::ClearConfig() {
         questConfigs_.clear();
+        resolvedFormKeyCache_.clear();
         MARAS_LOG_INFO("Cleared all quest event configurations");
     }
 
@@ -238,24 +258,36 @@ namespace MARAS {
         return false;
     }
 
-    RE::FormID QuestEventManager::ResolveNPC(const std::string& npcSpecifier, RE::TESQuest* quest) const {
+    RE::FormID QuestEventManager::ResolveNPC(const std::string& npcSpecifier,
+                                             RE::TESQuest* quest,
+                                             bool quiet) const {
         if (!quest) {
             return 0;
         }
 
         // Strategy 1: Check if it's a form key (starts with "__formData|")
         if (npcSpecifier.starts_with("__formData|")) {
-            auto formID = Utils::ParseAndResolveFormKey(npcSpecifier);
-            if (formID.has_value() && formID.value() != 0) {
-                RE::FormID resolvedID = SpatialWorldIndex::GetSingleton().GetRefID(formID.value());
+            RE::FormID parsedFormID = 0;
+            if (const auto it = resolvedFormKeyCache_.find(npcSpecifier); it != resolvedFormKeyCache_.end()) {
+                parsedFormID = it->second;
+            } else if (const auto formID = Utils::ParseAndResolveFormKey(npcSpecifier);
+                       formID.has_value() && *formID != 0) {
+                parsedFormID = *formID;
+            }
+            if (parsedFormID != 0) {
+                RE::FormID resolvedID = SpatialWorldIndex::GetSingleton().GetRefID(parsedFormID);
                 if (resolvedID == 0) {
-                    resolvedID = formID.value();
+                    resolvedID = parsedFormID;
                 }
-                MARAS_LOG_DEBUG("Resolved NPC via form key '{}': {} (0x{:08X})", npcSpecifier,
-                                ActorSvc::GetName(resolvedID), resolvedID);
+                if (!quiet) {
+                    MARAS_LOG_DEBUG("Resolved NPC via form key '{}': {} (0x{:08X})", npcSpecifier,
+                                    ActorSvc::GetName(resolvedID), resolvedID);
+                }
                 return resolvedID;
             }
-            MARAS_LOG_ERROR("Failed to parse or resolve form key: {}", npcSpecifier);
+            if (!quiet) {
+                MARAS_LOG_ERROR("Failed to parse or resolve form key: {}", npcSpecifier);
+            }
             return 0;
         }
 
@@ -268,16 +300,18 @@ namespace MARAS {
                     if (ref) {
                         auto* actor = ref->As<RE::Actor>();
                         if (actor) {
-                            MARAS_LOG_DEBUG("Resolved NPC via alias '{}': {} (0x{:08X})", npcSpecifier,
-                                            actor->GetName(), actor->GetFormID());
+                            if (!quiet) {
+                                MARAS_LOG_DEBUG("Resolved NPC via alias '{}': {} (0x{:08X})", npcSpecifier,
+                                                actor->GetName(), actor->GetFormID());
+                            }
                             return actor->GetFormID();
-                        } else {
+                        } else if (!quiet) {
                             MARAS_LOG_ERROR("Alias '{}' reference is not an Actor", npcSpecifier);
                         }
-                    } else {
+                    } else if (!quiet) {
                         MARAS_LOG_ERROR("Alias '{}' has no reference", npcSpecifier);
                     }
-                } else {
+                } else if (!quiet) {
                     MARAS_LOG_ERROR("Alias '{}' is not a reference alias", npcSpecifier);
                 }
                 return 0;
@@ -286,18 +320,24 @@ namespace MARAS {
 
         // Strategy 3: Try resolving by name directly via SpatialWorldIndex
         if (auto* actor = SpatialWorldIndex::GetSingleton().FindActorByName(npcSpecifier)) {
-            MARAS_LOG_DEBUG("Resolved NPC via name search '{}': {} (0x{:08X})", npcSpecifier,
-                            actor->GetName(), actor->GetFormID());
+            if (!quiet) {
+                MARAS_LOG_DEBUG("Resolved NPC via name search '{}': {} (0x{:08X})", npcSpecifier,
+                                actor->GetName(), actor->GetFormID());
+            }
             return actor->GetFormID();
         }
         if (auto entry = SpatialWorldIndex::GetSingleton().FindByName(npcSpecifier); entry && entry->refFormID != 0) {
-            MARAS_LOG_DEBUG("Resolved NPC via index name search '{}': {} (0x{:08X})", npcSpecifier,
-                            entry->nameDisplay, entry->refFormID);
+            if (!quiet) {
+                MARAS_LOG_DEBUG("Resolved NPC via index name search '{}': {} (0x{:08X})", npcSpecifier,
+                                entry->nameDisplay, entry->refFormID);
+            }
             return entry->refFormID;
         }
 
-        MARAS_LOG_ERROR("Could not resolve NPC '{}' in quest {} (0x{:08X}) via form key, alias, or name",
-                        npcSpecifier, quest->GetName(), quest->GetFormID());
+        if (!quiet) {
+            MARAS_LOG_ERROR("Could not resolve NPC '{}' in quest {} (0x{:08X}) via form key, alias, or name",
+                            npcSpecifier, quest->GetName(), quest->GetFormID());
+        }
         return 0;
     }
 

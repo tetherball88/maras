@@ -13,6 +13,8 @@
 
 #include <algorithm>
 #include <format>
+#include <string_view>
+#include <unordered_map>
 #include <vector>
 
 namespace MARAS::Bridge::Ui {
@@ -68,13 +70,11 @@ namespace MARAS::Bridge::Ui {
 
         [[nodiscard]] nlohmann::json BuildCommandJson(
             const QuestCommand& cmd,
-            RE::TESQuest* quest,
+            RE::FormID npcId,
             bool isStageTrigger,
             bool stageDone,
             const State::WorldStateSnapshot& snap) {
-            auto& qm = QuestEventManager::GetSingleton();
             auto& idx = SpatialWorldIndex::GetSingleton();
-            const RE::FormID npcId = quest ? qm.ResolveNPC(cmd.npcSpecifier, quest) : 0;
             std::string npcName = npcId != 0 ? idx.GetName(npcId) : "";
             if (npcName.empty() && npcId != 0) {
                 npcName = ActorSvc::GetName(npcId);
@@ -121,8 +121,64 @@ namespace MARAS::Bridge::Ui {
         [[nodiscard]] nlohmann::json SerializeQuestConfig(
             const QuestEventConfig& cfg,
             const State::WorldStateSnapshot& snap,
+            std::unordered_map<std::string, RE::FormID>& formKeyNpcCache,
             RE::FormID filterTargetBaseId = 0) {
             auto* quest = RE::TESForm::LookupByID<RE::TESQuest>(cfg.questFormID);
+            if (filterTargetBaseId != 0 && !quest) {
+                return nlohmann::json{};
+            }
+
+            auto& qm = QuestEventManager::GetSingleton();
+            std::unordered_map<std::string_view, RE::FormID> questNpcCache;
+
+            auto resolveNpc = [&](const std::string& spec) -> RE::FormID {
+                if (!quest) {
+                    return 0;
+                }
+                if (const auto it = questNpcCache.find(spec); it != questNpcCache.end()) {
+                    return it->second;
+                }
+                if (spec.starts_with("__formData|")) {
+                    if (const auto it = formKeyNpcCache.find(spec); it != formKeyNpcCache.end()) {
+                        questNpcCache.emplace(spec, it->second);
+                        return it->second;
+                    }
+                    const RE::FormID resolved = qm.ResolveNPC(spec, quest, /*quiet=*/true);
+                    formKeyNpcCache.emplace(spec, resolved);
+                    questNpcCache.emplace(spec, resolved);
+                    return resolved;
+                }
+                const RE::FormID resolved = qm.ResolveNPC(spec, quest, /*quiet=*/true);
+                questNpcCache.emplace(spec, resolved);
+                return resolved;
+            };
+
+            if (filterTargetBaseId != 0) {
+                auto anyMatches = [&](const std::vector<QuestCommand>& cmds) -> bool {
+                    for (const auto& cmd : cmds) {
+                        const RE::FormID resolvedNpc = resolveNpc(cmd.npcSpecifier);
+                        if (resolvedNpc != 0 &&
+                            Engine::NpcCompatibilityService::ResolveBaseFormID(resolvedNpc) == filterTargetBaseId) {
+                            return true;
+                        }
+                    }
+                    return false;
+                };
+
+                bool matchesFilter = anyMatches(cfg.onStartCommands) || anyMatches(cfg.onStopCommands);
+                if (!matchesFilter) {
+                    for (const auto& [_, stageCmds] : cfg.onStageChangeCommands) {
+                        if (anyMatches(stageCmds)) {
+                            matchesFilter = true;
+                            break;
+                        }
+                    }
+                }
+                if (!matchesFilter) {
+                    return nlohmann::json{};
+                }
+            }
+
             const std::string questName = (quest && quest->GetName() && quest->GetName()[0] != '\0')
                 ? std::string(quest->GetName())
                 : ((quest && quest->GetFormEditorID() && quest->GetFormEditorID()[0] != '\0')
@@ -136,7 +192,6 @@ namespace MARAS::Bridge::Ui {
             const bool enabled = !Engine::NpcCompatibilityService::GetSingleton().IsQuestRuleDisabled(cfg.ruleKey);
 
             nlohmann::json triggers = nlohmann::json::array();
-            bool matchesFilter = (filterTargetBaseId == 0);
 
             auto appendTrigger = [&](std::string_view type,
                                      std::optional<std::uint16_t> stageOpt,
@@ -148,15 +203,8 @@ namespace MARAS::Bridge::Ui {
                 const bool stageDone = isStage && quest && QuestEventManager::IsQuestStageDone(quest, *stageOpt);
                 nlohmann::json cmdsJson = nlohmann::json::array();
                 for (const auto& cmd : cmds) {
-                    auto cmdJson = BuildCommandJson(cmd, quest, isStage, stageDone, snap);
-                    if (filterTargetBaseId != 0 && quest) {
-                        const RE::FormID resolvedNpc = QuestEventManager::GetSingleton().ResolveNPC(cmd.npcSpecifier, quest);
-                        const RE::FormID resolvedBase = Engine::NpcCompatibilityService::ResolveBaseFormID(resolvedNpc);
-                        if (resolvedBase == filterTargetBaseId) {
-                            matchesFilter = true;
-                        }
-                    }
-                    cmdsJson.push_back(std::move(cmdJson));
+                    const RE::FormID npcId = resolveNpc(cmd.npcSpecifier);
+                    cmdsJson.push_back(BuildCommandJson(cmd, npcId, isStage, stageDone, snap));
                 }
                 nlohmann::json trig = {
                     { "triggerType", std::string(type) },
@@ -182,10 +230,6 @@ namespace MARAS::Bridge::Ui {
             }
 
             appendTrigger("stop", std::nullopt, cfg.onStopCommands);
-
-            if (!matchesFilter) {
-                return nlohmann::json{};
-            }
 
             return {
                 { "ruleKey", cfg.ruleKey },
@@ -221,8 +265,9 @@ namespace MARAS::Bridge::Ui {
         // 1. Active Quest Event Patches
         nlohmann::json questEvents = nlohmann::json::array();
         if (snap) {
+            std::unordered_map<std::string, RE::FormID> formKeyNpcCache;
             for (const auto& cfg : QuestEventManager::GetSingleton().GetAllConfigs()) {
-                auto entry = SerializeQuestConfig(cfg, *snap);
+                auto entry = SerializeQuestConfig(cfg, *snap, formKeyNpcCache);
                 if (!entry.is_null()) {
                     questEvents.push_back(std::move(entry));
                 }
@@ -288,8 +333,9 @@ namespace MARAS::Bridge::Ui {
 
         nlohmann::json out = SerializeNpcView(view, *snap);
         nlohmann::json questHooks = nlohmann::json::array();
+        std::unordered_map<std::string, RE::FormID> formKeyNpcCache;
         for (const auto& cfg : QuestEventManager::GetSingleton().GetAllConfigs()) {
-            auto entry = SerializeQuestConfig(cfg, *snap, view.baseFormID);
+            auto entry = SerializeQuestConfig(cfg, *snap, formKeyNpcCache, view.baseFormID);
             if (!entry.is_null()) {
                 questHooks.push_back(std::move(entry));
             }
