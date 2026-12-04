@@ -128,7 +128,8 @@ namespace MARAS::PapyrusInterface {
                             RE::Actor* bioFather,
                             int32_t syntheticID,
                             int32_t stage,
-                            bool sendEvent) {
+                            bool sendEvent,
+                            bool moveParents) {
         if (!child) {
             MARAS_LOG_WARN("RegisterChildActor: null child actor provided");
             return false;
@@ -150,7 +151,8 @@ namespace MARAS::PapyrusInterface {
             syntheticID,
             static_cast<std::uint8_t>(stage),
             std::nullopt,
-            sendEvent);
+            sendEvent,
+            moveParents);
     }
 
     bool RemoveChild(RE::StaticFunctionTag*, RE::Actor* child) {

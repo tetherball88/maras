@@ -2815,14 +2815,14 @@ namespace MARAS::Bridge::Ui {
                 SendOverviewData();
                 return;
             }
-            MARAS_LOG_INFO("[UIDataBridge] Player adoption child {:08X} (spouse={:08X}, house={:08X}) -> AdoptChildGlobal (closing dashboard and waiting for focus release)",
-                           childID, spouseID, explicitHouseID);
+            MARAS_LOG_INFO("[UIDataBridge] Player adoption child {:08X} (spouse={:08X}, house={:08X}, assignSpouseHome={}) -> AdoptChildGlobal (closing dashboard and waiting for focus release)",
+                           childID, spouseID, explicitHouseID, assignSpouseHome);
 
             const auto expectedEpoch = MARAS::State::GetSessionEpoch();
-            CloseDashboardAndRunWhenFocusReleased([expectedEpoch, childID, spouseID, explicitHouseID]() {
+            CloseDashboardAndRunWhenFocusReleased([expectedEpoch, childID, spouseID, explicitHouseID, assignSpouseHome]() {
                 MARAS::DispatchPostLock(
                     expectedEpoch,
-                    [childID, spouseID, explicitHouseID]() {
+                    [childID, spouseID, explicitHouseID, assignSpouseHome]() {
                         auto* cActor = RE::TESForm::LookupByID<RE::Actor>(childID);
                         auto* spActor = (spouseID != 0 && spouseID != MARAS::Foundation::kPlayerRefRawId)
                             ? RE::TESForm::LookupByID<RE::Actor>(spouseID)
@@ -2834,7 +2834,9 @@ namespace MARAS::Bridge::Ui {
                             return;
                         }
                         RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> nullCallback;
-                        auto args = RE::MakeFunctionArguments(std::move(cActor), std::move(spActor), std::move(hForm));
+                        bool moveParentsArg = assignSpouseHome;
+                        auto args = RE::MakeFunctionArguments(
+                            std::move(cActor), std::move(spActor), std::move(hForm), std::move(moveParentsArg));
                         vm->DispatchStaticCall("TTM_ServiceChildrenLogic", "AdoptChildGlobal", args, nullCallback);
                     },
                     "UIDataBridge::AdoptChildGlobal");
@@ -2844,7 +2846,7 @@ namespace MARAS::Bridge::Ui {
 
         (void)lineage.RegisterChildActor(
             childID, actorA, actorB, explicitHouseID, 0, 0, 0,
-            static_cast<std::uint8_t>(MARAS::Foundation::ChildStage::Child), true);
+            static_cast<std::uint8_t>(MARAS::Foundation::ChildStage::Child), true, true, assignSpouseHome);
         MARAS_LOG_INFO("[UIDataBridge] Registered child {:08X} with guardians {:08X} & {:08X}",
                        childID, actorA, actorB);
 

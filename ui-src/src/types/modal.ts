@@ -11,6 +11,9 @@ export interface ModalSelectOption {
   label: string
   disabled?: boolean
   tooltip?: string
+  enabledWhenControlId?: string
+  enabledWhenValues?: string[]
+  disabledTooltip?: string
 }
 
 export interface ModalChecklistItem {

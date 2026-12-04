@@ -1,7 +1,9 @@
-import React, { useMemo, useState } from 'react'
-import { X, Users, Baby } from 'lucide-react'
+import React, { useEffect, useMemo, useState } from 'react'
+import { X, Users, Baby, Building2 } from 'lucide-react'
 import { useTranslation } from '../../i18n'
 import { usePropertyStore } from '../../store/usePropertyStore'
+import { AppTooltip } from '../shared/AppTooltip'
+import { areSameFormId } from '../../utils/statusAvailability'
 import {
   AssignableFamilyUnit,
   PlayerPropertyItem,
@@ -31,10 +33,45 @@ export const AssignFamilyModal: React.FC<AssignFamilyModalProps> = ({
   const [scheduleMode, setScheduleMode] = useState<TenantScheduleMode>('stay_at_home')
 
   const selectedUnit = candidates.find((c) => c.anchorId === selectedAnchorId) ?? null
+  const isCommuteEligible = Boolean(
+    selectedUnit &&
+      !selectedUnit.isSoleChild &&
+      selectedUnit.commuteEligibleHouseIds?.some((id) => areSameFormId(id, targetHouse.houseId)),
+  )
+
+  useEffect(() => {
+    if (!isCommuteEligible && scheduleMode === 'commute_off_work') {
+      setScheduleMode('stay_at_home')
+    }
+  }, [isCommuteEligible, scheduleMode])
+
+  const scheduleOptions: Array<{
+    mode: TenantScheduleMode
+    label: string
+    tooltip: string
+  }> = [
+    {
+      mode: 'stay_at_home',
+      label: t('properties.schedule.stay'),
+      tooltip: t('properties.schedule.stayTooltip'),
+    },
+    {
+      mode: 'commute_off_work',
+      label: t('properties.schedule.commute'),
+      tooltip: t('properties.schedule.commuteTooltip'),
+    },
+    {
+      mode: 'original_routine',
+      label: t('properties.schedule.original'),
+      tooltip: t('properties.schedule.originalTooltip'),
+    },
+  ]
 
   const handleConfirm = () => {
     if (!selectedAnchorId) return
-    assignTenantToHouse(selectedAnchorId, targetHouse.houseId, scheduleMode)
+    const effectiveMode: TenantScheduleMode =
+      scheduleMode === 'commute_off_work' && !isCommuteEligible ? 'stay_at_home' : scheduleMode
+    assignTenantToHouse(selectedAnchorId, targetHouse.houseId, effectiveMode)
     onClose()
   }
 
@@ -99,30 +136,49 @@ export const AssignFamilyModal: React.FC<AssignFamilyModalProps> = ({
 
               {selectedUnit && !selectedUnit.isSoleChild && (
                 <div className="space-y-[0.25rem]">
-                  <label className="text-[0.6875rem] font-semibold uppercase tracking-wider text-foreground-muted block">
-                    {t('properties.assignModal.initialSchedule')}
-                  </label>
-                  <div className="grid grid-cols-2 gap-[0.4rem]">
-                    <button
-                      onClick={() => setScheduleMode('stay_at_home')}
-                      className={`px-[0.5rem] py-[0.35rem] rounded text-xs font-medium border cursor-pointer ${
-                        scheduleMode === 'stay_at_home'
-                          ? 'bg-accent-soft border-accent/50 text-accent-bright'
-                          : 'bg-panel-inset border-border-divider text-foreground-secondary'
-                      }`}
-                    >
-                      {t('properties.schedule.stay')}
-                    </button>
-                    <button
-                      onClick={() => setScheduleMode('original_routine')}
-                      className={`px-[0.5rem] py-[0.35rem] rounded text-xs font-medium border cursor-pointer ${
-                        scheduleMode === 'original_routine'
-                          ? 'bg-accent-soft border-accent/50 text-accent-bright'
-                          : 'bg-panel-inset border-border-divider text-foreground-secondary'
-                      }`}
-                    >
-                      {t('properties.schedule.original')}
-                    </button>
+                  <div className="flex items-center justify-between gap-[0.35rem]">
+                    <label className="text-[0.6875rem] font-semibold uppercase tracking-wider text-foreground-muted block">
+                      {t('properties.assignModal.initialSchedule')}
+                    </label>
+                    {isCommuteEligible && (
+                      <span className="inline-flex items-center gap-[0.2rem] text-[0.625rem] font-semibold px-[0.35rem] py-[0.05rem] rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                        <Building2 className="w-[0.85em] h-[0.85em]" />
+                        {t('properties.tenants.homeCityBadge')}
+                      </span>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-3 gap-[0.4rem]">
+                    {scheduleOptions.map((opt) => {
+                      const isActive = scheduleMode === opt.mode
+                      const isDisabled = opt.mode === 'commute_off_work' && !isCommuteEligible
+                      const tip = isDisabled
+                        ? t('properties.schedule.commuteDisabledTooltip')
+                        : opt.tooltip
+                      return (
+                        <AppTooltip key={opt.mode} content={tip}>
+                          <span className="inline-flex w-full">
+                            <button
+                              type="button"
+                              disabled={isDisabled}
+                              onClick={() => {
+                                if (!isDisabled) {
+                                  setScheduleMode(opt.mode)
+                                }
+                              }}
+                              className={`w-full px-[0.5rem] py-[0.35rem] rounded text-xs font-medium border transition-colors ${
+                                isActive
+                                  ? 'bg-accent-soft border-accent/50 text-accent-bright font-semibold'
+                                  : isDisabled
+                                    ? 'bg-panel-inset border-border-divider text-foreground-muted/45 cursor-not-allowed'
+                                    : 'bg-panel-inset border-border-divider text-foreground-secondary hover:bg-interactive-hover cursor-pointer'
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          </span>
+                        </AppTooltip>
+                      )
+                    })}
                   </div>
                 </div>
               )}

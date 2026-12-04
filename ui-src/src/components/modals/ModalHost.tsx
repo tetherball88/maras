@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react'
+import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import { cva } from 'class-variance-authority'
 import {
   Sparkles,
@@ -338,6 +338,77 @@ interface ScalarControlSectionProps {
   control: ModalControl
 }
 
+const SelectControlSection: React.FC<{ control: ModalControl }> = ({ control }) => {
+  const value = useModalStore((s) => s.controlValues[control.id])
+  const setControlValue = useModalStore((s) => s.setControlValue)
+  const hasConditionalOptions = Boolean(
+    control.options?.some((opt) => Boolean(opt.enabledWhenControlId)),
+  )
+  const allControlValues = useModalStore((s) =>
+    hasConditionalOptions ? s.controlValues : undefined,
+  )
+
+  const resolvedOptions = useMemo(() => {
+    const rawOptions = control.options || []
+    if (!hasConditionalOptions) {
+      return rawOptions
+    }
+    return rawOptions.map((opt) => {
+      if (!opt.enabledWhenControlId) {
+        return opt
+      }
+      const depRaw = allControlValues?.[opt.enabledWhenControlId]
+      const depStr = depRaw !== undefined && depRaw !== null ? String(depRaw) : ''
+      const allowed = opt.enabledWhenValues ?? []
+      const isEnabledByDep = allowed.includes(depStr)
+      const isDisabled = Boolean(opt.disabled) || !isEnabledByDep
+      return {
+        ...opt,
+        disabled: isDisabled,
+        tooltip: isDisabled ? (opt.disabledTooltip || opt.tooltip) : opt.tooltip,
+      }
+    })
+  }, [control.options, hasConditionalOptions, allControlValues])
+
+  const strVal = value !== undefined && value !== null ? String(value) : ''
+
+  useEffect(() => {
+    if (!hasConditionalOptions) return
+    const activeOpt = resolvedOptions.find((opt) => opt.value === strVal)
+    if (activeOpt && activeOpt.disabled) {
+      const fallback = resolvedOptions.find((opt) => !opt.disabled)
+      if (fallback && fallback.value !== strVal) {
+        setControlValue(control.id, fallback.value)
+      }
+    }
+  }, [hasConditionalOptions, resolvedOptions, strVal, control.id, setControlValue])
+
+  return (
+    <div className="flex flex-col gap-[0.375rem]">
+      {control.label && (
+        <label className="text-xs font-semibold text-foreground-secondary">
+          {control.label}
+        </label>
+      )}
+      {control.description && (
+        <span className="text-xs text-foreground-muted">{control.description}</span>
+      )}
+      <SelectInput
+        value={strVal}
+        options={resolvedOptions}
+        disabled={control.disabled}
+        onChange={(val) => {
+          setControlValue(control.id, val)
+          if (control.syncTargetControlId) {
+            setControlValue(control.syncTargetControlId, val)
+          }
+        }}
+        className="w-full"
+      />
+    </div>
+  )
+}
+
 const ScalarControlSection: React.FC<ScalarControlSectionProps> = ({ control }) => {
   const value = useModalStore((s) => s.controlValues[control.id])
   const setControlValue = useModalStore((s) => s.setControlValue)
@@ -404,31 +475,7 @@ const ScalarControlSection: React.FC<ScalarControlSectionProps> = ({ control }) 
   }
 
   if (control.type === 'select') {
-    const strVal = value !== undefined && value !== null ? String(value) : ''
-    return (
-      <div className="flex flex-col gap-[0.375rem]">
-        {control.label && (
-          <label className="text-xs font-semibold text-foreground-secondary">
-            {control.label}
-          </label>
-        )}
-        {control.description && (
-          <span className="text-xs text-foreground-muted">{control.description}</span>
-        )}
-        <SelectInput
-          value={strVal}
-          options={control.options || []}
-          disabled={control.disabled}
-          onChange={(val) => {
-            setControlValue(control.id, val)
-            if (control.syncTargetControlId) {
-              setControlValue(control.syncTargetControlId, val)
-            }
-          }}
-          className="w-full"
-        />
-      </div>
-    )
+    return <SelectControlSection control={control} />
   }
 
   if (control.type === 'text') {

@@ -531,7 +531,8 @@ namespace MARAS::App {
         std::int32_t syntheticID,
         std::uint8_t stage,
         std::optional<bool> explicitIsAdopted,
-        bool sendEvent) {
+        bool sendEvent,
+        bool moveParents) {
         if (childID == 0) {
             return false;
         }
@@ -803,7 +804,7 @@ namespace MARAS::App {
             UpdateSpouseChildrenFaction(rec.guardians.slotB.raw());
         }
 
-        SyncChildHouseholdState(childID, rec.guardians.slotA.raw(), rec.guardians.slotB.raw(), houseLocationID);
+        SyncChildHouseholdState(childID, rec.guardians.slotA.raw(), rec.guardians.slotB.raw(), houseLocationID, moveParents);
 
         // Trigger SkyrimNet profile generation strictly when a placed Stage 2 or Stage 4 actor is newly spawned/promoted
         if (sendEvent && !IsSyntheticId(childID) && !wasAlreadyAtStage &&
@@ -1352,7 +1353,8 @@ namespace MARAS::App {
         RE::FormID childID,
         RE::FormID guardianAID,
         RE::FormID guardianBID,
-        RE::FormID explicitHouseID) {
+        RE::FormID explicitHouseID,
+        bool moveParents) {
         if (childID == 0) {
             return;
         }
@@ -1391,7 +1393,7 @@ namespace MARAS::App {
                     houseID = HouseholdUseCases::GetSingleton().GetTenantHouseFormID(coGuardianID);
                 }
             }
-            OnChildAddedToHousehold(childID, houseID);
+            OnChildAddedToHousehold(childID, houseID, moveParents);
             UpdateNonPlayerChildPackageOverride(childID);
         } else {
             OnChildRemovedFromHousehold(childID);
@@ -2136,7 +2138,7 @@ namespace MARAS::App {
     // Player Children Household, Orders, Pets, Critters & Interaction
     // =========================================================================
 
-    bool LineageUseCases::OnChildAddedToHousehold(RE::FormID childID, RE::FormID houseID) {
+    bool LineageUseCases::OnChildAddedToHousehold(RE::FormID childID, RE::FormID houseID, bool moveParents) {
         if (childID == 0) {
             return false;
         }
@@ -2187,7 +2189,7 @@ namespace MARAS::App {
         }
         if (resolvedHouseID != 0) {
             const auto relocated = HouseholdUseCases::GetSingleton().RelocateFamilyUnit(
-                childID, resolvedHouseID, /*moveParents=*/true);
+                childID, resolvedHouseID, moveParents);
             if (relocated.empty()) {
                 State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) {
                     auto& hh = ws.household.Write();

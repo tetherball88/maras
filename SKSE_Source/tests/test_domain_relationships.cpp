@@ -14,6 +14,7 @@
 #include "maras/domain/relationships/RelationshipSettlementRules.h"
 #include "maras/domain/relationships/SpouseHierarchyRules.h"
 #include "maras/foundation/IRng.h"
+#include "maras/foundation/StringUtils.h"
 #include "maras/state/SessionEpoch.h"
 #include "maras/state/WorldState.h"
 
@@ -1773,6 +1774,116 @@ namespace MARAS::Tests {
         (void)ApplyRelationshipTransition(ws, ActorId::Player(), serana, RelationshipStatus::Dating, 3.0f, ActorId::Player(), meta);
         MARAS_CHECK(!CanRetroactivelySyncQuestMarriage(ws.Snapshot(), serana));
         MARAS_CHECK(HasReachedPlayerMarriageLifecycle(ws.Snapshot(), serana));
+    }
+
+    MARAS_TEST(DomainRelationships, GraduatedAdultChildIsNotMinorChild) {
+        WorldState ws{};
+        StubMetadataProvider meta{};
+        const ActorId mother{ 0x0001A675u };
+        const ActorId unrelatedNpc{ 0x0001A699u };
+        const ActorId youngChild{ 0x0001A676u };
+        const ActorId synthGraduated{ 0xFF700001u };
+        const ActorId grownStepchild{ 0xFF000C7Du };
+        const ActorId grownNpcChild{ 0xFF000C7Eu };
+        const ActorId unknownNpc{ 0x00099999u };
+
+        RegisterAdult(ws, mother);
+        RegisterAdult(ws, unrelatedNpc);
+        RegisterAdult(ws, grownStepchild);
+        RegisterAdult(ws, grownNpcChild);
+
+        auto addChild = [&](ActorId id, ChildStage stage, ActorId gA, ActorId gB) {
+            ChildRecord rec{};
+            rec.childId = ChildId{ id.raw() };
+            rec.stage = stage;
+            rec.bioMother = gA;
+            rec.guardians.Assign(gA, gB);
+            ws.lineage.Write().UpsertChild(rec);
+        };
+        addChild(youngChild, ChildStage::Child, mother, ActorId::Player());
+        addChild(synthGraduated, ChildStage::Adult, mother, ActorId::Player());
+        addChild(grownStepchild, ChildStage::Adult, mother, ActorId::Player());
+        addChild(grownNpcChild, ChildStage::Adult, mother, ActorId{});
+
+        const auto snap = ws.Snapshot();
+        MARAS_CHECK(!IsMinorChildActor(snap, ActorId{}, true));
+        MARAS_CHECK(!IsMinorChildActor(snap, ActorId::Player(), true));
+        MARAS_CHECK(IsMinorChildActor(snap, youngChild, false));
+        MARAS_CHECK(IsMinorChildActor(snap, synthGraduated, false));
+        MARAS_CHECK(!IsMinorChildActor(snap, grownStepchild, true));
+        MARAS_CHECK(!IsMinorChildActor(snap, grownNpcChild, false));
+        MARAS_CHECK(IsMinorChildActor(snap, unknownNpc, true));
+        MARAS_CHECK(!IsMinorChildActor(snap, unknownNpc, false));
+
+        std::string reason;
+        // Stage 2 minor and unspawned synthetic Stage 4 are blocked from adult relationships
+        MARAS_CHECK(!CanFormRelationship(snap, meta, youngChild, unrelatedNpc, RelationshipStatus::Dating, {}, &reason));
+        MARAS_CHECK(!CanFormRelationship(snap, meta, synthGraduated, unrelatedNpc, RelationshipStatus::Dating, {}, &reason));
+        // Spawned Stage 4 adult stepchild can date/marry unrelated NPCs, but stays blocked from Player & bio-mother
+        MARAS_CHECK(CanFormRelationship(snap, meta, grownStepchild, unrelatedNpc, RelationshipStatus::Dating, {}, &reason));
+        MARAS_CHECK(!CanFormRelationship(snap, meta, grownStepchild, ActorId::Player(), RelationshipStatus::Dating, {}, &reason));
+        MARAS_CHECK(!CanFormRelationship(snap, meta, grownStepchild, mother, RelationshipStatus::Dating, {}, &reason));
+        // Unrelated NPC's graduated Stage 4 adult child can date/marry both unrelated NPCs and the Player
+        MARAS_CHECK(CanFormRelationship(snap, meta, grownNpcChild, unrelatedNpc, RelationshipStatus::Married, {}, &reason));
+        MARAS_CHECK(CanFormRelationship(snap, meta, grownNpcChild, ActorId::Player(), RelationshipStatus::Dating, {}, &reason));
+    }
+
+    MARAS_TEST(DomainRelationships, RelationshipChangeMemoryCopy_OmitsCandidateAndFormatsTransitions) {
+        auto hasNoInternalState = [](const RelationshipChangeMemoryCopy& c) {
+            const auto containsBad = [](const std::string& s) {
+                const auto low = MARAS::Foundation::StringUtils::ToLowerStd(s);
+                return low.find("candidate") != std::string::npos || low.find("unknown") != std::string::npos;
+            };
+            return !containsBad(c.headline) && !containsBad(c.initiatorRole) &&
+                   !containsBad(c.initiatorPerspective) && !containsBad(c.partnerRole) &&
+                   !containsBad(c.partnerPerspective);
+        };
+
+        // Fresh relationships from Candidate or Unknown never leak 'candidate' / 'unknown'
+        const auto dating = BuildRelationshipChangeMemoryCopy(
+            "Madras", "Cerebline", RelationshipStatus::Candidate, RelationshipStatus::Dating);
+        MARAS_CHECK(hasNoInternalState(dating));
+        MARAS_CHECK_EQ(dating.headline, std::string("Madras and Cerebline began dating."));
+        MARAS_CHECK_EQ(dating.initiatorRole, std::string("dating"));
+        MARAS_CHECK_EQ(dating.initiatorPerspective, std::string("You and Cerebline began dating."));
+        MARAS_CHECK_EQ(dating.partnerPerspective, std::string("You and Madras began dating."));
+
+        for (const auto st : { RelationshipStatus::Lover, RelationshipStatus::Engaged, RelationshipStatus::Married }) {
+            const auto fromCand = BuildRelationshipChangeMemoryCopy("A", "B", RelationshipStatus::Candidate, st);
+            const auto fromUnk = BuildRelationshipChangeMemoryCopy("A", "B", RelationshipStatus::Unknown, st);
+            MARAS_CHECK(hasNoInternalState(fromCand));
+            MARAS_CHECK(hasNoInternalState(fromUnk));
+        }
+
+        // Transitions between real relationship statuses preserve prior status context
+        const auto married = BuildRelationshipChangeMemoryCopy(
+            "Majni", "Haelga", RelationshipStatus::Engaged, RelationshipStatus::Married);
+        MARAS_CHECK(married.headline.find("'engaged'") != std::string::npos);
+        MARAS_CHECK(married.headline.find("'married'") != std::string::npos);
+        MARAS_CHECK(married.initiatorPerspective.find("previously 'engaged'") != std::string::npos);
+
+        // Breakups preserve real prior status and omit Candidate defensively
+        const auto divorced = BuildRelationshipChangeMemoryCopy(
+            "Serana", "Bjorn", RelationshipStatus::Married, RelationshipStatus::Divorced);
+        MARAS_CHECK_EQ(divorced.initiatorRole, std::string("breakup_initiator"));
+        MARAS_CHECK(divorced.headline.find("'married'") != std::string::npos);
+        MARAS_CHECK(divorced.headline.find("'divorced'") != std::string::npos);
+
+        const auto defBreakup = BuildRelationshipChangeMemoryCopy(
+            "A", "B", RelationshipStatus::Candidate, RelationshipStatus::ExDating);
+        MARAS_CHECK(hasNoInternalState(defBreakup));
+        MARAS_CHECK(defBreakup.headline.find("'exdating'") != std::string::npos);
+
+        // Secret cheating lover branches (talking vs physical)
+        const auto talking = BuildRelationshipChangeMemoryCopy(
+            "Serana", "Farkas", RelationshipStatus::Candidate, RelationshipStatus::Lover, true, true);
+        MARAS_CHECK(hasNoInternalState(talking));
+        MARAS_CHECK_EQ(talking.initiatorRole, std::string("secret_affair_partner"));
+
+        const auto physical = BuildRelationshipChangeMemoryCopy(
+            "Serana", "Farkas", RelationshipStatus::Candidate, RelationshipStatus::Lover, true, false);
+        MARAS_CHECK(hasNoInternalState(physical));
+        MARAS_CHECK_EQ(physical.initiatorRole, std::string("secret_lover"));
     }
 
 }  // namespace MARAS::Tests

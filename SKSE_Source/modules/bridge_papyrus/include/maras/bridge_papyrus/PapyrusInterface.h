@@ -85,7 +85,7 @@ namespace MARAS::PapyrusInterface {
     // Children System
     // ========================================
 
-    bool RegisterChildActor(RE::StaticFunctionTag*, RE::Actor* child, RE::Actor* guardianA, RE::Actor* guardianB = nullptr, RE::BGSLocation* houseLocation = nullptr, RE::Actor* bioMother = nullptr, RE::Actor* bioFather = nullptr, int32_t syntheticID = 0, int32_t stage = 2, bool sendEvent = true);
+    bool RegisterChildActor(RE::StaticFunctionTag*, RE::Actor* child, RE::Actor* guardianA, RE::Actor* guardianB = nullptr, RE::BGSLocation* houseLocation = nullptr, RE::Actor* bioMother = nullptr, RE::Actor* bioFather = nullptr, int32_t syntheticID = 0, int32_t stage = 2, bool sendEvent = true, bool moveParents = true);
     bool RemoveChild(RE::StaticFunctionTag*, RE::Actor* child);
     std::vector<RE::Actor*> GetChildren(RE::StaticFunctionTag*, RE::Actor* parentA, RE::Actor* parentB = nullptr);
     std::vector<RE::Actor*> GetChildrenOfActor(RE::StaticFunctionTag*, RE::Actor* parent);

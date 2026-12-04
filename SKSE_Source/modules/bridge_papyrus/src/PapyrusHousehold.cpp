@@ -84,10 +84,20 @@ namespace MARAS::PapyrusInterface {
 
         std::lock_guard<MARAS::PapyrusDomainMutex> lock(GetPapyrusMutex());
         auto& houseSvc = App::HouseholdUseCases::GetSingleton();
+        const RE::FormID spouseId = spouse->GetFormID();
+        const RE::FormID houseId = playerHouse->GetFormID();
+        // Preserve CommuteOffWork when legacy Papyrus (TTM_ServicePlayerHouse.ChooseHomeForSpouseMsg)
+        // follows up ShowChooseHomeModal with RegisterTenantInPlayerHouse(spouse, house, GetTenantStayAtHome(spouse)).
+        const bool preserveCommute =
+            !stayAtHome &&
+            houseSvc.GetTenantHouseFormID(spouseId) == houseId &&
+            houseSvc.GetTenantScheduleMode(spouseId) == Foundation::TenantScheduleMode::CommuteOffWork;
         const auto res = houseSvc.RelocateFamilyUnit(
-            spouse->GetFormID(), playerHouse->GetFormID(), /*moveParents=*/true);
+            spouseId, houseId, /*moveParents=*/true);
         if (!res.empty()) {
-            houseSvc.SetTenantStayAtHome(spouse->GetFormID(), stayAtHome);
+            if (!preserveCommute) {
+                houseSvc.SetTenantStayAtHome(spouseId, stayAtHome);
+            }
             return true;
         }
         return false;

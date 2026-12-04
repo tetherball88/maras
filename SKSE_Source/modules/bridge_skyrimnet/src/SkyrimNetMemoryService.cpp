@@ -4,6 +4,7 @@
 #include "maras/app/AppContext.h"
 #include "maras/app/HouseholdUseCases.h"
 #include "maras/app/ModalTypes.h"
+#include "maras/domain/relationships/DialogueAndActionRules.h"
 #include "maras/engine/ActorEngineUtils.h"
 #include "maras/engine/ActorService.h"
 #include "maras/engine/EngineLogging.h"
@@ -1431,8 +1432,6 @@ namespace MARAS::Bridge::SkyrimNet {
         const auto spatialSnap = MARAS::State::SpatialSnapshotStore::GetSingleton().Snapshot();
         const std::string nameA = MARAS::ResolveActorNameSafe(initiatorID, *worldSnap, *spatialSnap);
         const std::string nameB = MARAS::ResolveActorNameSafe(partnerID, *worldSnap, *spatialSnap);
-        const std::string oldStr = MARAS::Foundation::StringUtils::ToLowerStd(
-            MARAS::Foundation::RelationshipStatusToString(oldStatus));
         const std::string newStr = MARAS::Foundation::StringUtils::ToLowerStd(
             MARAS::Foundation::RelationshipStatusToString(newStatus));
 
@@ -1443,27 +1442,13 @@ namespace MARAS::Bridge::SkyrimNet {
 
         const auto omniscientView = MARAS::Projection::PerspectiveView::ForDashboard(
             worldSnap, spatialSnap, /*revealSecretsOverride=*/true, &MARAS::GetEngineWerewolfStateProvider());
-        const bool isBreakup = MARAS::Foundation::IsBreakupStatus(newStatus);
         const auto pairOpt = omniscientView.GetPerceivedPair(
             MARAS::State::ActorId{ initiatorID }, MARAS::State::ActorId{ partnerID });
         const bool isCheatingLover =
             (newStatus == MARAS::Foundation::RelationshipStatus::Lover) && pairOpt.has_value() && pairOpt->isCheatingPair;
 
-        if (isBreakup) {
-            ev.eventHeadline = std::format("{} and {} ended their '{}' relationship and are now '{}' (initiated by {}).",
-                                           nameA, nameB, oldStr, newStr, nameA);
-            ev.participants.push_back(MakeParticipant(
-                initiatorID,
-                "breakup_initiator",
-                std::format("You ended your '{}' relationship with {}, transitioning to '{}'.", oldStr, nameB, newStr),
-                true));
-            ev.participants.push_back(MakeParticipant(
-                partnerID,
-                "broken_up_partner",
-                std::format("{} ended their '{}' relationship with you, leaving you '{}'.", nameA, oldStr, newStr),
-                true));
-        } else if (isCheatingLover) {
-            bool isTalkingStage = false;
+        bool isTalkingStage = false;
+        if (isCheatingLover) {
             for (const auto& rec : omniscientView.GetKnownAffairsInvolving(MARAS::State::ActorId{ initiatorID })) {
                 if (((rec.cheater.raw() == initiatorID && rec.paramour.raw() == partnerID) ||
                      (rec.cheater.raw() == partnerID && rec.paramour.raw() == initiatorID)) &&
@@ -1473,47 +1458,21 @@ namespace MARAS::Bridge::SkyrimNet {
                     break;
                 }
             }
-            if (isTalkingStage) {
-                ev.eventHeadline = std::format("{} and {} began a secret emotional and flirtatious affair behind their committed partner's back.",
-                                               nameA, nameB);
-                ev.participants.push_back(MakeParticipant(
-                    initiatorID,
-                    "secret_affair_partner",
-                    std::format("You began a secret emotional/flirtatious affair with {}.", nameB),
-                    true));
-                ev.participants.push_back(MakeParticipant(
-                    partnerID,
-                    "secret_affair_partner",
-                    std::format("You began a secret emotional/flirtatious affair with {}.", nameA),
-                    true));
-            } else {
-                ev.eventHeadline = std::format("{} and {} began a secret affair as lovers behind their committed partner's back.",
-                                               nameA, nameB);
-                ev.participants.push_back(MakeParticipant(
-                    initiatorID,
-                    "secret_lover",
-                    std::format("You entered a secret lover affair with {}.", nameB),
-                    true));
-                ev.participants.push_back(MakeParticipant(
-                    partnerID,
-                    "secret_lover",
-                    std::format("You entered a secret lover affair with {}.", nameA),
-                    true));
-            }
-        } else {
-            ev.eventHeadline = std::format("{} and {} advanced their relationship from '{}' to '{}'.",
-                                           nameA, nameB, oldStr, newStr);
-            ev.participants.push_back(MakeParticipant(
-                initiatorID,
-                newStr,
-                std::format("You and {} became '{}' (previously '{}').", nameB, newStr, oldStr),
-                true));
-            ev.participants.push_back(MakeParticipant(
-                partnerID,
-                newStr,
-                std::format("You and {} became '{}' (previously '{}').", nameA, newStr, oldStr),
-                true));
         }
+
+        auto copy = MARAS::Domain::Relationships::BuildRelationshipChangeMemoryCopy(
+            nameA, nameB, oldStatus, newStatus, isCheatingLover, isTalkingStage);
+        ev.eventHeadline = std::move(copy.headline);
+        ev.participants.push_back(MakeParticipant(
+            initiatorID,
+            std::move(copy.initiatorRole),
+            std::move(copy.initiatorPerspective),
+            true));
+        ev.participants.push_back(MakeParticipant(
+            partnerID,
+            std::move(copy.partnerRole),
+            std::move(copy.partnerPerspective),
+            true));
 
         RecordEvent(std::move(ev));
     }

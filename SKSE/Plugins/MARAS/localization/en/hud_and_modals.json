@@ -136,6 +136,9 @@
       "label_residence": "Residence",
       "label_schedule": "Spouse Schedule",
       "schedule_stay": "Stay at Home (Sandbox in Residence)",
+      "schedule_commute": "Commute (Work in Home City, Sleep Here)",
+      "schedule_commute_tooltip": "Keep their daytime job and city routine in their home city, returning to this residence to sleep and relax off-work.",
+      "schedule_commute_disabled": "Home city only",
       "schedule_original": "Keep Original AI Schedule",
       "btn_move": "Move to Residence"
     },

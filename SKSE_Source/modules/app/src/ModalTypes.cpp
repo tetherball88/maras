@@ -100,6 +100,11 @@ namespace MARAS::App {
         j["label"] = label;
         if (disabled) j["disabled"] = true;
         if (!tooltip.empty()) j["tooltip"] = tooltip;
+        if (!enabledWhenControlId.empty()) {
+            j["enabledWhenControlId"] = enabledWhenControlId;
+            j["enabledWhenValues"] = enabledWhenValues;
+        }
+        if (!disabledTooltip.empty()) j["disabledTooltip"] = disabledTooltip;
         return j;
     }
 

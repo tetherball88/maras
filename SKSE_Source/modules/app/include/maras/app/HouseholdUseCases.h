@@ -2,6 +2,8 @@
 
 #include "RE/Skyrim.h"
 
+#include "maras/foundation/DomainEnums.h"
+
 #include <nlohmann/json_fwd.hpp>
 
 #include <cstdint>
@@ -53,6 +55,7 @@ namespace MARAS::App {
         [[nodiscard]] std::vector<RE::FormID> GetPlayerHouseTenants(RE::FormID playerHouseFormID) const;
         void SetTenantStayAtHome(RE::FormID tenantFormID, bool stayAtHome);
         [[nodiscard]] bool GetTenantStayAtHome(RE::FormID tenantFormID) const;
+        [[nodiscard]] Foundation::TenantScheduleMode GetTenantScheduleMode(RE::FormID tenantFormID) const noexcept;
         [[nodiscard]] RE::FormID GetTenantHouseFormID(RE::FormID tenantFormID) const noexcept;
         [[nodiscard]] bool CanRemoveTenant(RE::FormID tenantFormID) const;
 

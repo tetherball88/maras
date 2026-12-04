@@ -7,6 +7,7 @@
 #include "maras/app/LineageUseCases.h"
 #include "maras/app/MigrationDiagnosticsCoordinator.h"
 #include "maras/app/ModalTypes.h"
+#include "maras/app/PropertyCoordinator.h"
 #include "maras/app/RelationshipInteractionCoordinator.h"
 #include "maras/app/RelationshipUseCases.h"
 #include "maras/app/SettingsCoordinator.h"
@@ -22,6 +23,7 @@
 #include "maras/engine/JsonService.h"
 #include "maras/engine/LocalizationService.h"
 #include "maras/engine/PromptStringsLoader.h"
+#include "maras/engine/PropertyInspector.h"
 #include "maras/engine/SpatialWorldIndex.h"
 #include "maras/engine/TaskDispatcher.h"
 #include "maras/foundation/DomainEnums.h"
@@ -362,7 +364,9 @@ namespace MARAS::PapyrusInterface {
         const RE::FormID currentHouseID = (targetFormID != 0) ? houseSvc.GetTenantHouseFormID(targetFormID) : 0;
         std::vector<App::ModalSelectOption> houseOptions;
         houseOptions.reserve(houses.size());
+        std::vector<std::string> commuteEligibleHouseIds;
         std::string defaultHouseVal;
+        const auto& propInspector = Engine::PropertyInspector::GetSingleton();
 
         for (RE::FormID houseID : houses) {
             std::string houseName = App::HouseholdUseCases::GetHouseName(houseID);
@@ -375,6 +379,9 @@ namespace MARAS::PapyrusInterface {
                 static_cast<std::int64_t>(tenants.size()),
                 { { "house", houseName } });
             std::string valStr = std::to_string(houseID);
+            if (!isChild && targetFormID != 0 && propInspector.IsActorInHomeCity(targetFormID, houseID)) {
+                commuteEligibleHouseIds.push_back(valStr);
+            }
             houseOptions.push_back({valStr, std::move(label)});
             if (defaultHouseVal.empty() || houseID == currentHouseID) {
                 defaultHouseVal = std::move(valStr);
@@ -398,15 +405,46 @@ namespace MARAS::PapyrusInterface {
             defaultHouseVal));
 
         if (!isChild) {
-            const bool currentStayAtHome = (targetFormID != 0) ? houseSvc.GetTenantStayAtHome(targetFormID) : true;
-            std::vector<App::ModalSelectOption> schedOptions = {
-                {"stay", MARAS::Tr("modal.choose_home.schedule_stay")},
-                {"original", MARAS::Tr("modal.choose_home.schedule_original")}};
+            const auto currentMode = (targetFormID != 0)
+                ? houseSvc.GetTenantScheduleMode(targetFormID)
+                : Foundation::TenantScheduleMode::StayAtHome;
+            const bool defaultHouseCommuteEligible =
+                std::find(commuteEligibleHouseIds.begin(), commuteEligibleHouseIds.end(), defaultHouseVal) !=
+                commuteEligibleHouseIds.end();
+            std::string defaultSchedVal = "stay";
+            if (currentMode == Foundation::TenantScheduleMode::OriginalRoutine) {
+                defaultSchedVal = "original";
+            } else if (currentMode == Foundation::TenantScheduleMode::CommuteOffWork && defaultHouseCommuteEligible) {
+                defaultSchedVal = "commute";
+            }
+
+            App::ModalSelectOption stayOpt;
+            stayOpt.value = "stay";
+            stayOpt.label = MARAS::Tr("modal.choose_home.schedule_stay");
+
+            App::ModalSelectOption commuteOpt;
+            commuteOpt.value = "commute";
+            commuteOpt.label = MARAS::Tr("modal.choose_home.schedule_commute");
+            commuteOpt.tooltip = MARAS::Tr("modal.choose_home.schedule_commute_tooltip");
+            commuteOpt.enabledWhenControlId = "house_id";
+            commuteOpt.enabledWhenValues = std::move(commuteEligibleHouseIds);
+            commuteOpt.disabledTooltip = MARAS::Tr("modal.choose_home.schedule_commute_disabled");
+
+            App::ModalSelectOption originalOpt;
+            originalOpt.value = "original";
+            originalOpt.label = MARAS::Tr("modal.choose_home.schedule_original");
+
+            std::vector<App::ModalSelectOption> schedOptions;
+            schedOptions.reserve(3);
+            schedOptions.push_back(std::move(stayOpt));
+            schedOptions.push_back(std::move(commuteOpt));
+            schedOptions.push_back(std::move(originalOpt));
+
             req.controls.push_back(App::ModalControl::MakeSelect(
                 "schedule_mode",
                 MARAS::Tr("modal.choose_home.label_schedule"),
                 std::move(schedOptions),
-                currentStayAtHome ? "stay" : "original"));
+                std::move(defaultSchedVal)));
         }
 
         req.buttons.push_back(App::ModalButton::Make("confirm", MARAS::Tr("modal.choose_home.btn_move"), App::ModalButtonVariant::Primary));
@@ -445,17 +483,32 @@ namespace MARAS::PapyrusInterface {
                 const RE::FormID resolvedHouseID = chosenLoc ? selectedHouseID : 0;
 
                 if (isValidHouseForm && !isChild && targetFormID != 0) {
-                    const bool stayAtHome = (resp.GetString("schedule_mode", "stay") != "original");
+                    const std::string schedStr = resp.GetString("schedule_mode", "stay");
+                    auto desiredMode = Foundation::TenantScheduleMode::StayAtHome;
+                    if (schedStr == "original") {
+                        desiredMode = Foundation::TenantScheduleMode::OriginalRoutine;
+                    } else if (schedStr == "commute" &&
+                               Engine::PropertyInspector::GetSingleton().IsActorInHomeCity(
+                                   targetFormID, selectedHouseID)) {
+                        desiredMode = Foundation::TenantScheduleMode::CommuteOffWork;
+                    }
+
                     std::vector<RE::FormID> relocated;
+                    bool scheduleUpdated = false;
                     {
                         std::lock_guard lock(GetPapyrusMutex());
                         auto& svc = App::HouseholdUseCases::GetSingleton();
                         relocated = svc.RelocateFamilyUnit(targetFormID, selectedHouseID, true);
-                        svc.SetTenantStayAtHome(targetFormID, stayAtHome);
+                        scheduleUpdated =
+                            App::PropertyCoordinator::GetSingleton()
+                                .SetTenantScheduleMode(targetFormID, desiredMode)
+                                .success;
                     }
                     auto& ui = App::GetUiBridgeGateway();
-                    ui.SendPropertiesData();
-                    ui.SendNPCDetail(targetFormID);
+                    if (!scheduleUpdated) {
+                        ui.SendPropertiesData();
+                        ui.SendNPCDetail(targetFormID);
+                    }
                     for (const RE::FormID fid : relocated) {
                         if (fid != targetFormID) {
                             ui.SendNPCDetail(fid);

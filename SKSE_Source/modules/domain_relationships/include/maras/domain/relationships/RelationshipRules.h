@@ -59,6 +59,15 @@ namespace MARAS::Domain::Relationships {
 
     [[nodiscard]] bool IsPlayerActiveMainPartner(const State::WorldStateSnapshot& snap, ActorId actor) noexcept;
 
+    /// Returns true if `actorId` is a minor (non-adult) child.
+    /// Synthetic child IDs (unspawned 0xFF700000-0xFF7FFFFF) are always treated as non-adult;
+    /// physical actors in `snap.lineage` are classified authoritatively by `stage != ChildStage::Adult`
+    /// (so graduated Stage 4 adult children return false); unknown actors fall back to `engineIsChild`.
+    [[nodiscard]] bool IsMinorChildActor(
+        const State::WorldStateSnapshot& snap,
+        ActorId actorId,
+        bool engineIsChild = false) noexcept;
+
     [[nodiscard]] bool CanOpenRelationship(
         const State::WorldStateSnapshot& snap,
         ActorId actorA,

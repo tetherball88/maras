@@ -103,7 +103,7 @@ EndFunction
 bool adoptionInProgress = false
 int activeSandboxHouseId = 0
 
-Function AdoptChild(Actor child, Actor spouseToAdopWith = none, Location houseToMove = None, int childStage = 2, bool multipleAdoptions = false, Actor bioMother = none, Actor bioFather = none, int syntheticID = 0, bool forceSingleParent = false, bool isMigrating = false)
+Function AdoptChild(Actor child, Actor spouseToAdopWith = none, Location houseToMove = None, int childStage = 2, bool multipleAdoptions = false, Actor bioMother = none, Actor bioFather = none, int syntheticID = 0, bool forceSingleParent = false, bool isMigrating = false, bool moveParents = true)
     if(child == none)
         TTM_Debug.debug("TTM_ServiceChildrenLogic: AdoptChild: child is none.")
         return
@@ -222,7 +222,7 @@ Function AdoptChild(Actor child, Actor spouseToAdopWith = none, Location houseTo
 
     ; Register child with MARAS using the single authoritative ingestion pipeline
     ; C++ RegisterChildActor snapshots native factions, clears external factions, and assigns household factions
-    MARAS.RegisterChildActor(child, player, spouseToAdopWith, houseToMove, bioMother, bioFather, syntheticChildID, childStage, sendEvent = !isMigrating)
+    MARAS.RegisterChildActor(child, player, spouseToAdopWith, houseToMove, bioMother, bioFather, syntheticChildID, childStage, sendEvent = !isMigrating, moveParents = moveParents)
 
     if (!isMigrating)
         lastChildAdoptedTimestamp = Utility.GetCurrentGameTime() + 3
@@ -253,11 +253,11 @@ Function AdoptChild(Actor child, Actor spouseToAdopWith = none, Location houseTo
     adoptionInProgress = false
 EndFunction
 
-Function AdoptChildGlobal(Actor child, Actor spouseToAdoptWith = none, Form houseToMove = none) global
+Function AdoptChildGlobal(Actor child, Actor spouseToAdoptWith = none, Form houseToMove = none, bool assignSpouseHome = true) global
     TTM_ServiceChildrenLogic logic = TTM_Data.GetChildLogicQuest() as TTM_ServiceChildrenLogic
     if (logic)
         bool forceSingle = (spouseToAdoptWith == none) && (MARAS.GetStatusCount("married") == 0)
-        logic.AdoptChild(child, spouseToAdoptWith, houseToMove as Location, forceSingleParent = forceSingle)
+        logic.AdoptChild(child, spouseToAdoptWith, houseToMove as Location, forceSingleParent = forceSingle, moveParents = assignSpouseHome)
     endif
 EndFunction
 

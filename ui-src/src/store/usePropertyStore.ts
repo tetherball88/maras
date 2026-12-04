@@ -258,6 +258,7 @@ const mockPropertiesData: PropertiesOverviewData = {
       currentHouseId: '000165A7',
       currentHouseName: 'Breezehome',
       childNames: ['Lucia', 'Sofie'],
+      commuteEligibleHouseIds: ['000165A7'],
     },
     {
       anchorId: '0001A697',
@@ -266,6 +267,7 @@ const mockPropertiesData: PropertiesOverviewData = {
       currentHouseId: '000165A7',
       currentHouseName: 'Breezehome',
       childNames: [],
+      commuteEligibleHouseIds: ['000165A7'],
     },
     {
       anchorId: '000A2C94',
@@ -274,6 +276,7 @@ const mockPropertiesData: PropertiesOverviewData = {
       currentHouseId: '',
       currentHouseName: '',
       childNames: [],
+      commuteEligibleHouseIds: ['000165A7'],
     },
   ],
 }

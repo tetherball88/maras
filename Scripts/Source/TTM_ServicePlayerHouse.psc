@@ -17,8 +17,11 @@ scriptname TTM_ServicePlayerHouse
 Function CheckPlayerHouseLocation() global
     Actor player = TTM_Data.GetPlayer()
     Location currentLoc = player.GetCurrentLocation()
+    if(!currentLoc)
+        return
+    endif
     TTM_Debug.trace("CheckPlayerHouseLocation:"+currentLoc.GetName())
-    if(currentLoc && currentLoc.HasKeywordString("LocTypePlayerHouse"))
+    if(currentLoc.HasKeywordString("LocTypePlayerHouse"))
         RegisterPlayerHouseLocation(currentLoc, player)
     endif
 EndFunction

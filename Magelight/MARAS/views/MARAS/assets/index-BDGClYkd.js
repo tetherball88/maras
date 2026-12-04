@@ -13241,7 +13241,8 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
         isSoleChild: false,
         currentHouseId: "000165A7",
         currentHouseName: "Breezehome",
-        childNames: ["Lucia", "Sofie"]
+        childNames: ["Lucia", "Sofie"],
+        commuteEligibleHouseIds: ["000165A7"]
       },
       {
         anchorId: "0001A697",
@@ -13249,7 +13250,8 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
         isSoleChild: false,
         currentHouseId: "000165A7",
         currentHouseName: "Breezehome",
-        childNames: []
+        childNames: [],
+        commuteEligibleHouseIds: ["000165A7"]
       },
       {
         anchorId: "000A2C94",
@@ -13257,7 +13259,8 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
         isSoleChild: false,
         currentHouseId: "",
         currentHouseName: "",
-        childNames: []
+        childNames: [],
+        commuteEligibleHouseIds: ["000165A7"]
       }
     ]
   };
@@ -27230,6 +27233,68 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       }) })
     ] });
   };
+  const SelectControlSection = ({ control }) => {
+    var _a2;
+    const value = useModalStore((s) => s.controlValues[control.id]);
+    const setControlValue = useModalStore((s) => s.setControlValue);
+    const hasConditionalOptions = Boolean(
+      (_a2 = control.options) == null ? void 0 : _a2.some((opt) => Boolean(opt.enabledWhenControlId))
+    );
+    const allControlValues = useModalStore(
+      (s) => hasConditionalOptions ? s.controlValues : void 0
+    );
+    const resolvedOptions = reactExports.useMemo(() => {
+      const rawOptions = control.options || [];
+      if (!hasConditionalOptions) {
+        return rawOptions;
+      }
+      return rawOptions.map((opt) => {
+        if (!opt.enabledWhenControlId) {
+          return opt;
+        }
+        const depRaw = allControlValues == null ? void 0 : allControlValues[opt.enabledWhenControlId];
+        const depStr = depRaw !== void 0 && depRaw !== null ? String(depRaw) : "";
+        const allowed = opt.enabledWhenValues ?? [];
+        const isEnabledByDep = allowed.includes(depStr);
+        const isDisabled = Boolean(opt.disabled) || !isEnabledByDep;
+        return {
+          ...opt,
+          disabled: isDisabled,
+          tooltip: isDisabled ? opt.disabledTooltip || opt.tooltip : opt.tooltip
+        };
+      });
+    }, [control.options, hasConditionalOptions, allControlValues]);
+    const strVal = value !== void 0 && value !== null ? String(value) : "";
+    reactExports.useEffect(() => {
+      if (!hasConditionalOptions) return;
+      const activeOpt = resolvedOptions.find((opt) => opt.value === strVal);
+      if (activeOpt && activeOpt.disabled) {
+        const fallback = resolvedOptions.find((opt) => !opt.disabled);
+        if (fallback && fallback.value !== strVal) {
+          setControlValue(control.id, fallback.value);
+        }
+      }
+    }, [hasConditionalOptions, resolvedOptions, strVal, control.id, setControlValue]);
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col gap-[0.375rem]", children: [
+      control.label && /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: "text-xs font-semibold text-foreground-secondary", children: control.label }),
+      control.description && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs text-foreground-muted", children: control.description }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        SelectInput,
+        {
+          value: strVal,
+          options: resolvedOptions,
+          disabled: control.disabled,
+          onChange: (val) => {
+            setControlValue(control.id, val);
+            if (control.syncTargetControlId) {
+              setControlValue(control.syncTargetControlId, val);
+            }
+          },
+          className: "w-full"
+        }
+      )
+    ] });
+  };
   const ScalarControlSection = ({ control }) => {
     var _a2;
     const value = useModalStore((s) => s.controlValues[control.id]);
@@ -27277,26 +27342,7 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       );
     }
     if (control.type === "select") {
-      const strVal = value !== void 0 && value !== null ? String(value) : "";
-      return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col gap-[0.375rem]", children: [
-        control.label && /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: "text-xs font-semibold text-foreground-secondary", children: control.label }),
-        control.description && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs text-foreground-muted", children: control.description }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(
-          SelectInput,
-          {
-            value: strVal,
-            options: control.options || [],
-            disabled: control.disabled,
-            onChange: (val) => {
-              setControlValue(control.id, val);
-              if (control.syncTargetControlId) {
-                setControlValue(control.syncTargetControlId, val);
-              }
-            },
-            className: "w-full"
-          }
-        )
-      ] });
+      return /* @__PURE__ */ jsxRuntimeExports.jsx(SelectControlSection, { control });
     }
     if (control.type === "text") {
       const strVal = value !== void 0 && value !== null ? String(value) : "";
@@ -32026,7 +32072,7 @@ Defaulting to \`null\`.`;
     ] });
   };
   const PropertiesPage$2 = React$2.lazy(
-    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-DtzqfQun.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
+    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-BDGClYkd.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
   );
   const MyHouseholdPage = () => {
     const { t: t2 } = useTranslation();
@@ -45947,7 +45993,7 @@ Defaulting to \`null\`.`;
     assignableUnits,
     onClose
   }) => {
-    var _a2;
+    var _a2, _b;
     const { t: t2 } = useTranslation();
     const assignTenantToHouse = usePropertyStore((s) => s.assignTenantToHouse);
     const candidates = reactExports.useMemo(
@@ -45957,9 +46003,35 @@ Defaulting to \`null\`.`;
     const [selectedAnchorId, setSelectedAnchorId] = reactExports.useState(((_a2 = candidates[0]) == null ? void 0 : _a2.anchorId) ?? "");
     const [scheduleMode, setScheduleMode] = reactExports.useState("stay_at_home");
     const selectedUnit = candidates.find((c) => c.anchorId === selectedAnchorId) ?? null;
+    const isCommuteEligible = Boolean(
+      selectedUnit && !selectedUnit.isSoleChild && ((_b = selectedUnit.commuteEligibleHouseIds) == null ? void 0 : _b.some((id2) => areSameFormId(id2, targetHouse.houseId)))
+    );
+    reactExports.useEffect(() => {
+      if (!isCommuteEligible && scheduleMode === "commute_off_work") {
+        setScheduleMode("stay_at_home");
+      }
+    }, [isCommuteEligible, scheduleMode]);
+    const scheduleOptions = [
+      {
+        mode: "stay_at_home",
+        label: t2("properties.schedule.stay"),
+        tooltip: t2("properties.schedule.stayTooltip")
+      },
+      {
+        mode: "commute_off_work",
+        label: t2("properties.schedule.commute"),
+        tooltip: t2("properties.schedule.commuteTooltip")
+      },
+      {
+        mode: "original_routine",
+        label: t2("properties.schedule.original"),
+        tooltip: t2("properties.schedule.originalTooltip")
+      }
+    ];
     const handleConfirm = () => {
       if (!selectedAnchorId) return;
-      assignTenantToHouse(selectedAnchorId, targetHouse.houseId, scheduleMode);
+      const effectiveMode = scheduleMode === "commute_off_work" && !isCommuteEligible ? "stay_at_home" : scheduleMode;
+      assignTenantToHouse(selectedAnchorId, targetHouse.houseId, effectiveMode);
       onClose();
     };
     return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-[1rem]", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "w-full max-w-[28rem] rounded-lg bg-panel-raised border border-border-subtle shadow-xl overflow-hidden", children: [
@@ -46000,25 +46072,32 @@ Defaulting to \`null\`.`;
           );
         }) }),
         selectedUnit && !selectedUnit.isSoleChild && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[0.25rem]", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: "text-[0.6875rem] font-semibold uppercase tracking-wider text-foreground-muted block", children: t2("properties.assignModal.initialSchedule") }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-[0.4rem]", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-[0.35rem]", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: "text-[0.6875rem] font-semibold uppercase tracking-wider text-foreground-muted block", children: t2("properties.assignModal.initialSchedule") }),
+            isCommuteEligible && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.2rem] text-[0.625rem] font-semibold px-[0.35rem] py-[0.05rem] rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Building2, { className: "w-[0.85em] h-[0.85em]" }),
+              t2("properties.tenants.homeCityBadge")
+            ] })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-3 gap-[0.4rem]", children: scheduleOptions.map((opt) => {
+            const isActive = scheduleMode === opt.mode;
+            const isDisabled = opt.mode === "commute_off_work" && !isCommuteEligible;
+            const tip = isDisabled ? t2("properties.schedule.commuteDisabledTooltip") : opt.tooltip;
+            return /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: tip, children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex w-full", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
               "button",
               {
-                onClick: () => setScheduleMode("stay_at_home"),
-                className: `px-[0.5rem] py-[0.35rem] rounded text-xs font-medium border cursor-pointer ${scheduleMode === "stay_at_home" ? "bg-accent-soft border-accent/50 text-accent-bright" : "bg-panel-inset border-border-divider text-foreground-secondary"}`,
-                children: t2("properties.schedule.stay")
+                type: "button",
+                disabled: isDisabled,
+                onClick: () => {
+                  if (!isDisabled) {
+                    setScheduleMode(opt.mode);
+                  }
+                },
+                className: `w-full px-[0.5rem] py-[0.35rem] rounded text-xs font-medium border transition-colors ${isActive ? "bg-accent-soft border-accent/50 text-accent-bright font-semibold" : isDisabled ? "bg-panel-inset border-border-divider text-foreground-muted/45 cursor-not-allowed" : "bg-panel-inset border-border-divider text-foreground-secondary hover:bg-interactive-hover cursor-pointer"}`,
+                children: opt.label
               }
-            ),
-            /* @__PURE__ */ jsxRuntimeExports.jsx(
-              "button",
-              {
-                onClick: () => setScheduleMode("original_routine"),
-                className: `px-[0.5rem] py-[0.35rem] rounded text-xs font-medium border cursor-pointer ${scheduleMode === "original_routine" ? "bg-accent-soft border-accent/50 text-accent-bright" : "bg-panel-inset border-border-divider text-foreground-secondary"}`,
-                children: t2("properties.schedule.original")
-              }
-            )
-          ] })
+            ) }) }, opt.mode);
+          }) })
         ] })
       ] }) }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-end gap-[0.5rem] px-[1rem] py-[0.75rem] border-t border-border-divider bg-panel", children: [

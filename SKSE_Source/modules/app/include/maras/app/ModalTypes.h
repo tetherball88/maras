@@ -53,6 +53,9 @@ namespace MARAS::App {
         std::string label;
         bool disabled{ false };
         std::string tooltip;
+        std::string enabledWhenControlId;
+        std::vector<std::string> enabledWhenValues;
+        std::string disabledTooltip;
 
         nlohmann::json ToJson() const;
     };

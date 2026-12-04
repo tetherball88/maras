@@ -1,5 +1,6 @@
 #include "maras/domain/relationships/DialogueAndActionRules.h"
 
+#include "maras/foundation/EnumUtils.h"
 #include "maras/foundation/StringUtils.h"
 
 #include <array>
@@ -369,6 +370,107 @@ namespace MARAS::Domain::Relationships {
             relationshipPhrase,
             partnerName,
             partnerName);
+    }
+
+    RelationshipChangeMemoryCopy BuildRelationshipChangeMemoryCopy(
+        std::string_view initiatorName,
+        std::string_view partnerName,
+        RelationshipStatus oldStatus,
+        RelationshipStatus newStatus,
+        bool isCheatingLover,
+        bool isTalkingStage) {
+        RelationshipChangeMemoryCopy out{};
+        const std::string newStr = StringUtils::ToLowerStd(Foundation::RelationshipStatusToString(newStatus));
+        const bool hasPriorStatus = Foundation::IsRomanticOrExStatus(oldStatus);
+
+        if (Foundation::IsBreakupStatus(newStatus)) {
+            out.initiatorRole = "breakup_initiator";
+            out.partnerRole = "broken_up_partner";
+            if (hasPriorStatus) {
+                const std::string oldStr = StringUtils::ToLowerStd(Foundation::RelationshipStatusToString(oldStatus));
+                out.headline = std::format(
+                    "{} and {} ended their '{}' relationship and are now '{}' (initiated by {}).",
+                    initiatorName, partnerName, oldStr, newStr, initiatorName);
+                out.initiatorPerspective = std::format(
+                    "You ended your '{}' relationship with {}, transitioning to '{}'.",
+                    oldStr, partnerName, newStr);
+                out.partnerPerspective = std::format(
+                    "{} ended their '{}' relationship with you, leaving you '{}'.",
+                    initiatorName, oldStr, newStr);
+            } else {
+                out.headline = std::format(
+                    "{} and {} ended their relationship and are now '{}' (initiated by {}).",
+                    initiatorName, partnerName, newStr, initiatorName);
+                out.initiatorPerspective = std::format(
+                    "You ended your relationship with {}, becoming '{}'.",
+                    partnerName, newStr);
+                out.partnerPerspective = std::format(
+                    "{} ended their relationship with you, leaving you '{}'.",
+                    initiatorName, newStr);
+            }
+            return out;
+        }
+
+        if (isCheatingLover && newStatus == RelationshipStatus::Lover) {
+            if (isTalkingStage) {
+                out.headline = std::format(
+                    "{} and {} began a secret emotional and flirtatious affair behind their committed partner's back.",
+                    initiatorName, partnerName);
+                out.initiatorRole = "secret_affair_partner";
+                out.initiatorPerspective = std::format(
+                    "You began a secret emotional/flirtatious affair with {}.", partnerName);
+                out.partnerRole = "secret_affair_partner";
+                out.partnerPerspective = std::format(
+                    "You began a secret emotional/flirtatious affair with {}.", initiatorName);
+            } else {
+                out.headline = std::format(
+                    "{} and {} began a secret affair as lovers behind their committed partner's back.",
+                    initiatorName, partnerName);
+                out.initiatorRole = "secret_lover";
+                out.initiatorPerspective = std::format(
+                    "You entered a secret lover affair with {}.", partnerName);
+                out.partnerRole = "secret_lover";
+                out.partnerPerspective = std::format(
+                    "You entered a secret lover affair with {}.", initiatorName);
+            }
+            return out;
+        }
+
+        out.initiatorRole = newStr;
+        out.partnerRole = newStr;
+        if (!hasPriorStatus) {
+            std::string phrase;
+            switch (newStatus) {
+                case RelationshipStatus::Dating:
+                    phrase = "began dating";
+                    break;
+                case RelationshipStatus::Lover:
+                    phrase = "became lovers";
+                    break;
+                case RelationshipStatus::Engaged:
+                    phrase = "got engaged";
+                    break;
+                case RelationshipStatus::Married:
+                    phrase = "got married";
+                    break;
+                default:
+                    phrase = std::format("became '{}'", newStr);
+                    break;
+            }
+            out.headline = std::format("{} and {} {}.", initiatorName, partnerName, phrase);
+            out.initiatorPerspective = std::format("You and {} {}.", partnerName, phrase);
+            out.partnerPerspective = std::format("You and {} {}.", initiatorName, phrase);
+        } else {
+            const std::string oldStr = StringUtils::ToLowerStd(Foundation::RelationshipStatusToString(oldStatus));
+            out.headline = std::format(
+                "{} and {} transitioned their relationship from '{}' to '{}'.",
+                initiatorName, partnerName, oldStr, newStr);
+            out.initiatorPerspective = std::format(
+                "You and {} became '{}' (previously '{}').", partnerName, newStr, oldStr);
+            out.partnerPerspective = std::format(
+                "You and {} became '{}' (previously '{}').", initiatorName, newStr, oldStr);
+        }
+        return out;
     }
 
     std::int32_t ParseDivorceResolutionQuestStage(std::string_view decision) {

@@ -91,6 +91,22 @@ namespace MARAS::Domain::Relationships {
         return Foundation::IsMainTierStatus(status);
     }
 
+    bool IsMinorChildActor(
+        const State::WorldStateSnapshot& snap,
+        ActorId actorId,
+        bool engineIsChild) noexcept {
+        if (actorId.IsNull() || actorId.IsPlayer()) {
+            return false;
+        }
+        if (Foundation::IsSyntheticChildRawId(actorId.raw())) {
+            return true;
+        }
+        if (const auto* child = FindChildEntry(snap, actorId)) {
+            return child->stage != Foundation::ChildStage::Adult;
+        }
+        return engineIsChild;
+    }
+
     bool CanOpenRelationship(
         const State::WorldStateSnapshot& snap,
         ActorId actorA,
@@ -190,7 +206,8 @@ namespace MARAS::Domain::Relationships {
             return false;
         }
 
-        if (ctx.isChildA || ctx.isChildB) {
+        if (ctx.isChildA || ctx.isChildB ||
+            IsMinorChildActor(snap, actorA) || IsMinorChildActor(snap, actorB)) {
             if (outReason) {
                 *outReason = "Children cannot enter adult relationships.";
             }

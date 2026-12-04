@@ -300,7 +300,7 @@ Function SeedLegacyUpgradeState(float lastPaidDivorceFee, int childPoorCounter, 
 
 ; ── Core Child Management ─────────────────────────────────────────────
 ;/ Register a physical child actor with custodial guardians, optional house location, optional biological parents, synthetic ID rekeying, and stage /;
-bool Function RegisterChildActor(Actor child, Actor guardianA, Actor guardianB = None, Location houseLocation = None, Actor bioMother = None, Actor bioFather = None, int syntheticID = 0, int stage = 2, bool sendEvent = true) global native
+bool Function RegisterChildActor(Actor child, Actor guardianA, Actor guardianB = None, Location houseLocation = None, Actor bioMother = None, Actor bioFather = None, int syntheticID = 0, int stage = 2, bool sendEvent = true, bool moveParents = true) global native
 
 ;/ Remove a child from the system /;
 bool Function RemoveChild(Actor child) global native

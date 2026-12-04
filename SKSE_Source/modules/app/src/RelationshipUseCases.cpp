@@ -1136,18 +1136,17 @@ namespace MARAS::App {
             return false;
         }
         const auto snap = State::WorldStore::GetSingleton().Snapshot();
-        if (snap->lineage->FindChild(State::ChildId{ formID }) != nullptr) {
-            return true;
-        }
-        if (const auto entry = SpatialWorldIndex::GetSingleton().FindByFormID(formID); entry.has_value()) {
-            return entry->isChild;
-        }
-        if (auto* base = ActorSvc::GetActorBase(formID)) {
-            if (IsEffectiveChild(base)) {
-                return true;
+        const bool lineageKnown =
+            snap->lineage && snap->lineage->FindChild(State::ChildId{ formID }) != nullptr;
+        bool engineIsChild = false;
+        if (!lineageKnown && !Foundation::IsSyntheticChildRawId(formID)) {
+            if (const auto entry = SpatialWorldIndex::GetSingleton().FindByFormID(formID); entry.has_value()) {
+                engineIsChild = entry->isChild;
+            } else if (auto* base = ActorSvc::GetActorBase(formID)) {
+                engineIsChild = IsEffectiveChild(base);
             }
         }
-        return false;
+        return Domain::Relationships::IsMinorChildActor(*snap, State::ActorId{ formID }, engineIsChild);
     }
 
     // =========================================================================

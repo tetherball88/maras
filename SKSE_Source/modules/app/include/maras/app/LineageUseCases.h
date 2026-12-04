@@ -65,7 +65,8 @@ namespace MARAS::App {
             std::int32_t syntheticID = 0,
             std::uint8_t stage = 2,
             std::optional<bool> explicitIsAdopted = std::nullopt,
-            bool sendEvent = true);
+            bool sendEvent = true,
+            bool moveParents = true);
 
         bool RemoveChild(RE::FormID childID);
         bool SetChildGuardian(RE::FormID childID, RE::FormID guardianID, bool isAdd);
@@ -86,7 +87,8 @@ namespace MARAS::App {
             RE::FormID childID,
             RE::FormID guardianAID,
             RE::FormID guardianBID,
-            RE::FormID explicitHouseID = 0);
+            RE::FormID explicitHouseID = 0,
+            bool moveParents = true);
         void HandleMarriageCustodySideEffects(
             const std::unordered_map<RE::FormID, State::ChildRecord>& preChildren,
             const State::WorldStateSnapshot& postSnap,
@@ -148,7 +150,7 @@ namespace MARAS::App {
         // Player Children Household, Orders, Pets, Critters & Interaction
         // =========================================================================
 
-        bool OnChildAddedToHousehold(RE::FormID childID, RE::FormID houseID = 0);
+        bool OnChildAddedToHousehold(RE::FormID childID, RE::FormID houseID = 0, bool moveParents = true);
         bool OnChildRemovedFromHousehold(
             RE::FormID childID,
             const State::ChildFactionSnapshotRecord* fallbackSnapshot = nullptr);

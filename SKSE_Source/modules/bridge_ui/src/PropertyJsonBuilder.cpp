@@ -491,13 +491,20 @@ namespace MARAS::Bridge::Ui {
                         }
                     }
                 }
+                nlohmann::json commuteHouses = nlohmann::json::array();
+                for (const auto& h : worldSnap->household->AllHouses()) {
+                    if (!h.houseId.IsNull() && inspector.IsActorInHomeCity(sp.raw(), h.houseId.raw())) {
+                        commuteHouses.push_back(HexId(h.houseId.raw()));
+                    }
+                }
                 assignableArr.push_back({
                     { "anchorId", HexId(sp.raw()) },
                     { "anchorName", spName },
                     { "isSoleChild", false },
                     { "currentHouseId", HexId(curHouse.raw()) },
                     { "currentHouseName", curHouseName },
-                    { "childNames", std::move(sharedChildNames) }
+                    { "childNames", std::move(sharedChildNames) },
+                    { "commuteEligibleHouseIds", std::move(commuteHouses) }
                 });
             }
 
@@ -523,7 +530,8 @@ namespace MARAS::Bridge::Ui {
                         { "isSoleChild", true },
                         { "currentHouseId", HexId(curHouse.raw()) },
                         { "currentHouseName", !curHouse.IsNull() ? HouseholdEngineOps::GetHouseName(curHouse.raw()) : "" },
-                        { "childNames", nlohmann::json::array() }
+                        { "childNames", nlohmann::json::array() },
+                        { "commuteEligibleHouseIds", nlohmann::json::array() }
                     });
                 }
             }

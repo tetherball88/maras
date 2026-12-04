@@ -574,6 +574,14 @@ namespace MARAS::App {
         return snap->household->GetTenantStayAtHome(tenantFormID);
     }
 
+    Foundation::TenantScheduleMode HouseholdUseCases::GetTenantScheduleMode(RE::FormID tenantFormID) const noexcept {
+        if (tenantFormID == 0) {
+            return Foundation::TenantScheduleMode::StayAtHome;
+        }
+        const auto snap = State::WorldStore::GetSingleton().Snapshot();
+        return snap->household->GetTenantScheduleMode(tenantFormID);
+    }
+
     RE::FormID HouseholdUseCases::GetTenantHouseFormID(RE::FormID tenantFormID) const noexcept {
         if (tenantFormID == 0) {
             return 0;

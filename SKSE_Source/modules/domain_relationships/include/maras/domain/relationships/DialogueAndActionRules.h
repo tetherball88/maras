@@ -87,6 +87,24 @@ namespace MARAS::Domain::Relationships {
         std::string_view partnerName,
         std::string_view suggestedStatus);
 
+    struct RelationshipChangeMemoryCopy {
+        std::string headline{};
+        std::string initiatorRole{};
+        std::string initiatorPerspective{};
+        std::string partnerRole{};
+        std::string partnerPerspective{};
+    };
+
+    /// Formats relationship-change headline and per-participant perspective instructions for SkyrimNet memories.
+    /// Never exposes internal registration states (`Candidate` / `Unknown`) as prior relationship stages.
+    [[nodiscard]] RelationshipChangeMemoryCopy BuildRelationshipChangeMemoryCopy(
+        std::string_view initiatorName,
+        std::string_view partnerName,
+        Foundation::RelationshipStatus oldStatus,
+        Foundation::RelationshipStatus newStatus,
+        bool isCheatingLover = false,
+        bool isTalkingStage = false);
+
     /// Maps a SkyrimNet divorce resolution decision ("reconcile" -> 100, "divorce" -> 200, other -> 0).
     [[nodiscard]] std::int32_t ParseDivorceResolutionQuestStage(std::string_view decision);
 

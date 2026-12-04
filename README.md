@@ -1,5 +1,7 @@
 # 💍🐉 M.A.R.A.S — Marriage, Affairs, Relationships, Ancestry & Society
 
+![M.A.R.A.S Showcase](docs/images/hero_banner.png)
+
 ## 1. General Overview ✨🏰
 
 Ever looked at a Jarl, a grumpy blacksmith, a chaotic necromancer, or that one shopkeeper who keeps ripping you off and thought: *"Yeah, I can fix them"*?

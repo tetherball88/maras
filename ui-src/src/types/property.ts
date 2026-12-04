@@ -192,6 +192,7 @@ export interface AssignableFamilyUnit {
   currentHouseId: string
   currentHouseName: string
   childNames: string[]
+  commuteEligibleHouseIds?: string[]
 }
 
 export interface PropertiesOverviewData {

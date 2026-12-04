@@ -429,6 +429,10 @@ namespace MARAS::App {
         const bool isYoungChild = Foundation::IsSyntheticChildRawId(anchorId) ||
                                   (childRec != nullptr && childRec->stage != Foundation::ChildStage::Adult);
         if (!isYoungChild) {
+            if (scheduleMode == Foundation::TenantScheduleMode::CommuteOffWork &&
+                !Engine::PropertyInspector::GetSingleton().IsActorInHomeCity(anchorId, targetHouseId)) {
+                scheduleMode = Foundation::TenantScheduleMode::StayAtHome;
+            }
             (void)SetTenantScheduleMode(anchorId, scheduleMode);
         } else {
             BroadcastPropertyUiRefresh();
