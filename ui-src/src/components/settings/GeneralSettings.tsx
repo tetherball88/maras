@@ -6,7 +6,7 @@ import { SettingRow } from './SettingRow'
 import { ToggleSwitch } from '../shared/ToggleSwitch'
 import { SliderInput } from '../shared/SliderInput'
 import { SelectInput } from '../shared/SelectInput'
-import { SectionCard } from '../shared/SectionCard'
+import { SettingsSectionCard } from './SettingsSectionCard'
 import { Button } from '../ui/button'
 import { Sliders, Monitor } from 'lucide-react'
 
@@ -36,8 +36,8 @@ export const GeneralSettings: React.FC = () => {
   ]
 
   return (
-    <div className="space-y-[1rem]">
-      <SectionCard title={t('settings.general.interfaceTitle')} icon={Monitor}>
+    <>
+      <SettingsSectionCard title={t('settings.general.interfaceTitle')} icon={Monitor}>
         <SettingRow
           label={t('settings.general.languageLabel')}
           description={t('settings.general.languageDesc')}
@@ -94,9 +94,9 @@ export const GeneralSettings: React.FC = () => {
             onChange={(val) => updateSetting('uiScale', val)}
           />
         </SettingRow>
-      </SectionCard>
+      </SettingsSectionCard>
 
-      <SectionCard title={t('settings.general.modSettingsTitle')} icon={Sliders}>
+      <SettingsSectionCard title={t('settings.general.modSettingsTitle')} icon={Sliders}>
         <SettingRow
           label={t('settings.general.skipWeddingLabel')}
           description={t('settings.general.skipWeddingDesc')}
@@ -199,7 +199,7 @@ export const GeneralSettings: React.FC = () => {
             </label>
           </div>
         </SettingRow>
-      </SectionCard>
-    </div>
+      </SettingsSectionCard>
+    </>
   )
 }

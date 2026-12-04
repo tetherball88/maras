@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useLayoutEffect, useRef, useState } from 'react'
 import { useMarasStore } from '../../store/useMarasStore'
 import { GeneralSettings } from '../settings/GeneralSettings'
 import { ConfirmationSettings } from '../settings/ConfirmationSettings'
@@ -14,8 +14,9 @@ import { CheatsSettings } from '../settings/CheatsSettings'
 import { SettingsSearchProvider } from '../settings/SettingsSearchContext'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { SearchInput } from '../shared/SearchInput'
+import { AppTooltip } from '../shared/AppTooltip'
 import { useWindowLayout } from '../layout/WindowLayoutContext'
-import { Sliders, HeartHandshake, Baby, Bot, Wrench } from 'lucide-react'
+import { Sliders, HeartHandshake, Baby, Bot, Wrench, Search, X } from 'lucide-react'
 import { useTranslation } from '@/i18n'
 
 type SettingsDomainId = 'general' | 'agency' | 'family' | 'ai' | 'debug'
@@ -52,10 +53,22 @@ export const SettingsPage: React.FC = () => {
   const { isNarrow } = useWindowLayout()
   const activeSubSection = useMarasStore((s) => s.activeSubSection)
   const setActiveSubSection = useMarasStore((s) => s.setActiveSubSection)
+  const hasSkyrimNet = useMarasStore((s) => Boolean(s.settings.hasSkyrimNet))
+  const useLLM = useMarasStore((s) => s.matchmakingSettings.useLLM ?? true)
   const [searchQuery, setSearchQuery] = useState('')
+  const [hasNoMatches, setHasNoMatches] = useState(false)
+  const resultsRef = useRef<HTMLDivElement>(null)
 
   const activeDomain = resolveDomainId(activeSubSection)
   const isSearching = searchQuery.trim().length > 0
+
+  useLayoutEffect(() => {
+    if (!isSearching) {
+      setHasNoMatches(false)
+      return
+    }
+    setHasNoMatches((resultsRef.current?.childElementCount ?? 0) === 0)
+  }, [isSearching, searchQuery, hasSkyrimNet, useLLM])
 
   const domains: Array<{
     id: SettingsDomainId
@@ -93,39 +106,39 @@ export const SettingsPage: React.FC = () => {
     switch (domain) {
       case 'general':
         return (
-          <div className="space-y-[1rem]">
+          <>
             <GeneralSettings />
             <ConfirmationSettings />
-          </div>
+          </>
         )
       case 'agency':
         return (
-          <div className="space-y-[1rem]">
+          <>
             <MatchmakingSettings />
             <PartnerAgencySettings />
             <ScenesSettings />
-          </div>
+          </>
         )
       case 'family':
         return (
-          <div className="space-y-[1rem]">
+          <>
             <ChildrenSettings />
             <FertilitySettings />
-          </div>
+          </>
         )
       case 'ai':
         return (
-          <div className="space-y-[1rem]">
+          <>
             <AIDialogueSettings />
             <SkyrimNetSettings />
-          </div>
+          </>
         )
       case 'debug':
         return (
-          <div className="space-y-[1rem]">
+          <>
             <CompatibilitySettings />
             <CheatsSettings />
-          </div>
+          </>
         )
     }
   }
@@ -134,12 +147,26 @@ export const SettingsPage: React.FC = () => {
     <div className="flex flex-col h-full w-full gap-[0.875rem] overflow-hidden">
       {/* Live Global Settings Search Bar */}
       <div className="flex flex-wrap items-center justify-between gap-[0.75rem] pb-[0.625rem] border-b border-border-divider shrink-0">
-        <SearchInput
-          value={searchQuery}
-          onChange={setSearchQuery}
-          placeholder={t('settings.searchPlaceholder')}
-          className="flex-1 min-w-[14rem] max-w-[28rem]"
-        />
+        <div className="flex items-center gap-[0.375rem] flex-1 min-w-[14rem] max-w-[28rem]">
+          <SearchInput
+            value={searchQuery}
+            onChange={setSearchQuery}
+            placeholder={t('settings.searchPlaceholder')}
+            className="flex-1"
+          />
+          {isSearching && (
+            <AppTooltip content={t('shared.close')}>
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label={t('shared.close')}
+                className="h-[2rem] w-[2rem] shrink-0 inline-flex items-center justify-center rounded-md bg-panel-inset border border-border-subtle text-foreground-muted hover:text-accent-bright hover:border-border-accent transition-colors cursor-pointer"
+              >
+                <X className="w-[0.95em] h-[0.95em]" />
+              </button>
+            </AppTooltip>
+          )}
+        </div>
         {isSearching && (
           <span className="rpg-label cq-hide-narrow">
             {t('settings.searchActiveHint')}
@@ -195,27 +222,32 @@ export const SettingsPage: React.FC = () => {
         {/* Settings Scroll Canvas */}
         <SettingsSearchProvider query={searchQuery}>
           <ScrollArea className="h-full w-full min-h-0">
-            <div
-              className={`max-w-[54rem] pb-[2rem] space-y-[1rem] ${
-                isSearching ? 'settings-search-active' : ''
-              }`}
-            >
-              {isSearching ? (
-                <>
-                  <GeneralSettings />
-                  <ConfirmationSettings />
-                  <MatchmakingSettings />
-                  <PartnerAgencySettings />
-                  <ScenesSettings />
-                  <ChildrenSettings />
-                  <FertilitySettings />
-                  <AIDialogueSettings />
-                  <SkyrimNetSettings />
-                  <CompatibilitySettings />
-                  <CheatsSettings />
-                </>
-              ) : (
-                renderDomainContent(activeDomain)
+            <div className="max-w-[54rem] pb-[2rem]">
+              <div ref={resultsRef} className="space-y-[1rem]">
+                {isSearching ? (
+                  <>
+                    <GeneralSettings />
+                    <ConfirmationSettings />
+                    <MatchmakingSettings />
+                    <PartnerAgencySettings />
+                    <ScenesSettings />
+                    <ChildrenSettings />
+                    <FertilitySettings />
+                    <AIDialogueSettings />
+                    <SkyrimNetSettings />
+                    <CompatibilitySettings />
+                    <CheatsSettings />
+                  </>
+                ) : (
+                  renderDomainContent(activeDomain)
+                )}
+              </div>
+
+              {isSearching && hasNoMatches && (
+                <div className="obs-plate p-[2rem] text-center flex flex-col items-center gap-[0.625rem]">
+                  <Search className="w-[1.5rem] h-[1.5rem] text-foreground-muted opacity-60" />
+                  <p className="text-xs text-foreground-secondary">{t('shared.emptyList')}</p>
+                </div>
               )}
             </div>
           </ScrollArea>

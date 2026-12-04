@@ -2,9 +2,9 @@ import React from 'react'
 import { useMarasStore } from '../../store/useMarasStore'
 import { useTranslation } from '../../i18n'
 import { SettingRow } from './SettingRow'
+import { SettingsSectionCard, SearchableSettingBlock } from './SettingsSectionCard'
 import { ToggleSwitch } from '../shared/ToggleSwitch'
 import { SliderInput } from '../shared/SliderInput'
-import { SectionCard } from '../shared/SectionCard'
 import { AppTooltip } from '../shared/AppTooltip'
 import { Eye, Dices, Bot } from 'lucide-react'
 
@@ -20,10 +20,17 @@ export const FertilitySettings: React.FC = () => {
   const unitPercentPerDay = t('settings.fertility.unitPercentPerDay')
 
   return (
-    <div className="space-y-[1rem]">
-      <SectionCard title={t('settings.fertility.formulasTitle')} icon={Eye}>
+    <>
+      <SettingsSectionCard
+        title={t('settings.fertility.formulasTitle')}
+        icon={Eye}
+        searchKeywords="fertility paternity"
+      >
         {/* Subtle Physical Traits Formula */}
-        <div className="p-[0.75rem] bg-panel-inset/80 border border-border-subtle rounded-lg space-y-[0.625rem]">
+        <SearchableSettingBlock
+          searchText={`${t('settings.fertility.subtleFormulaTitle')} ${t('settings.fertility.subtleFormulaHelp')}`}
+        >
+          <div className="p-[0.75rem] bg-panel-inset/80 border border-border-subtle rounded-lg space-y-[0.625rem]">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-foreground-primary">
               {t('settings.fertility.subtleFormulaTitle')}
@@ -123,7 +130,8 @@ export const FertilitySettings: React.FC = () => {
           <p className="text-[0.6875rem] text-foreground-muted">
             {t('settings.fertility.subtleFormulaHelp')}
           </p>
-        </div>
+          </div>
+        </SearchableSettingBlock>
 
         {/* Phenotype Mismatch Birth Evaluation Chance */}
         <SettingRow
@@ -145,11 +153,14 @@ export const FertilitySettings: React.FC = () => {
           const isBirth100 = (settings.paternityPhenotypeBirthChance ?? 100) >= 100
           const disabledTooltip = t('settings.fertility.phenotypeDisabledTooltip')
           return (
-            <div
-              className={`p-[0.75rem] bg-panel-inset/80 border border-border-subtle rounded-lg space-y-[0.625rem] transition-opacity ${
-                isBirth100 ? 'opacity-60' : ''
-              }`}
+            <SearchableSettingBlock
+              searchText={`${t('settings.fertility.phenotypeFormulaTitle')} ${t('settings.fertility.phenotypeActiveHelp')} ${t('settings.fertility.phenotypeInactiveHelp')}`}
             >
+              <div
+                className={`p-[0.75rem] bg-panel-inset/80 border border-border-subtle rounded-lg space-y-[0.625rem] transition-opacity ${
+                  isBirth100 ? 'opacity-60' : ''
+                }`}
+              >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-foreground-primary">
                   {t('settings.fertility.phenotypeFormulaTitle')}
@@ -294,13 +305,18 @@ export const FertilitySettings: React.FC = () => {
                   {t('settings.fertility.phenotypeActiveHelp')}
                 </p>
               )}
-            </div>
+              </div>
+            </SearchableSettingBlock>
           )
         })()}
-      </SectionCard>
+      </SettingsSectionCard>
 
       {settings.hasSkyrimNet && (
-        <SectionCard title={t('settings.fertility.aiMethodTitle')} icon={Bot}>
+        <SettingsSectionCard
+          title={t('settings.fertility.aiMethodTitle')}
+          icon={Bot}
+          searchKeywords="fertility paternity"
+        >
           <SettingRow
             label={t('settings.fertility.optOutLlmLabel')}
             description={t('settings.fertility.optOutLlmDesc')}
@@ -310,10 +326,10 @@ export const FertilitySettings: React.FC = () => {
               onChange={(val) => updateSetting('paternityForceDiceRolls' as any, val)}
             />
           </SettingRow>
-        </SectionCard>
+        </SettingsSectionCard>
       )}
 
-      <SectionCard
+      <SettingsSectionCard
         title={
           settings.hasSkyrimNet
             ? settings.paternityForceDiceRolls
@@ -322,6 +338,7 @@ export const FertilitySettings: React.FC = () => {
             : t('settings.fertility.paternityDiceTitle')
         }
         icon={Dices}
+        searchKeywords="fertility paternity"
       >
         <SettingRow
           label={t('settings.fertility.revealChanceLabel')}
@@ -368,7 +385,7 @@ export const FertilitySettings: React.FC = () => {
             onChange={(val) => updateSetting('paternityBioStepUpChance' as any, val)}
           />
         </SettingRow>
-      </SectionCard>
-    </div>
+      </SettingsSectionCard>
+    </>
   )
 }

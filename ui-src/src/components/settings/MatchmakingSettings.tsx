@@ -5,7 +5,7 @@ import { SettingRow } from './SettingRow'
 import { ToggleSwitch } from '../shared/ToggleSwitch'
 import { SliderInput } from '../shared/SliderInput'
 import { SelectInput } from '../shared/SelectInput'
-import { SectionCard } from '../shared/SectionCard'
+import { SettingsSectionCard } from './SettingsSectionCard'
 import { AppTooltip } from '../shared/AppTooltip'
 import { MatchmakingOrientation, MatchmakingSettings as MatchmakingSettingsType } from '../../types'
 import { HeartHandshake, Bot, Globe, Dices, RotateCcw } from 'lucide-react'
@@ -236,9 +236,9 @@ export const MatchmakingSettings: React.FC = () => {
   const unitDaysShort = t('settings.matchmaking.unitDaysShort')
 
   return (
-    <div className="space-y-[1rem]">
+    <>
       {/* Section 1: Scheduled Auto Matchmaking */}
-      <SectionCard
+      <SettingsSectionCard
         title={
           useLLM
             ? t('settings.matchmaking.scheduledAiTitle')
@@ -352,11 +352,11 @@ export const MatchmakingSettings: React.FC = () => {
             onChange={(val) => updateMatchmakingSettings({ npcCooldownDays: Math.round(val) })}
           />
         </SettingRow>
-      </SectionCard>
+      </SettingsSectionCard>
 
       {/* Section 2: Dice Roll Chances (Visible when not in LLM mode) */}
       {!useLLM && (
-        <SectionCard
+        <SettingsSectionCard
           title={t('settings.matchmaking.diceChancesTitle')}
           icon={Dices}
           actionSlot={
@@ -493,11 +493,11 @@ export const MatchmakingSettings: React.FC = () => {
               onChange={(val) => handleChanceChange('diceRollChanceOpenClose', val)}
             />
           </SettingRow>
-        </SectionCard>
+        </SettingsSectionCard>
       )}
 
       {/* Section 3: Matchmaking Rules & Constraints */}
-      <SectionCard title={t('settings.matchmaking.rulesTitle')} icon={HeartHandshake}>
+      <SettingsSectionCard title={t('settings.matchmaking.rulesTitle')} icon={HeartHandshake}>
         <SettingRow
           label={t('settings.matchmaking.orientationLabel')}
           description={t('settings.matchmaking.orientationDesc')}
@@ -562,10 +562,10 @@ export const MatchmakingSettings: React.FC = () => {
             onChange={(val) => handleToggleRule('allowOpenClose', val)}
           />
         </SettingRow>
-      </SectionCard>
+      </SettingsSectionCard>
 
       {/* Section 5: Manual Matchmaking Actions */}
-      <SectionCard
+      <SettingsSectionCard
         title={t('settings.matchmaking.manualActionsTitle')}
         icon={Globe}
         subtitle={t('settings.matchmaking.manualActionsSubtitle')}
@@ -588,7 +588,7 @@ export const MatchmakingSettings: React.FC = () => {
             <span>{t('settings.matchmaking.runWorldScanBtn')}</span>
           </button>
         </SettingRow>
-      </SectionCard>
-    </div>
+      </SettingsSectionCard>
+    </>
   )
 }

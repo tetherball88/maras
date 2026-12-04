@@ -4,7 +4,7 @@ import { useTranslation } from '../../i18n'
 import { SettingRow } from './SettingRow'
 import { ToggleSwitch } from '../shared/ToggleSwitch'
 import { SliderInput } from '../shared/SliderInput'
-import { SectionCard } from '../shared/SectionCard'
+import { SettingsSectionCard } from './SettingsSectionCard'
 import { Baby, GraduationCap } from 'lucide-react'
 
 export const ChildrenSettings: React.FC = () => {
@@ -15,8 +15,8 @@ export const ChildrenSettings: React.FC = () => {
   const trainingCost = settings.childTrainingCost ?? 2000
 
   return (
-    <div className="space-y-[1rem]">
-      <SectionCard title={t('settings.children.trainingTitle')} icon={GraduationCap}>
+    <>
+      <SettingsSectionCard title={t('settings.children.trainingTitle')} icon={GraduationCap}>
         <SettingRow
           label={t('settings.children.trainingDurationLabel')}
           description={tp('settings.children.trainingDurationDesc', trainingDays)}
@@ -54,9 +54,9 @@ export const ChildrenSettings: React.FC = () => {
             onChange={(val) => updateSetting('childTrainingRequireFaction', val)}
           />
         </SettingRow>
-      </SectionCard>
+      </SettingsSectionCard>
 
-      <SectionCard title={t('settings.children.petAndCustodyTitle')} icon={Baby}>
+      <SettingsSectionCard title={t('settings.children.petAndCustodyTitle')} icon={Baby}>
         <SettingRow
           label={t('settings.children.globalBanCritterLabel')}
           description={t('settings.children.globalBanCritterDesc')}
@@ -119,7 +119,7 @@ export const ChildrenSettings: React.FC = () => {
             <option value={2}>{t('settings.children.custodyNeverPlayer')}</option>
           </select>
         </SettingRow>
-      </SectionCard>
-    </div>
+      </SettingsSectionCard>
+    </>
   )
 }

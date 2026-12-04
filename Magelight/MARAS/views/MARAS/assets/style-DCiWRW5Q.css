@@ -869,11 +869,6 @@ video {
     display: inline-flex;
   }
 
-  /* Hide empty SectionCards during live Settings search */
-  .settings-search-active section.obs-plate:not(:has([data-setting-row="true"])) {
-    display: none;
-  }
-
   /* Responsive Top Header (single row wide, clean 2-row full-width nav when narrow) */
   .cq-header {
     display: flex;

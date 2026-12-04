@@ -4,7 +4,7 @@ import { useTranslation } from '../../i18n'
 import { SettingRow } from './SettingRow'
 import { SelectInput } from '../shared/SelectInput'
 import { SliderInput } from '../shared/SliderInput'
-import { SectionCard } from '../shared/SectionCard'
+import { SettingsSectionCard } from './SettingsSectionCard'
 import { Bot } from 'lucide-react'
 
 export const AIDialogueSettings: React.FC = () => {
@@ -20,8 +20,8 @@ export const AIDialogueSettings: React.FC = () => {
   ]
 
   return (
-    <div className="space-y-[1rem]">
-      <SectionCard title={t('settings.aiDialogue.title')} icon={Bot}>
+    <>
+      <SettingsSectionCard title={t('settings.aiDialogue.title')} icon={Bot}>
         <SettingRow
           label={t('settings.aiDialogue.targetGenderLabel')}
           description={t('settings.aiDialogue.targetGenderDesc')}
@@ -48,7 +48,7 @@ export const AIDialogueSettings: React.FC = () => {
             onChange={(val) => updateSetting('minRelRankForDial', val)}
           />
         </SettingRow>
-      </SectionCard>
-    </div>
+      </SettingsSectionCard>
+    </>
   )
 }

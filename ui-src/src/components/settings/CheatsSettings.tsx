@@ -2,9 +2,10 @@ import React from 'react'
 import { useMarasStore } from '../../store/useMarasStore'
 import { useTranslation } from '../../i18n'
 import { SettingRow } from './SettingRow'
+import { SettingsSectionCard, SearchableSettingBlock } from './SettingsSectionCard'
+import { useSettingsSearch } from './SettingsSearchContext'
 import { ToggleSwitch } from '../shared/ToggleSwitch'
 import { SelectInput } from '../shared/SelectInput'
-import { SectionCard } from '../shared/SectionCard'
 import { AppTooltip } from '../shared/AppTooltip'
 import {
   Wrench,
@@ -30,6 +31,7 @@ export const CheatsSettings: React.FC = () => {
   const dumpNPCIndex = useMarasStore((s) => s.dumpNPCIndex)
   const isDumpingNPCIndex = useMarasStore((s) => s.isDumpingNPCIndex)
   const lastNPCIndexDumpResult = useMarasStore((s) => s.lastNPCIndexDumpResult)
+  const { isSearching } = useSettingsSearch()
 
   const logLevelOptions = [
     { value: 0, label: t('settings.cheats.logLevelTrace') },
@@ -47,8 +49,8 @@ export const CheatsSettings: React.FC = () => {
   ]
 
   return (
-    <div className="space-y-[1rem]">
-      <SectionCard title={t('settings.cheats.debugTitle')} icon={Wrench}>
+    <>
+      <SettingsSectionCard title={t('settings.cheats.debugTitle')} icon={Wrench}>
         <SettingRow
           label={t('settings.cheats.alwaysSuccessLabel')}
           description={t('settings.cheats.alwaysSuccessDesc')}
@@ -116,9 +118,9 @@ export const CheatsSettings: React.FC = () => {
             <span>{t('layout.footer.logTestSignal')}</span>
           </button>
         </SettingRow>
-      </SectionCard>
+      </SettingsSectionCard>
 
-      <SectionCard title={t('settings.cheats.exportTitle')} icon={Database}>
+      <SettingsSectionCard title={t('settings.cheats.exportTitle')} icon={Database}>
         <SettingRow
           label={t('settings.cheats.dumpDataLabel')}
           description={t('settings.cheats.dumpDataDesc')}
@@ -144,13 +146,16 @@ export const CheatsSettings: React.FC = () => {
         </SettingRow>
 
         {lastDumpResult && (
-          <div
-            className={`mx-3 mb-3 p-3 rounded-md text-xs border ${
-              lastDumpResult.success
-                ? 'bg-status-married/10 border-status-married/30 text-foreground-primary'
-                : 'bg-red-500/10 border-red-500/30 text-red-400'
-            }`}
+          <SearchableSettingBlock
+            searchText={`${t('settings.cheats.dumpDataLabel')} ${t('settings.cheats.dumpDataDesc')}`}
           >
+            <div
+              className={`mx-3 mb-3 p-3 rounded-md text-xs border ${
+                lastDumpResult.success
+                  ? 'bg-status-married/10 border-status-married/30 text-foreground-primary'
+                  : 'bg-red-500/10 border-red-500/30 text-red-400'
+              }`}
+            >
             <div className="flex items-center gap-2 font-semibold">
               {lastDumpResult.success ? (
                 <>
@@ -197,10 +202,11 @@ export const CheatsSettings: React.FC = () => {
                 {lastDumpResult.error || t('settings.cheats.dumpDataUnknownError')}
               </div>
             )}
-          </div>
+            </div>
+          </SearchableSettingBlock>
         )}
 
-        <div className="border-t border-border-subtle/50 my-2" />
+        {!isSearching && <div className="border-t border-border-subtle/50 my-2" />}
 
         <SettingRow
           label={t('settings.cheats.dumpNpcIndexLabel')}
@@ -227,13 +233,16 @@ export const CheatsSettings: React.FC = () => {
         </SettingRow>
 
         {lastNPCIndexDumpResult && (
-          <div
-            className={`mx-3 mb-3 p-3 rounded-md text-xs border ${
-              lastNPCIndexDumpResult.success
-                ? 'bg-status-married/10 border-status-married/30 text-foreground-primary'
-                : 'bg-red-500/10 border-red-500/30 text-red-400'
-            }`}
+          <SearchableSettingBlock
+            searchText={`${t('settings.cheats.dumpNpcIndexLabel')} ${t('settings.cheats.dumpNpcIndexDesc')}`}
           >
+            <div
+              className={`mx-3 mb-3 p-3 rounded-md text-xs border ${
+                lastNPCIndexDumpResult.success
+                  ? 'bg-status-married/10 border-status-married/30 text-foreground-primary'
+                  : 'bg-red-500/10 border-red-500/30 text-red-400'
+              }`}
+            >
             <div className="flex items-center gap-2 font-semibold">
               {lastNPCIndexDumpResult.success ? (
                 <>
@@ -290,9 +299,10 @@ export const CheatsSettings: React.FC = () => {
                 {lastNPCIndexDumpResult.error || t('settings.cheats.dumpNpcIndexUnknownError')}
               </div>
             )}
-          </div>
+            </div>
+          </SearchableSettingBlock>
         )}
-      </SectionCard>
-    </div>
+      </SettingsSectionCard>
+    </>
   )
 }

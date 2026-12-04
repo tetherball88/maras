@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, useCallback } from 'react'
+import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import { useTranslation } from '../../i18n'
 import { useCompatibilityStore, CompatibilityFlagName } from '../../store/useCompatibilityStore'
 import { useMarasStore } from '../../store/useMarasStore'
@@ -10,7 +10,8 @@ import {
 } from '../../types'
 import { PLAYER_FORM_ID } from '../../data/mockData'
 import { areSameFormId } from '../../utils/statusAvailability'
-import { SectionCard } from '../shared/SectionCard'
+import { SettingsSectionCard, SearchableSettingBlock } from './SettingsSectionCard'
+import { matchesSettingsTokens, useSettingsSearch } from './SettingsSearchContext'
 import { SettingRow } from './SettingRow'
 import { ToggleSwitch } from '../shared/ToggleSwitch'
 import { Badge } from '../ui/badge'
@@ -204,18 +205,33 @@ export const CompatibilitySettings: React.FC = () => {
   const fetchAllSkyrimNpcs = useMarasStore((s) => s.fetchAllSkyrimNpcs)
   const openNpcDetail = useMarasStore((s) => s.openNpcDetail)
 
+  const { tokens, isSearching } = useSettingsSearch()
+
   const [filterTab, setFilterTab] = useState<NpcFilterTab>('overrides')
   const [searchQuery, setSearchQuery] = useState('')
   const [visibleLimit, setVisibleLimit] = useState(40)
   const [addSearch, setAddSearch] = useState('')
   const [selectedAddNpcId, setSelectedAddNpcId] = useState<string | null>(null)
+  const hasFetchedRef = useRef(false)
+
+  const questPatchesSearchText = `${t('settings.compatibility.questPatchesTitle')} ${t('settings.compatibility.noQuestPatches')} compatibility`
+  const npcRulesSearchText = `${t('settings.compatibility.npcRulesTitle')} ${t('settings.compatibility.addNpcTitle')} ${t('settings.compatibility.flagIgnoreInitialShort')} ${t('settings.compatibility.flagIgnoreProposalShort')} ${t('settings.compatibility.flagUseCustomVoiceShort')} compatibility`
+  const autoDetectionSearchText = `${t('settings.compatibility.autoDetectionTitle')} ${t('settings.compatibility.autoCustomVoiceLabel')} ${t('settings.compatibility.autoCustomVoiceDesc')} ${t('settings.compatibility.autoDialogueExpansionLabel')} ${t('settings.compatibility.autoDialogueExpansionDesc')} compatibility`
+
+  const hasMatchingCompatSection =
+    !isSearching ||
+    matchesSettingsTokens(tokens, autoDetectionSearchText) ||
+    matchesSettingsTokens(tokens, questPatchesSearchText) ||
+    matchesSettingsTokens(tokens, npcRulesSearchText)
 
   useEffect(() => {
+    if (!hasMatchingCompatSection || hasFetchedRef.current) return
+    hasFetchedRef.current = true
     fetchCompatibilityData()
     if (allSkyrimNpcs.length === 0) {
       fetchAllSkyrimNpcs()
     }
-  }, [fetchCompatibilityData, fetchAllSkyrimNpcs, allSkyrimNpcs.length])
+  }, [hasMatchingCompatSection, fetchCompatibilityData, fetchAllSkyrimNpcs, allSkyrimNpcs.length])
 
   const handleToggleFlag = useCallback(
     (formId: string, flag: CompatibilityFlagName, value: CompatibilityTriState) => {
@@ -323,11 +339,12 @@ export const CompatibilitySettings: React.FC = () => {
   }, [npcRules, selectedAddNpcId])
 
   return (
-    <div className="space-y-[1rem]">
+    <>
       {/* 1. Automatic Voice & Dialogue Expansion Detection */}
-      <SectionCard
+      <SettingsSectionCard
         title={t('settings.compatibility.autoDetectionTitle')}
         icon={Sparkles}
+        searchKeywords="compatibility"
         actionSlot={
           <Button
             variant="ghost"
@@ -364,14 +381,16 @@ export const CompatibilitySettings: React.FC = () => {
             onChange={(val) => setAutoSetting('autoDialogueExpansionGreetings', val)}
           />
         </SettingRow>
-      </SectionCard>
+      </SettingsSectionCard>
 
       {/* 2. Active Custom Quest & Marriage Patches */}
-      <SectionCard
+      <SettingsSectionCard
         title={t('settings.compatibility.questPatchesTitle')}
         icon={ScrollText}
         subtitle={t('settings.compatibility.activeCount', { count: questEvents.length })}
+        searchKeywords="compatibility"
       >
+        <SearchableSettingBlock searchText={questPatchesSearchText}>
         {questEvents.length === 0 ? (
           <p className="text-xs text-foreground-muted py-[0.5rem]">
             {t('settings.compatibility.noQuestPatches')}
@@ -480,14 +499,17 @@ export const CompatibilitySettings: React.FC = () => {
             ))}
           </div>
         )}
-      </SectionCard>
+        </SearchableSettingBlock>
+      </SettingsSectionCard>
 
       {/* 3. NPC Compatibility Rules & Unregistered NPC Picker */}
-      <SectionCard
+      <SettingsSectionCard
         title={t('settings.compatibility.npcRulesTitle')}
         icon={UserCog}
         subtitle={t('settings.compatibility.managedCount', { count: npcRules.length })}
+        searchKeywords="compatibility"
       >
+        <SearchableSettingBlock searchText={npcRulesSearchText}>
         {/* Add / Configure Any Skyrim NPC (works for unregistered NPCs too) */}
         <div className="p-[0.625rem] rounded-md bg-panel-inset border border-border-subtle space-y-[0.5rem] mb-[0.75rem]">
           <div className="flex items-center gap-[0.375rem] text-xs font-semibold text-foreground-primary">
@@ -690,7 +712,8 @@ export const CompatibilitySettings: React.FC = () => {
             )}
           </div>
         )}
-      </SectionCard>
-    </div>
+        </SearchableSettingBlock>
+      </SettingsSectionCard>
+    </>
   )
 }

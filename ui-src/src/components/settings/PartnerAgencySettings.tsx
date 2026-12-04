@@ -2,7 +2,7 @@ import React from 'react'
 import { Heart, Sliders, Clock } from 'lucide-react'
 import { useMarasStore } from '../../store/useMarasStore'
 import { useTranslation } from '../../i18n'
-import { SectionCard } from '../shared/SectionCard'
+import { SettingsSectionCard } from './SettingsSectionCard'
 import { SettingRow } from './SettingRow'
 import { ToggleSwitch } from '../shared/ToggleSwitch'
 import { SliderInput } from '../shared/SliderInput'
@@ -44,9 +44,9 @@ export const PartnerAgencySettings: React.FC = () => {
   const unitMultiplierL = t('settings.partnerAgency.unitMultiplierL')
 
   return (
-    <div className="flex flex-col gap-[1rem]">
+    <>
       {/* Section 1: Core Partner Agency Toggles */}
-      <SectionCard
+      <SettingsSectionCard
         title={t('settings.partnerAgency.engineTitle')}
         icon={Heart}
         subtitle={t('settings.partnerAgency.engineSubtitle')}
@@ -119,10 +119,10 @@ export const PartnerAgencySettings: React.FC = () => {
             }
           />
         </SettingRow>
-      </SectionCard>
+      </SettingsSectionCard>
 
       {/* Section 2: Temptation, Desire & Breakup Rules */}
-      <SectionCard
+      <SettingsSectionCard
         title={t('settings.partnerAgency.temptationTitle')}
         icon={Sliders}
         subtitle={t('settings.partnerAgency.temptationSubtitle')}
@@ -294,10 +294,10 @@ export const PartnerAgencySettings: React.FC = () => {
             }
           />
         </SettingRow>
-      </SectionCard>
+      </SettingsSectionCard>
 
       {/* Section 3: Loneliness & Partner Agency Day-Threshold Multipliers */}
-      <SectionCard
+      <SettingsSectionCard
         title={t('settings.partnerAgency.multipliersTitle')}
         icon={Clock}
         subtitle={t('settings.partnerAgency.multipliersSubtitle', { days: fmtDays(1) })}
@@ -597,7 +597,7 @@ export const PartnerAgencySettings: React.FC = () => {
             }
           />
         </SettingRow>
-      </SectionCard>
-    </div>
+      </SettingsSectionCard>
+    </>
   )
 }

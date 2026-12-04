@@ -32026,7 +32026,7 @@ Defaulting to \`null\`.`;
     ] });
   };
   const PropertiesPage$2 = React$2.lazy(
-    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-BmzmXF5S.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
+    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-DtzqfQun.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
   );
   const MyHouseholdPage = () => {
     const { t: t2 } = useTranslation();
@@ -36800,9 +36800,49 @@ Defaulting to \`null\`.`;
       /* @__PURE__ */ jsxRuntimeExports.jsx(NpcPickerPanel, { side: "b", title: t2("matchmaking.manual.selectNpcB") })
     ] });
   };
-  const SettingsSearchContext = reactExports.createContext("");
-  const SettingsSearchProvider = ({ query, children }) => /* @__PURE__ */ jsxRuntimeExports.jsx(SettingsSearchContext.Provider, { value: query, children });
-  function useSettingsSearchQuery() {
+  const DEFAULT_SEARCH_STATE = {
+    query: "",
+    tokens: [],
+    isSearching: false,
+    sectionMatched: false,
+    sectionText: ""
+  };
+  const SettingsSearchContext = reactExports.createContext(DEFAULT_SEARCH_STATE);
+  function tokenizeSettingsQuery(query) {
+    const trimmed = query.trim().toLowerCase();
+    return trimmed ? trimmed.split(/\s+/) : [];
+  }
+  function matchesSettingsTokens(tokens, ...fields) {
+    if (tokens.length === 0) return true;
+    const haystack = fields.filter(Boolean).join(" ").toLowerCase();
+    return tokens.every((tok) => haystack.includes(tok));
+  }
+  const SettingsSearchProvider = ({ query, children }) => {
+    const value = reactExports.useMemo(() => {
+      const tokens = tokenizeSettingsQuery(query);
+      return {
+        query,
+        tokens,
+        isSearching: tokens.length > 0,
+        sectionMatched: false,
+        sectionText: ""
+      };
+    }, [query]);
+    return /* @__PURE__ */ jsxRuntimeExports.jsx(SettingsSearchContext.Provider, { value, children });
+  };
+  const SettingsSectionScopeProvider = ({ sectionMatched, sectionText, children }) => {
+    const parent = reactExports.useContext(SettingsSearchContext);
+    const value = reactExports.useMemo(
+      () => ({
+        ...parent,
+        sectionMatched,
+        sectionText
+      }),
+      [parent, sectionMatched, sectionText]
+    );
+    return /* @__PURE__ */ jsxRuntimeExports.jsx(SettingsSearchContext.Provider, { value, children });
+  };
+  function useSettingsSearch() {
     return reactExports.useContext(SettingsSearchContext);
   }
   const SettingRow = ({
@@ -36811,17 +36851,15 @@ Defaulting to \`null\`.`;
     disabled = false,
     children
   }) => {
-    const searchQuery = useSettingsSearchQuery().trim().toLowerCase();
-    if (searchQuery) {
-      const haystack = `${label} ${description || ""}`.toLowerCase();
-      if (!haystack.includes(searchQuery)) {
+    const { tokens, isSearching, sectionMatched, sectionText } = useSettingsSearch();
+    if (isSearching && !sectionMatched) {
+      if (!matchesSettingsTokens(tokens, sectionText, label, description)) {
         return null;
       }
     }
     return /* @__PURE__ */ jsxRuntimeExports.jsxs(
       "div",
       {
-        "data-setting-row": "true",
         className: `cq-setting-row py-[0.6875rem] px-[0.25rem] border-b border-border-divider last:border-b-0 ${disabled ? "opacity-50" : ""}`,
         children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col min-w-0 flex-1", children: [
@@ -37586,6 +37624,88 @@ Defaulting to \`null\`.`;
       /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs", children })
     ] });
   };
+  const SearchableSettingBlock = ({
+    searchText,
+    children
+  }) => {
+    const { tokens, isSearching, sectionMatched, sectionText } = useSettingsSearch();
+    if (isSearching && !sectionMatched) {
+      if (!matchesSettingsTokens(tokens, sectionText, searchText)) {
+        return null;
+      }
+    }
+    return /* @__PURE__ */ jsxRuntimeExports.jsx(jsxRuntimeExports.Fragment, { children });
+  };
+  function hasMatchingSearchChild(children, tokens, sectionText) {
+    let matched = false;
+    React$2.Children.forEach(children, (child) => {
+      if (matched || !React$2.isValidElement(child)) return;
+      if (child.type === SettingRow) {
+        const { label, description } = child.props;
+        if (matchesSettingsTokens(tokens, sectionText, label, description)) {
+          matched = true;
+        }
+        return;
+      }
+      if (child.type === SearchableSettingBlock) {
+        const { searchText } = child.props;
+        if (matchesSettingsTokens(tokens, sectionText, searchText)) {
+          matched = true;
+        }
+        return;
+      }
+      if ((child.type === React$2.Fragment || typeof child.type === "string") && child.props && child.props.children !== void 0) {
+        if (hasMatchingSearchChild(
+          child.props.children,
+          tokens,
+          sectionText
+        )) {
+          matched = true;
+        }
+      }
+    });
+    return matched;
+  }
+  const SettingsSectionCard = ({
+    title,
+    icon,
+    subtitle,
+    actionSlot,
+    searchKeywords,
+    children,
+    className
+  }) => {
+    const { tokens, isSearching } = useSettingsSearch();
+    if (!isSearching) {
+      return /* @__PURE__ */ jsxRuntimeExports.jsx(
+        SectionCard,
+        {
+          title,
+          icon,
+          subtitle,
+          actionSlot,
+          className,
+          children
+        }
+      );
+    }
+    const sectionText = [title, subtitle, searchKeywords].filter(Boolean).join(" ");
+    const sectionMatched = matchesSettingsTokens(tokens, sectionText);
+    if (!sectionMatched && !hasMatchingSearchChild(children, tokens, sectionText)) {
+      return null;
+    }
+    return /* @__PURE__ */ jsxRuntimeExports.jsx(SettingsSectionScopeProvider, { sectionMatched, sectionText, children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+      SectionCard,
+      {
+        title,
+        icon,
+        subtitle,
+        actionSlot,
+        className,
+        children
+      }
+    ) });
+  };
   const GeneralSettings = () => {
     const { t: t2, selectedLanguage, detectedSkyrimLanguage, availableLanguages } = useTranslation();
     const settings2 = useMarasStore((s) => s.settings);
@@ -37605,8 +37725,8 @@ Defaulting to \`null\`.`;
         label: m2.nativeName && m2.nativeName !== m2.name ? `${m2.nativeName} (${m2.name})` : m2.nativeName || m2.name || m2.code
       }))
     ];
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[1rem]", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(SectionCard, { title: t2("settings.general.interfaceTitle"), icon: Monitor, children: [
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(SettingsSectionCard, { title: t2("settings.general.interfaceTitle"), icon: Monitor, children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           SettingRow,
           {
@@ -37680,7 +37800,7 @@ Defaulting to \`null\`.`;
           }
         )
       ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(SectionCard, { title: t2("settings.general.modSettingsTitle"), icon: SlidersVertical, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(SettingsSectionCard, { title: t2("settings.general.modSettingsTitle"), icon: SlidersVertical, children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           SettingRow,
           {
@@ -37821,10 +37941,11 @@ Defaulting to \`null\`.`;
     const { t: t2 } = useTranslation();
     const settings2 = useMarasStore((s) => s.settings);
     const updateSetting = useMarasStore((s) => s.updateSetting);
+    const { isSearching } = useSettingsSearch();
     const masterEnabled = settings2.enableConfirmationModal ?? true;
     const isMasterDisabled = !masterEnabled;
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[1rem]", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "bg-panel-raised border border-border-divider rounded-md p-[0.75rem] text-xs text-foreground-secondary flex items-start gap-[0.5rem]", children: [
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+      !isSearching && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "bg-panel-raised border border-border-divider rounded-md p-[0.75rem] text-xs text-foreground-secondary flex items-start gap-[0.5rem]", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(Info, { className: "w-[1.25em] h-[1.25em] text-accent flex-shrink-0 mt-[0.125rem]" }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 space-y-[0.25rem]", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-semibold text-foreground-primary", children: t2("settings.confirmations.bannerTitle") }),
@@ -37834,7 +37955,7 @@ Defaulting to \`null\`.`;
           ] })
         ] })
       ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(SectionCard, { title: t2("settings.confirmations.generalTitle"), icon: Users, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(SettingsSectionCard, { title: t2("settings.confirmations.generalTitle"), icon: Users, children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           SettingRow,
           {
@@ -37882,7 +38003,7 @@ Defaulting to \`null\`.`;
           }
         )
       ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(SectionCard, { title: t2("settings.confirmations.statusChangeTitle"), icon: HeartHandshake, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(SettingsSectionCard, { title: t2("settings.confirmations.statusChangeTitle"), icon: HeartHandshake, children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           SettingRow,
           {
@@ -37948,7 +38069,7 @@ Defaulting to \`null\`.`;
           }
         )
       ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(SectionCard, { title: t2("settings.confirmations.breakupTitle"), icon: UserMinus, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(SettingsSectionCard, { title: t2("settings.confirmations.breakupTitle"), icon: UserMinus, children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           SettingRow,
           {
@@ -38030,7 +38151,7 @@ Defaulting to \`null\`.`;
           }
         )
       ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(SectionCard, { title: t2("settings.confirmations.openRelTitle"), icon: Lock, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(SettingsSectionCard, { title: t2("settings.confirmations.openRelTitle"), icon: Lock, children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           SettingRow,
           {
@@ -38254,9 +38375,9 @@ Defaulting to \`null\`.`;
     };
     const unitPercent = t2("settings.matchmaking.unitPercent");
     const unitDaysShort = t2("settings.matchmaking.unitDaysShort");
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[1rem]", children: [
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(
-        SectionCard,
+        SettingsSectionCard,
         {
           title: useLLM ? t2("settings.matchmaking.scheduledAiTitle") : t2("settings.matchmaking.scheduledAutoTitle"),
           icon: useLLM ? Bot : Dices,
@@ -38392,7 +38513,7 @@ Defaulting to \`null\`.`;
         }
       ),
       !useLLM && /* @__PURE__ */ jsxRuntimeExports.jsxs(
-        SectionCard,
+        SettingsSectionCard,
         {
           title: t2("settings.matchmaking.diceChancesTitle"),
           icon: Dices,
@@ -38545,7 +38666,7 @@ Defaulting to \`null\`.`;
           ]
         }
       ),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(SectionCard, { title: t2("settings.matchmaking.rulesTitle"), icon: HeartHandshake, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(SettingsSectionCard, { title: t2("settings.matchmaking.rulesTitle"), icon: HeartHandshake, children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           SettingRow,
           {
@@ -38629,7 +38750,7 @@ Defaulting to \`null\`.`;
         )
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(
-        SectionCard,
+        SettingsSectionCard,
         {
           title: t2("settings.matchmaking.manualActionsTitle"),
           icon: Globe,
@@ -38693,9 +38814,9 @@ Defaulting to \`null\`.`;
     const unitPercent = t2("settings.partnerAgency.unitPercent");
     const unitDaysShort = t2("settings.partnerAgency.unitDaysShort");
     const unitMultiplierL = t2("settings.partnerAgency.unitMultiplierL");
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col gap-[1rem]", children: [
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(
-        SectionCard,
+        SettingsSectionCard,
         {
           title: t2("settings.partnerAgency.engineTitle"),
           icon: Heart,
@@ -38792,7 +38913,7 @@ Defaulting to \`null\`.`;
         }
       ),
       /* @__PURE__ */ jsxRuntimeExports.jsxs(
-        SectionCard,
+        SettingsSectionCard,
         {
           title: t2("settings.partnerAgency.temptationTitle"),
           icon: SlidersVertical,
@@ -38990,7 +39111,7 @@ Defaulting to \`null\`.`;
         }
       ),
       /* @__PURE__ */ jsxRuntimeExports.jsxs(
-        SectionCard,
+        SettingsSectionCard,
         {
           title: t2("settings.partnerAgency.multipliersTitle"),
           icon: Clock,
@@ -39333,17 +39454,18 @@ Defaulting to \`null\`.`;
     const { t: t2 } = useTranslation();
     const settings2 = useMarasStore((s) => s.settings);
     const updateSetting = useMarasStore((s) => s.updateSetting);
+    const { isSearching } = useSettingsSearch();
     const masterEnabled = settings2.enableScenes ?? true;
     const isMasterDisabled = !masterEnabled;
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[1rem]", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "bg-panel-raised border border-border-divider rounded-md p-[0.75rem] text-xs text-foreground-secondary flex items-start gap-[0.5rem]", children: [
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+      !isSearching && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "bg-panel-raised border border-border-divider rounded-md p-[0.75rem] text-xs text-foreground-secondary flex items-start gap-[0.5rem]", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(Info, { className: "w-[1.25em] h-[1.25em] text-accent flex-shrink-0 mt-[0.125rem]" }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 space-y-[0.25rem]", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-semibold text-foreground-primary", children: t2("settings.scenes.bannerTitle") }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("div", { children: t2("settings.scenes.bannerDesc") })
         ] })
       ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(SectionCard, { title: t2("settings.scenes.generalTitle"), icon: Clapperboard, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(SettingsSectionCard, { title: t2("settings.scenes.generalTitle"), icon: Clapperboard, searchKeywords: "scenes", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           SettingRow,
           {
@@ -39379,7 +39501,7 @@ Defaulting to \`null\`.`;
           }
         )
       ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(SectionCard, { title: t2("settings.scenes.relationshipTitle"), icon: HeartHandshake, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(SettingsSectionCard, { title: t2("settings.scenes.relationshipTitle"), icon: HeartHandshake, searchKeywords: "scenes", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           SettingRow,
           {
@@ -39445,7 +39567,7 @@ Defaulting to \`null\`.`;
           }
         )
       ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(SectionCard, { title: t2("settings.scenes.complexTitle"), icon: Flame, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(SettingsSectionCard, { title: t2("settings.scenes.complexTitle"), icon: Flame, searchKeywords: "scenes", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           SettingRow,
           {
@@ -39511,7 +39633,7 @@ Defaulting to \`null\`.`;
           }
         )
       ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(SectionCard, { title: t2("settings.scenes.interiorsTitle"), icon: Building, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(SettingsSectionCard, { title: t2("settings.scenes.interiorsTitle"), icon: Building, searchKeywords: "scenes", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           SettingRow,
           {
@@ -39625,7 +39747,7 @@ Defaulting to \`null\`.`;
           }
         )
       ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(SectionCard, { title: t2("settings.scenes.playerHousesTitle"), icon: House, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(SettingsSectionCard, { title: t2("settings.scenes.playerHousesTitle"), icon: House, searchKeywords: "scenes", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           SettingRow,
           {
@@ -39659,7 +39781,7 @@ Defaulting to \`null\`.`;
           }
         )
       ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(SectionCard, { title: t2("settings.scenes.outdoorsTitle"), icon: MapPin, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(SettingsSectionCard, { title: t2("settings.scenes.outdoorsTitle"), icon: MapPin, searchKeywords: "scenes", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           SettingRow,
           {
@@ -39765,8 +39887,8 @@ Defaulting to \`null\`.`;
     const updateSetting = useMarasStore((s) => s.updateSetting);
     const trainingDays = settings2.childTrainingDurationDays ?? 14;
     const trainingCost = settings2.childTrainingCost ?? 2e3;
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[1rem]", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(SectionCard, { title: t2("settings.children.trainingTitle"), icon: GraduationCap, children: [
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(SettingsSectionCard, { title: t2("settings.children.trainingTitle"), icon: GraduationCap, children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           SettingRow,
           {
@@ -39818,7 +39940,7 @@ Defaulting to \`null\`.`;
           }
         )
       ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(SectionCard, { title: t2("settings.children.petAndCustodyTitle"), icon: Baby, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(SettingsSectionCard, { title: t2("settings.children.petAndCustodyTitle"), icon: Baby, children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           SettingRow,
           {
@@ -39910,247 +40032,276 @@ Defaulting to \`null\`.`;
     const cleanNum = (val, fallback) => Number((val ?? fallback).toFixed(2));
     const unitPercent = t2("settings.fertility.unitPercent");
     const unitPercentPerDay = t2("settings.fertility.unitPercentPerDay");
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[1rem]", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(SectionCard, { title: t2("settings.fertility.formulasTitle"), icon: Eye, children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.75rem] bg-panel-inset/80 border border-border-subtle rounded-lg space-y-[0.625rem]", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-semibold text-foreground-primary", children: t2("settings.fertility.subtleFormulaTitle") }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[0.6875rem] font-mono text-accent-bright bg-accent/10 px-[0.375rem] py-[0.125rem] rounded border border-accent/20", children: t2("settings.fertility.formulaBadge") })
-          ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-[0.5rem] text-xs font-mono", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("settings.fertility.subtleBaseTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.25rem] bg-panel-raised border border-border-subtle rounded px-[0.5rem] py-[0.25rem] focus-within:border-border-accent", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[0.625rem] text-foreground-muted uppercase tracking-wider font-sans", children: t2("settings.fertility.formulaBaseLabel") }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(
-                "input",
-                {
-                  type: "number",
-                  min: 0,
-                  max: 100,
-                  step: 1,
-                  value: cleanNum(settings2.paternityBaseChance, 2),
-                  onChange: (e) => updateSetting(
-                    "paternityBaseChance",
-                    Math.max(0, Math.min(100, Number(e.target.value)))
-                  ),
-                  className: "w-11 bg-transparent text-right font-semibold text-foreground-primary focus:outline-none"
-                }
-              ),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-muted", children: unitPercent })
-            ] }) }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-muted font-bold text-sm", children: "+" }),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.375rem] bg-panel-raised/50 border border-border-subtle/60 rounded px-[0.5rem] py-[0.25rem]", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-muted", children: "(" }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-accent text-[0.6875rem] font-sans font-medium", children: t2("settings.fertility.formulaDaysLabel") }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-muted", children: "×" }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("settings.fertility.subtleDailyTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.125rem] bg-panel-raised border border-border-subtle rounded px-[0.375rem] py-[0.125rem] focus-within:border-border-accent", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(
-                  "input",
-                  {
-                    type: "number",
-                    min: 0,
-                    max: 20,
-                    step: 0.5,
-                    value: cleanNum(settings2.paternityDailyGrowth, 2),
-                    onChange: (e) => updateSetting(
-                      "paternityDailyGrowth",
-                      Math.max(0, Math.min(20, Number(e.target.value)))
-                    ),
-                    className: "w-12 bg-transparent text-right font-semibold text-foreground-primary focus:outline-none"
-                  }
-                ),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-muted text-[0.6875rem]", children: unitPercentPerDay })
-              ] }) }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-muted", children: ")" })
-            ] }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-muted font-semibold text-xs", children: t2("settings.fertility.formulaMaxCapPrefix") }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("settings.fertility.subtleMaxTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.25rem] bg-panel-raised border border-border-subtle rounded px-[0.5rem] py-[0.25rem] focus-within:border-border-accent", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[0.625rem] text-foreground-muted uppercase tracking-wider font-sans", children: t2("settings.fertility.formulaMaxLabel") }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(
-                "input",
-                {
-                  type: "number",
-                  min: 0,
-                  max: 100,
-                  step: 1,
-                  value: cleanNum(settings2.paternityMaxChance, 60),
-                  onChange: (e) => updateSetting(
-                    "paternityMaxChance",
-                    Math.max(0, Math.min(100, Number(e.target.value)))
-                  ),
-                  className: "w-11 bg-transparent text-right font-semibold text-foreground-primary focus:outline-none"
-                }
-              ),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-muted", children: unitPercent })
-            ] }) })
-          ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[0.6875rem] text-foreground-muted", children: t2("settings.fertility.subtleFormulaHelp") })
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(
-          SettingRow,
-          {
-            label: t2("settings.fertility.phenotypeBirthLabel"),
-            description: t2("settings.fertility.phenotypeBirthDesc"),
-            children: /* @__PURE__ */ jsxRuntimeExports.jsx(
-              SliderInput,
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        SettingsSectionCard,
+        {
+          title: t2("settings.fertility.formulasTitle"),
+          icon: Eye,
+          searchKeywords: "fertility paternity",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              SearchableSettingBlock,
               {
-                value: settings2.paternityPhenotypeBirthChance ?? 100,
-                min: 0,
-                max: 100,
-                step: 1,
-                unit: unitPercent,
-                onChange: (val) => updateSetting("paternityPhenotypeBirthChance", val)
-              }
-            )
-          }
-        ),
-        (() => {
-          const isBirth100 = (settings2.paternityPhenotypeBirthChance ?? 100) >= 100;
-          const disabledTooltip = t2("settings.fertility.phenotypeDisabledTooltip");
-          return /* @__PURE__ */ jsxRuntimeExports.jsxs(
-            "div",
-            {
-              className: `p-[0.75rem] bg-panel-inset/80 border border-border-subtle rounded-lg space-y-[0.625rem] transition-opacity ${isBirth100 ? "opacity-60" : ""}`,
-              children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between", children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-semibold text-foreground-primary", children: t2("settings.fertility.phenotypeFormulaTitle") }),
-                  isBirth100 ? /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("settings.fertility.phenotypeInactiveBadgeTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[0.6875rem] font-mono text-amber-400 bg-amber-500/10 px-[0.375rem] py-[0.125rem] rounded border border-amber-500/20", children: t2("settings.fertility.phenotypeInactiveBadge") }) }) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[0.6875rem] font-mono text-purple-400 bg-purple-500/10 px-[0.375rem] py-[0.125rem] rounded border border-purple-500/20", children: t2("settings.fertility.formulaBadge") })
-                ] }),
-                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-[0.5rem] text-xs font-mono", children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx(
-                    AppTooltip,
-                    {
-                      content: isBirth100 ? disabledTooltip : t2("settings.fertility.phenotypeBaseTooltip"),
-                      children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                        "div",
+                searchText: `${t2("settings.fertility.subtleFormulaTitle")} ${t2("settings.fertility.subtleFormulaHelp")}`,
+                children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.75rem] bg-panel-inset/80 border border-border-subtle rounded-lg space-y-[0.625rem]", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between", children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-semibold text-foreground-primary", children: t2("settings.fertility.subtleFormulaTitle") }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[0.6875rem] font-mono text-accent-bright bg-accent/10 px-[0.375rem] py-[0.125rem] rounded border border-accent/20", children: t2("settings.fertility.formulaBadge") })
+                  ] }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-[0.5rem] text-xs font-mono", children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("settings.fertility.subtleBaseTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.25rem] bg-panel-raised border border-border-subtle rounded px-[0.5rem] py-[0.25rem] focus-within:border-border-accent", children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[0.625rem] text-foreground-muted uppercase tracking-wider font-sans", children: t2("settings.fertility.formulaBaseLabel") }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(
+                        "input",
                         {
-                          className: `flex items-center gap-[0.25rem] bg-panel-raised border border-border-subtle rounded px-[0.5rem] py-[0.25rem] ${isBirth100 ? "cursor-not-allowed opacity-50" : "focus-within:border-border-accent"}`,
-                          children: [
-                            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[0.625rem] text-foreground-muted uppercase tracking-wider font-sans", children: t2("settings.fertility.formulaBaseLabel") }),
-                            /* @__PURE__ */ jsxRuntimeExports.jsx(
-                              "input",
-                              {
-                                type: "number",
-                                disabled: isBirth100,
-                                min: 0,
-                                max: 100,
-                                step: 1,
-                                value: cleanNum(settings2.paternityPhenotypeBaseChance, 15),
-                                onChange: (e) => updateSetting(
-                                  "paternityPhenotypeBaseChance",
-                                  Math.max(0, Math.min(100, Number(e.target.value)))
-                                ),
-                                className: "w-11 bg-transparent text-right font-semibold text-foreground-primary focus:outline-none disabled:cursor-not-allowed"
-                              }
-                            ),
-                            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-muted", children: unitPercent })
-                          ]
+                          type: "number",
+                          min: 0,
+                          max: 100,
+                          step: 1,
+                          value: cleanNum(settings2.paternityBaseChance, 2),
+                          onChange: (e) => updateSetting(
+                            "paternityBaseChance",
+                            Math.max(0, Math.min(100, Number(e.target.value)))
+                          ),
+                          className: "w-11 bg-transparent text-right font-semibold text-foreground-primary focus:outline-none"
                         }
-                      )
-                    }
-                  ),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-muted font-bold text-sm", children: "+" }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                    "div",
-                    {
-                      className: `flex items-center gap-[0.375rem] bg-panel-raised/50 border border-border-subtle/60 rounded px-[0.5rem] py-[0.25rem] ${isBirth100 ? "opacity-50" : ""}`,
-                      children: [
-                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-muted", children: "(" }),
-                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-accent text-[0.6875rem] font-sans font-medium", children: t2("settings.fertility.formulaDaysLabel") }),
-                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-muted", children: "×" }),
+                      ),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-muted", children: unitPercent })
+                    ] }) }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-muted font-bold text-sm", children: "+" }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.375rem] bg-panel-raised/50 border border-border-subtle/60 rounded px-[0.5rem] py-[0.25rem]", children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-muted", children: "(" }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-accent text-[0.6875rem] font-sans font-medium", children: t2("settings.fertility.formulaDaysLabel") }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-muted", children: "×" }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("settings.fertility.subtleDailyTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.125rem] bg-panel-raised border border-border-subtle rounded px-[0.375rem] py-[0.125rem] focus-within:border-border-accent", children: [
                         /* @__PURE__ */ jsxRuntimeExports.jsx(
-                          AppTooltip,
+                          "input",
                           {
-                            content: isBirth100 ? disabledTooltip : t2("settings.fertility.phenotypeDailyTooltip"),
-                            children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                              "div",
-                              {
-                                className: `flex items-center gap-[0.125rem] bg-panel-raised border border-border-subtle rounded px-[0.375rem] py-[0.125rem] ${isBirth100 ? "cursor-not-allowed" : "focus-within:border-border-accent"}`,
-                                children: [
-                                  /* @__PURE__ */ jsxRuntimeExports.jsx(
-                                    "input",
-                                    {
-                                      type: "number",
-                                      disabled: isBirth100,
-                                      min: 0,
-                                      max: 20,
-                                      step: 0.5,
-                                      value: cleanNum(settings2.paternityPhenotypeDailyGrowth, 4),
-                                      onChange: (e) => updateSetting(
-                                        "paternityPhenotypeDailyGrowth",
-                                        Math.max(0, Math.min(20, Number(e.target.value)))
-                                      ),
-                                      className: "w-12 bg-transparent text-right font-semibold text-foreground-primary focus:outline-none disabled:cursor-not-allowed"
-                                    }
-                                  ),
-                                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-muted text-[0.6875rem]", children: unitPercentPerDay })
-                                ]
-                              }
-                            )
+                            type: "number",
+                            min: 0,
+                            max: 20,
+                            step: 0.5,
+                            value: cleanNum(settings2.paternityDailyGrowth, 2),
+                            onChange: (e) => updateSetting(
+                              "paternityDailyGrowth",
+                              Math.max(0, Math.min(20, Number(e.target.value)))
+                            ),
+                            className: "w-12 bg-transparent text-right font-semibold text-foreground-primary focus:outline-none"
                           }
                         ),
-                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-muted", children: ")" })
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-muted text-[0.6875rem]", children: unitPercentPerDay })
+                      ] }) }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-muted", children: ")" })
+                    ] }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-muted font-semibold text-xs", children: t2("settings.fertility.formulaMaxCapPrefix") }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("settings.fertility.subtleMaxTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.25rem] bg-panel-raised border border-border-subtle rounded px-[0.5rem] py-[0.25rem] focus-within:border-border-accent", children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[0.625rem] text-foreground-muted uppercase tracking-wider font-sans", children: t2("settings.fertility.formulaMaxLabel") }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(
+                        "input",
+                        {
+                          type: "number",
+                          min: 0,
+                          max: 100,
+                          step: 1,
+                          value: cleanNum(settings2.paternityMaxChance, 60),
+                          onChange: (e) => updateSetting(
+                            "paternityMaxChance",
+                            Math.max(0, Math.min(100, Number(e.target.value)))
+                          ),
+                          className: "w-11 bg-transparent text-right font-semibold text-foreground-primary focus:outline-none"
+                        }
+                      ),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-muted", children: unitPercent })
+                    ] }) })
+                  ] }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[0.6875rem] text-foreground-muted", children: t2("settings.fertility.subtleFormulaHelp") })
+                ] })
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              SettingRow,
+              {
+                label: t2("settings.fertility.phenotypeBirthLabel"),
+                description: t2("settings.fertility.phenotypeBirthDesc"),
+                children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  SliderInput,
+                  {
+                    value: settings2.paternityPhenotypeBirthChance ?? 100,
+                    min: 0,
+                    max: 100,
+                    step: 1,
+                    unit: unitPercent,
+                    onChange: (val) => updateSetting("paternityPhenotypeBirthChance", val)
+                  }
+                )
+              }
+            ),
+            (() => {
+              const isBirth100 = (settings2.paternityPhenotypeBirthChance ?? 100) >= 100;
+              const disabledTooltip = t2("settings.fertility.phenotypeDisabledTooltip");
+              return /* @__PURE__ */ jsxRuntimeExports.jsx(
+                SearchableSettingBlock,
+                {
+                  searchText: `${t2("settings.fertility.phenotypeFormulaTitle")} ${t2("settings.fertility.phenotypeActiveHelp")} ${t2("settings.fertility.phenotypeInactiveHelp")}`,
+                  children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                    "div",
+                    {
+                      className: `p-[0.75rem] bg-panel-inset/80 border border-border-subtle rounded-lg space-y-[0.625rem] transition-opacity ${isBirth100 ? "opacity-60" : ""}`,
+                      children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between", children: [
+                          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-semibold text-foreground-primary", children: t2("settings.fertility.phenotypeFormulaTitle") }),
+                          isBirth100 ? /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("settings.fertility.phenotypeInactiveBadgeTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[0.6875rem] font-mono text-amber-400 bg-amber-500/10 px-[0.375rem] py-[0.125rem] rounded border border-amber-500/20", children: t2("settings.fertility.phenotypeInactiveBadge") }) }) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[0.6875rem] font-mono text-purple-400 bg-purple-500/10 px-[0.375rem] py-[0.125rem] rounded border border-purple-500/20", children: t2("settings.fertility.formulaBadge") })
+                        ] }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-[0.5rem] text-xs font-mono", children: [
+                          /* @__PURE__ */ jsxRuntimeExports.jsx(
+                            AppTooltip,
+                            {
+                              content: isBirth100 ? disabledTooltip : t2("settings.fertility.phenotypeBaseTooltip"),
+                              children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                                "div",
+                                {
+                                  className: `flex items-center gap-[0.25rem] bg-panel-raised border border-border-subtle rounded px-[0.5rem] py-[0.25rem] ${isBirth100 ? "cursor-not-allowed opacity-50" : "focus-within:border-border-accent"}`,
+                                  children: [
+                                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[0.625rem] text-foreground-muted uppercase tracking-wider font-sans", children: t2("settings.fertility.formulaBaseLabel") }),
+                                    /* @__PURE__ */ jsxRuntimeExports.jsx(
+                                      "input",
+                                      {
+                                        type: "number",
+                                        disabled: isBirth100,
+                                        min: 0,
+                                        max: 100,
+                                        step: 1,
+                                        value: cleanNum(settings2.paternityPhenotypeBaseChance, 15),
+                                        onChange: (e) => updateSetting(
+                                          "paternityPhenotypeBaseChance",
+                                          Math.max(0, Math.min(100, Number(e.target.value)))
+                                        ),
+                                        className: "w-11 bg-transparent text-right font-semibold text-foreground-primary focus:outline-none disabled:cursor-not-allowed"
+                                      }
+                                    ),
+                                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-muted", children: unitPercent })
+                                  ]
+                                }
+                              )
+                            }
+                          ),
+                          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-muted font-bold text-sm", children: "+" }),
+                          /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                            "div",
+                            {
+                              className: `flex items-center gap-[0.375rem] bg-panel-raised/50 border border-border-subtle/60 rounded px-[0.5rem] py-[0.25rem] ${isBirth100 ? "opacity-50" : ""}`,
+                              children: [
+                                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-muted", children: "(" }),
+                                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-accent text-[0.6875rem] font-sans font-medium", children: t2("settings.fertility.formulaDaysLabel") }),
+                                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-muted", children: "×" }),
+                                /* @__PURE__ */ jsxRuntimeExports.jsx(
+                                  AppTooltip,
+                                  {
+                                    content: isBirth100 ? disabledTooltip : t2("settings.fertility.phenotypeDailyTooltip"),
+                                    children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                                      "div",
+                                      {
+                                        className: `flex items-center gap-[0.125rem] bg-panel-raised border border-border-subtle rounded px-[0.375rem] py-[0.125rem] ${isBirth100 ? "cursor-not-allowed" : "focus-within:border-border-accent"}`,
+                                        children: [
+                                          /* @__PURE__ */ jsxRuntimeExports.jsx(
+                                            "input",
+                                            {
+                                              type: "number",
+                                              disabled: isBirth100,
+                                              min: 0,
+                                              max: 20,
+                                              step: 0.5,
+                                              value: cleanNum(settings2.paternityPhenotypeDailyGrowth, 4),
+                                              onChange: (e) => updateSetting(
+                                                "paternityPhenotypeDailyGrowth",
+                                                Math.max(0, Math.min(20, Number(e.target.value)))
+                                              ),
+                                              className: "w-12 bg-transparent text-right font-semibold text-foreground-primary focus:outline-none disabled:cursor-not-allowed"
+                                            }
+                                          ),
+                                          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-muted text-[0.6875rem]", children: unitPercentPerDay })
+                                        ]
+                                      }
+                                    )
+                                  }
+                                ),
+                                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-muted", children: ")" })
+                              ]
+                            }
+                          ),
+                          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-muted font-semibold text-xs", children: t2("settings.fertility.formulaMaxCapPrefix") }),
+                          /* @__PURE__ */ jsxRuntimeExports.jsx(
+                            AppTooltip,
+                            {
+                              content: isBirth100 ? disabledTooltip : t2("settings.fertility.phenotypeMaxTooltip"),
+                              children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                                "div",
+                                {
+                                  className: `flex items-center gap-[0.25rem] bg-panel-raised border border-border-subtle rounded px-[0.5rem] py-[0.25rem] ${isBirth100 ? "cursor-not-allowed opacity-50" : "focus-within:border-border-accent"}`,
+                                  children: [
+                                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[0.625rem] text-foreground-muted uppercase tracking-wider font-sans", children: t2("settings.fertility.formulaMaxLabel") }),
+                                    /* @__PURE__ */ jsxRuntimeExports.jsx(
+                                      "input",
+                                      {
+                                        type: "number",
+                                        disabled: isBirth100,
+                                        min: 0,
+                                        max: 100,
+                                        step: 1,
+                                        value: cleanNum(settings2.paternityPhenotypeMaxChance, 80),
+                                        onChange: (e) => updateSetting(
+                                          "paternityPhenotypeMaxChance",
+                                          Math.max(0, Math.min(100, Number(e.target.value)))
+                                        ),
+                                        className: "w-11 bg-transparent text-right font-semibold text-foreground-primary focus:outline-none disabled:cursor-not-allowed"
+                                      }
+                                    ),
+                                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-muted", children: unitPercent })
+                                  ]
+                                }
+                              )
+                            }
+                          )
+                        ] }),
+                        isBirth100 ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[0.6875rem] text-amber-400/80", children: t2("settings.fertility.phenotypeInactiveHelp") }) : /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[0.6875rem] text-foreground-muted", children: t2("settings.fertility.phenotypeActiveHelp") })
                       ]
                     }
-                  ),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-muted font-semibold text-xs", children: t2("settings.fertility.formulaMaxCapPrefix") }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx(
-                    AppTooltip,
-                    {
-                      content: isBirth100 ? disabledTooltip : t2("settings.fertility.phenotypeMaxTooltip"),
-                      children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                        "div",
-                        {
-                          className: `flex items-center gap-[0.25rem] bg-panel-raised border border-border-subtle rounded px-[0.5rem] py-[0.25rem] ${isBirth100 ? "cursor-not-allowed opacity-50" : "focus-within:border-border-accent"}`,
-                          children: [
-                            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[0.625rem] text-foreground-muted uppercase tracking-wider font-sans", children: t2("settings.fertility.formulaMaxLabel") }),
-                            /* @__PURE__ */ jsxRuntimeExports.jsx(
-                              "input",
-                              {
-                                type: "number",
-                                disabled: isBirth100,
-                                min: 0,
-                                max: 100,
-                                step: 1,
-                                value: cleanNum(settings2.paternityPhenotypeMaxChance, 80),
-                                onChange: (e) => updateSetting(
-                                  "paternityPhenotypeMaxChance",
-                                  Math.max(0, Math.min(100, Number(e.target.value)))
-                                ),
-                                className: "w-11 bg-transparent text-right font-semibold text-foreground-primary focus:outline-none disabled:cursor-not-allowed"
-                              }
-                            ),
-                            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-muted", children: unitPercent })
-                          ]
-                        }
-                      )
-                    }
                   )
-                ] }),
-                isBirth100 ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[0.6875rem] text-amber-400/80", children: t2("settings.fertility.phenotypeInactiveHelp") }) : /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[0.6875rem] text-foreground-muted", children: t2("settings.fertility.phenotypeActiveHelp") })
-              ]
-            }
-          );
-        })()
-      ] }),
-      settings2.hasSkyrimNet && /* @__PURE__ */ jsxRuntimeExports.jsx(SectionCard, { title: t2("settings.fertility.aiMethodTitle"), icon: Bot, children: /* @__PURE__ */ jsxRuntimeExports.jsx(
-        SettingRow,
+                }
+              );
+            })()
+          ]
+        }
+      ),
+      settings2.hasSkyrimNet && /* @__PURE__ */ jsxRuntimeExports.jsx(
+        SettingsSectionCard,
         {
-          label: t2("settings.fertility.optOutLlmLabel"),
-          description: t2("settings.fertility.optOutLlmDesc"),
+          title: t2("settings.fertility.aiMethodTitle"),
+          icon: Bot,
+          searchKeywords: "fertility paternity",
           children: /* @__PURE__ */ jsxRuntimeExports.jsx(
-            ToggleSwitch,
+            SettingRow,
             {
-              checked: !!settings2.paternityForceDiceRolls,
-              onChange: (val) => updateSetting("paternityForceDiceRolls", val)
+              label: t2("settings.fertility.optOutLlmLabel"),
+              description: t2("settings.fertility.optOutLlmDesc"),
+              children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                ToggleSwitch,
+                {
+                  checked: !!settings2.paternityForceDiceRolls,
+                  onChange: (val) => updateSetting("paternityForceDiceRolls", val)
+                }
+              )
             }
           )
         }
-      ) }),
+      ),
       /* @__PURE__ */ jsxRuntimeExports.jsxs(
-        SectionCard,
+        SettingsSectionCard,
         {
           title: settings2.hasSkyrimNet ? settings2.paternityForceDiceRolls ? t2("settings.fertility.activeDiceTitle") : t2("settings.fertility.fallbackDiceTitle") : t2("settings.fertility.paternityDiceTitle"),
           icon: Dices,
+          searchKeywords: "fertility paternity",
           children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               SettingRow,
@@ -40220,7 +40371,7 @@ Defaulting to \`null\`.`;
       { value: 1, label: t2("settings.aiDialogue.genderSame") },
       { value: 2, label: t2("settings.aiDialogue.genderAll") }
     ];
-    return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-[1rem]", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(SectionCard, { title: t2("settings.aiDialogue.title"), icon: Bot, children: [
+    return /* @__PURE__ */ jsxRuntimeExports.jsx(jsxRuntimeExports.Fragment, { children: /* @__PURE__ */ jsxRuntimeExports.jsxs(SettingsSectionCard, { title: t2("settings.aiDialogue.title"), icon: Bot, children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(
         SettingRow,
         {
@@ -40262,6 +40413,7 @@ Defaulting to \`null\`.`;
     const { t: t2 } = useTranslation();
     const settings2 = useMarasStore((s) => s.settings);
     const updateSetting = useMarasStore((s) => s.updateSetting);
+    const { isSearching } = useSettingsSearch();
     const isGatedDisabled = !settings2.hasSkyrimNet;
     const toggleSimSlot = /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "flex items-center gap-[0.375rem] text-xs text-foreground-secondary cursor-pointer", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.skyrimNet.simulateToggleLabel") }),
@@ -40273,8 +40425,8 @@ Defaulting to \`null\`.`;
         }
       )
     ] });
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[1rem]", children: [
-      isGatedDisabled ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "bg-status-warning-soft border border-status-warning rounded-md p-[0.875rem] text-xs text-foreground-primary flex items-start gap-[0.5rem]", children: [
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+      !isSearching && (isGatedDisabled ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "bg-status-warning-soft border border-status-warning rounded-md p-[0.875rem] text-xs text-foreground-primary flex items-start gap-[0.5rem]", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "w-[1.25em] h-[1.25em] text-status-warning flex-shrink-0 mt-[0.125rem]" }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-semibold text-status-warning mb-[0.125rem]", children: settings2.simulateNoSkyrimNet ? t2("settings.skyrimNet.disabledSimTitle") : t2("settings.skyrimNet.notDetectedTitle") }),
@@ -40292,13 +40444,14 @@ Defaulting to \`null\`.`;
       ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "bg-status-success-soft border border-status-success rounded-md p-[0.625rem] text-xs text-foreground-primary flex items-center gap-[0.375rem]", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheckBig, { className: "w-[1.125em] h-[1.125em] text-status-success" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.skyrimNet.activeBanner") })
-      ] }),
+      ] })),
       /* @__PURE__ */ jsxRuntimeExports.jsx(
-        SectionCard,
+        SettingsSectionCard,
         {
           title: t2("settings.skyrimNet.actionDetectionTitle"),
           icon: Target,
           actionSlot: toggleSimSlot,
+          searchKeywords: "SkyrimNet",
           children: /* @__PURE__ */ jsxRuntimeExports.jsx(
             SettingRow,
             {
@@ -40327,40 +40480,48 @@ Defaulting to \`null\`.`;
           )
         }
       ),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(SectionCard, { title: t2("settings.skyrimNet.evalMemoryTitle"), icon: Brain, children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(
-          SettingRow,
-          {
-            label: t2("settings.skyrimNet.useDecisionsLabel"),
-            description: t2("settings.skyrimNet.useDecisionsDesc"),
-            disabled: isGatedDisabled,
-            children: /* @__PURE__ */ jsxRuntimeExports.jsx(
-              ToggleSwitch,
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        SettingsSectionCard,
+        {
+          title: t2("settings.skyrimNet.evalMemoryTitle"),
+          icon: Brain,
+          searchKeywords: "SkyrimNet",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              SettingRow,
               {
-                checked: settings2.skyrimnetUseDecisions ?? true,
-                onChange: (val) => updateSetting("skyrimnetUseDecisions", val),
-                disabled: isGatedDisabled
+                label: t2("settings.skyrimNet.useDecisionsLabel"),
+                description: t2("settings.skyrimNet.useDecisionsDesc"),
+                disabled: isGatedDisabled,
+                children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  ToggleSwitch,
+                  {
+                    checked: settings2.skyrimnetUseDecisions ?? true,
+                    onChange: (val) => updateSetting("skyrimnetUseDecisions", val),
+                    disabled: isGatedDisabled
+                  }
+                )
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              SettingRow,
+              {
+                label: t2("settings.skyrimNet.llmMemoriesLabel"),
+                description: t2("settings.skyrimNet.llmMemoriesDesc"),
+                disabled: isGatedDisabled,
+                children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  ToggleSwitch,
+                  {
+                    checked: settings2.skyrimnetUseLLMMemories ?? true,
+                    onChange: (val) => updateSetting("skyrimnetUseLLMMemories", val),
+                    disabled: isGatedDisabled
+                  }
+                )
               }
             )
-          }
-        ),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(
-          SettingRow,
-          {
-            label: t2("settings.skyrimNet.llmMemoriesLabel"),
-            description: t2("settings.skyrimNet.llmMemoriesDesc"),
-            disabled: isGatedDisabled,
-            children: /* @__PURE__ */ jsxRuntimeExports.jsx(
-              ToggleSwitch,
-              {
-                checked: settings2.skyrimnetUseLLMMemories ?? true,
-                onChange: (val) => updateSetting("skyrimnetUseLLMMemories", val),
-                disabled: isGatedDisabled
-              }
-            )
-          }
-        )
-      ] })
+          ]
+        }
+      )
     ] });
   };
   function nextTriState$1(flag, desired) {
@@ -40483,17 +40644,25 @@ Defaulting to \`null\`.`;
     const allSkyrimNpcs = useMarasStore((s) => s.allSkyrimNpcs);
     const fetchAllSkyrimNpcs = useMarasStore((s) => s.fetchAllSkyrimNpcs);
     const openNpcDetail = useMarasStore((s) => s.openNpcDetail);
+    const { tokens, isSearching } = useSettingsSearch();
     const [filterTab, setFilterTab] = reactExports.useState("overrides");
     const [searchQuery, setSearchQuery] = reactExports.useState("");
     const [visibleLimit, setVisibleLimit] = reactExports.useState(40);
     const [addSearch, setAddSearch] = reactExports.useState("");
     const [selectedAddNpcId, setSelectedAddNpcId] = reactExports.useState(null);
+    const hasFetchedRef = reactExports.useRef(false);
+    const questPatchesSearchText = `${t2("settings.compatibility.questPatchesTitle")} ${t2("settings.compatibility.noQuestPatches")} compatibility`;
+    const npcRulesSearchText = `${t2("settings.compatibility.npcRulesTitle")} ${t2("settings.compatibility.addNpcTitle")} ${t2("settings.compatibility.flagIgnoreInitialShort")} ${t2("settings.compatibility.flagIgnoreProposalShort")} ${t2("settings.compatibility.flagUseCustomVoiceShort")} compatibility`;
+    const autoDetectionSearchText = `${t2("settings.compatibility.autoDetectionTitle")} ${t2("settings.compatibility.autoCustomVoiceLabel")} ${t2("settings.compatibility.autoCustomVoiceDesc")} ${t2("settings.compatibility.autoDialogueExpansionLabel")} ${t2("settings.compatibility.autoDialogueExpansionDesc")} compatibility`;
+    const hasMatchingCompatSection = !isSearching || matchesSettingsTokens(tokens, autoDetectionSearchText) || matchesSettingsTokens(tokens, questPatchesSearchText) || matchesSettingsTokens(tokens, npcRulesSearchText);
     reactExports.useEffect(() => {
+      if (!hasMatchingCompatSection || hasFetchedRef.current) return;
+      hasFetchedRef.current = true;
       fetchCompatibilityData();
       if (allSkyrimNpcs.length === 0) {
         fetchAllSkyrimNpcs();
       }
-    }, [fetchCompatibilityData, fetchAllSkyrimNpcs, allSkyrimNpcs.length]);
+    }, [hasMatchingCompatSection, fetchCompatibilityData, fetchAllSkyrimNpcs, allSkyrimNpcs.length]);
     const handleToggleFlag = reactExports.useCallback(
       (formId, flag, value) => {
         setNpcFlag(formId, flag, value);
@@ -40568,12 +40737,13 @@ Defaulting to \`null\`.`;
         (r2) => areSameFormId(r2.formId, selectedAddNpcId) || areSameFormId(r2.baseFormId, selectedAddNpcId)
       ) ?? null;
     }, [npcRules, selectedAddNpcId]);
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[1rem]", children: [
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(
-        SectionCard,
+        SettingsSectionCard,
         {
           title: t2("settings.compatibility.autoDetectionTitle"),
           icon: Sparkles,
+          searchKeywords: "compatibility",
           actionSlot: /* @__PURE__ */ jsxRuntimeExports.jsxs(
             Button,
             {
@@ -40622,12 +40792,13 @@ Defaulting to \`null\`.`;
         }
       ),
       /* @__PURE__ */ jsxRuntimeExports.jsx(
-        SectionCard,
+        SettingsSectionCard,
         {
           title: t2("settings.compatibility.questPatchesTitle"),
           icon: ScrollText,
           subtitle: t2("settings.compatibility.activeCount", { count: questEvents.length }),
-          children: questEvents.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-foreground-muted py-[0.5rem]", children: t2("settings.compatibility.noQuestPatches") }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-[0.5rem]", children: questEvents.map((qe2) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          searchKeywords: "compatibility",
+          children: /* @__PURE__ */ jsxRuntimeExports.jsx(SearchableSettingBlock, { searchText: questPatchesSearchText, children: questEvents.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-foreground-muted py-[0.5rem]", children: t2("settings.compatibility.noQuestPatches") }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-[0.5rem]", children: questEvents.map((qe2) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
             "div",
             {
               className: "p-[0.625rem] rounded-md bg-panel-inset border border-border-subtle space-y-[0.5rem]",
@@ -40701,16 +40872,17 @@ Defaulting to \`null\`.`;
               ]
             },
             qe2.ruleKey
-          )) })
+          )) }) })
         }
       ),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(
-        SectionCard,
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        SettingsSectionCard,
         {
           title: t2("settings.compatibility.npcRulesTitle"),
           icon: UserCog,
           subtitle: t2("settings.compatibility.managedCount", { count: npcRules.length }),
-          children: [
+          searchKeywords: "compatibility",
+          children: /* @__PURE__ */ jsxRuntimeExports.jsxs(SearchableSettingBlock, { searchText: npcRulesSearchText, children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.625rem] rounded-md bg-panel-inset border border-border-subtle space-y-[0.5rem] mb-[0.75rem]", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.375rem] text-xs font-semibold text-foreground-primary", children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { className: "w-[1em] h-[1em] text-accent" }),
@@ -40879,7 +41051,7 @@ Defaulting to \`null\`.`;
                 }
               ) })
             ] })
-          ]
+          ] })
         }
       )
     ] });
@@ -40895,6 +41067,7 @@ Defaulting to \`null\`.`;
     const dumpNPCIndex = useMarasStore((s) => s.dumpNPCIndex);
     const isDumpingNPCIndex = useMarasStore((s) => s.isDumpingNPCIndex);
     const lastNPCIndexDumpResult = useMarasStore((s) => s.lastNPCIndexDumpResult);
+    const { isSearching } = useSettingsSearch();
     const logLevelOptions = [
       { value: 0, label: t2("settings.cheats.logLevelTrace") },
       { value: 1, label: t2("settings.cheats.logLevelDebug") },
@@ -40908,8 +41081,8 @@ Defaulting to \`null\`.`;
       { value: 1, label: t2("settings.cheats.logDestConsole") },
       { value: 2, label: t2("settings.cheats.logDestScreen") }
     ];
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[1rem]", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(SectionCard, { title: t2("settings.cheats.debugTitle"), icon: Wrench, children: [
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(SettingsSectionCard, { title: t2("settings.cheats.debugTitle"), icon: Wrench, children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           SettingRow,
           {
@@ -41004,7 +41177,7 @@ Defaulting to \`null\`.`;
           }
         )
       ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(SectionCard, { title: t2("settings.cheats.exportTitle"), icon: Database, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(SettingsSectionCard, { title: t2("settings.cheats.exportTitle"), icon: Database, children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           SettingRow,
           {
@@ -41028,41 +41201,47 @@ Defaulting to \`null\`.`;
             )
           }
         ),
-        lastDumpResult && /* @__PURE__ */ jsxRuntimeExports.jsxs(
-          "div",
+        lastDumpResult && /* @__PURE__ */ jsxRuntimeExports.jsx(
+          SearchableSettingBlock,
           {
-            className: `mx-3 mb-3 p-3 rounded-md text-xs border ${lastDumpResult.success ? "bg-status-married/10 border-status-married/30 text-foreground-primary" : "bg-red-500/10 border-red-500/30 text-red-400"}`,
-            children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 font-semibold", children: [
-                lastDumpResult.success ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "w-4 h-4 text-status-married flex-shrink-0" }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-status-married", children: t2("settings.cheats.dumpDataSuccess") })
-                ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx(CircleAlert, { className: "w-4 h-4 text-red-400 flex-shrink-0" }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-red-400", children: t2("settings.cheats.dumpDataFailed") })
-                ] }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[0.6875rem] text-foreground-muted ml-auto font-normal", children: lastDumpResult.timestamp })
-              ] }),
-              lastDumpResult.success ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-2 space-y-1 text-[0.6875rem] text-foreground-secondary", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-foreground-muted", children: [
-                    t2("settings.cheats.savedFilePrefix"),
-                    " "
+            searchText: `${t2("settings.cheats.dumpDataLabel")} ${t2("settings.cheats.dumpDataDesc")}`,
+            children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "div",
+              {
+                className: `mx-3 mb-3 p-3 rounded-md text-xs border ${lastDumpResult.success ? "bg-status-married/10 border-status-married/30 text-foreground-primary" : "bg-red-500/10 border-red-500/30 text-red-400"}`,
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 font-semibold", children: [
+                    lastDumpResult.success ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "w-4 h-4 text-status-married flex-shrink-0" }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-status-married", children: t2("settings.cheats.dumpDataSuccess") })
+                    ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(CircleAlert, { className: "w-4 h-4 text-red-400 flex-shrink-0" }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-red-400", children: t2("settings.cheats.dumpDataFailed") })
+                    ] }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[0.6875rem] text-foreground-muted ml-auto font-normal", children: lastDumpResult.timestamp })
                   ] }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono text-accent-bright select-all font-medium", children: lastDumpResult.fileName || lastDumpResult.filePath })
-                ] }),
-                lastDumpResult.absolutePath && /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: lastDumpResult.absolutePath, children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "truncate", children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-foreground-muted", children: [
-                    t2("settings.cheats.fullPathPrefix"),
-                    " "
-                  ] }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono text-foreground-muted select-all", children: lastDumpResult.absolutePath })
-                ] }) })
-              ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-1 text-[0.6875rem] text-red-300", children: lastDumpResult.error || t2("settings.cheats.dumpDataUnknownError") })
-            ]
+                  lastDumpResult.success ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-2 space-y-1 text-[0.6875rem] text-foreground-secondary", children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-foreground-muted", children: [
+                        t2("settings.cheats.savedFilePrefix"),
+                        " "
+                      ] }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono text-accent-bright select-all font-medium", children: lastDumpResult.fileName || lastDumpResult.filePath })
+                    ] }),
+                    lastDumpResult.absolutePath && /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: lastDumpResult.absolutePath, children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "truncate", children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-foreground-muted", children: [
+                        t2("settings.cheats.fullPathPrefix"),
+                        " "
+                      ] }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono text-foreground-muted select-all", children: lastDumpResult.absolutePath })
+                    ] }) })
+                  ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-1 text-[0.6875rem] text-red-300", children: lastDumpResult.error || t2("settings.cheats.dumpDataUnknownError") })
+                ]
+              }
+            )
           }
         ),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "border-t border-border-subtle/50 my-2" }),
+        !isSearching && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "border-t border-border-subtle/50 my-2" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           SettingRow,
           {
@@ -41086,45 +41265,51 @@ Defaulting to \`null\`.`;
             )
           }
         ),
-        lastNPCIndexDumpResult && /* @__PURE__ */ jsxRuntimeExports.jsxs(
-          "div",
+        lastNPCIndexDumpResult && /* @__PURE__ */ jsxRuntimeExports.jsx(
+          SearchableSettingBlock,
           {
-            className: `mx-3 mb-3 p-3 rounded-md text-xs border ${lastNPCIndexDumpResult.success ? "bg-status-married/10 border-status-married/30 text-foreground-primary" : "bg-red-500/10 border-red-500/30 text-red-400"}`,
-            children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 font-semibold", children: [
-                lastNPCIndexDumpResult.success ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "w-4 h-4 text-status-married flex-shrink-0" }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-status-married", children: t2("settings.cheats.dumpNpcIndexSuccess") })
-                ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx(CircleAlert, { className: "w-4 h-4 text-red-400 flex-shrink-0" }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-red-400", children: t2("settings.cheats.dumpNpcIndexFailed") })
-                ] }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[0.6875rem] text-foreground-muted ml-auto font-normal", children: lastNPCIndexDumpResult.timestamp })
-              ] }),
-              lastNPCIndexDumpResult.success ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-2 space-y-1 text-[0.6875rem] text-foreground-secondary", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-foreground-muted", children: [
-                    t2("settings.cheats.savedFilePrefix"),
-                    " "
+            searchText: `${t2("settings.cheats.dumpNpcIndexLabel")} ${t2("settings.cheats.dumpNpcIndexDesc")}`,
+            children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "div",
+              {
+                className: `mx-3 mb-3 p-3 rounded-md text-xs border ${lastNPCIndexDumpResult.success ? "bg-status-married/10 border-status-married/30 text-foreground-primary" : "bg-red-500/10 border-red-500/30 text-red-400"}`,
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 font-semibold", children: [
+                    lastNPCIndexDumpResult.success ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "w-4 h-4 text-status-married flex-shrink-0" }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-status-married", children: t2("settings.cheats.dumpNpcIndexSuccess") })
+                    ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(CircleAlert, { className: "w-4 h-4 text-red-400 flex-shrink-0" }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-red-400", children: t2("settings.cheats.dumpNpcIndexFailed") })
+                    ] }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[0.6875rem] text-foreground-muted ml-auto font-normal", children: lastNPCIndexDumpResult.timestamp })
                   ] }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono text-accent-bright select-all font-medium", children: lastNPCIndexDumpResult.fileName || lastNPCIndexDumpResult.filePath })
-                ] }),
-                lastNPCIndexDumpResult.totalNPCs !== void 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-foreground-muted", children: [
-                    t2("settings.cheats.totalIndexedNpcsPrefix"),
-                    " "
-                  ] }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono text-foreground-primary font-medium", children: lastNPCIndexDumpResult.totalNPCs.toLocaleString() })
-                ] }),
-                lastNPCIndexDumpResult.absolutePath && /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: lastNPCIndexDumpResult.absolutePath, children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "truncate", children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-foreground-muted", children: [
-                    t2("settings.cheats.fullPathPrefix"),
-                    " "
-                  ] }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono text-foreground-muted select-all", children: lastNPCIndexDumpResult.absolutePath })
-                ] }) })
-              ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-1 text-[0.6875rem] text-red-300", children: lastNPCIndexDumpResult.error || t2("settings.cheats.dumpNpcIndexUnknownError") })
-            ]
+                  lastNPCIndexDumpResult.success ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-2 space-y-1 text-[0.6875rem] text-foreground-secondary", children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-foreground-muted", children: [
+                        t2("settings.cheats.savedFilePrefix"),
+                        " "
+                      ] }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono text-accent-bright select-all font-medium", children: lastNPCIndexDumpResult.fileName || lastNPCIndexDumpResult.filePath })
+                    ] }),
+                    lastNPCIndexDumpResult.totalNPCs !== void 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-foreground-muted", children: [
+                        t2("settings.cheats.totalIndexedNpcsPrefix"),
+                        " "
+                      ] }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono text-foreground-primary font-medium", children: lastNPCIndexDumpResult.totalNPCs.toLocaleString() })
+                    ] }),
+                    lastNPCIndexDumpResult.absolutePath && /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: lastNPCIndexDumpResult.absolutePath, children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "truncate", children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-foreground-muted", children: [
+                        t2("settings.cheats.fullPathPrefix"),
+                        " "
+                      ] }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono text-foreground-muted select-all", children: lastNPCIndexDumpResult.absolutePath })
+                    ] }) })
+                  ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-1 text-[0.6875rem] text-red-300", children: lastNPCIndexDumpResult.error || t2("settings.cheats.dumpNpcIndexUnknownError") })
+                ]
+              }
+            )
           }
         )
       ] })
@@ -41161,9 +41346,21 @@ Defaulting to \`null\`.`;
     const { isNarrow } = useWindowLayout();
     const activeSubSection = useMarasStore((s) => s.activeSubSection);
     const setActiveSubSection = useMarasStore((s) => s.setActiveSubSection);
+    const hasSkyrimNet = useMarasStore((s) => Boolean(s.settings.hasSkyrimNet));
+    const useLLM = useMarasStore((s) => s.matchmakingSettings.useLLM ?? true);
     const [searchQuery, setSearchQuery] = reactExports.useState("");
+    const [hasNoMatches, setHasNoMatches] = reactExports.useState(false);
+    const resultsRef = reactExports.useRef(null);
     const activeDomain = resolveDomainId(activeSubSection);
     const isSearching = searchQuery.trim().length > 0;
+    reactExports.useLayoutEffect(() => {
+      var _a2;
+      if (!isSearching) {
+        setHasNoMatches(false);
+        return;
+      }
+      setHasNoMatches((((_a2 = resultsRef.current) == null ? void 0 : _a2.childElementCount) ?? 0) === 0);
+    }, [isSearching, searchQuery, hasSkyrimNet, useLLM]);
     const domains = [
       {
         id: "general",
@@ -41194,28 +41391,28 @@ Defaulting to \`null\`.`;
     const renderDomainContent = (domain) => {
       switch (domain) {
         case "general":
-          return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[1rem]", children: [
+          return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(GeneralSettings, {}),
             /* @__PURE__ */ jsxRuntimeExports.jsx(ConfirmationSettings, {})
           ] });
         case "agency":
-          return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[1rem]", children: [
+          return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(MatchmakingSettings, {}),
             /* @__PURE__ */ jsxRuntimeExports.jsx(PartnerAgencySettings, {}),
             /* @__PURE__ */ jsxRuntimeExports.jsx(ScenesSettings, {})
           ] });
         case "family":
-          return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[1rem]", children: [
+          return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(ChildrenSettings, {}),
             /* @__PURE__ */ jsxRuntimeExports.jsx(FertilitySettings, {})
           ] });
         case "ai":
-          return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[1rem]", children: [
+          return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(AIDialogueSettings, {}),
             /* @__PURE__ */ jsxRuntimeExports.jsx(SkyrimNetSettings, {})
           ] });
         case "debug":
-          return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[1rem]", children: [
+          return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(CompatibilitySettings, {}),
             /* @__PURE__ */ jsxRuntimeExports.jsx(CheatsSettings, {})
           ] });
@@ -41223,15 +41420,27 @@ Defaulting to \`null\`.`;
     };
     return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col h-full w-full gap-[0.875rem] overflow-hidden", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-[0.75rem] pb-[0.625rem] border-b border-border-divider shrink-0", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(
-          SearchInput,
-          {
-            value: searchQuery,
-            onChange: setSearchQuery,
-            placeholder: t2("settings.searchPlaceholder"),
-            className: "flex-1 min-w-[14rem] max-w-[28rem]"
-          }
-        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.375rem] flex-1 min-w-[14rem] max-w-[28rem]", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            SearchInput,
+            {
+              value: searchQuery,
+              onChange: setSearchQuery,
+              placeholder: t2("settings.searchPlaceholder"),
+              className: "flex-1"
+            }
+          ),
+          isSearching && /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("shared.close"), children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "button",
+            {
+              type: "button",
+              onClick: () => setSearchQuery(""),
+              "aria-label": t2("shared.close"),
+              className: "h-[2rem] w-[2rem] shrink-0 inline-flex items-center justify-center rounded-md bg-panel-inset border border-border-subtle text-foreground-muted hover:text-accent-bright hover:border-border-accent transition-colors cursor-pointer",
+              children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "w-[0.95em] h-[0.95em]" })
+            }
+          ) })
+        ] }),
         isSearching && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "rpg-label cq-hide-narrow", children: t2("settings.searchActiveHint") })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "cq-settings-layout flex-1 min-h-0", children: [
@@ -41267,25 +41476,25 @@ Defaulting to \`null\`.`;
             })
           }
         ),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(SettingsSearchProvider, { query: searchQuery, children: /* @__PURE__ */ jsxRuntimeExports.jsx(ScrollArea, { className: "h-full w-full min-h-0", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
-          "div",
-          {
-            className: `max-w-[54rem] pb-[2rem] space-y-[1rem] ${isSearching ? "settings-search-active" : ""}`,
-            children: isSearching ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(GeneralSettings, {}),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(ConfirmationSettings, {}),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(MatchmakingSettings, {}),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(PartnerAgencySettings, {}),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(ScenesSettings, {}),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(ChildrenSettings, {}),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(FertilitySettings, {}),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(AIDialogueSettings, {}),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(SkyrimNetSettings, {}),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(CompatibilitySettings, {}),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(CheatsSettings, {})
-            ] }) : renderDomainContent(activeDomain)
-          }
-        ) }) })
+        /* @__PURE__ */ jsxRuntimeExports.jsx(SettingsSearchProvider, { query: searchQuery, children: /* @__PURE__ */ jsxRuntimeExports.jsx(ScrollArea, { className: "h-full w-full min-h-0", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "max-w-[54rem] pb-[2rem]", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { ref: resultsRef, className: "space-y-[1rem]", children: isSearching ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(GeneralSettings, {}),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(ConfirmationSettings, {}),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(MatchmakingSettings, {}),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(PartnerAgencySettings, {}),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(ScenesSettings, {}),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(ChildrenSettings, {}),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(FertilitySettings, {}),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(AIDialogueSettings, {}),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(SkyrimNetSettings, {}),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(CompatibilitySettings, {}),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(CheatsSettings, {})
+          ] }) : renderDomainContent(activeDomain) }),
+          isSearching && hasNoMatches && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "obs-plate p-[2rem] text-center flex flex-col items-center gap-[0.625rem]", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Search, { className: "w-[1.5rem] h-[1.5rem] text-foreground-muted opacity-60" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-foreground-secondary", children: t2("shared.emptyList") })
+          ] })
+        ] }) }) })
       ] })
     ] });
   };

@@ -2,8 +2,9 @@ import React from 'react'
 import { useMarasStore } from '../../store/useMarasStore'
 import { useTranslation } from '../../i18n'
 import { SettingRow } from './SettingRow'
+import { SettingsSectionCard } from './SettingsSectionCard'
+import { useSettingsSearch } from './SettingsSearchContext'
 import { ToggleSwitch } from '../shared/ToggleSwitch'
-import { SectionCard } from '../shared/SectionCard'
 import { Users, HeartHandshake, UserMinus, Lock, Info } from 'lucide-react'
 
 export const ConfirmationSettings: React.FC = () => {
@@ -11,36 +12,39 @@ export const ConfirmationSettings: React.FC = () => {
   void tp
   const settings = useMarasStore((s) => s.settings)
   const updateSetting = useMarasStore((s) => s.updateSetting)
+  const { isSearching } = useSettingsSearch()
 
   const masterEnabled = settings.enableConfirmationModal ?? true
   const isMasterDisabled = !masterEnabled
 
   return (
-    <div className="space-y-[1rem]">
+    <>
       {/* Information Banner */}
-      <div className="bg-panel-raised border border-border-divider rounded-md p-[0.75rem] text-xs text-foreground-secondary flex items-start gap-[0.5rem]">
-        <Info className="w-[1.25em] h-[1.25em] text-accent flex-shrink-0 mt-[0.125rem]" />
-        <div className="flex-1 space-y-[0.25rem]">
-          <div className="font-semibold text-foreground-primary">
-            {t('settings.confirmations.bannerTitle')}
-          </div>
-          <div>
-            {t('settings.confirmations.bannerDesc')}
-            {settings.hasSkyrimNet ? (
-              <span className="text-accent-bright block mt-[0.125rem]">
-                {t('settings.confirmations.bannerSkyrimNet')}
-              </span>
-            ) : (
-              <span className="text-foreground-muted block mt-[0.125rem]">
-                {t('settings.confirmations.bannerStandard')}
-              </span>
-            )}
+      {!isSearching && (
+        <div className="bg-panel-raised border border-border-divider rounded-md p-[0.75rem] text-xs text-foreground-secondary flex items-start gap-[0.5rem]">
+          <Info className="w-[1.25em] h-[1.25em] text-accent flex-shrink-0 mt-[0.125rem]" />
+          <div className="flex-1 space-y-[0.25rem]">
+            <div className="font-semibold text-foreground-primary">
+              {t('settings.confirmations.bannerTitle')}
+            </div>
+            <div>
+              {t('settings.confirmations.bannerDesc')}
+              {settings.hasSkyrimNet ? (
+                <span className="text-accent-bright block mt-[0.125rem]">
+                  {t('settings.confirmations.bannerSkyrimNet')}
+                </span>
+              ) : (
+                <span className="text-foreground-muted block mt-[0.125rem]">
+                  {t('settings.confirmations.bannerStandard')}
+                </span>
+              )}
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Master Toggle & Participant Rules */}
-      <SectionCard title={t('settings.confirmations.generalTitle')} icon={Users}>
+      <SettingsSectionCard title={t('settings.confirmations.generalTitle')} icon={Users}>
         <SettingRow
           label={t('settings.confirmations.enableMasterLabel')}
           description={t('settings.confirmations.enableMasterDesc')}
@@ -74,10 +78,10 @@ export const ConfirmationSettings: React.FC = () => {
             disabled={isMasterDisabled}
           />
         </SettingRow>
-      </SectionCard>
+      </SettingsSectionCard>
 
       {/* Status Change Confirmations */}
-      <SectionCard title={t('settings.confirmations.statusChangeTitle')} icon={HeartHandshake}>
+      <SettingsSectionCard title={t('settings.confirmations.statusChangeTitle')} icon={HeartHandshake}>
         <SettingRow
           label={t('settings.confirmations.confirmDatingLabel')}
           description={t('settings.confirmations.confirmDatingDesc')}
@@ -125,10 +129,10 @@ export const ConfirmationSettings: React.FC = () => {
             disabled={isMasterDisabled}
           />
         </SettingRow>
-      </SectionCard>
+      </SettingsSectionCard>
 
       {/* Breakup & Divorce Confirmations */}
-      <SectionCard title={t('settings.confirmations.breakupTitle')} icon={UserMinus}>
+      <SettingsSectionCard title={t('settings.confirmations.breakupTitle')} icon={UserMinus}>
         <SettingRow
           label={t('settings.confirmations.breakupDatingLabel')}
           description={t('settings.confirmations.breakupDatingDesc')}
@@ -188,10 +192,10 @@ export const ConfirmationSettings: React.FC = () => {
             disabled={isMasterDisabled}
           />
         </SettingRow>
-      </SectionCard>
+      </SettingsSectionCard>
 
       {/* Open Relationship Confirmations */}
-      <SectionCard title={t('settings.confirmations.openRelTitle')} icon={Lock}>
+      <SettingsSectionCard title={t('settings.confirmations.openRelTitle')} icon={Lock}>
         <SettingRow
           label={t('settings.confirmations.openRelLabel')}
           description={t('settings.confirmations.openRelDesc')}
@@ -215,7 +219,7 @@ export const ConfirmationSettings: React.FC = () => {
             disabled={isMasterDisabled}
           />
         </SettingRow>
-      </SectionCard>
-    </div>
+      </SettingsSectionCard>
+    </>
   )
 }

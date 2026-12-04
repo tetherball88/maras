@@ -1,7 +1,7 @@
 import React from 'react'
-import { useSettingsSearchQuery } from './SettingsSearchContext'
+import { matchesSettingsTokens, useSettingsSearch } from './SettingsSearchContext'
 
-interface SettingRowProps {
+export interface SettingRowProps {
   label: string
   description?: string
   disabled?: boolean
@@ -14,17 +14,15 @@ export const SettingRow: React.FC<SettingRowProps> = ({
   disabled = false,
   children,
 }) => {
-  const searchQuery = useSettingsSearchQuery().trim().toLowerCase()
-  if (searchQuery) {
-    const haystack = `${label} ${description || ''}`.toLowerCase()
-    if (!haystack.includes(searchQuery)) {
+  const { tokens, isSearching, sectionMatched, sectionText } = useSettingsSearch()
+  if (isSearching && !sectionMatched) {
+    if (!matchesSettingsTokens(tokens, sectionText, label, description)) {
       return null
     }
   }
 
   return (
     <div
-      data-setting-row="true"
       className={`cq-setting-row py-[0.6875rem] px-[0.25rem] border-b border-border-divider last:border-b-0 ${
         disabled ? 'opacity-50' : ''
       }`}
