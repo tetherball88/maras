@@ -4,6 +4,7 @@
 #include "maras/engine/ActorService.h"
 #include "maras/engine/EngineLogging.h"
 #include "maras/engine/FormCache.h"
+#include "maras/engine/FormUtils.h"
 #include "maras/engine/HouseholdEngineOps.h"
 #include "maras/engine/SpatialWorldIndex.h"
 #include "maras/foundation/StringUtils.h"
@@ -34,7 +35,7 @@ namespace MARAS::Engine {
             if (const char* name = form->GetName(); name && name[0] != '\0') {
                 return name;
             }
-            if (const char* edid = form->GetFormEditorID(); edid && edid[0] != '\0') {
+            if (const char* edid = Utils::GetFormEditorIDCStr(form); edid && edid[0] != '\0') {
                 return edid;
             }
             return std::format("{:08X}", form->GetFormID());
@@ -167,7 +168,7 @@ namespace MARAS::Engine {
             if (!acti) {
                 return false;
             }
-            if (const char* edid = acti->GetFormEditorID(); edid && edid[0] != '\0') {
+            if (const char* edid = Utils::GetFormEditorIDCStr(acti); edid && edid[0] != '\0') {
                 const std::string lower = Foundation::StringUtils::ToLowerStd(edid);
                 if (lower.find("shrine") != std::string::npos || lower.find("altar") != std::string::npos) {
                     return true;
@@ -188,7 +189,7 @@ namespace MARAS::Engine {
             if (std::popcount(slotBits) >= 2) {
                 return true;
             }
-            if (const char* edid = furn->GetFormEditorID(); edid && edid[0] != '\0') {
+            if (const char* edid = Utils::GetFormEditorIDCStr(furn); edid && edid[0] != '\0') {
                 const std::string lower = Foundation::StringUtils::ToLowerStd(edid);
                 if (lower.find("double") != std::string::npos) {
                     return true;

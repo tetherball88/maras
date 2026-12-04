@@ -247,7 +247,7 @@ namespace MARAS::Bridge::Ui {
             }
             if (auto* actor = RE::TESForm::LookupByID<RE::Actor>(formID)) {
                 if (auto* currentPkg = actor->GetCurrentPackage()) {
-                    const char* edid = currentPkg->GetFormEditorID();
+                    const char* edid = MARAS::Utils::GetFormEditorIDCStr(currentPkg);
                     const char* name = currentPkg->GetName();
                     if (edid && edid[0] != '\0') {
                         return std::format("{}(0x{:08X})", edid, currentPkg->GetFormID());

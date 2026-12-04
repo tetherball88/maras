@@ -23,6 +23,7 @@ Whether you want a wholesome monogamous life with a doubled spouse buff, a caref
 - [UIExtensions](https://www.nexusmods.com/skyrimspecialedition/mods/17561)
 - [PapyrusUtil SE](https://www.nexusmods.com/skyrimspecialedition/mods/13048)
 - [powerofthree's Papyrus Extender](https://www.nexusmods.com/skyrimspecialedition/mods/22854)
+- [Native EditorID Fix](https://www.nexusmods.com/skyrimspecialedition/mods/85260) *(enables native EditorID lookups across NPCs, packages, factions, and furniture; falls back to powerofthree's Tweaks EditorID cache if absent)*
 
 **Optional Integrations (Highly Recommended, Totally Optional)**
 - 🤖 **[SkyrimNet](https://github.com/MinLL/SkyrimNet-GamePlugin/tree/main)** — Turns romance into real AI-powered conversations! Flirt, propose, negotiate open relationships, confess affairs, or let the AI play matchmaker for the entire province with custom voice acting.

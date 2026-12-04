@@ -1,8 +1,26 @@
 #include "maras/engine/FormUtils.h"
 
+#include <Windows.h>
+
 #include <charconv>
+#include <mutex>
 
 namespace MARAS::Utils {
+
+    namespace {
+        using Po3GetFormEditorIDFn = const char* (*)(std::uint32_t);
+
+        Po3GetFormEditorIDFn ResolvePo3GetFormEditorID() noexcept {
+            static std::once_flag once;
+            static Po3GetFormEditorIDFn fn = nullptr;
+            std::call_once(once, []() {
+                if (HMODULE mod = ::GetModuleHandleW(L"po3_Tweaks.dll")) {
+                    fn = reinterpret_cast<Po3GetFormEditorIDFn>(::GetProcAddress(mod, "GetFormEditorID"));
+                }
+            });
+            return fn;
+        }
+    }  // namespace
 
     ParsedFormKey ParseFormKey(std::string_view formKey) {
         // Expected format: "__formData|PluginName|0xFormID"
@@ -74,6 +92,43 @@ namespace MARAS::Utils {
 
     std::string FormIDToHexString(RE::FormID formID) {
         return fmt::format("0x{:08X}", formID);
+    }
+
+    bool HasNativeEditorIdFix() noexcept {
+        static std::once_flag once;
+        static bool loaded = false;
+        std::call_once(once, []() {
+            loaded = (::GetModuleHandleW(L"NativeEditorIDFix.dll") != nullptr);
+        });
+        return loaded;
+    }
+
+    bool HasPo3TweaksEditorIdCache() noexcept {
+        return ResolvePo3GetFormEditorID() != nullptr;
+    }
+
+    const char* GetFormEditorIDCStr(const RE::TESForm* form) noexcept {
+        if (!form) {
+            return "";
+        }
+        if (const char* native = form->GetFormEditorID(); native && native[0] != '\0') {
+            return native;
+        }
+        const RE::FormID id = form->GetFormID();
+        if (id == 0 || (id >> 24) == 0xFFu) {
+            return "";
+        }
+        if (const auto fn = ResolvePo3GetFormEditorID()) {
+            if (const char* cached = fn(id); cached && cached[0] != '\0') {
+                return cached;
+            }
+        }
+        return "";
+    }
+
+    std::string GetFormEditorID(const RE::TESForm* form) {
+        const char* edid = GetFormEditorIDCStr(form);
+        return (edid && edid[0] != '\0') ? std::string(edid) : std::string{};
     }
 
 }  // namespace MARAS::Utils

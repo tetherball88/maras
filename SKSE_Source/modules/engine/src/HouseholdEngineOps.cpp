@@ -6,6 +6,7 @@
 #include "maras/engine/EngineEventHooks.h"
 #include "maras/engine/FactionReconciler.h"
 #include "maras/engine/FormCache.h"
+#include "maras/engine/FormUtils.h"
 #include "maras/engine/GlobalVarReconciler.h"
 #include "maras/engine/PackageReconciler.h"
 #include "maras/engine/SpatialWorldIndex.h"
@@ -36,7 +37,7 @@ namespace MARAS {
             if (name && name[0] != '\0') {
                 return name;
             }
-            const char* edid = form->GetFormEditorID();
+            const char* edid = Utils::GetFormEditorIDCStr(form);
             if (edid && edid[0] != '\0') {
                 return edid;
             }

@@ -289,6 +289,7 @@ namespace MARAS::PapyrusInterface {
                 { "OStimNet.dll",           L"OStimNet.dll" },
                 { "Awww.dll",               L"Awww.dll" },
                 { "PrismaUI.dll",           L"PrismaUI.dll" },
+                { "NativeEditorIDFix.dll",  L"NativeEditorIDFix.dll" },
                 { "po3_Tweaks.dll",         L"po3_Tweaks.dll" },
                 { "po3_PapyrusExtender.dll",L"po3_PapyrusExtender.dll" },
                 { "PapyrusUtil.dll",        L"PapyrusUtil.dll" },

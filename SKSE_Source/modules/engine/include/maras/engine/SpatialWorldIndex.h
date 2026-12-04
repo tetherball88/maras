@@ -40,6 +40,7 @@ namespace MARAS {
         std::string nameDisplay{};         // Original display name
         bool isChild{ false };             // True if race flag kChild is set
         bool isUnique{ false };            // True if TESNPC kUnique flag was set
+        bool isInitiallyDisabled{ false }; // True if placed ref was disabled when indexed (cleared once observed enabled)
         std::uint8_t sex{ 0 };             // 0 = Male, 1 = Female
         std::string raceName{};            // Display race name
         std::string currentCell{};         // Current cell name if loaded
@@ -153,6 +154,8 @@ namespace MARAS {
         [[nodiscard]] std::string GetName(RE::FormID formID) const;
 
         [[nodiscard]] RE::Actor* GetActorFromFormId(RE::FormID formID) const;
+
+        [[nodiscard]] bool IsLoadedActor(RE::FormID refFormID) const;
 
         [[nodiscard]] std::vector<NPCEntry> SearchBySubstring(
             std::string_view query,

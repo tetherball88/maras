@@ -161,6 +161,7 @@ target_precompile_headers(maras_domain_household REUSE_FROM maras_foundation)
 add_library(maras_domain_agency STATIC
     modules/domain_agency/src/MatchmakingRules.cpp
     modules/domain_agency/src/MatchmakingValidationRules.cpp
+    modules/domain_agency/src/NpcCandidateRules.cpp
     modules/domain_agency/src/NpcMatchmaker.cpp
     modules/domain_agency/src/PartnerAgencyEvaluator.cpp
     modules/domain_agency/src/EncounterTemplate.cpp

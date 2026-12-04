@@ -2,6 +2,7 @@
 
 #include "maras/engine/EngineLogging.h"
 #include "maras/engine/FormCache.h"
+#include "maras/engine/FormUtils.h"
 #include "maras/foundation/StringUtils.h"
 
 #include <yaml-cpp/yaml.h>
@@ -116,7 +117,7 @@ namespace MARAS::Engine {
             if (const char* full = loc->GetFullName(); full && full[0] != '\0') {
                 return full;
             }
-            if (const char* edid = loc->GetFormEditorID(); edid && edid[0] != '\0') {
+            if (const char* edid = Utils::GetFormEditorIDCStr(loc); edid && edid[0] != '\0') {
                 return edid;
             }
             return {};

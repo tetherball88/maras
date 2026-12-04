@@ -267,6 +267,7 @@ namespace MARAS::Engine {
             "Awww",
             "SexLabUtil",
             "PapyrusUtil",
+            "NativeEditorIDFix",
             "po3_Tweaks",
             "po3_PapyrusExtender",
             "DynamicPersistentForms",

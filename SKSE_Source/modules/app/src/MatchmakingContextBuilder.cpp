@@ -3,6 +3,7 @@
 #include "maras/app/AppContext.h"
 #include "maras/app/RelationshipUseCases.h"
 #include "maras/domain/agency/MatchmakingValidationRules.h"
+#include "maras/domain/agency/NpcCandidateRules.h"
 #include "maras/engine/ActorEngineUtils.h"
 #include "maras/engine/ActorService.h"
 #include "maras/engine/ChildIdentityClassifier.h"
@@ -79,7 +80,7 @@ namespace MARAS::App {
             if (const char* name = loc->GetName(); name && name[0] != '\0') {
                 return name;
             }
-            if (const char* edid = loc->GetFormEditorID(); edid && edid[0] != '\0') {
+            if (const char* edid = Utils::GetFormEditorIDCStr(loc); edid && edid[0] != '\0') {
                 return edid;
             }
             return {};
@@ -90,10 +91,20 @@ namespace MARAS::App {
             if (const char* name = cell->GetName(); name && name[0] != '\0') {
                 return name;
             }
-            if (const char* edid = cell->GetFormEditorID(); edid && edid[0] != '\0') {
+            if (const std::string edid = Utils::GetFormEditorID(cell); !edid.empty()) {
                 return edid;
             }
             return {};
+        }
+
+        [[nodiscard]] bool IsHoldingOrDevCellRef(const RE::TESObjectCELL* cell) {
+            if (!cell) return false;
+            const std::string cellEdid = Foundation::StringUtils::ToLowerStd(Utils::GetFormEditorID(cell));
+            const char* rawName = cell->GetName();
+            const std::string cellName = (rawName && rawName[0] != '\0')
+                ? Foundation::StringUtils::ToLowerStd(rawName)
+                : std::string{};
+            return Domain::Agency::IsHoldingOrDevCell(cellEdid, cellName);
         }
 
         [[nodiscard]] bool HasWhitelistedHabitatKeyword(RE::BGSLocation* loc) {
@@ -447,7 +458,7 @@ namespace MARAS::App {
                 if (fid == 0 || fid == crimeFacA || fid == crimeFacB) continue;
                 if ((fid >> 24) == marasModByte) continue;
 
-                const char* edid = fA.faction->GetFormEditorID();
+                const char* edid = Utils::GetFormEditorIDCStr(fA.faction);
                 if (edid && edid[0] != '\0') {
                     const std::string edidLower = Foundation::StringUtils::ToLowerStd(edid);
                     if (edidLower.find("crime") != std::string::npos ||
@@ -504,31 +515,70 @@ namespace MARAS::App {
         if (id == 0 || id == kPlayerFormID || id == Foundation::kUnknownFatherRawId || IsSyntheticChildID(id)) {
             return false;
         }
+
+        Domain::Agency::MatchmakingRosterCandidateInput in{};
         Foundation::BaseId knownBase{};
         if (snap.actors) {
             if (const auto* prof = snap.actors->Find(Foundation::RefId{ id })) {
+                in.isRegistered = true;
                 knownBase = prof->baseId;
             }
         }
+
+        auto& idx = SpatialWorldIndex::GetSingleton();
+        const auto entry = idx.FindByFormID(id);
         if (knownBase.IsNull()) {
-            const RE::FormID idxBase = SpatialWorldIndex::GetSingleton().GetBaseID(id);
+            const RE::FormID idxBase = (entry && entry->baseFormID != 0) ? entry->baseFormID : idx.GetBaseID(id);
             if (idxBase != 0) {
                 knownBase = Foundation::BaseId{ idxBase };
             }
         }
-        if (snap.deceased && snap.deceased->IsDeceased(Foundation::ActorId{ id }, knownBase)) {
+
+        in.isDeceased = snap.deceased && snap.deceased->IsDeceased(Foundation::ActorId{ id }, knownBase);
+        if (in.isDeceased) {
             return false;
         }
+
+        RE::TESNPC* base = nullptr;
         if (auto* actor = RE::TESForm::LookupByID<RE::Actor>(id)) {
-            if (actor->IsDead() || actor->IsDeleted() || IsEffectiveChild(actor)) {
-                return false;
+            in.isDead = actor->IsDead();
+            in.isDeleted = actor->IsDeleted();
+            in.isDisabled = actor->IsDisabled();
+            in.isChild = IsEffectiveChild(actor);
+            in.isInHoldingCell = IsHoldingOrDevCellRef(actor->GetParentCell());
+            base = actor->GetActorBase();
+        } else {
+            auto* refr = RE::TESForm::LookupByID<RE::TESObjectREFR>(id);
+            if (refr) {
+                in.isDeleted = refr->IsDeleted();
+                in.isDisabled = refr->IsDisabled();
+                in.isInHoldingCell = IsHoldingOrDevCellRef(refr->GetParentCell());
             }
-            return true;
+            if (entry.has_value()) {
+                in.isChild = entry->isChild;
+                if (!refr) {
+                    in.isDisabled = entry->isInitiallyDisabled;
+                }
+                if (!in.isInHoldingCell && entry->placementCellID != 0) {
+                    in.isInHoldingCell = IsHoldingOrDevCellRef(
+                        RE::TESForm::LookupByID<RE::TESObjectCELL>(entry->placementCellID));
+                }
+            } else if (!refr) {
+                in.isValidFallback = ActorSvc::IsValid(id);
+            }
+            if (!knownBase.IsNull()) {
+                base = RE::TESForm::LookupByID<RE::TESNPC>(knownBase.raw());
+            }
         }
-        if (const auto entry = SpatialWorldIndex::GetSingleton().FindByFormID(id)) {
-            return !entry->isChild;
+
+        if (base) {
+            in.isSummonable = base->IsSummonable();
+            const auto aggr = base->GetAggressionLevel();
+            in.isVeryAggressiveOrFrenzied =
+                (aggr == RE::ACTOR_AGGRESSION::kVeryAggressive || aggr == RE::ACTOR_AGGRESSION::kFrenzied);
         }
-        return ActorSvc::IsValid(id);
+
+        return Domain::Agency::IsCandidateEligibleForMatchmakingRoster(in);
     }
 
     bool IsPairCheatingTransition(const State::WorldStateSnapshot& snap,
@@ -1153,10 +1203,14 @@ namespace MARAS::App {
         float currentGameDay,
         std::optional<std::size_t> maxSuggestionsOverride) {
         const auto& settings = *snap.settings;
-        const auto allEntries = SpatialWorldIndex::GetSingleton().GetAllEntries(NPCFilter::AdultOnly);
+        auto& idx = SpatialWorldIndex::GetSingleton();
+        const auto allEntries = idx.GetAllEntries(NPCFilter::AdultOnly);
 
-        std::ostringstream npcsStream;
-        std::size_t count = 0;
+        std::vector<const NPCEntry*> eligibleEntries;
+        std::vector<Domain::Agency::MatchmakingRosterDedupKey> dedupKeys;
+        eligibleEntries.reserve(allEntries.size());
+        dedupKeys.reserve(allEntries.size());
+
         for (const auto& entry : allEntries) {
             if (entry.refFormID == kPlayerFormID || entry.baseFormID == kPlayerFormID) {
                 continue;
@@ -1175,9 +1229,23 @@ namespace MARAS::App {
             if (Domain::Agency::IsNpcOnMatchmakingCooldown(snap, Foundation::ActorId{ actorRaw }, currentGameDay)) {
                 continue;
             }
-            if (count > 0) npcsStream << "\n";
-            npcsStream << FormatNpcRosterLine(entry, snap);
-            ++count;
+            eligibleEntries.push_back(&entry);
+            dedupKeys.push_back(Domain::Agency::MatchmakingRosterDedupKey{
+                .nameLower = entry.nameLower.empty()
+                    ? Foundation::StringUtils::ToLowerStd(entry.nameDisplay)
+                    : entry.nameLower,
+                .refFormID = actorRaw,
+                .isRegistered = snap.actors && snap.actors->IsRegisteredAdult(Foundation::RefId{ actorRaw }),
+                .isLoaded = idx.IsLoadedActor(actorRaw)
+            });
+        }
+
+        const auto selectedIndices = Domain::Agency::DeduplicateMatchmakingRosterIndices(dedupKeys);
+        std::ostringstream npcsStream;
+        const std::size_t count = selectedIndices.size();
+        for (std::size_t i = 0; i < count; ++i) {
+            if (i > 0) npcsStream << "\n";
+            npcsStream << FormatNpcRosterLine(*eligibleEntries[selectedIndices[i]], snap);
         }
 
         const std::size_t maxSuggestions = maxSuggestionsOverride.value_or(
@@ -1208,7 +1276,8 @@ namespace MARAS::App {
         RE::FormID targetNpcFormID,
         float currentGameDay) {
         const auto& settings = *snap.settings;
-        const auto allEntries = SpatialWorldIndex::GetSingleton().GetAllEntries(NPCFilter::AdultOnly);
+        auto& idx = SpatialWorldIndex::GetSingleton();
+        const auto allEntries = idx.GetAllEntries(NPCFilter::AdultOnly);
 
         const auto target = GetActorProfileSnapshot(targetNpcFormID);
         const Foundation::ActorId targetId{ targetNpcFormID };
@@ -1216,8 +1285,11 @@ namespace MARAS::App {
         const bool hasOpenMain = snap.relationships && snap.relationships->HasAnyOpenMainPair(targetId);
         const auto targetEligibility = Domain::Agency::GetEligibilityCategoryString(canFormMain, hasOpenMain);
 
-        std::ostringstream candStream;
-        std::size_t candCount = 0;
+        std::vector<const NPCEntry*> eligibleEntries;
+        std::vector<Domain::Agency::MatchmakingRosterDedupKey> dedupKeys;
+        eligibleEntries.reserve(allEntries.size());
+        dedupKeys.reserve(allEntries.size());
+
         for (const auto& entry : allEntries) {
             if (entry.refFormID == kPlayerFormID || entry.baseFormID == kPlayerFormID) continue;
             if (entry.refFormID == targetNpcFormID || entry.baseFormID == targetNpcFormID) continue;
@@ -1229,9 +1301,23 @@ namespace MARAS::App {
             if (!Domain::Agency::IsOrientationCompatible(settings.matchmakingOrientation, target.sexEnum, candSex)) {
                 continue;
             }
-            if (candCount > 0) candStream << "\n";
-            candStream << FormatNpcRosterLine(entry, snap);
-            ++candCount;
+            eligibleEntries.push_back(&entry);
+            dedupKeys.push_back(Domain::Agency::MatchmakingRosterDedupKey{
+                .nameLower = entry.nameLower.empty()
+                    ? Foundation::StringUtils::ToLowerStd(entry.nameDisplay)
+                    : entry.nameLower,
+                .refFormID = candRaw,
+                .isRegistered = snap.actors && snap.actors->IsRegisteredAdult(Foundation::RefId{ candRaw }),
+                .isLoaded = idx.IsLoadedActor(candRaw)
+            });
+        }
+
+        const auto selectedIndices = Domain::Agency::DeduplicateMatchmakingRosterIndices(dedupKeys);
+        std::ostringstream candStream;
+        const std::size_t candCount = selectedIndices.size();
+        for (std::size_t i = 0; i < candCount; ++i) {
+            if (i > 0) candStream << "\n";
+            candStream << FormatNpcRosterLine(*eligibleEntries[selectedIndices[i]], snap);
         }
 
         const auto targetOps = BuildTargetAllowedOperations(

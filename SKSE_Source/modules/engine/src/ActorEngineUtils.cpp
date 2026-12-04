@@ -3,6 +3,7 @@
 #include "maras/engine/ActorService.h"
 #include "maras/engine/FactionReconciler.h"
 #include "maras/engine/FormCache.h"
+#include "maras/engine/FormUtils.h"
 #include "maras/engine/PackageReconciler.h"
 #include "maras/engine/SpatialWorldIndex.h"
 #include "maras/foundation/StringUtils.h"
@@ -328,7 +329,7 @@ namespace MARAS::Utils {
             return true;
         }
 
-        if (const char* baseEdid = a_base->GetFormEditorID(); baseEdid && baseEdid[0] != '\0') {
+        if (const char* baseEdid = Utils::GetFormEditorIDCStr(a_base); baseEdid && baseEdid[0] != '\0') {
             if (Foundation::StringUtils::Contains(baseEdid, "manakin") ||
                 Foundation::StringUtils::Contains(baseEdid, "mannequin")) {
                 return true;
@@ -358,7 +359,7 @@ namespace MARAS::Utils {
             return true;
         }
 
-        if (const char* refEdid = a_actor->GetFormEditorID(); refEdid && refEdid[0] != '\0') {
+        if (const char* refEdid = Utils::GetFormEditorIDCStr(a_actor); refEdid && refEdid[0] != '\0') {
             if (Foundation::StringUtils::Contains(refEdid, "manakin") ||
                 Foundation::StringUtils::Contains(refEdid, "mannequin")) {
                 return true;

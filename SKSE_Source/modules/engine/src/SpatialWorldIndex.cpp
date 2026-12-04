@@ -1,5 +1,6 @@
 #include "maras/engine/SpatialWorldIndex.h"
 
+#include "maras/domain/agency/NpcCandidateRules.h"
 #include "maras/engine/ChildIdentityClassifier.h"
 #include "maras/engine/FormCache.h"
 #include "maras/engine/FormUtils.h"
@@ -154,11 +155,17 @@ namespace MARAS {
                     return n;
                 }
             }
-            const char* edid = form->GetFormEditorID();
-            if (edid && edid[0] != '\0') {
-                return edid;
-            }
-            return {};
+            return Utils::GetFormEditorID(form);
+        }
+
+        bool IsHoldingCell(const RE::TESObjectCELL* cell) {
+            if (!cell) return false;
+            const std::string cellEdid = Foundation::StringUtils::ToLowerStd(Utils::GetFormEditorID(cell));
+            const char* rawName = cell->GetName();
+            const std::string cellName = (rawName && rawName[0] != '\0')
+                ? Foundation::StringUtils::ToLowerStd(rawName)
+                : std::string{};
+            return Domain::Agency::IsHoldingOrDevCell(cellEdid, cellName);
         }
 
         std::string GetFormNameForLog(const RE::TESForm* form) {
@@ -210,10 +217,8 @@ namespace MARAS {
 
     std::string SpatialWorldIndex::GetEditorIDExclusionReason(std::string_view lowerEdid) const {
         if (lowerEdid.empty()) return "";
-        if (lowerEdid.find("clone") != std::string_view::npos) return "CloneEditorID";
-        if (lowerEdid.find("dead") != std::string_view::npos ||
-            lowerEdid.find("corpse") != std::string_view::npos) {
-            return "DeadEditorID";
+        if (const auto builtin = Domain::Agency::GetBuiltinExcludedEditorIdReason(lowerEdid); !builtin.empty()) {
+            return std::string(builtin);
         }
         if (m_excludeExactEditorIDs.contains(std::string(lowerEdid))) return "INI_ExcludeExactEditorID";
         for (const auto& pattern : m_excludeEditorIDPatterns) {
@@ -288,15 +293,6 @@ namespace MARAS {
             return false;
         }
 
-        if (base->IsGhost()) {
-            setReason("Ghost");
-            return false;
-        }
-        if (base->IsPreset()) {
-            setReason("ChargenPreset");
-            return false;
-        }
-
         if (!IsHumanoidActor(base)) {
             setReason("NonHumanoid");
             return false;
@@ -311,6 +307,25 @@ namespace MARAS {
             return false;
         }
 
+        const bool isExplicitlyIncluded =
+            m_iniIncludeForms.contains(baseID) || (refID != 0 && m_iniIncludeForms.contains(refID));
+        if (isExplicitlyIncluded) {
+            return true;
+        }
+
+        if (base->IsGhost()) {
+            setReason("Ghost");
+            return false;
+        }
+        if (base->IsPreset()) {
+            setReason("ChargenPreset");
+            return false;
+        }
+        if (base->IsSummonable()) {
+            setReason("Summonable");
+            return false;
+        }
+
         const std::string nameLower = Foundation::StringUtils::ToLowerStd(nameStr);
         if (IsExcludedName(nameLower)) {
             const std::string reason =
@@ -318,9 +333,13 @@ namespace MARAS {
             setReason(reason);
             return false;
         }
+        if (const auto builtinNameReason = Domain::Agency::GetBuiltinExcludedNameReason(nameLower);
+            !builtinNameReason.empty()) {
+            setReason(builtinNameReason);
+            return false;
+        }
 
-        const char* bEdid = base->GetFormEditorID();
-        const std::string bEdidStr = (bEdid && bEdid[0] != '\0') ? bEdid : "";
+        const std::string bEdidStr = Utils::GetFormEditorID(base);
         if (!bEdidStr.empty()) {
             const std::string bEdidReason = GetEditorIDExclusionReason(Foundation::StringUtils::ToLowerStd(bEdidStr));
             if (!bEdidReason.empty()) {
@@ -329,16 +348,18 @@ namespace MARAS {
             }
         }
 
-        std::string rEdidStr;
         if (refr) {
-            const char* rEdid = refr->GetFormEditorID();
-            if (rEdid && rEdid[0] != '\0') {
-                rEdidStr = rEdid;
+            const std::string rEdidStr = Utils::GetFormEditorID(refr);
+            if (!rEdidStr.empty()) {
                 const std::string rEdidReason = GetEditorIDExclusionReason(Foundation::StringUtils::ToLowerStd(rEdidStr));
                 if (!rEdidReason.empty()) {
                     setReason(rEdidReason);
                     return false;
                 }
+            }
+            if (IsHoldingCell(refr->GetParentCell())) {
+                setReason("HoldingOrDevCell");
+                return false;
             }
         }
 
@@ -355,25 +376,11 @@ namespace MARAS {
             return false;
         }
 
-        const bool isExplicitlyIncluded =
-            m_iniIncludeForms.contains(baseID) || (refID != 0 && m_iniIncludeForms.contains(refID));
-        if (isExplicitlyIncluded) {
-            return true;
-        }
-
         if (base->IsUnique()) {
             return true;
         }
 
-        if (refr && refr->IsPersistent()) {
-            if (bEdidStr.empty() && rEdidStr.empty()) {
-                setReason("NonUniquePersistentNoEditorID");
-                return false;
-            }
-            return true;
-        }
-
-        setReason("NonUniqueNonPersistent");
+        setReason((refr && refr->IsPersistent()) ? "NonUniquePersistent" : "NonUniqueNonPersistent");
         return false;
     }
 
@@ -568,7 +575,11 @@ namespace MARAS {
             std::unique_lock lock(m_mutex);
 
             const auto startTime = std::chrono::steady_clock::now();
-            MARAS_LOG_INFO("SpatialWorldIndex: Building centralized NPC index...");
+            const char* edidProvider = Utils::HasNativeEditorIdFix()
+                ? "NativeEditorIDFix"
+                : (Utils::HasPo3TweaksEditorIdCache() ? "po3_Tweaks fallback" : "none (native-only)");
+            MARAS_LOG_INFO("SpatialWorldIndex: Building centralized NPC index (EditorID provider: {})...",
+                           edidProvider);
 
             m_entriesByRef.clear();
             m_baseToRefMap.clear();
@@ -589,8 +600,7 @@ namespace MARAS {
                 if (!npc) continue;
 
                 const RE::FormID baseID = npc->GetFormID();
-                const char* edid = npc->GetFormEditorID();
-                const std::string edidStr = (edid && edid[0] != '\0') ? edid : "";
+                const std::string edidStr = Utils::GetFormEditorID(npc);
                 const char* nameStr = npc->GetFullName();
                 if (!nameStr || nameStr[0] == '\0' || std::strcmp(nameStr, "None") == 0) {
                     nameStr = npc->GetName();
@@ -650,7 +660,7 @@ namespace MARAS {
 
             int persistentResolvedCount = 0;
             auto resolveBaseFormIDs = [&](RE::TESObjectCELL* cell) {
-                if (!cell) return;
+                if (!cell || IsHoldingCell(cell)) return;
                 cell->ForEachReference([&](RE::TESObjectREFR* ref) -> RE::BSContainer::ForEachResult {
                     if (!ref) return RE::BSContainer::ForEachResult::kContinue;
 
@@ -669,20 +679,26 @@ namespace MARAS {
                         return RE::BSContainer::ForEachResult::kContinue;
                     }
 
+                    const bool refDisabled = ref->IsDisabled();
                     auto it = m_entriesByRef.find(baseID);
                     if (it != m_entriesByRef.end()) {
                         bool shouldUpgrade = false;
                         if (it->second.refFormID == baseID) {
                             shouldUpgrade = true;
-                        } else if (ref->IsPersistent()) {
+                        } else {
                             auto* prevRefr = RE::TESForm::LookupByID<RE::TESObjectREFR>(it->second.refFormID);
-                            if (!prevRefr || !prevRefr->IsPersistent()) {
+                            const bool prevDisabled = prevRefr ? prevRefr->IsDisabled() : it->second.isInitiallyDisabled;
+                            if (prevDisabled && !refDisabled) {
+                                shouldUpgrade = true;
+                            } else if (prevDisabled == refDisabled && ref->IsPersistent() &&
+                                       (!prevRefr || !prevRefr->IsPersistent())) {
                                 shouldUpgrade = true;
                             }
                         }
 
                         if (shouldUpgrade) {
                             it->second.refFormID = refID;
+                            it->second.isInitiallyDisabled = refDisabled;
                             it->second.placementCellID = cell->GetFormID();
                             RE::BGSLocation* loc = ref->GetEditorLocation();
                             if (!loc) loc = cell->GetLocation();
@@ -708,8 +724,7 @@ namespace MARAS {
                         const std::string nameDisplay =
                             (nameStr && nameStr[0] != '\0' && std::strcmp(nameStr, "None") != 0) ? nameStr : "(No Name)";
                         const std::string nameLower = Foundation::StringUtils::ToLowerStd(nameDisplay);
-                        const char* edid = base->GetFormEditorID();
-                        const std::string edidStr = (edid && edid[0] != '\0') ? edid : "";
+                        const std::string edidStr = Utils::GetFormEditorID(base);
                         const bool isChild = IsEffectiveChild(base);
                         const std::string raceName =
                             (base->race && base->race->GetFullName()) ? base->race->GetFullName() : kDefaultRaceName;
@@ -721,7 +736,8 @@ namespace MARAS {
                         entry.nameDisplay = nameDisplay;
                         entry.nameLower = nameLower;
                         entry.isChild = isChild;
-                        entry.isUnique = false;
+                        entry.isUnique = base->IsUnique();
+                        entry.isInitiallyDisabled = refDisabled;
                         entry.placementCellID = cell->GetFormID();
                         RE::BGSLocation* loc = ref->GetEditorLocation();
                         if (!loc) loc = cell->GetLocation();
@@ -1038,7 +1054,7 @@ namespace MARAS {
     }
 
     void SpatialWorldIndex::IndexLoadedActorLocked(RE::Actor* actor) {
-        if (!actor) return;
+        if (!actor || actor->IsDisabled()) return;
         auto* base = actor->GetActorBase();
         if (!base) return;
 
@@ -1051,11 +1067,20 @@ namespace MARAS {
         const char* displayName = actor->GetDisplayFullName();
         if (!displayName || displayName[0] == '\0') return;
 
+        const std::string lowerName = Foundation::StringUtils::ToLowerStd(displayName);
+        const bool isExplicitlyIncluded =
+            m_iniIncludeForms.contains(baseID) || m_iniIncludeForms.contains(refID);
+        if (!isExplicitlyIncluded &&
+            (IsExcludedName(lowerName) || !Domain::Agency::GetBuiltinExcludedNameReason(lowerName).empty())) {
+            return;
+        }
+
         m_loadedActors[refID] = actor;
         m_baseToRefMap[baseID] = refID;
 
         auto it = m_entriesByRef.find(refID);
         if (it != m_entriesByRef.end()) {
+            it->second.isInitiallyDisabled = false;
             if (auto* cell = actor->GetParentCell()) {
                 const char* cname = cell->GetName();
                 it->second.currentCell = (cname && cname[0]) ? cname : "";
@@ -1072,16 +1097,15 @@ namespace MARAS {
                 }
             }
         } else {
-            const std::string lowerName = Foundation::StringUtils::ToLowerStd(displayName);
             NPCEntry entry;
             entry.refFormID = refID;
             entry.baseFormID = baseID;
-            const char* edid = base->GetFormEditorID();
-            entry.editorID = (edid && edid[0] != '\0') ? edid : "";
+            entry.editorID = Utils::GetFormEditorID(base);
             entry.nameDisplay = displayName;
             entry.nameLower = lowerName;
             entry.isChild = IsEffectiveChild(actor);
             entry.isUnique = base->IsUnique();
+            entry.isInitiallyDisabled = false;
             entry.sex = static_cast<std::uint8_t>(base->GetSex());
             const auto* race = actor->GetRace();
             entry.raceName = (race && race->GetFullName()) ? race->GetFullName() : kDefaultRaceName;
@@ -1191,13 +1215,30 @@ namespace MARAS {
 
         const std::string lowerSearch = Foundation::StringUtils::ToLowerStd(searchTerm);
 
-        // 1. Exact match in name map
-        if (const auto exactIt = m_nameToRefMap.find(lowerSearch); exactIt != m_nameToRefMap.end()) {
-            for (const RE::FormID refID : exactIt->second) {
+        auto pickBestRef = [&](const std::vector<RE::FormID>& refIDs) -> const NPCEntry* {
+            const NPCEntry* best = nullptr;
+            int bestRank = -1;
+            for (const RE::FormID refID : refIDs) {
                 const auto entryIt = m_entriesByRef.find(refID);
-                if (entryIt != m_entriesByRef.end() && PassesFilter(entryIt->second, filter)) {
-                    return &entryIt->second;
+                if (entryIt == m_entriesByRef.end() || !PassesFilter(entryIt->second, filter)) {
+                    continue;
                 }
+                const int rank = m_loadedActors.contains(refID) ? 2 : (!entryIt->second.isInitiallyDisabled ? 1 : 0);
+                if (rank > bestRank) {
+                    best = &entryIt->second;
+                    bestRank = rank;
+                    if (bestRank == 2) {
+                        break;
+                    }
+                }
+            }
+            return best;
+        };
+
+        // 1. Exact match in name map (prefer loaded > enabled > initially-disabled)
+        if (const auto exactIt = m_nameToRefMap.find(lowerSearch); exactIt != m_nameToRefMap.end()) {
+            if (const auto* best = pickBestRef(exactIt->second)) {
+                return best;
             }
         }
 
@@ -1205,11 +1246,8 @@ namespace MARAS {
         constexpr int kMaxFuzzyDist = 3;
         if (const auto fuzzy = Foundation::StringUtils::FuzzyFind(lowerSearch, m_allNames, kMaxFuzzyDist)) {
             if (const auto nameIt = m_nameToRefMap.find(fuzzy.match); nameIt != m_nameToRefMap.end()) {
-                for (const RE::FormID refID : nameIt->second) {
-                    const auto entryIt = m_entriesByRef.find(refID);
-                    if (entryIt != m_entriesByRef.end() && PassesFilter(entryIt->second, filter)) {
-                        return &entryIt->second;
-                    }
+                if (const auto* best = pickBestRef(nameIt->second)) {
+                    return best;
                 }
             }
         }
@@ -1614,6 +1652,12 @@ namespace MARAS {
         }
 
         return nullptr;
+    }
+
+    bool SpatialWorldIndex::IsLoadedActor(RE::FormID refFormID) const {
+        if (refFormID == 0) return false;
+        std::shared_lock lock(m_mutex);
+        return m_loadedActors.contains(refFormID);
     }
 
     std::vector<NPCEntry> SpatialWorldIndex::SearchBySubstring(
@@ -2071,10 +2115,10 @@ namespace MARAS {
         if (!loc) return "(no location)";
 
         const std::string lname = GetFormNameForLog(loc);
-        const char* ledid = loc->GetFormEditorID();
+        const char* ledid = Utils::GetFormEditorIDCStr(loc);
 
         std::ostringstream ss;
-        ss << "name='" << lname << "' edid='" << (ledid ? ledid : "(no edid)") << "'";
+        ss << "name='" << lname << "' edid='" << ((ledid && ledid[0] != '\0') ? ledid : "(no edid)") << "'";
         return ss.str();
     }
 

@@ -32,6 +32,20 @@ namespace MARAS::Utils {
     // Convert FormID to hex string
     std::string FormIDToHexString(RE::FormID formID);
 
+    // Resolve a form's EditorID (zero-allocation C-string, never null; returns "" if unavailable).
+    // Checks native RE::TESForm::GetFormEditorID() first (covered for all forms by Native EditorID Fix),
+    // then falls back to po3_Tweaks.dll's exported GetFormEditorID(uint32_t) cache for static non-0xFF forms.
+    [[nodiscard]] const char* GetFormEditorIDCStr(const RE::TESForm* form) noexcept;
+
+    // Convenience std::string wrapper over GetFormEditorIDCStr().
+    [[nodiscard]] std::string GetFormEditorID(const RE::TESForm* form);
+
+    // Returns true if NativeEditorIDFix.dll is loaded in the current process.
+    [[nodiscard]] bool HasNativeEditorIdFix() noexcept;
+
+    // Returns true if po3_Tweaks.dll's GetFormEditorID export is available in the current process.
+    [[nodiscard]] bool HasPo3TweaksEditorIdCache() noexcept;
+
     // Generic TESDataHandler lookup with error handling - handles both lookup and resolution
     template <typename T>
     T* LookupForm(RE::FormID localFormID, std::string_view pluginName, std::string_view callerContext = "") {

@@ -1,6 +1,7 @@
 #include "maras/engine/NamePoolLoader.h"
 
 #include "maras/engine/EngineLogging.h"
+#include "maras/engine/FormUtils.h"
 #include "maras/engine/JsonOverrideLoader.h"
 #include "maras/engine/LocalizationService.h"
 #include "maras/foundation/IRng.h"
@@ -119,7 +120,7 @@ namespace MARAS::Engine {
                 if (std::string label = ExtractRaceLabel(base->GetRace()); !label.empty()) {
                     return label;
                 }
-                if (const char* editorId = base->GetFormEditorID(); editorId && *editorId != '\0') {
+                if (const char* editorId = Utils::GetFormEditorIDCStr(base); editorId && *editorId != '\0') {
                     return editorId;
                 }
                 if (const char* fullName = base->GetFullName(); fullName && *fullName != '\0') {
@@ -143,7 +144,7 @@ namespace MARAS::Engine {
                 if (std::string label = ExtractRaceLabel(npc->GetRace()); !label.empty()) {
                     return label;
                 }
-                if (const char* editorId = npc->GetFormEditorID(); editorId && *editorId != '\0') {
+                if (const char* editorId = Utils::GetFormEditorIDCStr(npc); editorId && *editorId != '\0') {
                     return editorId;
                 }
                 if (const char* fullName = npc->GetFullName(); fullName && *fullName != '\0') {
@@ -153,7 +154,7 @@ namespace MARAS::Engine {
             if (auto* ref = form->As<RE::TESObjectREFR>()) {
                 return ExtractFormRaceLabel(ref->GetBaseObject());
             }
-            if (const char* editorId = form->GetFormEditorID(); editorId && *editorId != '\0') {
+            if (const char* editorId = Utils::GetFormEditorIDCStr(form); editorId && *editorId != '\0') {
                 return editorId;
             }
             return {};

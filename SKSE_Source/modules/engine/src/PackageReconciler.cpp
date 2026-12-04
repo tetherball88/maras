@@ -13,6 +13,7 @@
 #include "maras/engine/DeferredActorResolver.h"
 #include "maras/engine/EngineLogging.h"
 #include "maras/engine/FormCache.h"
+#include "maras/engine/FormUtils.h"
 #include "maras/engine/HouseholdEngineOps.h"
 #include "maras/engine/PlayerChildrenEngineOps.h"
 #include "maras/engine/SpatialWorldIndex.h"
@@ -60,7 +61,7 @@ namespace MARAS {
             if (!pkg) {
                 return "null";
             }
-            const char* edid = pkg->GetFormEditorID();
+            const char* edid = Utils::GetFormEditorIDCStr(pkg);
             if (edid && edid[0] != '\0') {
                 return edid;
             }
@@ -131,7 +132,7 @@ namespace MARAS {
                 pkg->packData.packFlags.all(RE::PACKAGE_DATA::GeneralFlag::kWearSleepOutfit)) {
                 return true;
             }
-            if (const char* edid = pkg->GetFormEditorID(); edid && edid[0] != '\0') {
+            if (const char* edid = Utils::GetFormEditorIDCStr(pkg); edid && edid[0] != '\0') {
                 return ContainsCaseInsensitiveAscii(edid, "sleep");
             }
             return false;
@@ -1142,7 +1143,7 @@ namespace MARAS {
             const RE::FormID sandboxID =
                 (regIt->second != 0) ? regIt->second : snap->baseSandboxPkgID;
             const RE::FormID candidateID = candidate ? candidate->GetFormID() : 0;
-            const char* rawEditorID = candidate ? candidate->GetFormEditorID() : nullptr;
+            const char* rawEditorID = candidate ? Utils::GetFormEditorIDCStr(candidate) : nullptr;
             const char* editorID = (rawEditorID && rawEditorID[0] != '\0') ? rawEditorID : nullptr;
 
             if (ShouldSkipForFollower(actor, sandboxID, snap->nonPlayerChildFollowPkgID)) {

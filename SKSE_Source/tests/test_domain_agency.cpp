@@ -4,6 +4,7 @@
 #include "maras/domain/agency/EncounterTemplate.h"
 #include "maras/domain/agency/MatchmakingRules.h"
 #include "maras/domain/agency/MatchmakingValidationRules.h"
+#include "maras/domain/agency/NpcCandidateRules.h"
 #include "maras/domain/agency/NpcMatchmaker.h"
 #include "maras/domain/agency/PartnerAgencyEvaluator.h"
 #include "maras/foundation/IRng.h"
@@ -1482,6 +1483,68 @@ namespace MARAS::Tests {
         MARAS_CHECK_EQ(
             EvaluateScheduledMatchmakingGate(ws.Snapshot(), 6.0f),
             ScheduledMatchmakingGate::Run);
+    }
+
+    MARAS_TEST(DomainAgency, NpcCandidateRules_FiltersPlaceholdersDisabledHoldingCellsAndDeduplicates) {
+        // Built-in EditorID filters
+        MARAS_CHECK_EQ(GetBuiltinExcludedEditorIdReason("mycloneactor"), std::string_view("CloneEditorID"));
+        MARAS_CHECK_EQ(GetBuiltinExcludedEditorIdReason("deadbandit01"), std::string_view("DeadEditorID"));
+        MARAS_CHECK_EQ(GetBuiltinExcludedEditorIdReason("remielplaceholder"), std::string_view("PlaceholderEditorID"));
+        MARAS_CHECK_EQ(GetBuiltinExcludedEditorIdReason("dummyspeaker"), std::string_view("DummyEditorID"));
+        MARAS_CHECK(GetBuiltinExcludedEditorIdReason("seranadlc1").empty());
+
+        // Built-in Name filters (zero false positives on real names)
+        MARAS_CHECK_EQ(GetBuiltinExcludedNameReason("remi placeholder"), std::string_view("PlaceholderName"));
+        MARAS_CHECK_EQ(GetBuiltinExcludedNameReason("test cat"), std::string_view("TestNpcName"));
+        MARAS_CHECK_EQ(GetBuiltinExcludedNameReason("alrik test-alpha"), std::string_view("TestNpcName"));
+        MARAS_CHECK_EQ(GetBuiltinExcludedNameReason("dunmer ghost"), std::string_view("GhostOrShadeName"));
+        MARAS_CHECK_EQ(GetBuiltinExcludedNameReason("altrius's ghost"), std::string_view("GhostOrShadeName"));
+        MARAS_CHECK_EQ(GetBuiltinExcludedNameReason("katana's shade"), std::string_view("GhostOrShadeName"));
+        MARAS_CHECK(GetBuiltinExcludedNameReason("pelinal whitestrake").empty());
+        MARAS_CHECK(GetBuiltinExcludedNameReason("ambassador leafshade").empty());
+        MARAS_CHECK(GetBuiltinExcludedNameReason("priestess").empty());
+        MARAS_CHECK(GetBuiltinExcludedNameReason("galtun bold-thief").empty());
+
+        // Holding / developer cells
+        MARAS_CHECK(IsHoldingOrDevCell("qasmoke", "qasmoke"));
+        MARAS_CHECK(IsHoldingOrDevCell("wideadbodycleanupcell", ""));
+        MARAS_CHECK(IsHoldingOrDevCell("warehousecarry", ""));
+        MARAS_CHECK(IsHoldingOrDevCell("", "you're not supposed to be here"));
+        MARAS_CHECK(!IsHoldingOrDevCell("whiterunbreezehome", "breezehome"));
+
+        // Matchmaking eligibility gates
+        MatchmakingRosterCandidateInput base{};
+        MARAS_CHECK(IsCandidateEligibleForMatchmakingRoster(base));
+
+        auto disabled = base; disabled.isDisabled = true;
+        MARAS_CHECK(!IsCandidateEligibleForMatchmakingRoster(disabled));
+
+        auto summon = base; summon.isSummonable = true;
+        MARAS_CHECK(!IsCandidateEligibleForMatchmakingRoster(summon));
+
+        auto holding = base; holding.isInHoldingCell = true;
+        MARAS_CHECK(!IsCandidateEligibleForMatchmakingRoster(holding));
+
+        auto hostileUnreg = base; hostileUnreg.isVeryAggressiveOrFrenzied = true;
+        MARAS_CHECK(!IsCandidateEligibleForMatchmakingRoster(hostileUnreg));
+
+        auto hostileReg = hostileUnreg; hostileReg.isRegistered = true;
+        MARAS_CHECK(IsCandidateEligibleForMatchmakingRoster(hostileReg));
+
+        // Roster deduplication: registered > loaded > lowest FormID, preserving distinct-name order
+        const std::vector<MatchmakingRosterDedupKey> roster = {
+            { "gore", 0x2B0316B1u, false, false },
+            { "lydia", 0x000A2C94u, false, true },
+            { "gore", 0x2A00B4B1u, false, true },
+            { "madras", 0x1758B975u, false, false },
+            { "madras", 0x1735CC2Au, true, false },
+            { "gore", 0x2B0C6190u, false, false },
+        };
+        const auto kept = DeduplicateMatchmakingRosterIndices(roster);
+        MARAS_REQUIRE_EQ(kept.size(), std::size_t{ 3 });
+        MARAS_CHECK_EQ(kept[0], std::size_t{ 2 });  // loaded Gore wins over unloaded copies
+        MARAS_CHECK_EQ(kept[1], std::size_t{ 1 });  // Lydia
+        MARAS_CHECK_EQ(kept[2], std::size_t{ 4 });  // registered Madras wins
     }
 
 }  // namespace MARAS::Tests
