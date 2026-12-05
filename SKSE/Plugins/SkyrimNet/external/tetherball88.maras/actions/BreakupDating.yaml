@@ -17,7 +17,7 @@ parameterMapping:
     value: "exdating"
   - type: dynamic
     name: reasoning
-    description: Explain decision from 1st POV of {{decnpc(npc.UUID).name}}. 1 short sentence.
+    description: Explain your decision in first person. 1 short sentence.
 enabled: true
 eligibilityRules:
   - conditions:

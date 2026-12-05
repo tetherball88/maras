@@ -18,7 +18,7 @@ parameterMapping:
     useNearbyActors: false
   - type: dynamic
     name: reasoning
-    description: Motive for exposing affair from 1st POV of {{decnpc(npc.UUID).name}}. 1 short sentence.
+    description: Explain your motive for exposing the affair in first person. 1 short sentence.
     useNearbyActors: false
 enabled: true
 eligibilityRules:

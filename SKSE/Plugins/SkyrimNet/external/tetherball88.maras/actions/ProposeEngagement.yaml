@@ -10,7 +10,7 @@ parameterMapping:
     description: Speaker Actor parameter (triggering entity)
   - type: dynamic
     name: partner
-    description: Display name of the actor who {{decnpc(npc.UUID).name}} is proposing to.
+    description: Display name of the actor you are proposing to.
     useNearbyActors: false
   - type: static
     name: targetStatus

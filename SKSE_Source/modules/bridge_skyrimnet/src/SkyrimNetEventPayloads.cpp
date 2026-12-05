@@ -210,7 +210,7 @@ namespace MARAS::Bridge::SkyrimNet {
         std::string_view direction,
         bool skipTrigger) {
         std::string msg = std::format(
-            "{}'s affection with {} has {} and ",
+            "{}'s affection with {} has {} and",
             spouseName, playerName, direction);
         if (affectionLevel == "estranged") {
             msg += " their relationship is on the verge of being broken.";

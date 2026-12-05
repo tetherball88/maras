@@ -18,7 +18,7 @@ parameterMapping:
     useNearbyActors: false
   - type: dynamic
     name: reasoning
-    description: Explain confession from 1st POV of {{decnpc(npc.UUID).name}}. 1 short sentence.
+    description: Explain your confession in first person. 1 short sentence.
     useNearbyActors: false
 enabled: true
 eligibilityRules:

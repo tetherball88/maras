@@ -10,7 +10,7 @@ parameterMapping:
     description: Speaker Actor parameter (triggering entity). Npc who is considering the proposal.
   - type: dynamic
     name: partner
-    description: Display name of the actor who proposed to {{decnpc(npc.UUID).name}}.
+    description: Display name of the actor who proposed to you.
     useNearbyActors: false
   - type: dynamic
     name: decision
@@ -20,7 +20,7 @@ parameterMapping:
     value: "engaged"
   - type: dynamic
     name: reasoning
-    description: Explain decision from 1st POV of {{decnpc(npc.UUID).name}}. 1 short sentence.
+    description: Explain your decision in first person. 1 short sentence.
 enabled: true
 eligibilityRules:
   - conditions:
