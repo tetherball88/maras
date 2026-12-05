@@ -115,13 +115,16 @@ html {
       -0.75rem 0 2rem rgba(0, 0, 0, 0.72);
   }
 
+  /* Uses radial-gradient + solid token fill + uniform border (no linear-gradient or per-side
+     border-top-color on rounded plates) for compatibility with Ultralight GPU + Wine/DXMT. */
   .obs-plate {
-    background: linear-gradient(180deg, rgba(26, 22, 19, 0.76) 0%, rgba(16, 14, 12, 0.70) 100%);
+    background:
+      radial-gradient(ellipse 120% 80% at 50% 0%, rgba(255, 224, 170, 0.035) 0%, transparent 72%),
+      var(--panel-bg);
     border: 1px solid var(--border-divider);
-    border-top-color: var(--border-subtle);
     border-radius: var(--radius-md);
-    box-shadow: inset 0 1px 0 rgba(255, 216, 140, 0.06);
-    transition: background var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+    box-shadow: inset 0 1px 0 rgba(255, 216, 140, 0.12);
+    transition: background-color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
   }
 
   .obs-plate-interactive {
@@ -129,19 +132,21 @@ html {
   }
 
   .obs-plate-interactive:hover {
-    background: linear-gradient(180deg, rgba(44, 33, 21, 0.84) 0%, rgba(22, 17, 13, 0.82) 100%);
+    background:
+      radial-gradient(ellipse 115% 85% at 50% 0%, rgba(235, 168, 70, 0.09) 0%, transparent 74%),
+      var(--panel-raised-bg);
     border-color: var(--border-strong);
-    box-shadow: inset 0 1px 0 rgba(255, 220, 150, 0.2), 0 0 1.25rem rgba(235, 168, 70, 0.1);
+    box-shadow: inset 0 1px 0 rgba(255, 220, 150, 0.22), 0 0 1.25rem rgba(235, 168, 70, 0.1);
   }
 
   .obs-plate-hero {
     background:
-      radial-gradient(ellipse 55% 85% at 14% 50%, rgba(235, 168, 70, 0.13), transparent 72%),
-      linear-gradient(180deg, rgba(32, 26, 20, 0.86) 0%, rgba(17, 14, 12, 0.84) 100%);
+      radial-gradient(ellipse 55% 85% at 14% 50%, rgba(235, 168, 70, 0.13) 0%, transparent 72%),
+      radial-gradient(ellipse 120% 80% at 50% 0%, rgba(255, 220, 160, 0.05) 0%, transparent 72%),
+      var(--panel-bg);
     border: 1px solid var(--border-subtle);
-    border-top-color: var(--border-strong);
     border-radius: var(--radius-md);
-    box-shadow: inset 0 1px 0 rgba(255, 220, 150, 0.16), 0 0.5rem 1.5rem rgba(0, 0, 0, 0.36);
+    box-shadow: inset 0 1px 0 rgba(255, 220, 150, 0.24), 0 0.5rem 1.5rem rgba(0, 0, 0, 0.36);
     transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
   }
 

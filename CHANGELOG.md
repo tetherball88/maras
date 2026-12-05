@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.7.2.alpha - 2026-12-05
+
+### Added
+- **Walking In on Partner NPC Banter Scenes (SkyrimNet)**: Approaching your partner mid-conversation during an ambient NPC banter scene now interrupts the scene and triggers an immediate in-character reaction—exposing secret affairs on the spot (properly attributed as caught-in-the-act rather than paramour-exposed) and letting open-relationship or faithful partners react naturally, while sneaking keeps you unnoticed unless you bump right into them.
+- **Native EditorID Fix Support**: Added direct support for **Native EditorID Fix** (with automatic fallback to `powerofthree's Tweaks`) for more reliable NPC, package, faction, and furniture lookups.
+
+### Changed
+- **Smarter Affection Events & Cheating Penalty Balance (SkyrimNet)**: Spouse affection change events sent to SkyrimNet now include directional reason cues (clearly distinguishing who cheated or why affection shifted) with cleaner event formatting, and affection penalties when a partner cheats on you now floor at **Troubled (25)** instead of dropping straight to estranged.
+- **Cleaner NPC Indexing & Matchmaking Rosters**: Hardened world indexing and matchmaking candidate filtering to exclude placeholder/test/ghost/clone actors, disabled, summonable, or feral/hostile NPCs, non-dialogue races, Daedric voices, feral bosses, and holding-cell actors, and deduplicated same-name NPCs in AI matchmaking rosters.
+- **Cleaner Adult-Child Inn Travel Destinations**: Filtered out bath/shower/utility sub-rooms, dungeons, player houses, and off-limits holding cells from grown adult children's independent inn travels, and automatically rotated saved travel assignments pointing to invalid rooms on load.
+
+### Fixed
+- **Dashboard Card Rendering on macOS CrossOver / Wine (DXMT)**: Reworked Dashboard card plates to use radial-gradient + solid theme token fills (`--panel-bg` / `--panel-raised-bg`) and uniform borders with top inset highlights instead of vertical `linear-gradient` + per-side `border-top-color` on rounded containers—fixing solid white/gray card corruption on CrossOver/DXMT setups while preserving the exact Hearthlight Obsidian look on Windows.
+- **Property Assignment Commute Guardrails**: Fixed property/family assignment pop-ups so the **Commute** routine option is dynamically disabled when a spouse does not live in the selected player home's city.
+- **SkyrimNet Prompts, Action Descriptions & Malformed Memory JSON**: Stopped internal M.A.R.A.S status tokens from leaking into SkyrimNet relationship memory prompts, cleaned up unrendered Jinja expressions in SkyrimNet action parameter descriptions, and added automatic JSON repair with a programmatic fallback so malformed LLM memory responses are recovered instead of dropped.
+- **Banter Scene Lifecycle & Infidelity Checks**: Hardened ambient banter scene start-failure rollbacks, end cleanup, and directional infidelity checks so failed scenes do not strand cooldowns or state.
+- **Save-Load Buff Preservation & Startup Log Hygiene**: Consolidated post-load convergence to stop spouse buff perks from being briefly wiped on load, skipped adult faction syncing for unregistered child actors while preserving initially-disabled actor state across save reloads, eliminated optional-mod startup error log spam when optional followers or integrations are absent, quieted read-only Dashboard compatibility lookups, and updated diagnostics to probe `Magelight.dll` cleanly.
+
 ## 2.7.1.alpha - 2026-12-03
 
 ### Fixed
