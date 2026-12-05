@@ -15,7 +15,7 @@ eventCriteria:
       operator: "not_equals"
       value: ""
 
-audience: "triggering_actor"
+audience: "originator"
 response:
   type: "direct_narration"
   content: "An action or relationship change {{originator}} just attempted was declined or did not go through. Have {{originator}} stay in character — acknowledge the situation naturally given what they know about {{player.name}}, do not repeat the attempt immediately, and continue naturally."
