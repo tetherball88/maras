@@ -1,9 +1,14 @@
 #pragma once
 
 #include "RE/Skyrim.h"
+#include "maras/domain/agency/BanterPlanner.h"
 #include "maras/foundation/StrongIds.h"
+#include "maras/state/SessionEpoch.h"
 
+#include <atomic>
 #include <cstdint>
+#include <mutex>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -12,7 +17,8 @@ namespace MARAS::App {
 
     /**
      * App-layer coordinator for NPC-NPC banter scene preparation, relocation/restoration,
-     * caught/fallback planning, and SkyrimNet mute lifecycle with co-save recovery.
+     * caught/fallback planning, player-partner proximity interruption + SkyrimNet reaction,
+     * and SkyrimNet mute lifecycle with co-save recovery.
      */
     class BanterSceneCoordinator {
     public:
@@ -25,7 +31,8 @@ namespace MARAS::App {
 
         /**
          * Plans a banter scene, relocates off-cell/scene participants via persistent XMarkers,
-         * exposes cheating affairs when appropriate, and returns JSON consumed by TTM_NpcsScenes.psc.
+         * exposes cheating affairs when appropriate (deferring exposure for player-partner vanilla
+         * talking scenes until player catches/hears them), and returns JSON consumed by TTM_NpcsScenes.psc.
          */
         [[nodiscard]] std::string PrepareBanterScene(
             RE::Actor* npc1In,
@@ -35,7 +42,37 @@ namespace MARAS::App {
             bool hasBedsNearby);
 
         /**
-         * Plans a non-caught cheating banter fallback when intimate setup fails.
+         * Registers a newly started MARAS vanilla banter scene for proximity interruption when
+         * one of the participants is an active romantic partner of the Player.
+         */
+        void NotifyBanterSceneStarted(
+            RE::TESForm* sceneForm,
+            std::int32_t sceneKind,
+            RE::Actor* npc1,
+            RE::Actor* npc2,
+            bool deferExposureNpc1,
+            bool deferExposureNpc2);
+
+        /**
+         * Finalizes active player-partner banter scene tracking after TTM_NpcsScenesEnd unmutes
+         * participants, applying deferred cheating exposure and scheduling a spouse->player
+         * SkyrimNet reaction when interrupted by the Player.
+         */
+        void NotifyBanterSceneEnded(bool wasInterruptedByPlayer);
+
+        /**
+         * Main-thread fast tick (~2 Hz proximity check while a player-partner scene is running,
+         * plus delayed post-unmute direct narration dispatch). O(1) atomic no-op when idle.
+         */
+        void TickActiveScene(float deltaSeconds);
+
+        /**
+         * Clears transient active-scene tracking and pending interrupt reactions on save revert.
+         */
+        void Revert();
+
+        /**
+         * Plans a non-caught cheating banter fallback when quick intimate scene setup fails.
          * Returns JSON {"sceneKind": <int>, "sceneIdx": <int>}.
          */
         [[nodiscard]] std::string PlanBanterCheatingFallback(
@@ -85,8 +122,37 @@ namespace MARAS::App {
         void CleanupRetiredSceneMarkers(std::span<const Foundation::RefId> markerIds);
 
     private:
+        struct ActivePlayerPartnerScene {
+            RE::FormID sceneFormId{ 0 };
+            Domain::Agency::BanterSceneKind sceneKind{ Domain::Agency::BanterSceneKind::None };
+            RE::FormID npc1Id{ 0 };
+            RE::FormID npc2Id{ 0 };
+            RE::FormID playerPartnerId{ 0 };
+            RE::FormID otherActorId{ 0 };
+            bool deferExposureNpc1{ false };
+            bool deferExposureNpc2{ false };
+            float elapsedSeconds{ 0.0f };
+            float pollCooldown{ 0.0f };
+            float interruptWatchdogSeconds{ 0.0f };
+            bool interruptDispatched{ false };
+            State::SessionEpoch epoch{ 0 };
+        };
+
+        struct PendingInterruptReaction {
+            RE::FormID spouseId{ 0 };
+            RE::FormID otherId{ 0 };
+            std::string prompt{};
+            float remainingSeconds{ 0.0f };
+            State::SessionEpoch epoch{ 0 };
+        };
+
         BanterSceneCoordinator() = default;
         ~BanterSceneCoordinator() = default;
+
+        mutable std::mutex activeSceneMutex_{};
+        std::optional<ActivePlayerPartnerScene> activeScene_{};
+        std::optional<PendingInterruptReaction> pendingReaction_{};
+        std::atomic<bool> hasWork_{ false };
     };
 
 }  // namespace MARAS::App

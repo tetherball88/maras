@@ -212,6 +212,7 @@ namespace MARAS::App {
         AgencyWorkflowCoordinator::GetSingleton().Revert();
         SkyrimNetActionCoordinator::GetSingleton().Revert();
         OnboardingCoordinator::GetSingleton().Revert();
+        BanterSceneCoordinator::GetSingleton().Revert();
 
         MARAS_LOG_INFO("[AppLifecycleCoordinator] OnCoSaveRevert: reverted all gateways and Layer 4 coordinators");
     }
@@ -223,6 +224,7 @@ namespace MARAS::App {
     void AppLifecycleCoordinator::OnPollingFastTick(float deltaSeconds) {
         SkyrimNetActionCoordinator::GetSingleton().TickPendingNarrations(deltaSeconds);
         OnboardingCoordinator::GetSingleton().Tick(deltaSeconds);
+        BanterSceneCoordinator::GetSingleton().TickActiveScene(deltaSeconds);
 
         if (pendingDailyAgencyStep_.load(std::memory_order_acquire) == 0) {
             return;

@@ -127,4 +127,53 @@ namespace MARAS::Domain::Agency {
         const BanterSceneSetupInput& input,
         Foundation::IRng& rng);
 
+    inline constexpr float kBanterInterruptGraceSeconds = 2.0f;
+    inline constexpr float kBanterInterruptDistance = 400.0f;
+    inline constexpr float kBanterInterruptNoLosDistance = 180.0f;
+    inline constexpr float kBanterInterruptSneakBumpDistance = 150.0f;
+
+    struct PlayerPartnerBanterMatch {
+        bool hasPlayerPartner{ false };
+        ActorId playerPartner{};
+        ActorId otherActor{};
+    };
+
+    struct BanterSceneInterruptInput {
+        bool isActive{ false };
+        bool hasPlayerPartner{ false };
+        BanterSceneKind sceneKind{ BanterSceneKind::None };
+        float elapsedSeconds{ 0.0f };
+        bool sameCell{ false };
+        float closestParticipantDistance{ 1e9f };
+        bool hasLineOfSight{ false };
+        bool playerSneaking{ false };
+        bool playerInDialogue{ false };
+        bool playerInCombat{ false };
+    };
+
+    enum class BanterSceneInterruptOutcome : std::uint8_t {
+        KeepRunning = 0,
+        InterruptAndReact = 1,
+    };
+
+    /// Resolves whether either participant in a MARAS vanilla banter scene is an active romantic
+    /// partner of the Player (`Dating`, `Engaged`, `Married`, or `Lover`), preferring main-tier
+    /// partners (and `npc1` when `preferNpc1` is true or tied).
+    [[nodiscard]] PlayerPartnerBanterMatch ResolvePlayerPartnerInBanterScene(
+        const State::WorldStateSnapshot& world,
+        ActorId npc1,
+        ActorId npc2,
+        bool preferNpc1 = false) noexcept;
+
+    /// Pure proximity/stealth/LOS gate deciding whether the Player walking close to an active
+    /// MARAS vanilla scene involving a Player partner should interrupt it and trigger a reaction.
+    [[nodiscard]] BanterSceneInterruptOutcome EvaluateBanterScenePlayerInterrupt(
+        const BanterSceneInterruptInput& in) noexcept;
+
+    /// Returns the `promptStrings.json` key for the SkyrimNet partner->player direct narration
+    /// fired after interrupting a MARAS vanilla scene involving a Player partner.
+    [[nodiscard]] std::string_view SelectBanterInterruptPromptKey(
+        BanterSceneKind sceneKind,
+        bool isCheatingOnPlayer) noexcept;
+
 }  // namespace MARAS::Domain::Agency

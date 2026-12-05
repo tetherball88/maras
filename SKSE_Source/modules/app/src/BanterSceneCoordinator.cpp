@@ -4,9 +4,13 @@
 #include "maras/app/LineageUseCases.h"
 #include "maras/app/RelationshipUseCases.h"
 #include "maras/domain/agency/BanterPlanner.h"
+#include "maras/domain/relationships/InfidelityRules.h"
 #include "maras/engine/ActorEngineUtils.h"
+#include "maras/engine/ActorService.h"
 #include "maras/engine/EngineLogging.h"
 #include "maras/engine/FormCache.h"
+#include "maras/engine/PromptStringsLoader.h"
+#include "maras/engine/TaskDispatcher.h"
 #include "maras/foundation/StrongIds.h"
 #include "maras/state/WorldStore.h"
 
@@ -14,6 +18,7 @@
 
 #include <algorithm>
 #include <format>
+#include <limits>
 #include <vector>
 
 namespace MARAS::App {
@@ -46,6 +51,82 @@ namespace MARAS::App {
             nlohmann::json j;
             j["valid"] = false;
             return j.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
+        }
+
+        void ReplaceAllInPlace(std::string& target, std::string_view token, std::string_view value) {
+            if (token.empty()) {
+                return;
+            }
+            std::size_t pos = 0;
+            while ((pos = target.find(token, pos)) != std::string::npos) {
+                target.replace(pos, token.size(), value);
+                pos += value.size();
+            }
+        }
+
+        [[nodiscard]] std::string FallbackInterruptPrompt(std::string_view promptKey) {
+            if (promptKey == "maras_banter_interrupt_cheating") {
+                return "{{values.playerName}} just walked right up and caught you ({{values.npcName}}) mid-conversation in a secret, intimate rendezvous with {{values.otherName}} at {{values.location}}. Your affair with {{values.otherName}} is now exposed. React immediately to {{values.playerName}} in character - startled, guilty, defensive, or defiant depending on your personality and relationship.";
+            }
+            if (promptKey == "maras_banter_interrupt_open") {
+                return "{{values.playerName}} just walked up while you ({{values.npcName}}) were talking closely with your other partner {{values.otherName}} at {{values.location}}. Since you and {{values.playerName}} have an open relationship, acknowledge {{values.playerName}} naturally in character - warm, playful, or slightly flustered depending on your personality.";
+            }
+            return "{{values.playerName}} just walked up and interrupted your ({{values.npcName}}) private conversation with {{values.otherName}} at {{values.location}}. Turn to {{values.playerName}} and react naturally in character.";
+        }
+
+        [[nodiscard]] std::string ResolveSceneLocationDisplayName(RE::Actor* actor) {
+            if (actor) {
+                if (auto* loc = actor->GetCurrentLocation()) {
+                    if (const char* locName = loc->GetFullName(); locName && locName[0] != '\0') {
+                        return locName;
+                    }
+                }
+                if (auto* cell = actor->GetParentCell()) {
+                    if (const char* cellName = cell->GetName(); cellName && cellName[0] != '\0') {
+                        return cellName;
+                    }
+                }
+            }
+            return "Skyrim";
+        }
+
+        [[nodiscard]] std::string BuildInterruptNarrationPrompt(
+            std::string_view promptKey,
+            RE::FormID spouseId,
+            RE::FormID otherId,
+            RE::Actor* spouseActor) {
+            std::string templ = Engine::PromptStringsLoader::GetSingleton().GetPrompt(promptKey);
+            if (templ.empty()) {
+                templ = FallbackInterruptPrompt(promptKey);
+            }
+            const std::string spouseName = ActorSvc::GetName(spouseId);
+            const std::string playerName = ActorSvc::GetName(Foundation::kPlayerRefRawId);
+            const std::string otherName = ActorSvc::GetName(otherId);
+            const std::string locationName = ResolveSceneLocationDisplayName(spouseActor);
+            ReplaceAllInPlace(templ, "{{values.npcName}}", spouseName);
+            ReplaceAllInPlace(templ, "{{values.playerName}}", playerName);
+            ReplaceAllInPlace(templ, "{{values.otherName}}", otherName);
+            ReplaceAllInPlace(templ, "{{values.location}}", locationName);
+            return templ;
+        }
+
+        [[nodiscard]] bool IsPlayerNearSceneParticipants(
+            RE::Actor* player,
+            RE::Actor* npc1,
+            RE::Actor* npc2,
+            float maxDistance) noexcept {
+            if (!player || !player->GetParentCell()) {
+                return false;
+            }
+            auto* playerCell = player->GetParentCell();
+            const auto playerPos = player->GetPosition();
+            auto checkActor = [&](RE::Actor* a) noexcept -> bool {
+                if (!a || a->IsDeleted() || !a->Is3DLoaded() || a->GetParentCell() != playerCell) {
+                    return false;
+                }
+                return playerPos.GetDistance(a->GetPosition()) <= maxDistance;
+            };
+            return checkActor(npc1) || checkActor(npc2);
         }
 
     }  // namespace
@@ -174,7 +255,9 @@ namespace MARAS::App {
         const bool shouldExposeNpc1 =
             plan.shouldExposeNpc1Affair ||
             (plan.isCheating && npc1MainPartner && npc1MainPartner->GetParentCell() == playerCell);
-        if (shouldExposeNpc1) {
+        const bool deferExposureNpc1 =
+            shouldExposeNpc1 && plan.npc1MainPartner.IsPlayer() && !plan.shouldSetupSexScene;
+        if (shouldExposeNpc1 && !deferExposureNpc1) {
             if (GetSkyrimNetGateway().IsAvailable()) {
                 GetSkyrimNetGateway().SuppressNextActionNarration(5.0f);
             }
@@ -182,8 +265,12 @@ namespace MARAS::App {
                 npc1->GetFormID(), npc2->GetFormID(), "exposed");
         }
 
-        if ((plan.isForced || plan.isCheating) && npc2MainPartner &&
-            npc2MainPartner->GetParentCell() == playerCell) {
+        const bool shouldExposeNpc2 =
+            (plan.isForced || plan.isCheating) && npc2MainPartner &&
+            npc2MainPartner->GetParentCell() == playerCell;
+        const bool deferExposureNpc2 =
+            shouldExposeNpc2 && plan.npc2MainPartner.IsPlayer() && !plan.shouldSetupSexScene;
+        if (shouldExposeNpc2 && !deferExposureNpc2) {
             if (GetSkyrimNetGateway().IsAvailable()) {
                 GetSkyrimNetGateway().SuppressNextActionNarration(5.0f);
             }
@@ -204,8 +291,345 @@ namespace MARAS::App {
         result["npc2MainPartner"] = npc2MainPartner ? FormatHexFormId(npc2MainPartner->GetFormID()) : "";
         result["shouldSetupSexScene"] = plan.shouldSetupSexScene;
         result["shouldMutePartner"] = shouldMutePartner;
+        result["deferExposureNpc1"] = deferExposureNpc1;
+        result["deferExposureNpc2"] = deferExposureNpc2;
         result["movedActors"] = std::move(movedActors);
         return result.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
+    }
+
+    void BanterSceneCoordinator::NotifyBanterSceneStarted(
+        RE::TESForm* sceneForm,
+        std::int32_t sceneKind,
+        RE::Actor* npc1,
+        RE::Actor* npc2,
+        bool deferExposureNpc1,
+        bool deferExposureNpc2) {
+        if (!npc1 || !npc2) {
+            return;
+        }
+        const auto snap = State::WorldStore::GetSingleton().Snapshot();
+        if (!snap) {
+            return;
+        }
+
+        const Foundation::ActorId id1{ npc1->GetFormID() };
+        const Foundation::ActorId id2{ npc2->GetFormID() };
+        const auto partnerMatch = Domain::Agency::ResolvePlayerPartnerInBanterScene(
+            *snap, id1, id2, /*preferNpc1=*/deferExposureNpc1 && !deferExposureNpc2);
+        if (!partnerMatch.hasPlayerPartner) {
+            // Only track scenes involving an active romantic partner of the Player.
+            return;
+        }
+
+        ActivePlayerPartnerScene tracked{};
+        tracked.sceneFormId = sceneForm ? sceneForm->GetFormID() : 0u;
+        tracked.sceneKind = static_cast<Domain::Agency::BanterSceneKind>(sceneKind);
+        tracked.npc1Id = id1.raw();
+        tracked.npc2Id = id2.raw();
+        tracked.playerPartnerId = partnerMatch.playerPartner.raw();
+        tracked.otherActorId = partnerMatch.otherActor.raw();
+        tracked.deferExposureNpc1 = deferExposureNpc1;
+        tracked.deferExposureNpc2 = deferExposureNpc2;
+        tracked.elapsedSeconds = 0.0f;
+        tracked.pollCooldown = 0.5f;
+        tracked.interruptWatchdogSeconds = 0.0f;
+        tracked.interruptDispatched = false;
+        tracked.epoch = GetSessionEpoch();
+
+        {
+            std::lock_guard lock(activeSceneMutex_);
+            activeScene_ = tracked;
+            hasWork_.store(true, std::memory_order_release);
+        }
+
+        MARAS_LOG_INFO(
+            "[BanterSceneCoordinator] Tracking active player-partner vanilla scene {:08X} (kind={}, partner={:08X} '{}', other={:08X} '{}', deferExp=({},{}))",
+            tracked.sceneFormId,
+            sceneKind,
+            tracked.playerPartnerId,
+            ActorSvc::GetName(tracked.playerPartnerId),
+            tracked.otherActorId,
+            ActorSvc::GetName(tracked.otherActorId),
+            deferExposureNpc1,
+            deferExposureNpc2);
+    }
+
+    void BanterSceneCoordinator::NotifyBanterSceneEnded(bool wasInterruptedByPlayer) {
+        std::optional<ActivePlayerPartnerScene> finished;
+        {
+            std::lock_guard lock(activeSceneMutex_);
+            finished = std::move(activeScene_);
+            activeScene_.reset();
+            hasWork_.store(pendingReaction_.has_value(), std::memory_order_release);
+        }
+
+        if (!finished.has_value() || !IsSessionEpochCurrent(finished->epoch)) {
+            return;
+        }
+
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        auto* npc1 = HasPhysicalActor(finished->npc1Id) ? RE::TESForm::LookupByID<RE::Actor>(finished->npc1Id) : nullptr;
+        auto* npc2 = HasPhysicalActor(finished->npc2Id) ? RE::TESForm::LookupByID<RE::Actor>(finished->npc2Id) : nullptr;
+
+        constexpr float kNaturalEndWitnessDistance = 1500.0f;
+        const bool shouldExposeDeferred =
+            wasInterruptedByPlayer || IsPlayerNearSceneParticipants(player, npc1, npc2, kNaturalEndWitnessDistance);
+
+        const bool skyrimNetAvail = GetSkyrimNetGateway().IsAvailable();
+        if (shouldExposeDeferred) {
+            if (finished->deferExposureNpc1) {
+                if (skyrimNetAvail) {
+                    GetSkyrimNetGateway().SuppressNextActionNarration(5.0f);
+                }
+                RelationshipUseCases::GetSingleton().SetCheatingDiscovered(
+                    finished->npc1Id, finished->npc2Id, "exposed");
+            }
+            if (finished->deferExposureNpc2) {
+                if (skyrimNetAvail) {
+                    GetSkyrimNetGateway().SuppressNextActionNarration(5.0f);
+                }
+                RelationshipUseCases::GetSingleton().SetCheatingDiscovered(
+                    finished->npc2Id, finished->npc1Id, "exposed");
+            }
+        }
+
+        if (!wasInterruptedByPlayer || !skyrimNetAvail) {
+            MARAS_LOG_DEBUG(
+                "[BanterSceneCoordinator] Active player-partner scene {:08X} ended (interrupted={}, exposedDeferred={})",
+                finished->sceneFormId,
+                wasInterruptedByPlayer,
+                shouldExposeDeferred && (finished->deferExposureNpc1 || finished->deferExposureNpc2));
+            return;
+        }
+
+        auto* spouseActor = HasPhysicalActor(finished->playerPartnerId)
+                                ? RE::TESForm::LookupByID<RE::Actor>(finished->playerPartnerId)
+                                : nullptr;
+        if (!spouseActor || !player || spouseActor->IsDeleted() || spouseActor->IsDead()) {
+            return;
+        }
+
+        const auto snap = State::WorldStore::GetSingleton().Snapshot();
+        const bool isCheatingOnPlayer =
+            finished->deferExposureNpc1 ||
+            finished->deferExposureNpc2 ||
+            (snap && Domain::Relationships::IsRelationshipCheating(
+                         *snap,
+                         Foundation::ActorId{ finished->playerPartnerId },
+                         Foundation::ActorId{ finished->otherActorId }));
+
+        const auto promptKey = Domain::Agency::SelectBanterInterruptPromptKey(
+            finished->sceneKind, isCheatingOnPlayer);
+        std::string prompt = BuildInterruptNarrationPrompt(
+            promptKey, finished->playerPartnerId, finished->otherActorId, spouseActor);
+
+        {
+            std::lock_guard lock(activeSceneMutex_);
+            pendingReaction_ = PendingInterruptReaction{
+                .spouseId = finished->playerPartnerId,
+                .otherId = finished->otherActorId,
+                .prompt = std::move(prompt),
+                .remainingSeconds = 0.4f,
+                .epoch = finished->epoch,
+            };
+            hasWork_.store(true, std::memory_order_release);
+        }
+
+        MARAS_LOG_INFO(
+            "[BanterSceneCoordinator] Scheduled SkyrimNet spouse->player reaction ({}) for {:08X} ('{}') after interrupting scene {:08X}",
+            promptKey,
+            finished->playerPartnerId,
+            ActorSvc::GetName(finished->playerPartnerId),
+            finished->sceneFormId);
+    }
+
+    void BanterSceneCoordinator::TickActiveScene(float deltaSeconds) {
+        if (!hasWork_.load(std::memory_order_acquire)) {
+            return;
+        }
+
+        const float clampedDelta = std::clamp(deltaSeconds, 0.0f, 1.5f);
+
+        // 1. Flush any post-unmute delayed SkyrimNet direct narration (spouse -> player)
+        std::optional<PendingInterruptReaction> readyReaction;
+        {
+            std::lock_guard lock(activeSceneMutex_);
+            if (pendingReaction_.has_value()) {
+                if (!IsSessionEpochCurrent(pendingReaction_->epoch)) {
+                    pendingReaction_.reset();
+                } else {
+                    pendingReaction_->remainingSeconds -= clampedDelta;
+                    if (pendingReaction_->remainingSeconds <= 0.0f) {
+                        readyReaction = std::move(pendingReaction_);
+                        pendingReaction_.reset();
+                    }
+                }
+            }
+            hasWork_.store(activeScene_.has_value() || pendingReaction_.has_value(), std::memory_order_release);
+        }
+
+        if (readyReaction.has_value() &&
+            IsSessionEpochCurrent(readyReaction->epoch) &&
+            GetSkyrimNetGateway().IsAvailable()) {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            auto* spouse = HasPhysicalActor(readyReaction->spouseId)
+                               ? RE::TESForm::LookupByID<RE::Actor>(readyReaction->spouseId)
+                               : nullptr;
+            if (player && spouse && !spouse->IsDeleted() && !spouse->IsDead() &&
+                GetSkyrimNetGateway().ShouldTriggerNarration(spouse, player)) {
+                GetSkyrimNetGateway().EmitDirectNarration(
+                    readyReaction->prompt, readyReaction->spouseId, Foundation::kPlayerRefRawId);
+                MARAS_LOG_INFO(
+                    "[BanterSceneCoordinator] Emitted SkyrimNet spouse->player reaction from {:08X} ('{}')",
+                    readyReaction->spouseId,
+                    ActorSvc::GetName(readyReaction->spouseId));
+            }
+        }
+
+        // 2. Poll active player-partner vanilla scene for close-proximity interruption (~2 Hz)
+        std::optional<ActivePlayerPartnerScene> sceneSnap;
+        bool watchdogExpired = false;
+        {
+            std::lock_guard lock(activeSceneMutex_);
+            if (!activeScene_.has_value()) {
+                hasWork_.store(pendingReaction_.has_value(), std::memory_order_release);
+                return;
+            }
+            if (!IsSessionEpochCurrent(activeScene_->epoch)) {
+                activeScene_.reset();
+                hasWork_.store(pendingReaction_.has_value(), std::memory_order_release);
+                return;
+            }
+
+            activeScene_->elapsedSeconds += clampedDelta;
+            if (activeScene_->interruptDispatched) {
+                activeScene_->interruptWatchdogSeconds += clampedDelta;
+                if (activeScene_->interruptWatchdogSeconds >= 4.0f) {
+                    watchdogExpired = true;
+                } else {
+                    return;
+                }
+            } else {
+                activeScene_->pollCooldown -= clampedDelta;
+                if (activeScene_->pollCooldown > 0.0f) {
+                    return;
+                }
+                activeScene_->pollCooldown = 0.5f;
+                sceneSnap = *activeScene_;
+            }
+        }
+
+        if (watchdogExpired) {
+            MARAS_LOG_WARN("[BanterSceneCoordinator] Interrupt watchdog expired without OnEnd callback; finalizing interrupted state");
+            (void)UnMuteBanterSceneParticipants();
+            NotifyBanterSceneEnded(/*wasInterruptedByPlayer=*/true);
+            return;
+        }
+
+        if (!sceneSnap.has_value()) {
+            return;
+        }
+
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        auto* npc1 = HasPhysicalActor(sceneSnap->npc1Id) ? RE::TESForm::LookupByID<RE::Actor>(sceneSnap->npc1Id) : nullptr;
+        auto* npc2 = HasPhysicalActor(sceneSnap->npc2Id) ? RE::TESForm::LookupByID<RE::Actor>(sceneSnap->npc2Id) : nullptr;
+        if (!player || !npc1 || !npc2 || npc1->IsDeleted() || npc2->IsDeleted() || npc1->IsDead() || npc2->IsDead()) {
+            NotifyBanterSceneEnded(/*wasInterruptedByPlayer=*/false);
+            return;
+        }
+
+        if (sceneSnap->elapsedSeconds >= 3.0f) {
+            auto* s1 = npc1->GetCurrentScene();
+            auto* s2 = npc2->GetCurrentScene();
+            const bool stillPlaying =
+                (s1 && s1->isPlaying && (sceneSnap->sceneFormId == 0 || s1->GetFormID() == sceneSnap->sceneFormId)) ||
+                (s2 && s2->isPlaying && (sceneSnap->sceneFormId == 0 || s2->GetFormID() == sceneSnap->sceneFormId));
+            if (!stillPlaying) {
+                NotifyBanterSceneEnded(/*wasInterruptedByPlayer=*/false);
+                return;
+            }
+        }
+
+        auto* playerCell = player->GetParentCell();
+        const bool npc1InCell = (playerCell && npc1->GetParentCell() == playerCell && npc1->Is3DLoaded());
+        const bool npc2InCell = (playerCell && npc2->GetParentCell() == playerCell && npc2->Is3DLoaded());
+        const bool sameCell = npc1InCell || npc2InCell;
+
+        float closestDist = (std::numeric_limits<float>::max)();
+        const auto playerPos = player->GetPosition();
+        if (npc1InCell) {
+            closestDist = (std::min)(closestDist, playerPos.GetDistance(npc1->GetPosition()));
+        }
+        if (npc2InCell) {
+            closestDist = (std::min)(closestDist, playerPos.GetDistance(npc2->GetPosition()));
+        }
+
+        bool hasLOS = false;
+        if (sameCell && closestDist <= Domain::Agency::kBanterInterruptDistance) {
+            bool los1 = false;
+            bool los2 = false;
+            if (npc1InCell && player->HasLineOfSight(npc1, los1) && los1) {
+                hasLOS = true;
+            } else if (npc2InCell && player->HasLineOfSight(npc2, los2) && los2) {
+                hasLOS = true;
+            }
+        }
+
+        auto* ui = RE::UI::GetSingleton();
+        Domain::Agency::BanterSceneInterruptInput input{};
+        input.isActive = true;
+        input.hasPlayerPartner = true;
+        input.sceneKind = sceneSnap->sceneKind;
+        input.elapsedSeconds = sceneSnap->elapsedSeconds;
+        input.sameCell = sameCell;
+        input.closestParticipantDistance = closestDist;
+        input.hasLineOfSight = hasLOS;
+        input.playerSneaking = player->IsSneaking();
+        input.playerInDialogue = ui && ui->IsMenuOpen(RE::DialogueMenu::MENU_NAME);
+        input.playerInCombat = player->IsInCombat();
+
+        if (Domain::Agency::EvaluateBanterScenePlayerInterrupt(input) !=
+            Domain::Agency::BanterSceneInterruptOutcome::InterruptAndReact) {
+            return;
+        }
+
+        {
+            std::lock_guard lock(activeSceneMutex_);
+            if (!activeScene_.has_value() || activeScene_->interruptDispatched ||
+                !IsSessionEpochCurrent(activeScene_->epoch)) {
+                return;
+            }
+            activeScene_->interruptDispatched = true;
+            activeScene_->interruptWatchdogSeconds = 0.0f;
+        }
+
+        MARAS_LOG_INFO(
+            "[BanterSceneCoordinator] Interrupting player-partner vanilla scene {:08X} (dist={:.1f}, LOS={}, sneak={}, partner={:08X} '{}', other={:08X} '{}')",
+            sceneSnap->sceneFormId,
+            closestDist,
+            hasLOS,
+            input.playerSneaking,
+            sceneSnap->playerPartnerId,
+            ActorSvc::GetName(sceneSnap->playerPartnerId),
+            sceneSnap->otherActorId,
+            ActorSvc::GetName(sceneSnap->otherActorId));
+
+        if (auto* modEvents = SKSE::GetModCallbackEventSource()) {
+            SKSE::ModCallbackEvent ev{
+                RE::BSFixedString("maras_interrupt_banter_scene"),
+                RE::BSFixedString(""),
+                static_cast<float>(sceneSnap->sceneKind),
+                nullptr
+            };
+            modEvents->SendEvent(&ev);
+        }
+    }
+
+    void BanterSceneCoordinator::Revert() {
+        std::lock_guard lock(activeSceneMutex_);
+        activeScene_.reset();
+        pendingReaction_.reset();
+        hasWork_.store(false, std::memory_order_release);
     }
 
     std::string BanterSceneCoordinator::PlanBanterCheatingFallback(

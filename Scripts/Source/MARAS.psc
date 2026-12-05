@@ -1274,6 +1274,12 @@ bool Function UnMuteBanterSceneParticipants() global native
 ;/ Restores banter-relocated NPCs not in player cell back to stored XMarkers and deletes markers /;
 Function RestoreMovedBanterSceneNpcs() global native
 
+;/ Registers an active MARAS vanilla banter scene for close-proximity player-partner interruption /;
+Function NotifyBanterSceneStarted(Form akScene, int aiSceneKind, Actor akNpc1, Actor akNpc2, bool abDeferExposure1 = false, bool abDeferExposure2 = false) global native
+
+;/ Finalizes active MARAS vanilla banter scene tracking after scene end & unmute /;
+Function NotifyBanterSceneEnded(bool abWasInterruptedByPlayer = false) global native
+
 
 ;/ =====================================================================
 ;   ███████ ██    ██ ███████ ███    ██ ████████ ███████

@@ -14,13 +14,21 @@ Function Fragment_0()
 ;BEGIN CODE
     TTM_Debug.debug("TTM_NpcsScenesEnd: Scene ended.")
     TTM_NpcsScenes npcsSceneQst = GetOwningQuest() as TTM_NpcsScenes
-    if (TTM_Data.GetHasSkyrimNet())
+    bool wasInterrupted = false
+    if (npcsSceneQst)
+        wasInterrupted = npcsSceneQst.WasInterruptedByPlayer
+    endif
+
+    if (TTM_Data.GetHasSkyrimNet() && !wasInterrupted)
         MARAS.SuppressNextActionNarration()
     endif
 
+    Actor endedNpc1 = npc1Alias.GetActorRef()
+    Actor endedNpc2 = npc2Alias.GetActorRef()
+
     if(self == CheatingDiscoveredScene)
-        Actor npc1 = npc1Alias.GetActorRef()
-        Actor npc2 = npc2Alias.GetActorRef()
+        Actor npc1 = endedNpc1
+        Actor npc2 = endedNpc2
         Actor npc1Partner = npc1PartnerAlias.GetActorRef()
         if(npcsSceneQst.sceneIdx == 0 || npcsSceneQst.sceneIdx == 1 )
             MARAS.SetCheatingDiscovered(npc1, npc2, "breakup")
@@ -30,8 +38,8 @@ Function Fragment_0()
             MARAS.SetCheatingDiscovered(npc1, npc2, "allowed")
         endif
     elseif(self == CheatingCaughtScene)
-        Actor npc1 = npc1Alias.GetActorRef()
-        Actor npc2 = npc2Alias.GetActorRef()
+        Actor npc1 = endedNpc1
+        Actor npc2 = endedNpc2
         Actor npc1Partner = npc1PartnerAlias.GetActorRef()
         if(npcsSceneQst.sceneIdx == 0 || npcsSceneQst.sceneIdx == 1 )
             MARAS.SetCheatingDiscovered(npc1, npc2, "breakup")
@@ -54,11 +62,25 @@ Function Fragment_0()
         endif
     endif
 
-    npcsSceneQst.UnMuteParticipants()
+    if (npcsSceneQst)
+        npcsSceneQst.UnMuteParticipants()
+        npcsSceneQst.ActiveScene = None
+        npcsSceneQst.WasInterruptedByPlayer = False
+    endif
     npc1Alias.Clear()
     npc2Alias.Clear()
     npc1PartnerAlias.Clear()
     npc2PartnerAlias.Clear()
+
+    if (wasInterrupted)
+        if (endedNpc1)
+            endedNpc1.EvaluatePackage()
+        endif
+        if (endedNpc2)
+            endedNpc2.EvaluatePackage()
+        endif
+    endif
+    MARAS.NotifyBanterSceneEnded(wasInterrupted)
 ;END CODE
 EndFunction
 ;END FRAGMENT

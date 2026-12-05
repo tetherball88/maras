@@ -25,6 +25,8 @@ ReferenceAlias Property PlayersPartnerConfessTalking Auto
 ReferenceAlias Property PlayersPartnerConfessPhysical Auto
 
 int Property sexThread = -1 Auto
+Scene Property ActiveScene = None Auto Hidden
+bool Property WasInterruptedByPlayer = False Auto Hidden
 
 Function SetupSceneOnLocationChange(Actor forcedNpc1 = none, Actor forcedNpc2 = none, string forcedScenario = "")
     Actor player = TTM_Data.GetPlayer()
@@ -67,6 +69,8 @@ Function SetupSceneOnLocationChange(Actor forcedNpc1 = none, Actor forcedNpc2 = 
     Actor npc2MainPartner = MARAS.GetJsonActor(planJson, "npc2MainPartner")
     bool shouldSetupSexScene = MARAS.GetJsonBool(planJson, "shouldSetupSexScene")
     bool shouldMutePartner = MARAS.GetJsonBool(planJson, "shouldMutePartner")
+    bool deferExposureNpc1 = MARAS.GetJsonBool(planJson, "deferExposureNpc1")
+    bool deferExposureNpc2 = MARAS.GetJsonBool(planJson, "deferExposureNpc2")
     Actor[] movedActors = MARAS.GetJsonActorArray(planJson, "movedActors")
 
     int m = 0
@@ -115,6 +119,7 @@ Function SetupSceneOnLocationChange(Actor forcedNpc1 = none, Actor forcedNpc2 = 
                 return
             endif
             selectedScene = SceneKindToScene(fbKind)
+            sceneKind = fbKind
             sceneIdx = MARAS.GetJsonInt(fbJson, "sceneIdx", 0)
             MuteParticipants(npc1, npc2, npc1MainPartner, false)
         endif
@@ -137,9 +142,48 @@ Function SetupSceneOnLocationChange(Actor forcedNpc1 = none, Actor forcedNpc2 = 
     endif
 
     MARAS.RecordScenePlayed(npc1, npc2)
+    ActiveScene = selectedScene
+    WasInterruptedByPlayer = False
     selectedScene.Start()
+    if (selectedScene.IsPlaying())
+        MARAS.NotifyBanterSceneStarted(selectedScene, sceneKind, npc1, npc2, deferExposureNpc1, deferExposureNpc2)
+    else
+        ActiveScene = None
+    endif
 
     TTM_Debug.debug("Scene " + selectedScene + " is running - " + selectedScene.IsPlaying())
+EndFunction
+
+Function InterruptActiveScene()
+    Scene targetScene = ActiveScene
+    if (!targetScene || !targetScene.IsPlaying())
+        if (CheatingScene && CheatingScene.IsPlaying())
+            targetScene = CheatingScene
+        elseif (OpenRelationshipScene && OpenRelationshipScene.IsPlaying())
+            targetScene = OpenRelationshipScene
+        elseif (LoversScene && LoversScene.IsPlaying())
+            targetScene = LoversScene
+        elseif (DatingScene && DatingScene.IsPlaying())
+            targetScene = DatingScene
+        elseif (EngagedScene && EngagedScene.IsPlaying())
+            targetScene = EngagedScene
+        elseif (MarriedScene && MarriedScene.IsPlaying())
+            targetScene = MarriedScene
+        else
+            targetScene = None
+        endif
+    endif
+
+    if (!targetScene)
+        TTM_Debug.debug("TTM_NpcsScenes: InterruptActiveScene: no active scene playing")
+        UnMuteParticipants()
+        MARAS.NotifyBanterSceneEnded(True)
+        return
+    endif
+
+    TTM_Debug.info("TTM_NpcsScenes: InterruptActiveScene: stopping " + targetScene + " due to player proximity")
+    WasInterruptedByPlayer = True
+    targetScene.Stop()
 EndFunction
 
 Function RestoreMovedNpcsOnLocationChange()

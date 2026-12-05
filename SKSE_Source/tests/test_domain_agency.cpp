@@ -1577,4 +1577,79 @@ namespace MARAS::Tests {
         MARAS_CHECK_EQ(kept[2], std::size_t{ 4 });  // registered Madras wins
     }
 
+    MARAS_TEST(DomainAgency, BanterScenePlayerPartnerInterruptAndPromptSelection) {
+        DefaultActorMetadataProvider meta{};
+        WorldState ws{};
+        const ActorId spouse{ 0x00055001u };
+        const ActorId lover{ 0x00055002u };
+        const ActorId npcA{ 0x00055003u };
+        const ActorId npcB{ 0x00055004u };
+        AddAdult(ws, spouse);
+        AddAdult(ws, lover);
+        AddAdult(ws, npcA);
+        AddAdult(ws, npcB);
+        (void)ws.TransitionRelationship(ActorId::Player(), spouse, RelationshipStatus::Married, 1.0f, ActorId::Player(), meta);
+        (void)ws.TransitionRelationship(spouse, lover, RelationshipStatus::Lover, 2.0f, spouse, meta);
+        (void)ws.TransitionRelationship(npcA, npcB, RelationshipStatus::Dating, 2.0f, npcA, meta);
+
+        const auto snap = ws.Snapshot();
+        // Only matches scenes involving a Player partner
+        const auto nonPlayerMatch = ResolvePlayerPartnerInBanterScene(snap, npcA, npcB);
+        MARAS_CHECK(!nonPlayerMatch.hasPlayerPartner);
+
+        const auto spouseMatch = ResolvePlayerPartnerInBanterScene(snap, lover, spouse);
+        MARAS_CHECK(spouseMatch.hasPlayerPartner);
+        MARAS_CHECK_EQ(spouseMatch.playerPartner, spouse);
+        MARAS_CHECK_EQ(spouseMatch.otherActor, lover);
+
+        // Interrupt proximity / grace / LOS / sneak gates
+        BanterSceneInterruptInput in{};
+        in.isActive = true;
+        in.hasPlayerPartner = true;
+        in.sceneKind = BanterSceneKind::CheatingSecret;
+        in.elapsedSeconds = 3.0f;
+        in.sameCell = true;
+        in.closestParticipantDistance = 320.0f;
+        in.hasLineOfSight = true;
+
+        MARAS_CHECK_EQ(EvaluateBanterScenePlayerInterrupt(in), BanterSceneInterruptOutcome::InterruptAndReact);
+
+        // Non-player-partner scene never interrupts
+        auto noPartner = in; noPartner.hasPlayerPartner = false;
+        MARAS_CHECK_EQ(EvaluateBanterScenePlayerInterrupt(noPartner), BanterSceneInterruptOutcome::KeepRunning);
+
+        // Grace window prevents frame-0 interruption at cell door
+        auto tooEarly = in; tooEarly.elapsedSeconds = 1.0f;
+        MARAS_CHECK_EQ(EvaluateBanterScenePlayerInterrupt(tooEarly), BanterSceneInterruptOutcome::KeepRunning);
+
+        // Farther than 400 or blocked LOS (beyond 180) keeps running
+        auto tooFar = in; tooFar.closestParticipantDistance = 450.0f;
+        MARAS_CHECK_EQ(EvaluateBanterScenePlayerInterrupt(tooFar), BanterSceneInterruptOutcome::KeepRunning);
+        auto behindWall = in; behindWall.hasLineOfSight = false; behindWall.closestParticipantDistance = 300.0f;
+        MARAS_CHECK_EQ(EvaluateBanterScenePlayerInterrupt(behindWall), BanterSceneInterruptOutcome::KeepRunning);
+        auto rightBehind = behindWall; rightBehind.closestParticipantDistance = 160.0f;
+        MARAS_CHECK_EQ(EvaluateBanterScenePlayerInterrupt(rightBehind), BanterSceneInterruptOutcome::InterruptAndReact);
+
+        // Sneaking allows eavesdropping until bump distance (<= 150)
+        auto sneaking = in; sneaking.playerSneaking = true; sneaking.closestParticipantDistance = 250.0f;
+        MARAS_CHECK_EQ(EvaluateBanterScenePlayerInterrupt(sneaking), BanterSceneInterruptOutcome::KeepRunning);
+        auto sneakBump = sneaking; sneakBump.closestParticipantDistance = 120.0f;
+        MARAS_CHECK_EQ(EvaluateBanterScenePlayerInterrupt(sneakBump), BanterSceneInterruptOutcome::InterruptAndReact);
+
+        // Dialogue or combat suppresses auto-interrupt
+        auto inDlg = in; inDlg.playerInDialogue = true;
+        MARAS_CHECK_EQ(EvaluateBanterScenePlayerInterrupt(inDlg), BanterSceneInterruptOutcome::KeepRunning);
+
+        // Prompt key selection
+        MARAS_CHECK_EQ(
+            SelectBanterInterruptPromptKey(BanterSceneKind::CheatingSecret, true),
+            std::string_view("maras_banter_interrupt_cheating"));
+        MARAS_CHECK_EQ(
+            SelectBanterInterruptPromptKey(BanterSceneKind::OpenRelationship, false),
+            std::string_view("maras_banter_interrupt_open"));
+        MARAS_CHECK_EQ(
+            SelectBanterInterruptPromptKey(BanterSceneKind::Lover, false),
+            std::string_view("maras_banter_interrupt_partner"));
+    }
+
 }  // namespace MARAS::Tests

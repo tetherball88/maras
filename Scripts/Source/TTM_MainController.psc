@@ -70,6 +70,7 @@ Function Maintenance()
     UnregisterForModEvent("maras_affair_exposed")
     UnregisterForModEvent("maras_affair_resolved")
     RegisterForModEvent("maras_partner_home_arrival_event", "OnMarasPartnerHomeArrivalEvent")
+    RegisterForModEvent("maras_interrupt_banter_scene", "OnMarasInterruptBanterScene")
     RegisterForModEvent("maras_stop_polygamy_quest", "OnStopPolygamyQuest")
     RegisterForModEvent("maras_track_shared_home", "OnMarasTrackSharedHome")
     RegisterForModEvent("maras_player_house_cell_changed", "OnMarasPlayerHouseCellChanged")
@@ -386,6 +387,13 @@ EndEvent
 
 Event OnStopPolygamyQuest(string eventName, string strArg, float numArg, Form sender)
     StopAndResetPolygamyQuest()
+EndEvent
+
+Event OnMarasInterruptBanterScene(string eventName, string strArg, float numArg, Form sender)
+    TTM_NpcsScenes npcScenes = TTM_Data.GetMarasNpcsScenesQuest() as TTM_NpcsScenes
+    if (npcScenes)
+        npcScenes.InterruptActiveScene()
+    endif
 EndEvent
 
 Event OnMarasTrackSharedHome(string eventName, string strArg, float numArg, Form sender)

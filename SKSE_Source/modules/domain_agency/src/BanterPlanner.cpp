@@ -497,4 +497,83 @@ namespace MARAS::Domain::Agency {
         return plan;
     }
 
+    PlayerPartnerBanterMatch ResolvePlayerPartnerInBanterScene(
+        const State::WorldStateSnapshot& world,
+        ActorId npc1,
+        ActorId npc2,
+        bool preferNpc1) noexcept {
+        PlayerPartnerBanterMatch match{};
+        if (!world.relationships || npc1.IsNull() || npc2.IsNull()) {
+            return match;
+        }
+
+        const auto scorePartner = [&](ActorId actor) noexcept -> int {
+            if (actor.IsNull() || actor.IsPlayer()) {
+                return 0;
+            }
+            const auto status = world.relationships->GetStatus(ActorId::Player(), actor);
+            if (Foundation::IsMainTierStatus(status)) {
+                return 2;
+            }
+            if (status == RelationshipStatus::Lover) {
+                return 1;
+            }
+            return 0;
+        };
+
+        const int s1 = scorePartner(npc1);
+        const int s2 = scorePartner(npc2);
+        if (s1 == 0 && s2 == 0) {
+            return match;
+        }
+
+        match.hasPlayerPartner = true;
+        if (s1 > s2 || (s1 == s2 && (preferNpc1 || s1 > 0))) {
+            match.playerPartner = npc1;
+            match.otherActor = npc2;
+        } else {
+            match.playerPartner = npc2;
+            match.otherActor = npc1;
+        }
+        return match;
+    }
+
+    BanterSceneInterruptOutcome EvaluateBanterScenePlayerInterrupt(
+        const BanterSceneInterruptInput& in) noexcept {
+        if (!in.isActive || !in.hasPlayerPartner || in.sceneKind == BanterSceneKind::None) {
+            return BanterSceneInterruptOutcome::KeepRunning;
+        }
+        if (!in.sameCell || in.playerInDialogue || in.playerInCombat) {
+            return BanterSceneInterruptOutcome::KeepRunning;
+        }
+        if (in.elapsedSeconds < kBanterInterruptGraceSeconds) {
+            return BanterSceneInterruptOutcome::KeepRunning;
+        }
+        if (in.playerSneaking) {
+            return (in.closestParticipantDistance <= kBanterInterruptSneakBumpDistance)
+                       ? BanterSceneInterruptOutcome::InterruptAndReact
+                       : BanterSceneInterruptOutcome::KeepRunning;
+        }
+        if (in.closestParticipantDistance <= kBanterInterruptNoLosDistance ||
+            (in.closestParticipantDistance <= kBanterInterruptDistance && in.hasLineOfSight)) {
+            return BanterSceneInterruptOutcome::InterruptAndReact;
+        }
+        return BanterSceneInterruptOutcome::KeepRunning;
+    }
+
+    std::string_view SelectBanterInterruptPromptKey(
+        BanterSceneKind sceneKind,
+        bool isCheatingOnPlayer) noexcept {
+        if (isCheatingOnPlayer ||
+            sceneKind == BanterSceneKind::CheatingSecret ||
+            sceneKind == BanterSceneKind::CheatingDiscovered ||
+            sceneKind == BanterSceneKind::CheatingCaught) {
+            return "maras_banter_interrupt_cheating";
+        }
+        if (sceneKind == BanterSceneKind::OpenRelationship) {
+            return "maras_banter_interrupt_open";
+        }
+        return "maras_banter_interrupt_partner";
+    }
+
 }  // namespace MARAS::Domain::Agency

@@ -330,8 +330,9 @@ namespace MARAS::Bridge::SkyrimNet {
         const std::string playerName = ResolveActorName(Foundation::kPlayerRefRawId, *worldSnap, *spatialSnap);
 
         const auto& leg = plan.legs.front();
+        const bool skipTrigger = leg.skipTrigger || IsActionNarrationSuppressed();
         const std::string payload = BuildSpouseAffectionChangePayload(
-            spouseName, playerName, affectionLevel, direction, leg.skipTrigger);
+            spouseName, playerName, affectionLevel, direction, skipTrigger);
         (void)DispatchTtmLeg(leg, payload);
     }
 
