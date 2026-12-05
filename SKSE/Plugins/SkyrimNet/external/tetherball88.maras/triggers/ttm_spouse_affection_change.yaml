@@ -15,7 +15,7 @@ eventCriteria:
 audience: "nearby_npcs"
 response:
   type: "direct_narration"
-  content: "Have {{originator}} speak to their partner in a way that reflects how their affection has {{event_json.affectionDirection}} and that their relationship is now {{event_json.affectionLevel}}."
+  content: "Have {{originator}} speak to their partner in a way that reflects how the bond between them has {{event_json.affectionDirection}}{% if existsIn(event_json, \"affectionReasonCue\") and event_json.affectionReasonCue != \"\" %} {{event_json.affectionReasonCue}}{% endif %}, and that their relationship is now {{event_json.affectionLevel}}."
 
 enabled: true
 interrupt: false

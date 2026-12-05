@@ -50,7 +50,8 @@ namespace MARAS::Bridge::SkyrimNet {
         void EmitSpouseAffectionChange(
             std::uint32_t spouseFormId,
             std::string_view affectionLevel,
-            std::string_view direction);
+            std::string_view direction,
+            std::string_view reason = "");
 
         void EmitProposalDecision(
             std::uint32_t initiatorFormId,

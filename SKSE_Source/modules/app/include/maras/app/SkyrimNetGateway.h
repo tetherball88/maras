@@ -195,7 +195,8 @@ namespace MARAS::App {
         virtual void EmitSpouseAffectionChange(
             std::uint32_t spouseFormId,
             std::string_view affectionLevel,
-            std::string_view direction) = 0;
+            std::string_view direction,
+            std::string_view reason = "") = 0;
         virtual void EmitProposalDecision(
             std::uint32_t initiatorFormId,
             std::uint32_t acceptorFormId,

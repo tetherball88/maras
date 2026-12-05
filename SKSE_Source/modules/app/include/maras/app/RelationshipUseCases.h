@@ -461,8 +461,14 @@ namespace MARAS::App {
         [[nodiscard]] int GetAffection(RE::FormID npcFormID) const;
         [[nodiscard]] int GetPermanentAffection(RE::FormID npcFormID) const;
         void SetAffection(RE::FormID npcFormID, int amount, bool sendEvent = true);
-        void SetPermanentAffection(RE::FormID npcFormID, int amount, bool sendEvent = true);
-        void ChangeAffection(RE::FormID npcFormID, int delta, bool sendEvent = true);
+        void SetPermanentAffection(RE::FormID npcFormID,
+                                   int amount,
+                                   bool sendEvent = true,
+                                   std::string_view reason = "");
+        void ChangeAffection(RE::FormID npcFormID,
+                             int delta,
+                             bool sendEvent = true,
+                             std::string_view reason = "");
 
         void SetAffectionMinMax(std::string_view type, int minVal, int maxVal);
         [[nodiscard]] bool HasMinMaxForType(std::string_view type) const;

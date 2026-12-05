@@ -179,7 +179,7 @@ namespace MARAS::App {
             void EmitMaritalStatusChange(std::uint32_t, std::uint32_t, std::string_view, bool) override {}
             void EmitOpenRelationshipChange(std::uint32_t, std::uint32_t, bool, bool) override {}
             void EmitSpouseHierarchyChange(std::uint32_t, bool) override {}
-            void EmitSpouseAffectionChange(std::uint32_t, std::string_view, std::string_view) override {}
+            void EmitSpouseAffectionChange(std::uint32_t, std::string_view, std::string_view, std::string_view) override {}
             void EmitProposalDecision(std::uint32_t, std::uint32_t, std::string_view, std::string_view, bool) override {}
             void EmitActionDecline(
                 std::uint32_t,

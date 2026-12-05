@@ -785,6 +785,7 @@ namespace MARAS::Tests {
         const auto caughtAt39 = PlanCheatingCaughtAffection(floorSnap, indepSpouse, ActorId::Player());
         MARAS_REQUIRE_EQ(caughtAt39.size(), 1u);
         MARAS_CHECK_EQ(caughtAt39[0].newScore, kTroubledAffectionFloor);
+        MARAS_CHECK_EQ(caughtAt39[0].reason, std::string("cheating_caught_partner_cheated"));
 
         const auto exposedAt39And35 = PlanAffairExposedAffection(floorSnap, indepSpouse, ActorId::Player(), paramour);
         MARAS_REQUIRE_EQ(exposedAt39And35.size(), 2u);
@@ -806,6 +807,31 @@ namespace MARAS::Tests {
         const auto playerCaughtBySpouse = PlanCheatingCaughtAffection(floorSnap, ActorId::Player(), indepSpouse);
         MARAS_REQUIRE_EQ(playerCaughtBySpouse.size(), 1u);
         MARAS_CHECK_EQ(playerCaughtBySpouse[0].newScore, 15);  // 39 + int(-35 * 0.7) = 15 (not floored)
+        MARAS_CHECK_EQ(playerCaughtBySpouse[0].reason, std::string("cheating_caught_player_cheated"));
+
+        // Reason-cue formatting distinguishes spouse self-fault from player-fault and daily drift
+        const auto spouseCheatCue = FormatAffectionReasonCue("cheating_caught_partner_cheated", "Serana", "Bjorn", "worsened");
+        MARAS_CHECK(spouseCheatCue.isSpouseSelfFault);
+        MARAS_CHECK(spouseCheatCue.cue.find("Serana was caught cheating on Bjorn") != std::string::npos);
+        MARAS_CHECK(spouseCheatCue.cue.find("not Bjorn's fault") != std::string::npos);
+
+        const auto playerCheatCue = FormatAffectionReasonCue("cheating_caught_player_cheated", "Serana", "Bjorn", "worsened");
+        MARAS_CHECK(!playerCheatCue.isSpouseSelfFault);
+        MARAS_CHECK(playerCheatCue.cue.find("Serana caught Bjorn cheating") != std::string::npos);
+
+        const auto dailyDropCue = FormatAffectionReasonCue("daily", "Serana", "Bjorn", "worsened");
+        MARAS_CHECK(!dailyDropCue.isSpouseSelfFault);
+        MARAS_CHECK(dailyDropCue.cue.find("distance") != std::string::npos);
+
+        const auto dailyGainCue = FormatAffectionReasonCue("daily", "Serana", "Bjorn", "improved");
+        MARAS_CHECK(dailyGainCue.cue.find("warmth") != std::string::npos);
+
+        const auto birthCue = FormatAffectionReasonCue("child_birth", "Serana", "Bjorn", "improved");
+        MARAS_CHECK(birthCue.cue.find("child") != std::string::npos);
+
+        const auto emptyCue = FormatAffectionReasonCue("", "Serana", "Bjorn", "worsened");
+        MARAS_CHECK(emptyCue.cue.empty());
+        MARAS_CHECK(!emptyCue.isSpouseSelfFault);
 
         const auto resolvedNpcAllowed = PlanAffairResolvedAffection(snap, indepSpouse, jealousSpouse, "allowed");
         MARAS_CHECK(resolvedNpcAllowed.empty());

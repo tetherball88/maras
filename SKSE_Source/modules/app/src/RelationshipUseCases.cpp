@@ -345,7 +345,10 @@ namespace MARAS::App {
             }
         }
 
-        void EmitAffectionChangeModEvent(RE::FormID npcFormID, std::string_view threshold, int delta) {
+        void EmitAffectionChangeModEvent(RE::FormID npcFormID,
+                                         std::string_view threshold,
+                                         int delta,
+                                         std::string_view reason = "") {
             if (npcFormID == 0) {
                 return;
             }
@@ -362,7 +365,7 @@ namespace MARAS::App {
             if (GetSkyrimNetGateway().IsAvailable()) {
                 const std::string_view direction =
                     (delta > 0) ? "improved" : ((delta < 0) ? "worsened" : "");
-                GetSkyrimNetGateway().EmitSpouseAffectionChange(npcFormID, threshold, direction);
+                GetSkyrimNetGateway().EmitSpouseAffectionChange(npcFormID, threshold, direction, reason);
             }
         }
 
@@ -3956,7 +3959,10 @@ namespace MARAS::App {
         SetPermanentAffection(npcFormID, amount, sendEvent);
     }
 
-    void RelationshipUseCases::SetPermanentAffection(RE::FormID npcFormID, int amount, bool sendEvent) {
+    void RelationshipUseCases::SetPermanentAffection(RE::FormID npcFormID,
+                                                     int amount,
+                                                     bool sendEvent,
+                                                     std::string_view reason) {
         if (npcFormID == 0 || npcFormID == kPlayerFormID || IsChildNPC(npcFormID)) {
             return;
         }
@@ -3980,14 +3986,17 @@ namespace MARAS::App {
             const auto oldThreshold = Domain::Relationships::GetAffectionThreshold(oldVal);
             const auto newThreshold = Domain::Relationships::GetAffectionThreshold(clamped);
             if (oldThreshold != newThreshold) {
-                EmitAffectionChangeModEvent(npcFormID, newThreshold, clamped - oldVal);
+                EmitAffectionChangeModEvent(npcFormID, newThreshold, clamped - oldVal, reason);
             }
         }
     }
 
-    void RelationshipUseCases::ChangeAffection(RE::FormID npcFormID, int delta, bool sendEvent) {
+    void RelationshipUseCases::ChangeAffection(RE::FormID npcFormID,
+                                               int delta,
+                                               bool sendEvent,
+                                               std::string_view reason) {
         const int current = GetPermanentAffection(npcFormID);
-        SetPermanentAffection(npcFormID, current + delta, sendEvent);
+        SetPermanentAffection(npcFormID, current + delta, sendEvent, reason);
     }
 
     void RelationshipUseCases::SetAffectionMinMax(std::string_view type, int minVal, int maxVal) {
@@ -4034,7 +4043,7 @@ namespace MARAS::App {
                 GetUiBridgeGateway().OnAffectionChanged(id, change.newScore);
             }
             if (change.newThreshold != change.oldThreshold) {
-                EmitAffectionChangeModEvent(id, change.newThreshold, change.newScore - change.oldScore);
+                EmitAffectionChangeModEvent(id, change.newThreshold, change.newScore - change.oldScore, "daily");
             }
         }
         if (anyMarriedSpouseChanged) {

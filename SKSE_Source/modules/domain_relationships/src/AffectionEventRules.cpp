@@ -2,6 +2,7 @@
 
 #include "maras/foundation/StringUtils.h"
 
+#include <format>
 #include <unordered_map>
 #include <utility>
 
@@ -406,13 +407,15 @@ namespace MARAS::Domain::Relationships {
         State::ActorId victim) {
         std::vector<PartnerAffectionAdjustment> out;
         if (victim.IsPlayer()) {
-            auto planned = PlanPlayerPartnerAffectionAdjustment(snap, cheater, -30.0f, "cheating_caught");
+            auto planned = PlanPlayerPartnerAffectionAdjustment(
+                snap, cheater, -30.0f, "cheating_caught_partner_cheated");
             FloorNegativeAdjustmentAtTroubled(planned);
             AppendSingleIfPresent(out, std::move(planned));
         } else if (cheater.IsPlayer()) {
             AppendSingleIfPresent(
                 out,
-                PlanPlayerPartnerAffectionAdjustment(snap, victim, -35.0f, "cheating_caught"));
+                PlanPlayerPartnerAffectionAdjustment(
+                    snap, victim, -35.0f, "cheating_caught_player_cheated"));
         }
         return out;
     }
@@ -641,6 +644,83 @@ namespace MARAS::Domain::Relationships {
             AppendSingleIfPresent(out, PlanPlayerPartnerAffectionAdjustment(snap, presumedFather, kFallbackDelta, reason));
         } else if (!bioFather.IsNull() && bioFather.IsPlayer() && !mother.IsNull()) {
             AppendSingleIfPresent(out, PlanPlayerPartnerAffectionAdjustment(snap, mother, kFallbackDelta, reason));
+        }
+        return out;
+    }
+
+    AffectionReasonCue FormatAffectionReasonCue(
+        std::string_view reason,
+        std::string_view spouseName,
+        std::string_view playerName,
+        std::string_view direction) {
+        AffectionReasonCue out{};
+        if (reason.empty()) {
+            return out;
+        }
+        const std::string_view spouse = spouseName.empty() ? "their spouse" : spouseName;
+        const std::string_view player = playerName.empty() ? "their partner" : playerName;
+
+        if (reason == "cheating_caught_partner_cheated") {
+            out.isSpouseSelfFault = true;
+            out.cue = std::format(
+                "because {} was caught cheating on {} (the strain is from {}'s own betrayal, not {}'s fault)",
+                spouse, player, spouse, player);
+        } else if (reason == "affair_exposed_partner_cheated") {
+            out.isSpouseSelfFault = true;
+            out.cue = std::format(
+                "because {}'s secret affair was exposed to {} (the strain is from {}'s own betrayal, not {}'s fault)",
+                spouse, player, spouse, player);
+        } else if (reason == "affair_confessed_to_player") {
+            out.isSpouseSelfFault = true;
+            out.cue = std::format(
+                "because {} confessed to having an affair behind {}'s back (the strain is from {}'s own betrayal, not {}'s fault)",
+                spouse, player, spouse, player);
+        } else if (reason == "affair_exposed_affair_partner") {
+            out.isSpouseSelfFault = true;
+            out.cue = std::format(
+                "because {}'s secret affair with another partner was exposed to {}",
+                spouse, player);
+        } else if (reason == "cheating_caught_player_cheated") {
+            out.cue = std::format("because {} caught {} cheating on them", spouse, player);
+        } else if (reason == "affair_exposed_player_cheated") {
+            out.cue = std::format("because {}'s secret affair was exposed to {}", player, spouse);
+        } else if (reason == "affair_confessed_by_player") {
+            out.cue = std::format("because {} confessed to cheating on {}", player, spouse);
+        } else if (reason == "affair_resolved_confronted") {
+            out.cue = "after resolving the affair and choosing to stay together";
+        } else if (reason == "affair_resolved_breakup") {
+            out.cue = "after ending things over the affair";
+        } else if (reason == "open_relationship_toggle") {
+            out.cue = (direction == "improved")
+                          ? "after changing their open-relationship agreement"
+                          : "over their open-relationship arrangement";
+        } else if (reason == "open_relationship_walkin") {
+            out.cue = std::format("after feeling jealous walking in on {} with another partner", player);
+        } else if (reason == "expired_intent_suggest_close") {
+            out.cue = std::format(
+                "because {} felt neglected after wanting to close their open relationship and never getting to talk about it",
+                spouse);
+        } else if (reason == "proposal_rejected_by_partner") {
+            out.cue = "after a relationship proposal was turned down";
+        } else if (reason == "player_pregnant" || reason == "pregnancy_conceived") {
+            out.cue = "after learning they are expecting a child together";
+        } else if (reason.starts_with("pregnancy_lost")) {
+            out.cue = "after the heartbreak of losing their pregnancy";
+        } else if (reason == "child_birth") {
+            out.cue = "after welcoming their child into the world";
+        } else if (reason == "child_adopted") {
+            out.cue = "after adopting a child together";
+        } else if (reason.starts_with("child_milestone")) {
+            out.cue = "watching their child grow up";
+        } else if (reason == "paternity_secret_mother_confessed_bio" ||
+                   reason == "paternity_secret_bio_father_learnt") {
+            out.cue = "after learning they are the biological parent of the child";
+        } else if (reason.starts_with("paternity_secret")) {
+            out.cue = "after learning the truth about a hidden paternity secret";
+        } else if (reason == "daily") {
+            out.cue = (direction == "improved")
+                          ? "from the warmth and time they have been sharing lately"
+                          : "from growing distance and lack of time together lately";
         }
         return out;
     }

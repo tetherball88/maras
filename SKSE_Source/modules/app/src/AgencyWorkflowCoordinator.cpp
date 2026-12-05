@@ -1768,7 +1768,10 @@ namespace MARAS::App {
             if (plan.type == PartnerAgencyActionType::ExpiredIntentSuggestClosePenalty) {
                 const int curAff = freshSnap->affection ? freshSnap->affection->GetPermanent(plan.partnerId, 50) : 50;
                 relUseCases.SetPermanentAffection(
-                    plan.partnerId.raw(), std::clamp(curAff + plan.permanentAffectionDelta, 0, 100), true);
+                    plan.partnerId.raw(),
+                    std::clamp(curAff + plan.permanentAffectionDelta, 0, 100),
+                    true,
+                    "expired_intent_suggest_close");
                 continue;
             }
 
@@ -2376,7 +2379,11 @@ namespace MARAS::App {
                         ws.relationships.Write().ClearPendingIntent(cand.partnerId);
                     });
                     const int curAff = relUseCases.GetPermanentAffection(cand.partnerId.raw());
-                    relUseCases.SetPermanentAffection(cand.partnerId.raw(), std::clamp(curAff - 12, 0, 100), true);
+                    relUseCases.SetPermanentAffection(
+                        cand.partnerId.raw(),
+                        std::clamp(curAff - 12, 0, 100),
+                        true,
+                        "expired_intent_suggest_close");
                 } else {
                     State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) {
                         ws.relationships.Write().ClearPendingIntent(cand.partnerId);

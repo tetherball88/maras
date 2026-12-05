@@ -14,6 +14,14 @@ namespace MARAS::Domain::Relationships {
     inline constexpr int kDefaultAffectionScore = 50;
     inline constexpr int kTroubledAffectionFloor = 25;
 
+    /// Human-readable reason cue for SkyrimNet affection-change events & triggers.
+    struct AffectionReasonCue {
+        std::string cue{};
+        bool isSpouseSelfFault{ false };
+
+        bool operator==(const AffectionReasonCue&) const = default;
+    };
+
     /// Planned permanent affection mutation for a single NPC partner toward the Player.
     struct PartnerAffectionAdjustment {
         State::ActorId partner{};
@@ -168,5 +176,14 @@ namespace MARAS::Domain::Relationships {
         const State::WorldStateSnapshot& snap,
         State::ChildId childId,
         std::string_view outcomeType);
+
+    /// Maps an internal affection reason key to a natural-language cue for SkyrimNet events/triggers.
+    /// Marks spouse-caused infidelity reasons with isSpouseSelfFault = true so narration frames
+    /// the strain as the spouse's own betrayal rather than blaming the Player.
+    [[nodiscard]] AffectionReasonCue FormatAffectionReasonCue(
+        std::string_view reason,
+        std::string_view spouseName,
+        std::string_view playerName,
+        std::string_view direction);
 
 }  // namespace MARAS::Domain::Relationships

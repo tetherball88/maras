@@ -24,7 +24,7 @@ namespace MARAS::App {
             if (adj.partner.IsNull() || adj.partner.IsPlayer()) {
                 continue;
             }
-            relUseCases.SetPermanentAffection(adj.partner.raw(), adj.newScore, /*sendEvent=*/true);
+            relUseCases.SetPermanentAffection(adj.partner.raw(), adj.newScore, /*sendEvent=*/true, adj.reason);
             MARAS_LOG_INFO(
                 "[AffectionEventCoordinator] {:08X} ({}) delta={} ({}, temp={}) {} -> {}",
                 adj.partner.raw(),

@@ -1,6 +1,7 @@
 #include "maras/bridge_skyrimnet/SkyrimNetEventPayloads.h"
 
 #include "maras/domain/lineage/ChildProfileGuidance.h"
+#include "maras/domain/relationships/AffectionEventRules.h"
 #include "maras/engine/ActorEngineUtils.h"
 #include "maras/engine/ActorService.h"
 #include "maras/foundation/StringUtils.h"
@@ -208,10 +209,19 @@ namespace MARAS::Bridge::SkyrimNet {
         std::string_view playerName,
         std::string_view affectionLevel,
         std::string_view direction,
-        bool skipTrigger) {
-        std::string msg = std::format(
-            "{}'s affection with {} has {} and",
-            spouseName, playerName, direction);
+        bool skipTrigger,
+        std::string_view reason) {
+        const auto reasonCue = Domain::Relationships::FormatAffectionReasonCue(
+            reason, spouseName, playerName, direction);
+
+        std::string msg = reasonCue.isSpouseSelfFault
+            ? std::format("The bond between {} and {} has {}", spouseName, playerName, direction)
+            : std::format("{}'s affection with {} has {}", spouseName, playerName, direction);
+        if (!reasonCue.cue.empty()) {
+            msg += std::format(" {}, and", reasonCue.cue);
+        } else {
+            msg += " and";
+        }
         if (affectionLevel == "estranged") {
             msg += " their relationship is on the verge of being broken.";
         } else if (affectionLevel == "troubled") {
@@ -225,6 +235,8 @@ namespace MARAS::Bridge::SkyrimNet {
         nlohmann::json j = MakeBaseEventJson("ttm_spouse_affection_change", msg, skipTrigger);
         SetNonEmpty(j, "affectionLevel", affectionLevel);
         SetNonEmpty(j, "affectionDirection", direction);
+        SetNonEmpty(j, "affectionReason", reason);
+        SetNonEmpty(j, "affectionReasonCue", reasonCue.cue);
         return SafeDump(j);
     }
 

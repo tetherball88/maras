@@ -311,7 +311,8 @@ namespace MARAS::Bridge::SkyrimNet {
     void SkyrimNetEventService::EmitSpouseAffectionChange(
         std::uint32_t spouseFormId,
         std::string_view affectionLevel,
-        std::string_view direction) {
+        std::string_view direction,
+        std::string_view reason) {
         if (!IsSkyrimNetAvailable() || State::IsLegacyMigrationActive()) {
             return;
         }
@@ -332,7 +333,7 @@ namespace MARAS::Bridge::SkyrimNet {
         const auto& leg = plan.legs.front();
         const bool skipTrigger = leg.skipTrigger || IsActionNarrationSuppressed();
         const std::string payload = BuildSpouseAffectionChangePayload(
-            spouseName, playerName, affectionLevel, direction, skipTrigger);
+            spouseName, playerName, affectionLevel, direction, skipTrigger, reason);
         (void)DispatchTtmLeg(leg, payload);
     }
 

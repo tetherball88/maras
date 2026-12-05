@@ -49,7 +49,8 @@ namespace MARAS::Bridge::SkyrimNet {
         std::string_view playerName,
         std::string_view affectionLevel,
         std::string_view direction,
-        bool skipTrigger);
+        bool skipTrigger,
+        std::string_view reason = "");
 
     [[nodiscard]] std::string BuildProposalDecisionPayload(
         std::string_view initiatorName,
