@@ -116,7 +116,7 @@ sequenceDiagram
     participant Plugin as MARAS.dll (plugin/plugin.cpp)
     participant Engine as Skyrim Engine / DataHandler
     participant CoSave as SKSE Co-Save ('MARS' v7)
-    participant UI as MagelightUI.dll / SkyrimNet.dll
+    participant UI as Magelight.dll / SkyrimNet.dll
 
     SKSE->>Plugin: SKSEPluginLoad()
     Plugin->>Plugin: SetupLoggingAndSettings() & WireLayerGatewaysAndHooks()

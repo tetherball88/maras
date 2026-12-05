@@ -99,7 +99,7 @@ namespace MARAS::Bridge::Ui {
             magelight_ = MAGELIGHT_API::RequestApi4();
         }
         if (!magelight_) {
-            MARAS_LOG_INFO("[UIManager] MagelightUI.dll v4 API unavailable; dashboard UI disabled");
+            MARAS_LOG_INFO("[UIManager] Magelight.dll v4 API unavailable; dashboard UI disabled");
             return;
         }
 

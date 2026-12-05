@@ -282,7 +282,7 @@ namespace MARAS::PapyrusInterface {
             };
             static constexpr DllCheck kDllChecks[] = {
                 { "MARAS.dll",              L"MARAS.dll" },
-                { "MagelightUI.dll",        L"MagelightUI.dll" },
+                { "Magelight.dll",          L"Magelight.dll" },
                 { "SkyrimNet.dll",          L"SkyrimNet.dll" },
                 { "MORWHA.dll",             L"MORWHA.dll" },
                 { "OStim.dll",              L"OStim.dll" },
