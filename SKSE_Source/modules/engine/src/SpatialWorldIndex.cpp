@@ -1,6 +1,7 @@
 #include "maras/engine/SpatialWorldIndex.h"
 
 #include "maras/domain/agency/NpcCandidateRules.h"
+#include "maras/engine/ActorEngineUtils.h"
 #include "maras/engine/ChildIdentityClassifier.h"
 #include "maras/engine/FormCache.h"
 #include "maras/engine/FormUtils.h"
@@ -13,6 +14,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstring>
@@ -47,6 +49,23 @@ namespace MARAS {
             }
             if (auto* race = base->GetRace(); race && race->HasKeywordString("ActorTypeNPC")) {
                 return true;
+            }
+            return false;
+        }
+
+        bool HasNonHumanoidActorTypeKeyword(RE::TESNPC* base, RE::TESRace* race) {
+            static constexpr std::array<const char*, 5> kNonHumanoidKeywords = {
+                "ActorTypeCreature",
+                "ActorTypeGhost",
+                "ActorTypeAnimal",
+                "ActorTypeDragon",
+                "ActorTypeDwarven",
+            };
+            for (const char* kw : kNonHumanoidKeywords) {
+                if ((base && base->HasKeywordString(kw)) ||
+                    (race && race->HasKeywordString(kw))) {
+                    return true;
+                }
             }
             return false;
         }
@@ -323,6 +342,30 @@ namespace MARAS {
         }
         if (base->IsSummonable()) {
             setReason("Summonable");
+            return false;
+        }
+        if (const auto aggr = base->GetAggressionLevel();
+            aggr == RE::ACTOR_AGGRESSION::kVeryAggressive || aggr == RE::ACTOR_AGGRESSION::kFrenzied) {
+            setReason("VeryAggressiveOrFrenzied");
+            return false;
+        }
+        {
+            RE::TESRace* race = base->GetRace();
+            const Domain::Agency::NpcRaceCandidateInput raceIn{
+                .raceFormId = race ? race->GetFormID() : 0u,
+                .isMannequin = Utils::IsMannequin(base),
+                .hasNonHumanoidActorType = HasNonHumanoidActorTypeKeyword(base, race),
+                .allowsPcDialogue = !race || race->data.flags.any(RE::RACE_DATA::Flag::kAllowPCDialogue),
+            };
+            if (const auto raceReason = Domain::Agency::GetBuiltinExcludedRaceReason(raceIn);
+                !raceReason.empty()) {
+                setReason(raceReason);
+                return false;
+            }
+        }
+        if (const auto* voice = base->GetVoiceType();
+            voice && Domain::Agency::IsVanillaDaedricVoiceType(voice->GetFormID())) {
+            setReason("DaedricVoiceType");
             return false;
         }
 

@@ -76,6 +76,7 @@ namespace MARAS::Domain::Agency {
                 lowerCellEdid == "wideadbodycleanupcell" ||
                 lowerCellEdid == "defaultholdingcell" ||
                 lowerCellEdid.starts_with("warehouse") ||
+                lowerCellEdid.starts_with("aaadeletewhendone") ||
                 lowerCellEdid.find("holdingcell") != std::string_view::npos ||
                 lowerCellEdid.find("cleanupcell") != std::string_view::npos) {
                 return true;
@@ -83,11 +84,55 @@ namespace MARAS::Domain::Agency {
         }
         if (!lowerCellName.empty()) {
             if (lowerCellName == "you're not supposed to be here" ||
-                lowerCellName == "dead body cleanup cell") {
+                lowerCellName == "dead body cleanup cell" ||
+                lowerCellName == "holding cell" ||
+                lowerCellName.find("debug room") != std::string_view::npos) {
                 return true;
             }
         }
         return false;
+    }
+
+    std::string_view GetBuiltinExcludedRaceReason(const NpcRaceCandidateInput& in) noexcept {
+        constexpr std::uint32_t kInvisibleRaceFormId = 0x00071E6Au;
+        constexpr std::uint32_t kElderRaceVampireFormId = 0x000A82BAu;
+
+        if (in.isMannequin) {
+            return "Mannequin";
+        }
+        if (in.raceFormId == kInvisibleRaceFormId) {
+            return "InvisibleRace";
+        }
+        if (in.hasNonHumanoidActorType) {
+            return "NonHumanoidKeyword";
+        }
+        if (!in.allowsPcDialogue && in.raceFormId != kElderRaceVampireFormId) {
+            return "NoPCDialogueRace";
+        }
+        return {};
+    }
+
+    bool IsVanillaDaedricVoiceType(std::uint32_t voiceTypeFormId) noexcept {
+        switch (voiceTypeFormId) {
+            case 0x0000002Du:  // MaleUniqueMolagBal
+            case 0x0000002Eu:  // FemaleUniqueAzura
+            case 0x0001CA04u:  // MaleUniqueMehrunesDagon
+            case 0x0002422Bu:  // FemaleUniqueBoethiah
+            case 0x00028CA4u:  // MaleUniqueClavicusVile
+            case 0x00028D8Cu:  // FemaleUniqueMephala
+            case 0x00031894u:  // FemaleUniqueNocturnal
+            case 0x00035817u:  // MaleUniqueHermaeusMora
+            case 0x0003BC2Au:  // MaleUniqueMalacath
+            case 0x0004E500u:  // FemaleUniqueMeridia
+            case 0x0008797Bu:  // FemaleUniqueNamira
+            case 0x00090CF3u:  // MaleUniqueHircine
+            case 0x000A8064u:  // MaleUniquePeryite
+            case 0x000D87D4u:  // MaleUniqueSheogorath
+            case 0x000E16CEu:  // FemaleUniqueVaermina
+                return true;
+            default:
+                return false;
+        }
     }
 
     bool IsCandidateEligibleForMatchmakingRoster(

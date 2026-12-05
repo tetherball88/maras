@@ -18,10 +18,29 @@ namespace MARAS::Domain::Agency {
     [[nodiscard]] std::string_view GetBuiltinExcludedNameReason(std::string_view lowerName) noexcept;
 
     /// Returns true if a cell's lowercase EditorID or display name identifies a developer/holding/cleanup cell
-    /// (`QASmoke`, `WIDeadBodyCleanupCell`, `Warehouse*`, `*HoldingCell*`, `"you're not supposed to be here"`, etc.).
+    /// (`QASmoke`, `WIDeadBodyCleanupCell`, `Warehouse*`, `AAADeleteWhenDone*`, `*HoldingCell*`,
+    /// `"holding cell"`, `"*debug room*"`, `"you're not supposed to be here"`, etc.).
     [[nodiscard]] bool IsHoldingOrDevCell(
         std::string_view lowerCellEdid,
         std::string_view lowerCellName) noexcept;
+
+    struct NpcRaceCandidateInput {
+        std::uint32_t raceFormId{ 0 };
+        bool isMannequin{ false };
+        bool hasNonHumanoidActorType{ false };  // ActorTypeCreature / Ghost / Animal / Dragon / Dwarven
+        bool allowsPcDialogue{ true };
+    };
+
+    /// Built-in race filter for NPC index candidacy (evaluated after `[Include]` overrides).
+    /// Returns a diagnostic reason string when excluded, or empty when allowed.
+    /// Leaves Daedra races allowed and exempts vanilla `ElderRaceVampire` (`0x000A82BA`),
+    /// which omits `kAllowPCDialogue` in `Skyrim.esm`.
+    [[nodiscard]] std::string_view GetBuiltinExcludedRaceReason(
+        const NpcRaceCandidateInput& in) noexcept;
+
+    /// Returns true if `voiceTypeFormId` is one of the 15 vanilla `Skyrim.esm` Daedric Prince
+    /// `BGSVoiceType` records (used by vanilla and mod invisible/statue Daedric voice emitters).
+    [[nodiscard]] bool IsVanillaDaedricVoiceType(std::uint32_t voiceTypeFormId) noexcept;
 
     struct MatchmakingRosterCandidateInput {
         bool isNull{ false };

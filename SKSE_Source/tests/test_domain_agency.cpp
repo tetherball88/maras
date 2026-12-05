@@ -1509,8 +1509,38 @@ namespace MARAS::Tests {
         MARAS_CHECK(IsHoldingOrDevCell("qasmoke", "qasmoke"));
         MARAS_CHECK(IsHoldingOrDevCell("wideadbodycleanupcell", ""));
         MARAS_CHECK(IsHoldingOrDevCell("warehousecarry", ""));
+        MARAS_CHECK(IsHoldingOrDevCell("aaadeletewhendonetestjeremy", "testtony"));
         MARAS_CHECK(IsHoldingOrDevCell("", "you're not supposed to be here"));
+        MARAS_CHECK(IsHoldingOrDevCell("", "holding cell"));
+        MARAS_CHECK(IsHoldingOrDevCell("", "sa'chil debug room"));
         MARAS_CHECK(!IsHoldingOrDevCell("whiterunbreezehome", "breezehome"));
+        MARAS_CHECK(!IsHoldingOrDevCell("zzzaomactorroom", "actor room"));
+
+        // Built-in race filters (mannequin, InvisibleRace, conflicting keywords, !AllowPcDialog w/ ElderRaceVampire exemption; Daedra allowed)
+        MARAS_CHECK_EQ(
+            GetBuiltinExcludedRaceReason(NpcRaceCandidateInput{ 0x0010760Au, true, false, true }),
+            std::string_view("Mannequin"));
+        MARAS_CHECK_EQ(
+            GetBuiltinExcludedRaceReason(NpcRaceCandidateInput{ 0x00071E6Au, false, false, true }),
+            std::string_view("InvisibleRace"));
+        MARAS_CHECK_EQ(
+            GetBuiltinExcludedRaceReason(NpcRaceCandidateInput{ 0x1A2B00F5u, false, true, true }),
+            std::string_view("NonHumanoidKeyword"));
+        MARAS_CHECK_EQ(
+            GetBuiltinExcludedRaceReason(NpcRaceCandidateInput{ 0x1A0B07E1u, false, false, false }),
+            std::string_view("NoPCDialogueRace"));
+        MARAS_CHECK(GetBuiltinExcludedRaceReason(NpcRaceCandidateInput{ 0x000A82BAu, false, false, false }).empty());  // ElderRaceVampire
+        MARAS_CHECK(GetBuiltinExcludedRaceReason(NpcRaceCandidateInput{ 0x000131F0u, false, false, true }).empty());   // DremoraRace allowed
+        MARAS_CHECK(GetBuiltinExcludedRaceReason(NpcRaceCandidateInput{ 0x00013746u, false, false, true }).empty());   // NordRace
+
+        // Vanilla Daedric Prince VoiceTypes (catches vanilla & mod Daedric voice emitters)
+        MARAS_CHECK(IsVanillaDaedricVoiceType(0x0000002Du));  // MaleUniqueMolagBal
+        MARAS_CHECK(IsVanillaDaedricVoiceType(0x0000002Eu));  // FemaleUniqueAzura
+        MARAS_CHECK(IsVanillaDaedricVoiceType(0x0001CA04u));  // MaleUniqueMehrunesDagon
+        MARAS_CHECK(IsVanillaDaedricVoiceType(0x00035817u));  // MaleUniqueHermaeusMora
+        MARAS_CHECK(IsVanillaDaedricVoiceType(0x000D87D4u));  // MaleUniqueSheogorath
+        MARAS_CHECK(!IsVanillaDaedricVoiceType(0x00013AF0u)); // MaleElfHaughty
+        MARAS_CHECK(!IsVanillaDaedricVoiceType(0u));
 
         // Matchmaking eligibility gates
         MatchmakingRosterCandidateInput base{};
