@@ -2,6 +2,7 @@
 
 #include "maras/engine/EngineLogging.h"
 #include "maras/engine/SpatialWorldIndex.h"
+#include "maras/foundation/LlmJsonRepair.h"
 #include "maras/foundation/StringUtils.h"
 
 #include <nlohmann/json.hpp>
@@ -248,243 +249,122 @@ inline std::vector<RE::Actor*> GetActorArray(const char* json, const char* path)
 // Sanitize a raw LLM response string into a bare JSON string.
 inline std::string SanitizeLLMJson(const char* raw) {
     if (!raw || raw[0] == '\0') return {};
-
-    std::string_view s(raw);
-
-    if (s.size() >= 3 &&
-        static_cast<unsigned char>(s[0]) == 0xEF &&
-        static_cast<unsigned char>(s[1]) == 0xBB &&
-        static_cast<unsigned char>(s[2]) == 0xBF) {
-        s.remove_prefix(3);
-    }
-
-    if (auto fenceStart = s.find("```"); fenceStart != std::string_view::npos) {
-        auto contentStart = fenceStart + 3;
-        auto lineEnd = s.find('\n', contentStart);
-        if (lineEnd != std::string_view::npos) {
-            auto fenceEnd = s.rfind("```");
-            if (fenceEnd != std::string_view::npos && fenceEnd > lineEnd) {
-                std::string_view fenced = s.substr(lineEnd + 1, fenceEnd - (lineEnd + 1));
-                if (fenced.find('{') != std::string_view::npos || fenced.find('[') != std::string_view::npos) {
-                    s = fenced;
-                }
-            }
-        }
-    }
-
-    auto firstBrace = s.find('{');
-    auto firstBracket = s.find('[');
-
-    if (firstBracket != std::string_view::npos && firstBrace != std::string_view::npos && firstBracket < firstBrace) {
-        int depth = 0;
-        bool inStr = false;
-        bool esc = false;
-        size_t matchingClose = std::string_view::npos;
-        for (size_t i = firstBracket; i < s.size(); ++i) {
-            char c = s[i];
-            if (esc) {
-                esc = false;
-                continue;
-            }
-            if (c == '\\' && inStr) {
-                esc = true;
-                continue;
-            }
-            if (c == '"') {
-                inStr = !inStr;
-                continue;
-            }
-            if (!inStr) {
-                if (c == '[') {
-                    ++depth;
-                } else if (c == ']') {
-                    if (--depth == 0) {
-                        matchingClose = i;
-                        break;
-                    }
-                }
-            }
-        }
-        if (matchingClose != std::string_view::npos && matchingClose < firstBrace) {
-            firstBracket = std::string_view::npos;
-        }
-    }
-
-    size_t first = std::string_view::npos;
-    size_t last = std::string_view::npos;
-
-    if (firstBrace != std::string_view::npos && (firstBracket == std::string_view::npos || firstBrace < firstBracket)) {
-        first = firstBrace;
-        last = s.rfind('}');
-    } else if (firstBracket != std::string_view::npos) {
-        first = firstBracket;
-        last = s.rfind(']');
-    }
-
-    if (first == std::string_view::npos) {
-        return {};
-    }
-
-    if (last == std::string_view::npos || last < first) {
-        return std::string(s.substr(first));
-    }
-
-    return std::string(s.substr(first, last - first + 1));
+    return Foundation::SanitizeLlmJsonText(raw);
 }
 
 // Repair malformed JSON produced by LLMs.
 inline std::string RepairJsonString(const std::string& input) {
-    if (input.empty()) return {};
-
-    std::string s = input;
-
-    std::string noTrailingCommas;
-    noTrailingCommas.reserve(s.size());
-    bool inString = false;
-    bool escaped = false;
-
-    for (size_t i = 0; i < s.size(); ++i) {
-        char c = s[i];
-        if (escaped) {
-            escaped = false;
-            noTrailingCommas += c;
-            continue;
-        }
-        if (c == '\\') {
-            escaped = true;
-            noTrailingCommas += c;
-            continue;
-        }
-        if (c == '"') {
-            inString = !inString;
-            noTrailingCommas += c;
-            continue;
-        }
-
-        if (!inString && c == ',') {
-            size_t nextIdx = i + 1;
-            while (nextIdx < s.size() && (s[nextIdx] == ' ' || s[nextIdx] == '\t' || s[nextIdx] == '\r' || s[nextIdx] == '\n')) {
-                nextIdx++;
-            }
-            if (nextIdx < s.size() && (s[nextIdx] == '}' || s[nextIdx] == ']')) {
-                continue;
-            }
-        }
-        noTrailingCommas += c;
-    }
-    s = std::move(noTrailingCommas);
-
-    std::string escapedControls;
-    escapedControls.reserve(s.size() + 16);
-    inString = false;
-    escaped = false;
-    for (size_t i = 0; i < s.size(); ++i) {
-        char c = s[i];
-        if (escaped) {
-            escaped = false;
-            escapedControls += c;
-            continue;
-        }
-        if (c == '\\') {
-            escaped = true;
-            escapedControls += c;
-            continue;
-        }
-        if (c == '"') {
-            inString = !inString;
-            escapedControls += c;
-            continue;
-        }
-        if (inString) {
-            if (c == '\n') {
-                escapedControls += "\\n";
-                continue;
-            } else if (c == '\r') {
-                escapedControls += "\\r";
-                continue;
-            } else if (c == '\t') {
-                escapedControls += "\\t";
-                continue;
-            }
-        }
-        escapedControls += c;
-    }
-    s = std::move(escapedControls);
-
-    std::vector<char> stack;
-    inString = false;
-    escaped = false;
-    for (char c : s) {
-        if (escaped) {
-            escaped = false;
-            continue;
-        }
-        if (c == '\\') {
-            escaped = true;
-            continue;
-        }
-        if (c == '"') {
-            inString = !inString;
-            continue;
-        }
-        if (!inString) {
-            if (c == '{' || c == '[') {
-                stack.push_back(c);
-            } else if (c == '}' && !stack.empty() && stack.back() == '{') {
-                stack.pop_back();
-            } else if (c == ']' && !stack.empty() && stack.back() == '[') {
-                stack.pop_back();
-            }
-        }
-    }
-
-    if (inString) {
-        s += '"';
-    }
-    while (!stack.empty()) {
-        char open = stack.back();
-        stack.pop_back();
-        if (open == '{') s += '}';
-        else if (open == '[') s += ']';
-    }
-
-    return s;
+    return Foundation::RepairJsonText(input);
 }
 
-// Parse raw LLM output into a nlohmann::json object with full sanitization & repair.
-inline nlohmann::json ParseLLMJson(const std::string& rawResponse) {
-    if (rawResponse.empty()) return nlohmann::json(nlohmann::json::value_t::discarded);
+namespace detail {
+    inline nlohmann::json TryParseJsonPipeline(std::string_view text) {
+        if (text.empty()) return nlohmann::json(nlohmann::json::value_t::discarded);
 
-    nlohmann::json resp = nlohmann::json::parse(rawResponse, nullptr, /*exceptions=*/false, /*ignore_comments=*/true);
-    if (!resp.is_discarded()) {
-        return resp;
-    }
-
-    std::string sanitized = SanitizeLLMJson(rawResponse.c_str());
-    if (!sanitized.empty()) {
-        resp = nlohmann::json::parse(sanitized, nullptr, /*exceptions=*/false, /*ignore_comments=*/true);
+        nlohmann::json resp = nlohmann::json::parse(text, nullptr, /*exceptions=*/false, /*ignore_comments=*/true);
         if (!resp.is_discarded()) {
             return resp;
         }
 
-        std::string repaired = RepairJsonString(sanitized);
-        if (!repaired.empty()) {
-            resp = nlohmann::json::parse(repaired, nullptr, /*exceptions=*/false, /*ignore_comments=*/true);
+        std::string sanitized = Foundation::SanitizeLlmJsonText(text);
+        if (!sanitized.empty()) {
+            resp = nlohmann::json::parse(sanitized, nullptr, /*exceptions=*/false, /*ignore_comments=*/true);
             if (!resp.is_discarded()) {
                 return resp;
             }
+
+            std::string repaired = Foundation::RepairJsonText(sanitized);
+            if (!repaired.empty()) {
+                resp = nlohmann::json::parse(repaired, nullptr, /*exceptions=*/false, /*ignore_comments=*/true);
+                if (!resp.is_discarded()) {
+                    return resp;
+                }
+            }
+        }
+
+        std::string repairedRaw = Foundation::RepairJsonText(text);
+        if (!repairedRaw.empty()) {
+            std::string sanitizedRepaired = Foundation::SanitizeLlmJsonText(repairedRaw);
+            if (!sanitizedRepaired.empty()) {
+                resp = nlohmann::json::parse(sanitizedRepaired, nullptr, /*exceptions=*/false, /*ignore_comments=*/true);
+                if (!resp.is_discarded()) {
+                    return resp;
+                }
+            }
+        }
+
+        return nlohmann::json(nlohmann::json::value_t::discarded);
+    }
+
+    inline nlohmann::json TrySalvageBalancedObjects(std::string_view text) {
+        constexpr std::size_t kMaxProbeAttempts = 64;
+        nlohmann::json salvaged = nlohmann::json::array();
+
+        std::size_t pos = 0;
+        std::size_t attempts = 0;
+        while (pos < text.size() && attempts < kMaxProbeAttempts) {
+            const std::size_t openPos = text.find('{', pos);
+            if (openPos == std::string_view::npos) {
+                break;
+            }
+            ++attempts;
+
+            const std::size_t closePos = Foundation::FindBalancedJsonObjectEnd(text, openPos);
+            if (closePos == std::string_view::npos) {
+                pos = openPos + 1;
+                continue;
+            }
+
+            const std::string_view slice = text.substr(openPos, closePos - openPos + 1);
+            nlohmann::json obj = nlohmann::json::parse(slice, nullptr, /*exceptions=*/false, /*ignore_comments=*/true);
+            if (obj.is_discarded()) {
+                const std::string repaired = Foundation::RepairJsonText(slice);
+                if (!repaired.empty()) {
+                    obj = nlohmann::json::parse(repaired, nullptr, /*exceptions=*/false, /*ignore_comments=*/true);
+                }
+            }
+
+            if (!obj.is_discarded() && obj.is_object()) {
+                salvaged.push_back(std::move(obj));
+                pos = closePos + 1;
+            } else {
+                pos = openPos + 1;
+            }
+        }
+
+        if (salvaged.empty()) {
+            return nlohmann::json(nlohmann::json::value_t::discarded);
+        }
+        if (salvaged.size() == 1) {
+            return std::move(salvaged[0]);
+        }
+        return salvaged;
+    }
+}  // namespace detail
+
+// Parse raw LLM output into a nlohmann::json object with full sanitization, smart-quote
+// normalization fallback, and balanced-object partial salvage.
+inline nlohmann::json ParseLLMJson(const std::string& rawResponse) {
+    if (rawResponse.empty()) return nlohmann::json(nlohmann::json::value_t::discarded);
+
+    // 1. Try raw text first so valid JSON containing typographic quotes inside prose is untouched.
+    if (nlohmann::json resp = detail::TryParseJsonPipeline(rawResponse); !resp.is_discarded()) {
+        return resp;
+    }
+
+    // 2. If the model used UTF-8 curly/fullwidth double quotes as JSON delimiters, normalize and retry.
+    bool smartQuotesNormalized = false;
+    const std::string normalized = Foundation::NormalizeJsonSmartQuotes(rawResponse, &smartQuotesNormalized);
+    if (smartQuotesNormalized) {
+        if (nlohmann::json resp = detail::TryParseJsonPipeline(normalized); !resp.is_discarded()) {
+            return resp;
         }
     }
 
-    std::string repairedRaw = RepairJsonString(rawResponse);
-    if (!repairedRaw.empty()) {
-        std::string sanitizedRepaired = SanitizeLLMJson(repairedRaw.c_str());
-        if (!sanitizedRepaired.empty()) {
-            resp = nlohmann::json::parse(sanitizedRepaired, nullptr, /*exceptions=*/false, /*ignore_comments=*/true);
-            if (!resp.is_discarded()) {
-                return resp;
-            }
-        }
+    // 3. Salvage any complete balanced `{...}` object(s) surviving after a glitched/truncated prefix.
+    const std::string_view salvageSource = smartQuotesNormalized ? std::string_view(normalized) : std::string_view(rawResponse);
+    if (nlohmann::json salvaged = detail::TrySalvageBalancedObjects(salvageSource); !salvaged.is_discarded()) {
+        return salvaged;
     }
 
     return nlohmann::json(nlohmann::json::value_t::discarded);

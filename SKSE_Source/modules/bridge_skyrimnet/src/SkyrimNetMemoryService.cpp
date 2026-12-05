@@ -13,6 +13,7 @@
 #include "maras/engine/SpatialWorldIndex.h"
 #include "maras/engine/TaskDispatcher.h"
 #include "maras/foundation/EnumUtils.h"
+#include "maras/foundation/LlmJsonRepair.h"
 #include "maras/foundation/StringUtils.h"
 #include "maras/projection/PerspectiveView.h"
 #include "maras/state/SpatialActorSnapshot.h"
@@ -963,7 +964,11 @@ namespace MARAS::Bridge::SkyrimNet {
             promptName,
             "memory",
             contextJson,
-            [expectedEpoch, epID, targetActors = std::move(targetActors), relatedActorsByTarget = std::move(relatedActorsByTarget)](
+            [expectedEpoch,
+             epID,
+             episode = std::move(episode),
+             targetActors = std::move(targetActors),
+             relatedActorsByTarget = std::move(relatedActorsByTarget)](
                 const char* response, int success) mutable {
                 if (!MARAS::IsSessionEpochCurrent(expectedEpoch)) {
                     MARAS_LOG_DEBUG("[MemoryService] Dropping stale Episode #{} LLM memory callback across save boundary (expected={}, current={})",
@@ -972,7 +977,26 @@ namespace MARAS::Bridge::SkyrimNet {
                 }
                 std::string respStr = (response && response[0] != '\0') ? std::string(response) : "";
                 if (!success || respStr.empty()) {
-                    MARAS_LOG_WARN("[MemoryService] Episode #{} LLM memory request failed or returned empty response", epID);
+                    MARAS_LOG_WARN("[MemoryService] Episode #{} LLM memory request failed or returned empty response; falling back to programmatic memories",
+                                   epID);
+                    MARAS::AddEpochTask(
+                        expectedEpoch,
+                        "SkyrimNetMemoryService::IngestProgrammaticFallback",
+                        [epID,
+                         episode = std::move(episode),
+                         targetActors = std::move(targetActors),
+                         relatedActorsByTarget = std::move(relatedActorsByTarget)]() {
+                            std::lock_guard papyrusLock(MARAS::GetPapyrusMutex());
+                            auto& svc = SkyrimNetMemoryService::GetSingleton();
+                            auto fallbackEntries = svc.BuildProgrammaticMemories(episode, targetActors, relatedActorsByTarget);
+                            if (fallbackEntries.empty()) {
+                                MARAS_LOG_WARN("[MemoryService] Episode #{}: Programmatic fallback produced 0 entries after failed LLM request", epID);
+                                return;
+                            }
+                            svc.IngestMemories(fallbackEntries);
+                            MARAS_LOG_INFO("[MemoryService] Episode #{}: Ingested {} programmatic fallback memory entry/entries after failed LLM request",
+                                           epID, fallbackEntries.size());
+                        });
                     return;
                 }
                 MARAS::AddEpochTask(
@@ -980,16 +1004,63 @@ namespace MARAS::Bridge::SkyrimNet {
                     "SkyrimNetMemoryService::IngestLLMEpisode",
                     [epID,
                      respStr = std::move(respStr),
+                     episode = std::move(episode),
                      targetActors = std::move(targetActors),
                      relatedActorsByTarget = std::move(relatedActorsByTarget)]() {
                         std::lock_guard papyrusLock(MARAS::GetPapyrusMutex());
                         auto& svc = SkyrimNetMemoryService::GetSingleton();
                         auto entries = svc.ParseGeneratedMemories(respStr, targetActors, relatedActorsByTarget);
                         if (entries.empty()) {
-                            MARAS_LOG_WARN("[MemoryService] Episode #{}: Failed to parse memories JSON from LLM response. Raw: {}",
-                                           epID, respStr);
+                            auto fallbackEntries = svc.BuildProgrammaticMemories(episode, targetActors, relatedActorsByTarget);
+                            if (fallbackEntries.empty()) {
+                                MARAS_LOG_WARN("[MemoryService] Episode #{}: LLM parse failed and programmatic fallback produced 0 entries", epID);
+                                return;
+                            }
+                            svc.IngestMemories(fallbackEntries);
+                            MARAS_LOG_INFO("[MemoryService] Episode #{}: Fell back to {} programmatic memory entry/entries after LLM parse failure",
+                                           epID, fallbackEntries.size());
                             return;
                         }
+
+                        // Supplement any target actors omitted by a partial LLM response (e.g., salvaged partial JSON).
+                        std::unordered_set<std::uint32_t> coveredActors;
+                        coveredActors.reserve(entries.size());
+                        for (const auto& entry : entries) {
+                            if (entry.actorFormID != 0) {
+                                coveredActors.insert(entry.actorFormID);
+                            }
+                        }
+
+                        auto& spatialWorld = MARAS::SpatialWorldIndex::GetSingleton();
+                        std::vector<std::uint32_t> missingTargets;
+                        for (std::uint32_t rawTargetID : targetActors) {
+                            if (rawTargetID == 0 || rawTargetID == MARAS::kPlayerFormID) {
+                                continue;
+                            }
+                            std::uint32_t resolvedID = rawTargetID;
+                            if (auto* refr = MARAS::ActorSvc::GetReference(rawTargetID)) {
+                                resolvedID = refr->GetFormID();
+                            } else if (std::uint32_t ref = spatialWorld.GetRefID(rawTargetID); ref != 0) {
+                                resolvedID = ref;
+                            }
+                            if (!coveredActors.contains(rawTargetID) && !coveredActors.contains(resolvedID)) {
+                                missingTargets.push_back(rawTargetID);
+                            }
+                        }
+
+                        if (!missingTargets.empty()) {
+                            const std::size_t llmCount = entries.size();
+                            auto supplement = svc.BuildProgrammaticMemories(episode, missingTargets, relatedActorsByTarget);
+                            if (!supplement.empty()) {
+                                const std::size_t fallbackCount = supplement.size();
+                                entries.insert(entries.end(),
+                                               std::make_move_iterator(supplement.begin()),
+                                               std::make_move_iterator(supplement.end()));
+                                MARAS_LOG_INFO("[MemoryService] Episode #{}: Supplemented {} LLM memory entry/entries with {} programmatic fallback entry/entries for missing target(s)",
+                                               epID, llmCount, fallbackCount);
+                            }
+                        }
+
                         svc.IngestMemories(entries);
                         MARAS_LOG_INFO("[MemoryService] Episode #{}: Ingested {} memory entry/entries into SkyrimNet",
                                        epID, entries.size());
@@ -1008,9 +1079,17 @@ namespace MARAS::Bridge::SkyrimNet {
         }
 
         nlohmann::json resp = MARAS::JsonService::ParseLLMJson(response);
+        nlohmann::json singleObjectArray;
         const auto* memsArray = FindMemoriesJsonArray(resp);
+        if (!memsArray && resp.is_object() && resp.contains("content") && resp["content"].is_string()) {
+            singleObjectArray = nlohmann::json::array();
+            singleObjectArray.push_back(std::move(resp));
+            memsArray = &singleObjectArray;
+        }
         if (!memsArray) {
-            MARAS_LOG_WARN("[MemoryService] Failed to parse memories array from LLM response: {}", response);
+            MARAS_LOG_WARN("[MemoryService] Failed to parse memories array from LLM response ({} bytes): '{}'",
+                           response.size(), MARAS::Foundation::FormatCompactLogPreview(response));
+            MARAS_LOG_TRACE("[MemoryService] Raw unparseable LLM memory response: {}", response);
             return entries;
         }
 

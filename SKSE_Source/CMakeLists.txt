@@ -46,6 +46,7 @@ endif()
 
 add_library(maras_foundation STATIC
     modules/foundation/src/EnumUtils.cpp
+    modules/foundation/src/LlmJsonRepair.cpp
     modules/foundation/src/LocalizationCatalog.cpp
     modules/foundation/src/Logging.cpp
     modules/foundation/src/UIHostStateMachine.cpp
@@ -480,6 +481,7 @@ if(MARAS_BUILD_TESTS)
         tests/test_localization.cpp
         tests/test_ui_modal_settings.cpp
         tests/test_diagnostic_zip_writer.cpp
+        tests/test_llm_json_repair.cpp
     )
     target_compile_features(maras_tests PRIVATE cxx_std_23)
     target_include_directories(maras_tests PRIVATE
