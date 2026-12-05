@@ -1,5 +1,6 @@
 #include "maras/app/BanterSceneCoordinator.h"
 
+#include "maras/app/AffectionEventCoordinator.h"
 #include "maras/app/AppContext.h"
 #include "maras/app/LineageUseCases.h"
 #include "maras/app/RelationshipUseCases.h"
@@ -127,6 +128,32 @@ namespace MARAS::App {
                 return playerPos.GetDistance(a->GetPosition()) <= maxDistance;
             };
             return checkActor(npc1) || checkActor(npc2);
+        }
+
+        void CommitBanterAffairCaught(
+            RE::FormID cheaterId,
+            RE::FormID affairPartnerId,
+            RE::FormID victimId,
+            bool emitTalkingCaughtEffects) {
+            if (cheaterId == 0 || affairPartnerId == 0) {
+                return;
+            }
+            const bool skyrimNetAvail = GetSkyrimNetGateway().IsAvailable();
+            if (skyrimNetAvail) {
+                GetSkyrimNetGateway().SuppressNextActionNarration(5.0f);
+            }
+            const bool newlyDiscovered = RelationshipUseCases::GetSingleton().SetCheatingDiscovered(
+                cheaterId, affairPartnerId, "caught", victimId);
+            if (!newlyDiscovered || !emitTalkingCaughtEffects || victimId == 0) {
+                return;
+            }
+            AffectionEventCoordinator::GetSingleton().OnCheatingCaught(cheaterId, victimId);
+            if (skyrimNetAvail) {
+                GetSkyrimNetGateway().EmitCheatingCaught(
+                    victimId, cheaterId, affairPartnerId, /*isWalkIn=*/false);
+                GetSkyrimNetGateway().RecordInfidelityEvent(
+                    cheaterId, victimId, affairPartnerId, "caught_rendezvous", /*isWalkIn=*/false);
+            }
         }
 
     }  // namespace
@@ -258,11 +285,11 @@ namespace MARAS::App {
         const bool deferExposureNpc1 =
             shouldExposeNpc1 && plan.npc1MainPartner.IsPlayer() && !plan.shouldSetupSexScene;
         if (shouldExposeNpc1 && !deferExposureNpc1) {
-            if (GetSkyrimNetGateway().IsAvailable()) {
-                GetSkyrimNetGateway().SuppressNextActionNarration(5.0f);
-            }
-            RelationshipUseCases::GetSingleton().SetCheatingDiscovered(
-                npc1->GetFormID(), npc2->GetFormID(), "exposed");
+            CommitBanterAffairCaught(
+                npc1->GetFormID(),
+                npc2->GetFormID(),
+                npc1MainPartner ? npc1MainPartner->GetFormID() : 0u,
+                /*emitTalkingCaughtEffects=*/!plan.shouldSetupSexScene);
         }
 
         const bool shouldExposeNpc2 =
@@ -271,11 +298,11 @@ namespace MARAS::App {
         const bool deferExposureNpc2 =
             shouldExposeNpc2 && plan.npc2MainPartner.IsPlayer() && !plan.shouldSetupSexScene;
         if (shouldExposeNpc2 && !deferExposureNpc2) {
-            if (GetSkyrimNetGateway().IsAvailable()) {
-                GetSkyrimNetGateway().SuppressNextActionNarration(5.0f);
-            }
-            RelationshipUseCases::GetSingleton().SetCheatingDiscovered(
-                npc2->GetFormID(), npc1->GetFormID(), "exposed");
+            CommitBanterAffairCaught(
+                npc2->GetFormID(),
+                npc1->GetFormID(),
+                npc2MainPartner ? npc2MainPartner->GetFormID() : 0u,
+                /*emitTalkingCaughtEffects=*/!plan.shouldSetupSexScene);
         }
 
         const bool shouldMutePartner =
@@ -378,18 +405,18 @@ namespace MARAS::App {
         const bool skyrimNetAvail = GetSkyrimNetGateway().IsAvailable();
         if (shouldExposeDeferred) {
             if (finished->deferExposureNpc1) {
-                if (skyrimNetAvail) {
-                    GetSkyrimNetGateway().SuppressNextActionNarration(5.0f);
-                }
-                RelationshipUseCases::GetSingleton().SetCheatingDiscovered(
-                    finished->npc1Id, finished->npc2Id, "exposed");
+                CommitBanterAffairCaught(
+                    finished->npc1Id,
+                    finished->npc2Id,
+                    Foundation::kPlayerRefRawId,
+                    /*emitTalkingCaughtEffects=*/true);
             }
             if (finished->deferExposureNpc2) {
-                if (skyrimNetAvail) {
-                    GetSkyrimNetGateway().SuppressNextActionNarration(5.0f);
-                }
-                RelationshipUseCases::GetSingleton().SetCheatingDiscovered(
-                    finished->npc2Id, finished->npc1Id, "exposed");
+                CommitBanterAffairCaught(
+                    finished->npc2Id,
+                    finished->npc1Id,
+                    Foundation::kPlayerRefRawId,
+                    /*emitTalkingCaughtEffects=*/true);
             }
         }
 

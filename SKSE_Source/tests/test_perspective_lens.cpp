@@ -1635,6 +1635,15 @@ MARAS_TEST(PerspectiveLens, EventDispatchPlan_NarrationSuppressionAndCascadeRule
     MARAS_CHECK(affairSuppressed.legs[0].skipTrigger);
     MARAS_CHECK_EQ(affairSuppressed.postSuppressNarrationSeconds, 0.0f);
 
+    // Cheating caught: unsuppressed triggers; suppressed logs history with skipTrigger=true
+    const auto caughtPlan = PlanCheatingCaught(player, spouse, false, alwaysTrigger);
+    MARAS_REQUIRE(caughtPlan.shouldEmit);
+    MARAS_CHECK(!caughtPlan.legs[0].skipTrigger);
+
+    const auto caughtSuppressed = PlanCheatingCaught(player, spouse, true, alwaysTrigger);
+    MARAS_REQUIRE(caughtSuppressed.shouldEmit);
+    MARAS_CHECK(caughtSuppressed.legs[0].skipTrigger);
+
     // Child guardian cascade rules: "marriage" / "divorce" force skipTrigger even when guardians present
     const auto marriageCascade = PlanChildGuardianEvent(
         SkyrimNetEventKind::ChildParentsChanged, child, spouse, player, "marriage", false, alwaysTrigger);

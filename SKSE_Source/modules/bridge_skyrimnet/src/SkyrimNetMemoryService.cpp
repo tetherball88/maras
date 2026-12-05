@@ -220,7 +220,8 @@ namespace MARAS::Bridge::SkyrimNet {
                     outEmotion = (role == "breakup_initiator") ? "resolute" : "heartbroken";
                 }
             } else if (category == "infidelity") {
-                outImportance = (eventType == "caught" || eventType == "exposed" || eventType == "breakup") ? 0.85f : 0.78f;
+                outImportance = (eventType == "caught" || eventType == "caught_rendezvous" ||
+                                 eventType == "exposed" || eventType == "breakup") ? 0.85f : 0.78f;
                 if (role == "betrayed_partner" || role == "betrayed_partner_leaving") {
                     outEmotion = "betrayed";
                 } else if (role == "confronting_partner") {
@@ -1633,6 +1634,23 @@ namespace MARAS::Bridge::SkyrimNet {
                 ev.participants.push_back(MakeParticipant(
                     affairPartnerID, "affair_partner_caught",
                     std::format("{}'s partner {} caught the two of you together in the act.", cheaterName, victimName), true));
+            }
+        } else if (eventSubType == "caught_rendezvous") {
+            ev.eventHeadline = std::format("{} caught {} in a secret rendezvous with {}.",
+                                           victimName, cheaterName, affairName);
+            ev.participants.push_back(MakeParticipant(
+                cheaterID, "cheater_caught",
+                std::format("Your partner {} walked up and caught you in a secret rendezvous with {}, exposing your affair.",
+                            victimName, affairName), true));
+            ev.participants.push_back(MakeParticipant(
+                victimID, "betrayed_partner",
+                std::format("You caught your partner {} in a secret rendezvous with {}, discovering their affair.",
+                            cheaterName, affairName), true));
+            if (affairPartnerID != 0) {
+                ev.participants.push_back(MakeParticipant(
+                    affairPartnerID, "affair_partner_caught",
+                    std::format("{}'s partner {} walked up and caught the two of you together in a secret rendezvous.",
+                                cheaterName, victimName), true));
             }
         } else if (eventSubType == "confessed") {
             ev.eventHeadline = std::format("{} confessed their secret affair with {} to their partner {}.",

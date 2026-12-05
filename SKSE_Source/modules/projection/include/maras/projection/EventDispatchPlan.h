@@ -222,6 +222,7 @@ namespace MARAS::Projection {
     [[nodiscard]] EventDispatchPlan PlanCheatingCaught(
         State::ActorId victim,
         State::ActorId cheater,
+        bool narrationSuppressed,
         const NarrationProximityFn& canTrigger);
 
     [[nodiscard]] EventDispatchPlan PlanOpenRelationshipWalkIn(

@@ -1120,6 +1120,7 @@ namespace MARAS::Bridge::SkyrimNet {
         const auto plan = Projection::PlanCheatingCaught(
             State::ActorId{ victimId },
             State::ActorId{ cheaterId },
+            IsActionNarrationSuppressed(),
             MakeProximityPredicate());
         if (!plan.shouldEmit || plan.legs.empty()) {
             return;

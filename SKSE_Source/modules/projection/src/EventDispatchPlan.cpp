@@ -1082,15 +1082,17 @@ namespace MARAS::Projection {
     EventDispatchPlan PlanCheatingCaught(
         State::ActorId victim,
         State::ActorId cheater,
+        bool narrationSuppressed,
         const NarrationProximityFn& canTrigger) {
         if (!victim.HasPhysicalActor() || !cheater.HasPhysicalActor()) {
             return EventDispatchPlan{ .kind = SkyrimNetEventKind::CheatingCaught };
         }
+        const bool skip = narrationSuppressed || !SafeCanTrigger(canTrigger, victim, cheater);
         return MakeSingleSimpleLegPlan(
             SkyrimNetEventKind::CheatingCaught,
             victim,
             cheater,
-            !SafeCanTrigger(canTrigger, victim, cheater));
+            skip);
     }
 
     EventDispatchPlan PlanOpenRelationshipWalkIn(
