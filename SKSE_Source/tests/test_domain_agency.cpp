@@ -1101,18 +1101,28 @@ namespace MARAS::Tests {
                 rng);
             MARAS_CHECK(!playerPlan.valid);
 
-            // Forced scenario sets npc1MainPartner = Player and exposes affair
-            const auto forcedPhys = PlanBanterSceneSetup(
+            // Forced physical scenario sets npc1MainPartner = Player, exposes affair, and gates sex scene on hasSexFramework
+            const auto forcedPhysWithFramework = PlanBanterSceneSetup(
                 ws.Snapshot(),
-                BanterSceneSetupInput{ sp1, sp2, "cheating_physical_letter", CheatingSceneEnvironment{} },
+                BanterSceneSetupInput{ sp1, sp2, "cheating_physical_letter", CheatingSceneEnvironment{ .hasSexFramework = true } },
                 rng);
-            MARAS_REQUIRE(forcedPhys.valid);
-            MARAS_CHECK(forcedPhys.isForced);
-            MARAS_CHECK(forcedPhys.shouldExposeNpc1Affair);
-            MARAS_CHECK(forcedPhys.shouldSetupSexScene);
-            MARAS_CHECK_EQ(forcedPhys.sceneKind, BanterSceneKind::CheatingSecret);
-            MARAS_CHECK_EQ(forcedPhys.npc1MainPartner, ActorId::Player());
-            MARAS_CHECK_EQ(forcedPhys.npc2MainPartner, husb2);
+            MARAS_REQUIRE(forcedPhysWithFramework.valid);
+            MARAS_CHECK(forcedPhysWithFramework.isForced);
+            MARAS_CHECK(forcedPhysWithFramework.shouldExposeNpc1Affair);
+            MARAS_CHECK(forcedPhysWithFramework.shouldSetupSexScene);
+            MARAS_CHECK_EQ(forcedPhysWithFramework.sceneKind, BanterSceneKind::CheatingSecret);
+            MARAS_CHECK_EQ(forcedPhysWithFramework.npc1MainPartner, ActorId::Player());
+            MARAS_CHECK_EQ(forcedPhysWithFramework.npc2MainPartner, husb2);
+
+            const auto forcedPhysNoFramework = PlanBanterSceneSetup(
+                ws.Snapshot(),
+                BanterSceneSetupInput{ sp1, sp2, "cheating_physical_letter", CheatingSceneEnvironment{ .hasSexFramework = false } },
+                rng);
+            MARAS_REQUIRE(forcedPhysNoFramework.valid);
+            MARAS_CHECK(forcedPhysNoFramework.isForced);
+            MARAS_CHECK(forcedPhysNoFramework.shouldExposeNpc1Affair);
+            MARAS_CHECK(!forcedPhysNoFramework.shouldSetupSexScene);
+            MARAS_CHECK_EQ(forcedPhysNoFramework.sceneKind, BanterSceneKind::CheatingSecret);
 
             // Invalid forced scenario returns invalid plan
             MARAS_CHECK(!PlanBanterSceneSetup(ws.Snapshot(), BanterSceneSetupInput{ sp1, sp2, "unknown_scenario", {} }, rng).valid);
@@ -1636,19 +1646,42 @@ namespace MARAS::Tests {
         auto sneakBump = sneaking; sneakBump.closestParticipantDistance = 120.0f;
         MARAS_CHECK_EQ(EvaluateBanterScenePlayerInterrupt(sneakBump), BanterSceneInterruptOutcome::InterruptAndReact);
 
-        // Dialogue or combat suppresses auto-interrupt
+        // Dialogue, combat, or 3-person NPC confrontation scenes suppress auto-interrupt
         auto inDlg = in; inDlg.playerInDialogue = true;
         MARAS_CHECK_EQ(EvaluateBanterScenePlayerInterrupt(inDlg), BanterSceneInterruptOutcome::KeepRunning);
+        auto disc3p = in; disc3p.sceneKind = BanterSceneKind::CheatingDiscovered;
+        MARAS_CHECK_EQ(EvaluateBanterScenePlayerInterrupt(disc3p), BanterSceneInterruptOutcome::KeepRunning);
+        auto caught3p = in; caught3p.sceneKind = BanterSceneKind::CheatingCaught;
+        MARAS_CHECK_EQ(EvaluateBanterScenePlayerInterrupt(caught3p), BanterSceneInterruptOutcome::KeepRunning);
 
-        // Prompt key selection
+        // Directional infidelity check: spouse is cheating ON Player; open/lover partner with an NPC cheater is NOT
+        MARAS_CHECK(IsPartnerCheatingOnPlayerWith(snap, spouse, lover));
+        MARAS_CHECK(!IsPartnerCheatingOnPlayerWith(snap, lover, spouse));
+
+        const ActorId openSpouse{ 0x00055005u };
+        AddAdult(ws, openSpouse);
+        (void)ws.TransitionRelationship(ActorId::Player(), openSpouse, RelationshipStatus::Married, 3.0f, ActorId::Player(), meta);
+        ws.relationships.Write().GetOrCreateEdge(ActorId::Player(), openSpouse).isOpen = true;
+        // npcA is in a closed Dating relationship with npcB, cheating on npcB with openSpouse
+        (void)ws.TransitionRelationship(npcA, openSpouse, RelationshipStatus::Lover, 4.0f, npcA, meta);
+        const auto openSnap = ws.Snapshot();
+        MARAS_CHECK(!IsPartnerCheatingOnPlayerWith(openSnap, openSpouse, npcA));
+
+        // Prompt key selection: CheatingSecret where only the OTHER actor is cheating on an NPC uses open/partner prompt
         MARAS_CHECK_EQ(
-            SelectBanterInterruptPromptKey(BanterSceneKind::CheatingSecret, true),
+            SelectBanterInterruptPromptKey(BanterSceneKind::CheatingSecret, true, false),
             std::string_view("maras_banter_interrupt_cheating"));
         MARAS_CHECK_EQ(
-            SelectBanterInterruptPromptKey(BanterSceneKind::OpenRelationship, false),
+            SelectBanterInterruptPromptKey(BanterSceneKind::CheatingSecret, false, true),
             std::string_view("maras_banter_interrupt_open"));
         MARAS_CHECK_EQ(
-            SelectBanterInterruptPromptKey(BanterSceneKind::Lover, false),
+            SelectBanterInterruptPromptKey(BanterSceneKind::CheatingSecret, false, false),
+            std::string_view("maras_banter_interrupt_partner"));
+        MARAS_CHECK_EQ(
+            SelectBanterInterruptPromptKey(BanterSceneKind::OpenRelationship, false, false),
+            std::string_view("maras_banter_interrupt_open"));
+        MARAS_CHECK_EQ(
+            SelectBanterInterruptPromptKey(BanterSceneKind::Lover, false, false),
             std::string_view("maras_banter_interrupt_partner"));
     }
 

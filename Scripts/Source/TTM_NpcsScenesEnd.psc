@@ -64,8 +64,7 @@ Function Fragment_0()
 
     if (npcsSceneQst)
         npcsSceneQst.UnMuteParticipants()
-        npcsSceneQst.ActiveScene = None
-        npcsSceneQst.WasInterruptedByPlayer = False
+        npcsSceneQst.ClearActiveSceneTracking()
     endif
     npc1Alias.Clear()
     npc2Alias.Clear()
@@ -80,7 +79,7 @@ Function Fragment_0()
             endedNpc2.EvaluatePackage()
         endif
     endif
-    MARAS.NotifyBanterSceneEnded(wasInterrupted)
+    MARAS.NotifyBanterSceneEnded(wasInterrupted, self)
 ;END CODE
 EndFunction
 ;END FRAGMENT

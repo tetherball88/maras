@@ -26,11 +26,25 @@ ReferenceAlias Property PlayersPartnerConfessPhysical Auto
 
 int Property sexThread = -1 Auto
 Scene Property ActiveScene = None Auto Hidden
+int Property ActiveSceneKind = 0 Auto Hidden
+bool Property ActiveDeferExposure1 = False Auto Hidden
+bool Property ActiveDeferExposure2 = False Auto Hidden
 bool Property WasInterruptedByPlayer = False Auto Hidden
 
 Function SetupSceneOnLocationChange(Actor forcedNpc1 = none, Actor forcedNpc2 = none, string forcedScenario = "")
     Actor player = TTM_Data.GetPlayer()
     bool isForced = (forcedNpc1 != none && forcedNpc2 != none && forcedScenario != "")
+
+    Scene currentlyPlaying = FindPlayingScene()
+    if (currentlyPlaying != None)
+        if (!isForced)
+            TTM_Debug.debug("TTM_NpcsScenes: SetupSceneOnLocationChange: skipping ambient scene while " + currentlyPlaying + " is still playing")
+            return
+        endif
+        TTM_Debug.info("TTM_NpcsScenes: SetupSceneOnLocationChange: stopping active scene " + currentlyPlaying + " for forced scenario '" + forcedScenario + "'")
+        currentlyPlaying.Stop()
+        Utility.Wait(0.2)
+    endif
     Actor npc1 = none
     Actor npc2 = none
 
@@ -143,15 +157,73 @@ Function SetupSceneOnLocationChange(Actor forcedNpc1 = none, Actor forcedNpc2 = 
 
     MARAS.RecordScenePlayed(npc1, npc2)
     ActiveScene = selectedScene
+    ActiveSceneKind = sceneKind
+    ActiveDeferExposure1 = deferExposureNpc1
+    ActiveDeferExposure2 = deferExposureNpc2
     WasInterruptedByPlayer = False
     selectedScene.Start()
+    if (!selectedScene.IsPlaying())
+        Utility.Wait(0.2)
+    endif
     if (selectedScene.IsPlaying())
         MARAS.NotifyBanterSceneStarted(selectedScene, sceneKind, npc1, npc2, deferExposureNpc1, deferExposureNpc2)
     else
-        ActiveScene = None
+        TTM_Debug.warn("TTM_NpcsScenes: Scene " + selectedScene + " (kind=" + sceneKind + ") failed to enter IsPlaying; rolling back mutes and aliases")
+        ClearActiveSceneTracking()
+        UnMuteParticipants()
+        npc1Alias.Clear()
+        npc2Alias.Clear()
+        npc1PartnerAlias.Clear()
+        npc2PartnerAlias.Clear()
+        if (deferExposureNpc1 || deferExposureNpc2)
+            MARAS.CommitDeferredBanterExposureOnStartFailure(npc1, npc2, deferExposureNpc1, deferExposureNpc2, isForced)
+        endif
     endif
 
     TTM_Debug.debug("Scene " + selectedScene + " is running - " + selectedScene.IsPlaying())
+EndFunction
+
+Scene Function FindPlayingScene()
+    if (ActiveScene && ActiveScene.IsPlaying())
+        return ActiveScene
+    elseif (CheatingScene && CheatingScene.IsPlaying())
+        return CheatingScene
+    elseif (OpenRelationshipScene && OpenRelationshipScene.IsPlaying())
+        return OpenRelationshipScene
+    elseif (LoversScene && LoversScene.IsPlaying())
+        return LoversScene
+    elseif (DatingScene && DatingScene.IsPlaying())
+        return DatingScene
+    elseif (EngagedScene && EngagedScene.IsPlaying())
+        return EngagedScene
+    elseif (MarriedScene && MarriedScene.IsPlaying())
+        return MarriedScene
+    elseif (CheatingDiscoveredScene && CheatingDiscoveredScene.IsPlaying())
+        return CheatingDiscoveredScene
+    elseif (CheatingCaughtScene && CheatingCaughtScene.IsPlaying())
+        return CheatingCaughtScene
+    endif
+    return None
+EndFunction
+
+Function ClearActiveSceneTracking()
+    ActiveScene = None
+    ActiveSceneKind = 0
+    ActiveDeferExposure1 = False
+    ActiveDeferExposure2 = False
+    WasInterruptedByPlayer = False
+EndFunction
+
+Function ReassertActiveSceneOnLoad()
+    if (ActiveScene && ActiveScene.IsPlaying())
+        Actor a1 = npc1Alias.GetActorRef()
+        Actor a2 = npc2Alias.GetActorRef()
+        if (a1 && a2 && ActiveSceneKind > 0)
+            MARAS.NotifyBanterSceneStarted(ActiveScene, ActiveSceneKind, a1, a2, ActiveDeferExposure1, ActiveDeferExposure2)
+        endif
+    elseif (ActiveScene != None || ActiveSceneKind != 0 || ActiveDeferExposure1 || ActiveDeferExposure2 || WasInterruptedByPlayer)
+        ClearActiveSceneTracking()
+    endif
 EndFunction
 
 Function InterruptActiveScene()
@@ -176,6 +248,7 @@ Function InterruptActiveScene()
 
     if (!targetScene)
         TTM_Debug.debug("TTM_NpcsScenes: InterruptActiveScene: no active scene playing")
+        ClearActiveSceneTracking()
         UnMuteParticipants()
         MARAS.NotifyBanterSceneEnded(True)
         return

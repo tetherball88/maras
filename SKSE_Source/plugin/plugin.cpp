@@ -6,6 +6,7 @@
 #include "maras/app/AgencyWorkflowCoordinator.h"
 #include "maras/app/AppContext.h"
 #include "maras/app/AppLifecycleCoordinator.h"
+#include "maras/app/BanterSceneCoordinator.h"
 #include "maras/app/ChildSkyrimNetSuccession.h"
 #include "maras/app/HouseholdUseCases.h"
 #include "maras/app/LineageUseCases.h"
@@ -514,6 +515,7 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse) {
                         MARAS::App::AgencyWorkflowCoordinator::GetSingleton().Revert();
                         MARAS::App::SkyrimNetActionCoordinator::GetSingleton().Revert();
                         MARAS::App::OnboardingCoordinator::GetSingleton().Revert();
+                        MARAS::App::BanterSceneCoordinator::GetSingleton().Revert();
                         break;
 
                     case SKSE::MessagingInterface::kPostLoadGame:

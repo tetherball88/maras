@@ -270,8 +270,22 @@ namespace MARAS::PapyrusInterface {
             akScene, aiSceneKind, akNpc1, akNpc2, abDeferExposure1, abDeferExposure2);
     }
 
-    void NotifyBanterSceneEnded(RE::StaticFunctionTag*, bool abWasInterruptedByPlayer) {
-        App::BanterSceneCoordinator::GetSingleton().NotifyBanterSceneEnded(abWasInterruptedByPlayer);
+    void NotifyBanterSceneEnded(
+        RE::StaticFunctionTag*,
+        bool abWasInterruptedByPlayer,
+        RE::TESForm* akEndedScene) {
+        App::BanterSceneCoordinator::GetSingleton().NotifyBanterSceneEnded(abWasInterruptedByPlayer, akEndedScene);
+    }
+
+    void CommitDeferredBanterExposureOnStartFailure(
+        RE::StaticFunctionTag*,
+        RE::Actor* akNpc1,
+        RE::Actor* akNpc2,
+        bool abDeferExposure1,
+        bool abDeferExposure2,
+        bool abIsForced) {
+        App::BanterSceneCoordinator::GetSingleton().CommitDeferredBanterExposureOnStartFailure(
+            akNpc1, akNpc2, abDeferExposure1, abDeferExposure2, abIsForced);
     }
 
     void RegisterPapyrusSkyrimNetFunctions(RE::BSScript::IVirtualMachine* vm) {
@@ -299,6 +313,7 @@ namespace MARAS::PapyrusInterface {
         RegisterSynced<RestoreMovedBanterSceneNpcs>(vm, "RestoreMovedBanterSceneNpcs");
         RegisterSynced<NotifyBanterSceneStarted>(vm, "NotifyBanterSceneStarted");
         RegisterSynced<NotifyBanterSceneEnded>(vm, "NotifyBanterSceneEnded");
+        RegisterSynced<CommitDeferredBanterExposureOnStartFailure>(vm, "CommitDeferredBanterExposureOnStartFailure");
     }
 
 }  // namespace MARAS::PapyrusInterface

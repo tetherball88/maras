@@ -58,7 +58,20 @@ namespace MARAS::App {
          * participants, applying deferred cheating exposure and scheduling a spouse->player
          * SkyrimNet reaction when interrupted by the Player.
          */
-        void NotifyBanterSceneEnded(bool wasInterruptedByPlayer);
+        void NotifyBanterSceneEnded(
+            bool wasInterruptedByPlayer,
+            RE::TESForm* endedScene = nullptr);
+
+        /**
+         * Commits deferred affair exposure when a CK banter scene fails to enter IsPlaying()
+         * after TTM_NpcsScenes rolls back mutes and aliases.
+         */
+        void CommitDeferredBanterExposureOnStartFailure(
+            RE::Actor* npc1,
+            RE::Actor* npc2,
+            bool deferExposureNpc1,
+            bool deferExposureNpc2,
+            bool isForced);
 
         /**
          * Main-thread fast tick (~2 Hz proximity check while a player-partner scene is running,

@@ -134,12 +134,13 @@ namespace MARAS::App {
             RE::FormID cheaterId,
             RE::FormID affairPartnerId,
             RE::FormID victimId,
-            bool emitTalkingCaughtEffects) {
+            bool emitTalkingCaughtEffects,
+            bool suppressCaughtNarration = true) {
             if (cheaterId == 0 || affairPartnerId == 0) {
                 return;
             }
             const bool skyrimNetAvail = GetSkyrimNetGateway().IsAvailable();
-            if (skyrimNetAvail) {
+            if (skyrimNetAvail && suppressCaughtNarration) {
                 GetSkyrimNetGateway().SuppressNextActionNarration(5.0f);
             }
             const bool newlyDiscovered = RelationshipUseCases::GetSingleton().SetCheatingDiscovered(
@@ -147,13 +148,16 @@ namespace MARAS::App {
             if (!newlyDiscovered || !emitTalkingCaughtEffects || victimId == 0) {
                 return;
             }
-            AffectionEventCoordinator::GetSingleton().OnCheatingCaught(cheaterId, victimId);
             if (skyrimNetAvail) {
                 GetSkyrimNetGateway().EmitCheatingCaught(
                     victimId, cheaterId, affairPartnerId, /*isWalkIn=*/false);
+                if (!suppressCaughtNarration) {
+                    GetSkyrimNetGateway().SuppressNextActionNarration(5.0f);
+                }
                 GetSkyrimNetGateway().RecordInfidelityEvent(
                     cheaterId, victimId, affairPartnerId, "caught_rendezvous", /*isWalkIn=*/false);
             }
+            AffectionEventCoordinator::GetSingleton().OnCheatingCaught(cheaterId, victimId);
         }
 
     }  // namespace
@@ -331,9 +335,23 @@ namespace MARAS::App {
         RE::Actor* npc2,
         bool deferExposureNpc1,
         bool deferExposureNpc2) {
+        // Finalize any prior scene that did not report OnEnd before evaluating the new scene.
+        NotifyBanterSceneEnded(/*wasInterruptedByPlayer=*/false, nullptr);
+
         if (!npc1 || !npc2) {
             return;
         }
+        if (sceneKind < static_cast<std::int32_t>(Domain::Agency::BanterSceneKind::Lover) ||
+            sceneKind > static_cast<std::int32_t>(Domain::Agency::BanterSceneKind::CheatingCaught)) {
+            return;
+        }
+        const auto kindEnum = static_cast<Domain::Agency::BanterSceneKind>(sceneKind);
+        if (kindEnum == Domain::Agency::BanterSceneKind::CheatingDiscovered ||
+            kindEnum == Domain::Agency::BanterSceneKind::CheatingCaught) {
+            // 3-person NPC-victim confrontation scenes are never interrupted as 2-person spouse banter.
+            return;
+        }
+
         const auto snap = State::WorldStore::GetSingleton().Snapshot();
         if (!snap) {
             return;
@@ -350,7 +368,7 @@ namespace MARAS::App {
 
         ActivePlayerPartnerScene tracked{};
         tracked.sceneFormId = sceneForm ? sceneForm->GetFormID() : 0u;
-        tracked.sceneKind = static_cast<Domain::Agency::BanterSceneKind>(sceneKind);
+        tracked.sceneKind = kindEnum;
         tracked.npc1Id = id1.raw();
         tracked.npc2Id = id2.raw();
         tracked.playerPartnerId = partnerMatch.playerPartner.raw();
@@ -381,10 +399,17 @@ namespace MARAS::App {
             deferExposureNpc2);
     }
 
-    void BanterSceneCoordinator::NotifyBanterSceneEnded(bool wasInterruptedByPlayer) {
+    void BanterSceneCoordinator::NotifyBanterSceneEnded(
+        bool wasInterruptedByPlayer,
+        RE::TESForm* endedScene) {
+        const RE::FormID endedFormId = endedScene ? endedScene->GetFormID() : 0u;
         std::optional<ActivePlayerPartnerScene> finished;
         {
             std::lock_guard lock(activeSceneMutex_);
+            if (activeScene_.has_value() && endedFormId != 0u && activeScene_->sceneFormId != 0u &&
+                activeScene_->sceneFormId != endedFormId) {
+                return;
+            }
             finished = std::move(activeScene_);
             activeScene_.reset();
             hasWork_.store(pendingReaction_.has_value(), std::memory_order_release);
@@ -437,16 +462,23 @@ namespace MARAS::App {
         }
 
         const auto snap = State::WorldStore::GetSingleton().Snapshot();
+        const bool partnerDeferredExposure =
+            (finished->playerPartnerId == finished->npc1Id && finished->deferExposureNpc1) ||
+            (finished->playerPartnerId == finished->npc2Id && finished->deferExposureNpc2);
         const bool isCheatingOnPlayer =
-            finished->deferExposureNpc1 ||
-            finished->deferExposureNpc2 ||
-            (snap && Domain::Relationships::IsRelationshipCheating(
+            partnerDeferredExposure ||
+            (snap && Domain::Agency::IsPartnerCheatingOnPlayerWith(
                          *snap,
                          Foundation::ActorId{ finished->playerPartnerId },
                          Foundation::ActorId{ finished->otherActorId }));
+        const bool isOpenWithPlayer =
+            snap && snap->relationships &&
+            snap->relationships->IsPairOpen(
+                Foundation::ActorId::Player(),
+                Foundation::ActorId{ finished->playerPartnerId });
 
         const auto promptKey = Domain::Agency::SelectBanterInterruptPromptKey(
-            finished->sceneKind, isCheatingOnPlayer);
+            finished->sceneKind, isCheatingOnPlayer, isOpenWithPlayer);
         std::string prompt = BuildInterruptNarrationPrompt(
             promptKey, finished->playerPartnerId, finished->otherActorId, spouseActor);
 
@@ -468,6 +500,47 @@ namespace MARAS::App {
             finished->playerPartnerId,
             ActorSvc::GetName(finished->playerPartnerId),
             finished->sceneFormId);
+    }
+
+    void BanterSceneCoordinator::CommitDeferredBanterExposureOnStartFailure(
+        RE::Actor* npc1,
+        RE::Actor* npc2,
+        bool deferExposureNpc1,
+        bool deferExposureNpc2,
+        bool isForced) {
+        if (!npc1 || !npc2 || (!deferExposureNpc1 && !deferExposureNpc2)) {
+            return;
+        }
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        constexpr float kStartFailWitnessDistance = 1500.0f;
+        if (!isForced && !IsPlayerNearSceneParticipants(player, npc1, npc2, kStartFailWitnessDistance)) {
+            return;
+        }
+
+        // Do not suppress `ttm_cheating_caught` here: the CK scene failed to start and participants
+        // are already unmuted, so SkyrimNet can narrate the caught moment via `ttm_cheating_caught`
+        // while still suppressing any secondary `ttm_spouse_affection_change` trigger.
+        if (deferExposureNpc1) {
+            CommitBanterAffairCaught(
+                npc1->GetFormID(),
+                npc2->GetFormID(),
+                Foundation::kPlayerRefRawId,
+                /*emitTalkingCaughtEffects=*/true,
+                /*suppressCaughtNarration=*/false);
+        }
+        if (deferExposureNpc2) {
+            CommitBanterAffairCaught(
+                npc2->GetFormID(),
+                npc1->GetFormID(),
+                Foundation::kPlayerRefRawId,
+                /*emitTalkingCaughtEffects=*/true,
+                /*suppressCaughtNarration=*/false);
+        }
+        MARAS_LOG_INFO(
+            "[BanterSceneCoordinator] Committed deferred affair exposure after scene start failure (npc1={:08X}, npc2={:08X}, isForced={})",
+            npc1->GetFormID(),
+            npc2->GetFormID(),
+            isForced);
     }
 
     void BanterSceneCoordinator::TickActiveScene(float deltaSeconds) {

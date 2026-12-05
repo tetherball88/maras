@@ -165,8 +165,16 @@ namespace MARAS::Domain::Agency {
         ActorId npc2,
         bool preferNpc1 = false) noexcept;
 
+    /// Returns true strictly when `playerPartner` is cheating ON the Player with `otherActor`
+    /// (directional: never returns true merely because `otherActor` is cheating on an NPC spouse).
+    [[nodiscard]] bool IsPartnerCheatingOnPlayerWith(
+        const State::WorldStateSnapshot& world,
+        ActorId playerPartner,
+        ActorId otherActor) noexcept;
+
     /// Pure proximity/stealth/LOS gate deciding whether the Player walking close to an active
     /// MARAS vanilla scene involving a Player partner should interrupt it and trigger a reaction.
+    /// Excludes 3-person NPC confrontation scenes (`CheatingDiscovered`, `CheatingCaught`).
     [[nodiscard]] BanterSceneInterruptOutcome EvaluateBanterScenePlayerInterrupt(
         const BanterSceneInterruptInput& in) noexcept;
 
@@ -174,6 +182,7 @@ namespace MARAS::Domain::Agency {
     /// fired after interrupting a MARAS vanilla scene involving a Player partner.
     [[nodiscard]] std::string_view SelectBanterInterruptPromptKey(
         BanterSceneKind sceneKind,
-        bool isCheatingOnPlayer) noexcept;
+        bool isCheatingOnPlayer,
+        bool isOpenWithPlayer = false) noexcept;
 
 }  // namespace MARAS::Domain::Agency

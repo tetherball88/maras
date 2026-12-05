@@ -1,6 +1,7 @@
 #include "maras/domain/agency/BanterPlanner.h"
 
 #include "maras/domain/relationships/InfidelityRules.h"
+#include "maras/domain/relationships/RelationshipRules.h"
 #include "maras/foundation/StringUtils.h"
 
 #include <algorithm>
@@ -362,7 +363,7 @@ namespace MARAS::Domain::Agency {
             } else if (input.forcedScenario == "cheating_physical_in_house" ||
                        input.forcedScenario == "cheating_physical_letter") {
                 plan.shouldExposeNpc1Affair = true;
-                plan.shouldSetupSexScene = true;
+                plan.shouldSetupSexScene = input.cheatingEnv.hasSexFramework;
                 plan.sceneKind = BanterSceneKind::CheatingSecret;
                 plan.sceneIdx = SelectCheatingSceneVariantIndex(world, npc1, npc2, 0, sceneIdx, rng);
                 if (Domain::Relationships::IsActorCheating(world, npc2)) {
@@ -538,9 +539,49 @@ namespace MARAS::Domain::Agency {
         return match;
     }
 
+    bool IsPartnerCheatingOnPlayerWith(
+        const State::WorldStateSnapshot& world,
+        ActorId playerPartner,
+        ActorId otherActor) noexcept {
+        if (!world.relationships ||
+            playerPartner.IsNull() || otherActor.IsNull() ||
+            playerPartner.IsPlayer() || otherActor.IsPlayer() ||
+            playerPartner == otherActor) {
+            return false;
+        }
+
+        if (Domain::Relationships::IsPlayerActiveMainPartner(world, playerPartner) &&
+            Domain::Relationships::IsPlayerActiveMainPartner(world, otherActor)) {
+            return false;
+        }
+
+        const auto* playerEdge = world.relationships->FindEdge(ActorId::Player(), playerPartner);
+        if (playerEdge && Foundation::IsMainTierStatus(playerEdge->status) && !playerEdge->isOpen) {
+            const auto otherStatus = world.relationships->GetStatus(playerPartner, otherActor);
+            if (Foundation::IsActivePartnerStatus(otherStatus)) {
+                return true;
+            }
+        }
+
+        if (world.affairs) {
+            for (const auto& rec : world.affairs->GetByCheater(playerPartner)) {
+                if (rec.deceivedPartner.IsPlayer() &&
+                    rec.paramour == otherActor &&
+                    (rec.affairStatus == Foundation::AffairStatus::Ongoing ||
+                     rec.affairStatus == Foundation::AffairStatus::EndedConfronted)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     BanterSceneInterruptOutcome EvaluateBanterScenePlayerInterrupt(
         const BanterSceneInterruptInput& in) noexcept {
-        if (!in.isActive || !in.hasPlayerPartner || in.sceneKind == BanterSceneKind::None) {
+        if (!in.isActive || !in.hasPlayerPartner ||
+            in.sceneKind == BanterSceneKind::None ||
+            in.sceneKind == BanterSceneKind::CheatingDiscovered ||
+            in.sceneKind == BanterSceneKind::CheatingCaught) {
             return BanterSceneInterruptOutcome::KeepRunning;
         }
         if (!in.sameCell || in.playerInDialogue || in.playerInCombat) {
@@ -563,14 +604,12 @@ namespace MARAS::Domain::Agency {
 
     std::string_view SelectBanterInterruptPromptKey(
         BanterSceneKind sceneKind,
-        bool isCheatingOnPlayer) noexcept {
-        if (isCheatingOnPlayer ||
-            sceneKind == BanterSceneKind::CheatingSecret ||
-            sceneKind == BanterSceneKind::CheatingDiscovered ||
-            sceneKind == BanterSceneKind::CheatingCaught) {
+        bool isCheatingOnPlayer,
+        bool isOpenWithPlayer) noexcept {
+        if (isCheatingOnPlayer) {
             return "maras_banter_interrupt_cheating";
         }
-        if (sceneKind == BanterSceneKind::OpenRelationship) {
+        if (isOpenWithPlayer || sceneKind == BanterSceneKind::OpenRelationship) {
             return "maras_banter_interrupt_open";
         }
         return "maras_banter_interrupt_partner";

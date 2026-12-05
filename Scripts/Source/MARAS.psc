@@ -1278,7 +1278,10 @@ Function RestoreMovedBanterSceneNpcs() global native
 Function NotifyBanterSceneStarted(Form akScene, int aiSceneKind, Actor akNpc1, Actor akNpc2, bool abDeferExposure1 = false, bool abDeferExposure2 = false) global native
 
 ;/ Finalizes active MARAS vanilla banter scene tracking after scene end & unmute /;
-Function NotifyBanterSceneEnded(bool abWasInterruptedByPlayer = false) global native
+Function NotifyBanterSceneEnded(bool abWasInterruptedByPlayer = false, Form akEndedScene = None) global native
+
+;/ Commits deferred player-victim affair exposure if a CK banter scene failed to enter IsPlaying() /;
+Function CommitDeferredBanterExposureOnStartFailure(Actor akNpc1, Actor akNpc2, bool abDeferExposure1, bool abDeferExposure2, bool abIsForced = false) global native
 
 
 ;/ =====================================================================

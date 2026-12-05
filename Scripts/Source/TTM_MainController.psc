@@ -75,6 +75,11 @@ Function Maintenance()
     RegisterForModEvent("maras_track_shared_home", "OnMarasTrackSharedHome")
     RegisterForModEvent("maras_player_house_cell_changed", "OnMarasPlayerHouseCellChanged")
 
+    TTM_NpcsScenes npcScenesOnLoad = TTM_Data.GetMarasNpcsScenesQuest() as TTM_NpcsScenes
+    if (npcScenesOnLoad)
+        npcScenesOnLoad.ReassertActiveSceneOnLoad()
+    endif
+
     int fertilityEngine = TTM_ServiceFertility.GetActiveEngine()
     if (fertilityEngine == 1)
         RegisterForModEvent("FMR_Conception", "OnFMRConception")
