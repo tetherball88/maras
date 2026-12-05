@@ -12,6 +12,7 @@
 namespace MARAS::Domain::Relationships {
 
     inline constexpr int kDefaultAffectionScore = 50;
+    inline constexpr int kTroubledAffectionFloor = 25;
 
     /// Planned permanent affection mutation for a single NPC partner toward the Player.
     struct PartnerAffectionAdjustment {

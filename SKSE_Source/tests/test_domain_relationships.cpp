@@ -770,8 +770,42 @@ namespace MARAS::Tests {
         MARAS_REQUIRE_EQ(exposedPlayerVictim.size(), 2u);
         MARAS_CHECK_EQ(exposedPlayerVictim[0].partner, jealousSpouse);
         MARAS_CHECK_EQ(exposedPlayerVictim[0].appliedDelta, -75);
+        MARAS_CHECK_EQ(exposedPlayerVictim[0].newScore, kTroubledAffectionFloor);
         MARAS_CHECK_EQ(exposedPlayerVictim[1].partner, paramour);
         MARAS_CHECK_EQ(exposedPlayerVictim[1].appliedDelta, -30);
+        MARAS_CHECK_EQ(exposedPlayerVictim[1].newScore, 40);  // 70 - 30 = 40 (above floor)
+
+        // Partner-cheated-on-Player penalties floor at troubled (25) when >= 25, never bump up when < 25;
+        // Player-cheated-on-partner penalties still drop freely into estranged (< 25).
+        ws.affection.Write().SetPermanent(indepSpouse, 39);
+        ws.affection.Write().SetPermanent(jealousSpouse, 15);
+        ws.affection.Write().SetPermanent(paramour, 35);
+        const auto floorSnap = ws.Snapshot();
+
+        const auto caughtAt39 = PlanCheatingCaughtAffection(floorSnap, indepSpouse, ActorId::Player());
+        MARAS_REQUIRE_EQ(caughtAt39.size(), 1u);
+        MARAS_CHECK_EQ(caughtAt39[0].newScore, kTroubledAffectionFloor);
+
+        const auto exposedAt39And35 = PlanAffairExposedAffection(floorSnap, indepSpouse, ActorId::Player(), paramour);
+        MARAS_REQUIRE_EQ(exposedAt39And35.size(), 2u);
+        MARAS_CHECK_EQ(exposedAt39And35[0].newScore, kTroubledAffectionFloor);
+        MARAS_CHECK_EQ(exposedAt39And35[1].newScore, kTroubledAffectionFloor);
+
+        const auto confessedAt39 = PlanAffairConfessedAffection(floorSnap, indepSpouse, ActorId::Player());
+        MARAS_REQUIRE_EQ(confessedAt39.size(), 1u);
+        MARAS_CHECK_EQ(confessedAt39[0].newScore, kTroubledAffectionFloor);
+
+        const auto caughtAlreadyEstranged = PlanCheatingCaughtAffection(floorSnap, jealousSpouse, ActorId::Player());
+        MARAS_REQUIRE_EQ(caughtAlreadyEstranged.size(), 1u);
+        MARAS_CHECK_EQ(caughtAlreadyEstranged[0].newScore, 0);  // never bumped upward to 25
+
+        const auto confessedAlreadyEstranged = PlanAffairConfessedAffection(floorSnap, jealousSpouse, ActorId::Player());
+        MARAS_REQUIRE_EQ(confessedAlreadyEstranged.size(), 1u);
+        MARAS_CHECK_EQ(confessedAlreadyEstranged[0].newScore, 0);
+
+        const auto playerCaughtBySpouse = PlanCheatingCaughtAffection(floorSnap, ActorId::Player(), indepSpouse);
+        MARAS_REQUIRE_EQ(playerCaughtBySpouse.size(), 1u);
+        MARAS_CHECK_EQ(playerCaughtBySpouse[0].newScore, 15);  // 39 + int(-35 * 0.7) = 15 (not floored)
 
         const auto resolvedNpcAllowed = PlanAffairResolvedAffection(snap, indepSpouse, jealousSpouse, "allowed");
         MARAS_CHECK(resolvedNpcAllowed.empty());

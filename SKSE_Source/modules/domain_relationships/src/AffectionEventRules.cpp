@@ -16,13 +16,25 @@ namespace MARAS::Domain::Relationships {
             return id;
         }
 
+        void FloorNegativeAdjustmentAtTroubled(
+            std::optional<PartnerAffectionAdjustment>& planned) noexcept {
+            if (!planned.has_value() || planned->appliedDelta >= 0) {
+                return;
+            }
+            if (planned->oldScore >= kTroubledAffectionFloor &&
+                planned->newScore < kTroubledAffectionFloor) {
+                planned->newScore = kTroubledAffectionFloor;
+            }
+        }
+
         void AppendPlannedAdjustment(
             const State::WorldStateSnapshot& snap,
             std::unordered_map<State::ActorId, int>& sequentialScores,
             std::vector<PartnerAffectionAdjustment>& out,
             State::ActorId partner,
             float baseDelta,
-            std::string_view reason) {
+            std::string_view reason,
+            bool floorAtTroubled = false) {
             auto planned = PlanPlayerPartnerAffectionAdjustment(snap, partner, baseDelta, reason);
             if (!planned.has_value()) {
                 return;
@@ -30,6 +42,9 @@ namespace MARAS::Domain::Relationships {
             if (const auto it = sequentialScores.find(partner); it != sequentialScores.end()) {
                 planned->oldScore = it->second;
                 planned->newScore = State::AffectionTable::ClampScore(it->second + planned->appliedDelta);
+            }
+            if (floorAtTroubled) {
+                FloorNegativeAdjustmentAtTroubled(planned);
             }
             sequentialScores[partner] = planned->newScore;
             out.push_back(std::move(*planned));
@@ -391,9 +406,9 @@ namespace MARAS::Domain::Relationships {
         State::ActorId victim) {
         std::vector<PartnerAffectionAdjustment> out;
         if (victim.IsPlayer()) {
-            AppendSingleIfPresent(
-                out,
-                PlanPlayerPartnerAffectionAdjustment(snap, cheater, -30.0f, "cheating_caught"));
+            auto planned = PlanPlayerPartnerAffectionAdjustment(snap, cheater, -30.0f, "cheating_caught");
+            FloorNegativeAdjustmentAtTroubled(planned);
+            AppendSingleIfPresent(out, std::move(planned));
         } else if (cheater.IsPlayer()) {
             AppendSingleIfPresent(
                 out,
@@ -471,9 +486,9 @@ namespace MARAS::Domain::Relationships {
                 out,
                 PlanPlayerPartnerAffectionAdjustment(snap, victim, -30.0f, "affair_confessed_by_player"));
         } else if (victim.IsPlayer() && !cheater.IsNull() && !cheater.IsPlayer()) {
-            AppendSingleIfPresent(
-                out,
-                PlanPlayerPartnerAffectionAdjustment(snap, cheater, -20.0f, "affair_confessed_to_player"));
+            auto planned = PlanPlayerPartnerAffectionAdjustment(snap, cheater, -20.0f, "affair_confessed_to_player");
+            FloorNegativeAdjustmentAtTroubled(planned);
+            AppendSingleIfPresent(out, std::move(planned));
         }
         return out;
     }
@@ -492,11 +507,13 @@ namespace MARAS::Domain::Relationships {
             std::unordered_map<State::ActorId, int> sequentialScores;
             if (!cheater.IsNull() && !cheater.IsPlayer()) {
                 AppendPlannedAdjustment(
-                    snap, sequentialScores, out, cheater, -50.0f, "affair_exposed_partner_cheated");
+                    snap, sequentialScores, out, cheater, -50.0f, "affair_exposed_partner_cheated",
+                    /*floorAtTroubled=*/true);
             }
             if (!affairPartner.IsNull() && !affairPartner.IsPlayer()) {
                 AppendPlannedAdjustment(
-                    snap, sequentialScores, out, affairPartner, -30.0f, "affair_exposed_affair_partner");
+                    snap, sequentialScores, out, affairPartner, -30.0f, "affair_exposed_affair_partner",
+                    /*floorAtTroubled=*/true);
             }
         }
         return out;
