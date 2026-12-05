@@ -239,7 +239,8 @@ namespace MARAS::State {
         ActorId actorId,
         std::string_view adultChildClassId = {},
         bool isBlockedPlayerFamily = false,
-        bool ignoreMarasProposal = false);
+        bool ignoreMarasProposal = false,
+        bool isEffectiveChildActor = false);
 
     [[nodiscard]] ChildFactionPlan ComputeChildFactionPlan(
         const WorldStateSnapshot& snap,

@@ -64,7 +64,8 @@ namespace MARAS {
                     resolvedFormKeyCache_.contains(cmd.npcSpecifier)) {
                     continue;
                 }
-                if (const auto parsed = Utils::ParseAndResolveFormKey(cmd.npcSpecifier);
+                if (const auto parsed = Utils::ParseAndResolveFormKey(
+                        cmd.npcSpecifier, /*logMissingPluginAsError=*/false);
                     parsed.has_value() && *parsed != 0) {
                     resolvedFormKeyCache_.emplace(cmd.npcSpecifier, *parsed);
                 }
@@ -270,7 +271,8 @@ namespace MARAS {
             RE::FormID parsedFormID = 0;
             if (const auto it = resolvedFormKeyCache_.find(npcSpecifier); it != resolvedFormKeyCache_.end()) {
                 parsedFormID = it->second;
-            } else if (const auto formID = Utils::ParseAndResolveFormKey(npcSpecifier);
+            } else if (const auto formID = Utils::ParseAndResolveFormKey(
+                           npcSpecifier, /*logMissingPluginAsError=*/!quiet);
                        formID.has_value() && *formID != 0) {
                 parsedFormID = *formID;
             }

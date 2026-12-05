@@ -162,9 +162,11 @@ namespace MARAS::App {
             GlobalVarReconciler::GetSingleton().SyncExternalPolygamyGlobalToStore();
         }
         GlobalVarReconciler::GetSingleton().ReconcileGlobals();
-        FactionReconciler::GetSingleton().ReconcileAllOnLoad();
         if (hasCoSave) {
+            FactionReconciler::GetSingleton().ReconcileAllOnLoad();
             PackageReconciler::GetSingleton().ReconcileWorld();
+        } else {
+            FactionReconciler::GetSingleton().ReconcilePlayer();
         }
         BuffReconciler::GetSingleton().ReconcilePlayerBuffs();
 

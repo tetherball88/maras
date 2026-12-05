@@ -170,7 +170,8 @@ namespace MARAS::State {
         ActorId actorId,
         std::string_view adultChildClassId,
         bool isBlockedPlayerFamily,
-        bool ignoreMarasProposal) {
+        bool ignoreMarasProposal,
+        bool isEffectiveChildActor) {
         AdultActorFactionPlan plan{};
         if (!snap.actors || !snap.relationships || !snap.affairs || !snap.lineage ||
             !snap.hierarchy || !snap.household || !snap.affection || !snap.settings) {
@@ -182,8 +183,14 @@ namespace MARAS::State {
 
         const ChildId asChildId{ actorId.raw() };
         const auto* childRec = snap.lineage->FindChild(asChildId);
-        if (childRec != nullptr && childRec->stage != ChildStage::Adult) {
-            // Stage 0-3 young children are handled by ChildFactionPlan, never AdultActorFactionPlan
+        if (childRec != nullptr) {
+            if (childRec->stage != ChildStage::Adult) {
+                // Stage 0-3 young children are handled by ChildFactionPlan, never AdultActorFactionPlan
+                return plan;
+            }
+        } else if (isEffectiveChildActor) {
+            // Unregistered/unmigrated engine child actors (e.g. Hearthfire-adopted or mod children
+            // prior to MigrateAllChildren / ScanExistingRelationships) must never receive AdultActorFactionPlan.
             return plan;
         }
 

@@ -1121,7 +1121,7 @@ namespace MARAS {
 
         auto it = m_entriesByRef.find(refID);
         if (it != m_entriesByRef.end()) {
-            it->second.isInitiallyDisabled = false;
+            it->second.observedEnabledInSession = true;
             if (auto* cell = actor->GetParentCell()) {
                 const char* cname = cell->GetName();
                 it->second.currentCell = (cname && cname[0]) ? cname : "";
@@ -1147,6 +1147,7 @@ namespace MARAS {
             entry.isChild = IsEffectiveChild(actor);
             entry.isUnique = base->IsUnique();
             entry.isInitiallyDisabled = false;
+            entry.observedEnabledInSession = true;
             entry.sex = static_cast<std::uint8_t>(base->GetSex());
             const auto* race = actor->GetRace();
             entry.raceName = (race && race->GetFullName()) ? race->GetFullName() : kDefaultRaceName;
@@ -1232,6 +1233,9 @@ namespace MARAS {
     void SpatialWorldIndex::ClearLoadedActors() {
         std::unique_lock lock(m_mutex);
         m_loadedActors.clear();
+        for (auto& [_, entry] : m_entriesByRef) {
+            entry.observedEnabledInSession = false;
+        }
         MARAS_LOG_INFO("SpatialWorldIndex: Cleared cached loaded actor pointers on pre-load");
     }
 
@@ -1264,7 +1268,9 @@ namespace MARAS {
                 if (entryIt == m_entriesByRef.end() || !PassesFilter(entryIt->second, filter)) {
                     continue;
                 }
-                const int rank = m_loadedActors.contains(refID) ? 2 : (!entryIt->second.isInitiallyDisabled ? 1 : 0);
+                const int rank = m_loadedActors.contains(refID)
+                    ? 2
+                    : (!entryIt->second.IsKnownDisabledFallback() ? 1 : 0);
                 if (rank > bestRank) {
                     best = &entryIt->second;
                     bestRank = rank;

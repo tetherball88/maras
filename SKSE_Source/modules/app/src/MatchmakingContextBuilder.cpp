@@ -557,7 +557,7 @@ namespace MARAS::App {
             if (entry.has_value()) {
                 in.isChild = entry->isChild;
                 if (!refr) {
-                    in.isDisabled = entry->isInitiallyDisabled;
+                    in.isDisabled = entry->IsKnownDisabledFallback();
                 }
                 if (!in.isInHoldingCell && entry->placementCellID != 0) {
                     in.isInHoldingCell = IsHoldingOrDevCellRef(

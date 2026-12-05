@@ -996,3 +996,41 @@ MARAS_TEST(Reconcilers, PackageRoleAndFactionPlan_CommuteOffWorkRoutine) {
     MARAS_CHECK_EQ(outingPlan.homeSandboxTargetId, spouseMarker);
     MARAS_CHECK_EQ(outingPlan.cityOutingTargetId, poiMarker);
 }
+
+MARAS_TEST(Reconcilers, UnmigratedEngineChildNeverReceivesAdultBlockedFamilyPlan) {
+    WorldStore store{};
+    constexpr ActorId unmigratedAdoptedChild{ 0x03003F5Eu };
+    constexpr ActorId adultSibling{ 0x0009A001u };
+    constexpr ActorId graduatedStepchild{ 0xFF000C7Du };
+
+    store.Modify([&](WorldState& ws) {
+        ChildRecord grad{};
+        grad.childId = ChildId{ graduatedStepchild.raw() };
+        grad.stage = ChildStage::Adult;
+        grad.guardians.Assign(ActorId::Player(), ActorId{ 0x0001A675u });
+        ws.lineage.Write().UpsertChild(grad);
+    });
+
+    const auto snap = store.Snapshot();
+
+    // Unmigrated Hearthfire/mod child with vanilla ParentChild BGSRelationship is skipped by AdultActorFactionPlan
+    const auto childPlan = ComputeAdultActorFactionPlan(
+        *snap, unmigratedAdoptedChild, {}, /*isBlockedPlayerFamily=*/true, false, /*isEffectiveChildActor=*/true);
+    MARAS_CHECK(!childPlan.isRelevantAdult);
+    MARAS_CHECK(!childPlan.playerFamilyBlockedRank.has_value());
+    MARAS_CHECK_EQ(childPlan.playerFactionOp, FactionMembershipOp::LeaveUntouched);
+    MARAS_CHECK_EQ(childPlan.playerBedOwnershipOp, FactionMembershipOp::LeaveUntouched);
+
+    // Adult vanilla family member still receives blocked-family plan
+    const auto adultPlan = ComputeAdultActorFactionPlan(
+        *snap, adultSibling, {}, /*isBlockedPlayerFamily=*/true, false, /*isEffectiveChildActor=*/false);
+    MARAS_CHECK(adultPlan.isRelevantAdult);
+    MARAS_CHECK_EQ(adultPlan.playerFamilyBlockedRank, std::optional<std::int8_t>{ std::int8_t{ 0 } });
+    MARAS_CHECK_EQ(adultPlan.playerFactionOp, FactionMembershipOp::EnsureAbsent);
+
+    // Graduated Stage 4 child in lineage table remains an adult plan target
+    const auto gradPlan = ComputeAdultActorFactionPlan(
+        *snap, graduatedStepchild, {}, /*isBlockedPlayerFamily=*/true, false, /*isEffectiveChildActor=*/true);
+    MARAS_CHECK(gradPlan.isRelevantAdult);
+    MARAS_CHECK(gradPlan.isGraduatedAdultChild);
+}

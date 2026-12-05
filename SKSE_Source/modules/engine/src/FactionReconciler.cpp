@@ -5,6 +5,7 @@
 #include "maras/engine/ActorEngineUtils.h"
 #include "maras/engine/ActorService.h"
 #include "maras/engine/AwwwIntegrationService.h"
+#include "maras/engine/ChildIdentityClassifier.h"
 #include "maras/engine/ChildSpawnService.h"
 #include "maras/engine/DeferredActorResolver.h"
 #include "maras/engine/EngineLogging.h"
@@ -581,15 +582,20 @@ namespace MARAS {
             Domain::Relationships::HasReachedPlayerMarriageLifecycle(*snap, Foundation::ActorId{ actorId });
         const bool ignoreProposal =
             Engine::NpcCompatibilityService::GetSingleton().IsProposalIgnored(actorId, reachedMarriage);
+        const bool isEngineChild = IsEffectiveChild(actor);
         const auto adultPlan = State::ComputeAdultActorFactionPlan(
-            *snap, Foundation::ActorId{ actorId }, adultClassId, isBlockedFamily, ignoreProposal);
+            *snap, Foundation::ActorId{ actorId }, adultClassId, isBlockedFamily, ignoreProposal, isEngineChild);
         if (adultPlan.isRelevantAdult) {
             ReconcileAdultFactions(actor, *snap, adultPlan);
             return;
         }
 
         // 4. Unregistered / removed actor: strip any lingering MARAS factions safely
-        AwwwIntegrationService::GetSingleton().ClearActorRefusal(actorId);
+        if (isBlockedFamily) {
+            AwwwIntegrationService::GetSingleton().SyncActorRefusal(actorId, *snap, true);
+        } else {
+            AwwwIntegrationService::GetSingleton().ClearActorRefusal(actorId);
+        }
         if (!HasCandidateMarasFactionsOnUnknownActor(actor)) {
             return;
         }

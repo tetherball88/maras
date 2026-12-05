@@ -40,7 +40,8 @@ namespace MARAS {
         std::string nameDisplay{};         // Original display name
         bool isChild{ false };             // True if race flag kChild is set
         bool isUnique{ false };            // True if TESNPC kUnique flag was set
-        bool isInitiallyDisabled{ false }; // True if placed ref was disabled when indexed (cleared once observed enabled)
+        bool isInitiallyDisabled{ false }; // Static placed-ref disabled flag recorded at BuildIndex (immutable)
+        bool observedEnabledInSession{ false }; // Set when observed loaded & enabled; reset on ClearLoadedActors()
         std::uint8_t sex{ 0 };             // 0 = Male, 1 = Female
         std::string raceName{};            // Display race name
         std::string currentCell{};         // Current cell name if loaded
@@ -48,6 +49,10 @@ namespace MARAS {
         RE::FormID placementCellID{ 0 };   // Static placement cell FormID (recorded during BuildIndex)
         RE::FormID editorLocationID{ 0 };  // Static editor BGSLocation FormID (from ref or placement cell)
         RE::FormID crimeFactionID{ 0 };    // TESNPC::crimeFaction FormID (hold/town civic affiliation)
+
+        [[nodiscard]] constexpr bool IsKnownDisabledFallback() const noexcept {
+            return isInitiallyDisabled && !observedEnabledInSession;
+        }
     };
 
     struct HomeCellData {
