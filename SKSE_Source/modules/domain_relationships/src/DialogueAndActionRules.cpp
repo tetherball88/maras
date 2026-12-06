@@ -372,6 +372,151 @@ namespace MARAS::Domain::Relationships {
             partnerName);
     }
 
+    std::string BuildActionDeclineNarration(
+        std::string_view action,
+        std::string_view playerName,
+        std::string_view actorAName,
+        std::string_view actorBName,
+        bool actorAIsPlayer,
+        bool actorBIsPlayer,
+        std::string_view activity) {
+        const std::string_view trimmedPlayer = StringUtils::TrimView(playerName);
+        const std::string_view player = trimmedPlayer.empty() ? std::string_view("The player") : trimmedPlayer;
+        const std::string_view trimmedA = StringUtils::TrimView(actorAName);
+        const std::string_view trimmedB = StringUtils::TrimView(actorBName);
+        const std::string_view trimmedActivity = StringUtils::TrimView(activity);
+        const std::string_view trimmedAction = StringUtils::TrimView(action);
+        const std::string normAction = StringUtils::ToLowerStd(trimmedAction);
+
+        if (actorAIsPlayer || actorBIsPlayer) {
+            const std::string_view other =
+                actorAIsPlayer ? (actorBIsPlayer ? std::string_view{} : trimmedB) : trimmedA;
+
+            if (other.empty()) {
+                const std::string_view subject = !trimmedActivity.empty()
+                                                     ? trimmedActivity
+                                                     : (!trimmedAction.empty() ? trimmedAction : std::string_view("the action"));
+                return std::format("{} declined {} and wants to explain.", player, subject);
+            }
+
+            if (!trimmedActivity.empty()) {
+                return std::format("{} declined {} with {} and wants to explain.", player, trimmedActivity, other);
+            }
+
+            if (normAction == "dating") {
+                return std::format("{} declined starting to date {} and wants to explain.", player, other);
+            }
+            if (normAction == "engaged" || normAction == "engagement") {
+                return std::format("{} declined getting engaged to {} and wants to explain.", player, other);
+            }
+            if (normAction == "lover") {
+                return std::format("{} declined becoming lovers with {} and wants to explain.", player, other);
+            }
+            if (normAction == "married" || normAction == "marry") {
+                return std::format("{} declined marrying {} and wants to explain.", player, other);
+            }
+            if (normAction == "exdating" || normAction == "breakup_dating") {
+                return std::format("{} declined ending the dating relationship with {} and wants to explain.", player, other);
+            }
+            if (normAction == "jilted" || normAction == "breakup_engagement") {
+                return std::format("{} declined breaking off the engagement with {} and wants to explain.", player, other);
+            }
+            if (normAction == "exlover" || normAction == "breakup_lover") {
+                return std::format("{} declined ending the lover relationship with {} and wants to explain.", player, other);
+            }
+            if (normAction == "divorced" || normAction == "divorce") {
+                return std::format("{} declined the divorce with {} and wants to explain.", player, other);
+            }
+            if (normAction == "low_affection_divorce") {
+                return std::format("{} declined the estranged divorce with {} and wants to explain.", player, other);
+            }
+            if (normAction == "open_relationship") {
+                return std::format("{} declined opening the relationship with {} and wants to explain.", player, other);
+            }
+            if (normAction == "close_relationship") {
+                return std::format("{} declined closing the open relationship with {} and wants to explain.", player, other);
+            }
+
+            const std::string_view fallback = trimmedAction.empty() ? std::string_view("the action") : trimmedAction;
+            return std::format("{} declined {} with {} and wants to explain.", player, fallback, other);
+        }
+
+        if (!trimmedActivity.empty()) {
+            return std::format(
+                "{} objected to {} involving {} and {} and wants to explain.",
+                player,
+                trimmedActivity,
+                trimmedA,
+                trimmedB);
+        }
+
+        if (normAction == "dating") {
+            return std::format("{} objected to {} and {} starting to date and wants to explain.", player, trimmedA, trimmedB);
+        }
+        if (normAction == "engaged" || normAction == "engagement") {
+            return std::format("{} objected to {} and {} getting engaged and wants to explain.", player, trimmedA, trimmedB);
+        }
+        if (normAction == "lover") {
+            return std::format("{} objected to {} and {} becoming lovers and wants to explain.", player, trimmedA, trimmedB);
+        }
+        if (normAction == "married" || normAction == "marry") {
+            return std::format("{} objected to {} and {} getting married and wants to explain.", player, trimmedA, trimmedB);
+        }
+        if (normAction == "exdating" || normAction == "breakup_dating") {
+            return std::format(
+                "{} objected to {} ending the dating relationship with {} and wants to explain.",
+                player,
+                trimmedA,
+                trimmedB);
+        }
+        if (normAction == "jilted" || normAction == "breakup_engagement") {
+            return std::format(
+                "{} objected to {} breaking off the engagement with {} and wants to explain.",
+                player,
+                trimmedA,
+                trimmedB);
+        }
+        if (normAction == "exlover" || normAction == "breakup_lover") {
+            return std::format(
+                "{} objected to {} ending the lover relationship with {} and wants to explain.",
+                player,
+                trimmedA,
+                trimmedB);
+        }
+        if (normAction == "divorced" || normAction == "divorce") {
+            return std::format("{} objected to {} divorcing {} and wants to explain.", player, trimmedA, trimmedB);
+        }
+        if (normAction == "low_affection_divorce") {
+            return std::format(
+                "{} objected to {} divorcing {} due to estrangement and wants to explain.",
+                player,
+                trimmedA,
+                trimmedB);
+        }
+        if (normAction == "open_relationship") {
+            return std::format(
+                "{} objected to {} and {} opening their relationship and wants to explain.",
+                player,
+                trimmedA,
+                trimmedB);
+        }
+        if (normAction == "close_relationship") {
+            return std::format(
+                "{} objected to {} and {} closing their open relationship and wants to explain.",
+                player,
+                trimmedA,
+                trimmedB);
+        }
+
+        const std::string_view fallback = trimmedAction.empty() ? std::string_view("the action") : trimmedAction;
+        return std::format(
+            "{} objected to {} involving {} and {} and wants to explain.",
+            player,
+            fallback,
+            trimmedA,
+            trimmedB);
+    }
+
     RelationshipChangeMemoryCopy BuildRelationshipChangeMemoryCopy(
         std::string_view initiatorName,
         std::string_view partnerName,

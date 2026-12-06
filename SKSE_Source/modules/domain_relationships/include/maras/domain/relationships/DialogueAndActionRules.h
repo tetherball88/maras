@@ -87,6 +87,18 @@ namespace MARAS::Domain::Relationships {
         std::string_view partnerName,
         std::string_view suggestedStatus);
 
+    /// Formats the English SkyrimNet event message emitted when the player clicks "Decline (Explain)"
+    /// on a confirmation modal. Uses the player's actual name and natural-language action phrasing,
+    /// branching cleanly between Player-NPC and NPC-NPC confirmations.
+    [[nodiscard]] std::string BuildActionDeclineNarration(
+        std::string_view action,
+        std::string_view playerName,
+        std::string_view actorAName,
+        std::string_view actorBName,
+        bool actorAIsPlayer,
+        bool actorBIsPlayer,
+        std::string_view activity = {});
+
     struct RelationshipChangeMemoryCopy {
         std::string headline{};
         std::string initiatorRole{};

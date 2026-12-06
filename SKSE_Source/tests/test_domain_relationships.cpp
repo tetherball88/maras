@@ -1946,4 +1946,70 @@ namespace MARAS::Tests {
         MARAS_CHECK_EQ(physical.initiatorRole, std::string("secret_lover"));
     }
 
+    MARAS_TEST(DomainRelationships, ActionDeclineNarration_UsesPlayerNameAndNaturalPhrasing) {
+        using MARAS::Domain::Relationships::BuildActionDeclineNarration;
+
+        // Player-NPC confirmations (player in actorB slot)
+        MARAS_CHECK_EQ(
+            BuildActionDeclineNarration("lover", "Bjorn", "Serana", "Bjorn", false, true),
+            std::string("Bjorn declined becoming lovers with Serana and wants to explain."));
+        MARAS_CHECK_EQ(
+            BuildActionDeclineNarration("dating", "Bjorn", "Serana", "Bjorn", false, true),
+            std::string("Bjorn declined starting to date Serana and wants to explain."));
+        MARAS_CHECK_EQ(
+            BuildActionDeclineNarration("Engaged", "Bjorn", "Serana", "Bjorn", false, true),
+            std::string("Bjorn declined getting engaged to Serana and wants to explain."));
+        MARAS_CHECK_EQ(
+            BuildActionDeclineNarration("marry", "Bjorn", "Serana", "Bjorn", false, true),
+            std::string("Bjorn declined marrying Serana and wants to explain."));
+        MARAS_CHECK_EQ(
+            BuildActionDeclineNarration("exdating", "Bjorn", "Serana", "Bjorn", false, true),
+            std::string("Bjorn declined ending the dating relationship with Serana and wants to explain."));
+        MARAS_CHECK_EQ(
+            BuildActionDeclineNarration("jilted", "Bjorn", "Serana", "Bjorn", false, true),
+            std::string("Bjorn declined breaking off the engagement with Serana and wants to explain."));
+        MARAS_CHECK_EQ(
+            BuildActionDeclineNarration("exlover", "Bjorn", "Serana", "Bjorn", false, true),
+            std::string("Bjorn declined ending the lover relationship with Serana and wants to explain."));
+        MARAS_CHECK_EQ(
+            BuildActionDeclineNarration("divorced", "Bjorn", "Serana", "Bjorn", false, true),
+            std::string("Bjorn declined the divorce with Serana and wants to explain."));
+        MARAS_CHECK_EQ(
+            BuildActionDeclineNarration("low_affection_divorce", "Bjorn", "Serana", "Bjorn", false, true),
+            std::string("Bjorn declined the estranged divorce with Serana and wants to explain."));
+        MARAS_CHECK_EQ(
+            BuildActionDeclineNarration("open_relationship", "Bjorn", "Serana", "Bjorn", false, true),
+            std::string("Bjorn declined opening the relationship with Serana and wants to explain."));
+        MARAS_CHECK_EQ(
+            BuildActionDeclineNarration("close_relationship", "Bjorn", "Serana", "Bjorn", false, true),
+            std::string("Bjorn declined closing the open relationship with Serana and wants to explain."));
+
+        // Player in actorA slot picks actorB as the partner
+        MARAS_CHECK_EQ(
+            BuildActionDeclineNarration("lover", "Bjorn", "Bjorn", "Serana", true, false),
+            std::string("Bjorn declined becoming lovers with Serana and wants to explain."));
+
+        // NPC-NPC confirmations name the intervening player and both NPCs clearly
+        MARAS_CHECK_EQ(
+            BuildActionDeclineNarration("lover", "Bjorn", "Serana", "Lydia", false, false),
+            std::string("Bjorn objected to Serana and Lydia becoming lovers and wants to explain."));
+        MARAS_CHECK_EQ(
+            BuildActionDeclineNarration("divorced", "Bjorn", "Serana", "Lydia", false, false),
+            std::string("Bjorn objected to Serana divorcing Lydia and wants to explain."));
+        MARAS_CHECK_EQ(
+            BuildActionDeclineNarration("open_relationship", "Bjorn", "Serana", "Lydia", false, false),
+            std::string("Bjorn objected to Serana and Lydia opening their relationship and wants to explain."));
+
+        // Custom activity override & empty-name / unknown-action fallbacks
+        MARAS_CHECK_EQ(
+            BuildActionDeclineNarration("custom", "Bjorn", "Serana", "Bjorn", false, true, "a midnight duel"),
+            std::string("Bjorn declined a midnight duel with Serana and wants to explain."));
+        MARAS_CHECK_EQ(
+            BuildActionDeclineNarration("custom", "Bjorn", "Serana", "Lydia", false, false, "a midnight duel"),
+            std::string("Bjorn objected to a midnight duel involving Serana and Lydia and wants to explain."));
+        MARAS_CHECK_EQ(
+            BuildActionDeclineNarration("", "", "Serana", "Bjorn", false, true),
+            std::string("The player declined the action with Serana and wants to explain."));
+    }
+
 }  // namespace MARAS::Tests

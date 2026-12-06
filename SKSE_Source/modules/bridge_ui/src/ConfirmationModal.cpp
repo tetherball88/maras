@@ -6,6 +6,7 @@
 #include "maras/app/SettingsCoordinator.h"
 #include "maras/bridge_ui/ModalManager.h"
 #include "maras/bridge_ui/UIManager.h"
+#include "maras/domain/relationships/DialogueAndActionRules.h"
 #include "maras/engine/ActorService.h"
 #include "maras/engine/DeferredActorResolver.h"
 #include "maras/engine/EngineLogging.h"
@@ -456,6 +457,11 @@ namespace MARAS::Bridge::Ui {
 
         const std::string actorAName = ActorSvc::GetName(actorAId);
         const std::string actorBName = ActorSvc::GetName(actorBId);
+        const std::string playerName = (actorAId == MARAS::kPlayerFormID)
+                                           ? actorAName
+                                           : (actorBId == MARAS::kPlayerFormID
+                                                  ? actorBName
+                                                  : ActorSvc::GetName(MARAS::kPlayerFormID));
         const ActionDisplayMeta meta = DescribeAction(action, actorAName, actorBName);
 
         std::string activity;
@@ -541,7 +547,6 @@ namespace MARAS::Bridge::Ui {
             std::move(req),
             [expectedEpoch,
              action,
-             metaLabel = meta.label,
              activity = std::move(activity),
              isOpenToggle = meta.isOpenToggle,
              cooldownKey,
@@ -549,6 +554,7 @@ namespace MARAS::Bridge::Ui {
              actorBId,
              actorAName,
              actorBName,
+             playerName,
              initialStatus,
              initialIsOpen,
              dispatchOnMainThread = std::move(dispatchOnMainThread)](const ModalResponse& resp) mutable {
@@ -596,12 +602,14 @@ namespace MARAS::Bridge::Ui {
                     if (App::GetSkyrimNetGateway().IsAvailable()) {
                         const RE::FormID speakerId = (actorAId != MARAS::kPlayerFormID) ? actorAId : actorBId;
                         const RE::FormID targetId = (actorAId != speakerId) ? actorAId : actorBId;
-                        const std::string& declineLabel = !activity.empty() ? activity : metaLabel;
-                        const std::string msg = std::format(
-                            "The player declined {} involving {} and {} and wishes to explain.",
-                            declineLabel,
+                        const std::string msg = Domain::Relationships::BuildActionDeclineNarration(
+                            action,
+                            playerName,
                             actorAName,
-                            actorBName);
+                            actorBName,
+                            actorAId == MARAS::kPlayerFormID,
+                            actorBId == MARAS::kPlayerFormID,
+                            activity);
                         App::GetSkyrimNetGateway().EmitActionDecline(
                             speakerId,
                             targetId,
