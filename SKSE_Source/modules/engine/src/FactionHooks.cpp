@@ -525,7 +525,7 @@ namespace MARAS {
             for (auto* node = actorType->GetUnlinkedFunctionIter(); node; node = node->next) {
                 tryWrapSlot(node->func);
             }
-        } else if (actorType->IsLinkedValid()) {
+        } else if (actorType->linkedValid == RE::BSScript::ObjectTypeInfo::LinkValidState::kLinkedValid) {
             auto* funcs = actorType->GetMemberFuncIter();
             const std::uint32_t count = actorType->GetNumMemberFuncs();
             for (std::uint32_t i = 0; i < count; ++i) {

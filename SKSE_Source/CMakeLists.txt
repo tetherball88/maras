@@ -15,6 +15,9 @@ if(NOT DEFINED ENV{COMMONLIB_SSE_FOLDER})
 endif()
 
 set(CommonLibPath "$ENV{COMMONLIB_SSE_FOLDER}")
+if(EXISTS "${CommonLibPath}/COPYING.txt" OR EXISTS "${CommonLibPath}/COPYING")
+    message(FATAL_ERROR "Refusing to link GPL CommonLib at '${CommonLibPath}'. Use MIT FatelessAI/CommonLibVR.")
+endif()
 set(CommonLibName "CommonLibSSE")
 
 set(BUILD_TESTS OFF CACHE BOOL "" FORCE)

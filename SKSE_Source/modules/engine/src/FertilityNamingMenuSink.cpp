@@ -94,6 +94,20 @@ namespace MARAS {
             return nullptr;
         }
 
+        [[nodiscard]] bool IsObjectTypeLinkedValid(const RE::BSScript::ObjectTypeInfo* typeInfo) noexcept {
+            return typeInfo != nullptr &&
+                   typeInfo->linkedValid == RE::BSScript::ObjectTypeInfo::LinkValidState::kLinkedValid;
+        }
+
+        [[nodiscard]] std::uint32_t GetTotalLinkedVariableCount(
+            const RE::BSScript::ObjectTypeInfo* typeInfo) noexcept {
+            std::uint32_t count = 0;
+            for (const auto* iter = typeInfo; IsObjectTypeLinkedValid(iter); iter = iter->GetParent()) {
+                count += iter->GetNumVariables();
+            }
+            return count;
+        }
+
         [[nodiscard]] std::optional<std::uint32_t> ResolveFlatVariableIndex(
             const RE::BSScript::Object* obj,
             std::string_view varName) {
@@ -106,7 +120,7 @@ namespace MARAS {
             for (const auto* cls = obj->GetTypeInfo(); cls; cls = cls->GetParent()) {
                 if (localIdx == kInvalid) {
                     const auto* vars = cls->GetVariableIter();
-                    if (vars && cls->IsLinkedValid()) {
+                    if (vars && IsObjectTypeLinkedValid(cls)) {
                         const std::uint32_t count = cls->GetNumVariables();
                         for (std::uint32_t i = 0; i < count; ++i) {
                             const char* rawName = vars[i].name.c_str();
@@ -133,7 +147,7 @@ namespace MARAS {
             if (!obj || !obj->IsConstructed() || !obj->GetTypeInfo()) {
                 return nullptr;
             }
-            const std::uint32_t totalVars = obj->GetTypeInfo()->GetVariableCount();
+            const std::uint32_t totalVars = GetTotalLinkedVariableCount(obj->GetTypeInfo());
             if (const auto resolved = ResolveFlatVariableIndex(obj, varName);
                 resolved.has_value() && *resolved < totalVars) {
                 return std::addressof(obj->variables[*resolved]);
@@ -282,7 +296,7 @@ namespace MARAS {
             }
 
             const auto idxOpt = ResolveFlatVariableIndex(storageObj.get(), "PlayerChildName");
-            if (!idxOpt.has_value() || *idxOpt >= storageObj->GetTypeInfo()->GetVariableCount()) {
+            if (!idxOpt.has_value() || *idxOpt >= GetTotalLinkedVariableCount(storageObj->GetTypeInfo())) {
                 return names;
             }
 
@@ -313,7 +327,7 @@ namespace MARAS {
                 return;
             }
             const auto idxOpt = ResolveFlatVariableIndex(storageObj.get(), "PlayerChildName");
-            if (!idxOpt.has_value() || *idxOpt >= storageObj->GetTypeInfo()->GetVariableCount()) {
+            if (!idxOpt.has_value() || *idxOpt >= GetTotalLinkedVariableCount(storageObj->GetTypeInfo())) {
                 return;
             }
             auto& arrVar = storageObj->variables[*idxOpt];

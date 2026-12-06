@@ -53,6 +53,15 @@ namespace MARAS {
             RE::ActorValue::kIllusion,    RE::ActorValue::kRestoration, RE::ActorValue::kEnchanting
         };
 
+        void ChangeActorHeadPart(RE::Actor* actor, RE::BGSHeadPart* oldPart, RE::BGSHeadPart* newPart) {
+            if (!actor || !oldPart || !newPart) {
+                return;
+            }
+            using func_t = void (*)(RE::Actor*, RE::BGSHeadPart*, RE::BGSHeadPart*);
+            static REL::Relocation<func_t> func{ RELOCATION_ID(26468, 27063) };
+            func(actor, oldPart, newPart);
+        }
+
         template <typename T>
         [[nodiscard]] T* ResolveFormFromKeyString(std::string_view rawKey, std::string_view context) {
             const std::string_view trimmed = Foundation::StringUtils::TrimView(rawKey);
@@ -1295,7 +1304,7 @@ namespace MARAS {
                     auto* oldPart = npc->GetCurrentHeadPartByType(type);
                     if (oldPart && oldPart != newPart && !oldPart->formEditorID.empty() &&
                         faceNode->GetObjectByName(oldPart->formEditorID) != nullptr) {
-                        actor->ChangeHeadPart(oldPart, newPart);
+                        ChangeActorHeadPart(actor, oldPart, newPart);
                     }
                 };
 

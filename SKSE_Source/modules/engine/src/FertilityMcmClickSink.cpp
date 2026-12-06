@@ -92,7 +92,7 @@ namespace MARAS {
             for (const auto* cls = obj->GetTypeInfo(); cls; cls = cls->GetParent()) {
                 if (localIdx == kInvalid) {
                     const auto* vars = cls->GetVariableIter();
-                    if (vars && cls->IsLinkedValid()) {
+                    if (vars && cls->linkedValid == RE::BSScript::ObjectTypeInfo::LinkValidState::kLinkedValid) {
                         const std::uint32_t count = cls->GetNumVariables();
                         for (std::uint32_t i = 0; i < count; ++i) {
                             const char* rawName = vars[i].name.c_str();

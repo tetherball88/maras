@@ -29,7 +29,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ".agents/skills/maras-build-
 ### Underlying Toolchain Paths (Reference Only)
 - **CMake binary:** `C:/Program Files/Microsoft Visual Studio/2022/Community/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe`
 - **Required env vars:**
-  - `COMMONLIB_SSE_FOLDER = E:/Skyrim/development/mods/_Sources/CommonLibSSE-NG`
+  - `COMMONLIB_SSE_FOLDER = E:/Skyrim/development/mods/_Sources/CommonLibVR`
   - `VCPKG_ROOT = C:/Program Files/Microsoft Visual Studio/2022/Community/VC/vcpkg`
 - **Build outputs (`release` preset):**
   - Plugin DLL: `SKSE_Source/build/release/Release/MARAS.dll` (copied post-build to `SKSE/Plugins/MARAS.dll`)

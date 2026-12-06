@@ -303,7 +303,9 @@ namespace MARAS {
             } else if (lockData->IsLocked() &&
                        lockData->GetLockLevel(ref) != RE::LOCK_LEVEL::kRequiresKey) {
                 lockData->SetLocked(false);
-                ref->AddLockChange();
+                using AddLockChangeFn = void (*)(RE::TESObjectREFR*);
+                static REL::Relocation<AddLockChangeFn> addLockChange{ RELOCATION_ID(19110, 19512) };
+                addLockChange(ref);
             }
         };
 

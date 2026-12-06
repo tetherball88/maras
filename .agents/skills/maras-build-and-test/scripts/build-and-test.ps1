@@ -31,7 +31,7 @@ if (-not (Test-Path $CMakeExe)) {
 }
 
 if (-not $env:COMMONLIB_SSE_FOLDER) {
-    $env:COMMONLIB_SSE_FOLDER = "E:/Skyrim/development/mods/_Sources/CommonLibSSE-NG"
+    $env:COMMONLIB_SSE_FOLDER = "E:/Skyrim/development/mods/_Sources/CommonLibVR"
 }
 if (-not $env:VCPKG_ROOT) {
     $env:VCPKG_ROOT = "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\vcpkg"
