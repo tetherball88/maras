@@ -1,0 +1,10 @@
+{
+  "code": "zh-CN",
+  "name": "Simplified Chinese",
+  "nativeName": "简体中文",
+  "skyrimLanguages": [
+    "CHINESE"
+  ],
+  "marasVersion": "v2.8.0",
+  "fontFamily": ""
+}
