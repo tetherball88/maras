@@ -1,0 +1,341 @@
+{
+  "bonuses": {
+    "craftsman": {
+      "0": {
+        "name": "Maßgefertigte Verteidigung",
+        "description": "Dank der handwerklichen Meisterschaft deines Ehepartners sitzt deine Ausrüstung passgenau und hält stand; dein erlittener Schaden verringert sich um"
+      }
+    },
+    "mage": {
+      "0": {
+        "name": "Arkaner Bund",
+        "description": "Der Kampf an der Seite eines geübten Zauberwirkers erneuert deine Konzentration und erhöht deine Magicka-Regeneration um"
+      }
+    },
+    "middle": {
+      "0": {
+        "name": "Beständige Bande",
+        "description": "Dein beständiges häusliches Leben fördert das Lernen und erhöht die gewonnene Fertigkeitserfahrung um"
+      }
+    },
+    "nobles": {
+      "0": {
+        "name": "Gunst des Adels",
+        "description": "Deine adeligen Verbindungen erleichtern jedes Geschäft und senken die Kaufpreise bei Händlern um"
+      }
+    },
+    "orator": {
+      "0": {
+        "name": "Widerhall der Stimme",
+        "description": "An der Seite eines begabten Redners gewinnt deine Stimme an Kraft; die Zeit zwischen deinen Schreien verkürzt sich um"
+      }
+    },
+    "outcast": {
+      "0": {
+        "name": "Kuss der Klinge",
+        "description": "Ein Leben am Rande der Gesellschaft lehrt dich den Schlag aus dem Verborgenen und erhöht deinen Schaden bei Schleichangriffen um"
+      }
+    },
+    "poverty": {
+      "0": {
+        "name": "Standhafte Herzen",
+        "description": "Gemeinsam überstandene Entbehrungen stärken deine Widerstandskraft und erhöhen deine Ausdauerregeneration um"
+      }
+    },
+    "ranger": {
+      "0": {
+        "name": "Band der Wildnis",
+        "description": "Mit einem erfahrenen Waldläufer an deiner Seite schärfen sich deine Instinkte und deine Hand wird ruhiger; dein Fernkampfschaden steigt um"
+      }
+    },
+    "religious": {
+      "0": {
+        "name": "Segen des Bundes",
+        "description": "Ein Leben unter göttlicher Führung schützt dich vor Unheil und erhöht deine Magieresistenz um"
+      }
+    },
+    "rogue": {
+      "0": {
+        "name": "Geteilte Schatten",
+        "description": "Die lautlosen Schritte deines Partners lehren dich Heimlichkeit und verbessern dein Schleichen um"
+      }
+    },
+    "rulers": {
+      "0": {
+        "name": "Stimme der Herrscher",
+        "description": "An der Seite einer Persönlichkeit von Rang gewinnen deine Worte an Gewicht; deine Redekunst steigt um"
+      }
+    },
+    "warrior": {
+      "0": {
+        "name": "Band aus Stahl",
+        "description": "Mit deinem Ehepartner an deiner Seite im Kampf erhöht sich dein Nahkampfschaden um"
+      }
+    },
+    "wealthy": {
+      "0": {
+        "name": "Mitgift der Händler",
+        "description": "Geteilter Wohlstand mehrt das Vermögen und erhöht deine Verkaufspreise um"
+      }
+    },
+    "working": {
+      "0": {
+        "name": "Erbe der Arbeit",
+        "description": "Bodenständiger Fleiß stählt deine Kräfte und erhöht deine Tragkraft um"
+      }
+    }
+  },
+  "training": {
+    "mage": {
+      "name": "Arkaner Elementarist",
+      "location": "Akademie von Winterfeste",
+      "description": "Unter den windumtosten Türmen der Akademie von Winterfeste verbringen die Lehrlinge ihre Tage über den uralten Folianten des Arcanaeums und bei strengen Elementarprüfungen in der Halle der Elemente. Unter der Anleitung erfahrener Magier meistern sie die drei Elemente der Zerstörung - sie schleudern Feuerbälle, Eisstürme und Kettenblitze - und wirken zugleich Eisenhaut, Standhaften Schutz sowie schützende Elementarmäntel, um selbst die tödlichsten arkanen Duelle zu überstehen."
+    },
+    "warrior": {
+      "name": "Schildgefährten-Vorhut",
+      "location": "Jorrvaskr",
+      "description": "In der stolzen Kampftradition von Ysgramors Gefährten ausgebildet, trainieren junge Anwärter im Hof hinter Jorrvaskr und tafeln unter dem umgedrehten Langschiffdach in Weißlauf. Gestählt durch tägliche Übungskämpfe mit dem Zirkel, Schildwall-Übungen und Stunden an Eorlund Graumähnes Schmiede, kehren die Absolventen in schwerer Wolfsrüstung heim - mit einer ausgewogenen Klinge aus Himmelsschmieden-Stahl, einem eisenbeschlagenen Schild und einem unerschütterlichen Ehrenkodex für die vorderste Reihe."
+    },
+    "thief": {
+      "name": "Schattenfuß-Infiltrator",
+      "location": "Die Zisterne",
+      "description": "In den unterirdischen Gewölben der Zisterne im Rattenweg unter Rifton werden Rekruten von den erfahrenen Langfingern der Diebesgilde in die ungeschriebenen Gesetze von Schatten, Münzen und Druckmitteln eingeweiht. Darauf geschult, ungesehen über Dächer zu huschen, meisterhafte Schlösser zu knacken, Geldbeutel lautlos zu stehlen und aus dem Verborgenen gezielte Pfeilsalven abzufeuern, schließen sie ihre Ausbildung in geschmeidiger Gilden-Lederrüstung ab, bewaffnet mit einem lautlosen Dolch und einem Jagdbogen.",
+      "factionLabel": "Diebesgilde"
+    },
+    "assassin": {
+      "name": "Ruhigsteller der Bruderschaft",
+      "location": "Die Zuflucht",
+      "description": "In einer verborgenen Zuflucht der Dunklen Bruderschaft werden die Initianten in den finsteren Fünf Geboten von Sithis und der Mutter der Nacht unterwiesen und gnadenlos in der Kunst des lautlosen Tötens gedrillt. Sie lernen, tödliche alchemistische Gifte zu brauen, ihre Schritte mit Lautlosigkeit und Unsichtbarkeit zu verbergen und mit mörderischer Präzision aus dem Schatten zuzuschlagen, ehe sie in blutschwarzer Schattenrüstung als kalte, unerbittliche Vollstrecker aus dem Dunkel treten.",
+      "factionLabel": "Dunkle Bruderschaft"
+    },
+    "bard": {
+      "name": "Zauberklingen-Skalde",
+      "location": "Bardenakademie",
+      "description": "In den kerzenerhellten Hallen der Bardenakademie von Einsamkeit studieren junge Skalden uralte nordische Verse, höfische Rhetorik und die feine Kunst, sowohl Jarle als auch ganze Schlachten zu lenken. Sie verbinden gewandte Redekunst mit meisterhaftem Fechtstahl, wirken Illusionszauber - um Verbündete mit Sammeln und Heldenmut anzuspornen oder mit Wut und Beschwichtigen Verwirrung zu stiften - und halten ihre Gefährten mit Heilzaubern der Wiederherstellung sowie Eichenhaut am Leben."
+    },
+    "stormcloak": {
+      "name": "Sturmmantel-Stoßkämpfer",
+      "location": "Palast der Könige",
+      "description": "Auf den gefrorenen Steinplatten des Palasts der Könige in Windhelm abgehärtet, durchlaufen die Rekruten an der Seite von Ulfric Sturmmantels kampferprobten Huskarlen eine erbarmungslose Ausbildung in Ostmarsch. Da sie rohe nordische Wildheit und Beweglichkeit schwerer Plattenrüstung vorziehen, meistern sie die vernichtende Wucht zweihändiger Streitäxte, knochenerschütternde Schildstöße und das Überleben im Winter, ehe sie in Sturmmantel-Pelzen heimkehren - bereit, jede Frontlinie zu durchbrechen."
+    },
+    "legionnaire": {
+      "name": "Kaiserlicher Prätorianer",
+      "location": "Schloss Elend",
+      "description": "Unter den Bannern des Roten Diamanten in Schloss Elend zu Einsamkeit gedrillt, werden die Kadetten nach der bewährten Kriegslehre der Kaiserlichen Legion geformt. Durch unerbittliche Formationsmärsche, Disziplin im Gefecht und taktische Vielseitigkeit lernen sie, feindliche Reihen zunächst mit disziplinierten Salven kaiserlicher Bögen zu schwächen, bevor sie die schweren Schilde zum Wall schließen und mit kaiserlichem Stahl nach Gladius-Art vorrücken."
+    },
+    "dragon_slayer": {
+      "name": "Akaviri-Drachengarde",
+      "location": "Tempel der Himmelszuflucht",
+      "description": "Hoch über dem Fluss Karth in den uralten Hallen des Tempels der Himmelszuflucht ausgebildet, studieren die Initianten die vergessenen Schriften zur Drachenjagd, die einst von der Akaviri-Drachengarde in Stein gemeißelt und von den Klingen bewahrt wurden. Gerüstet in zeremonieller schwerer Akaviri-Plattenrüstung mit rasiermesserscharfem Klingen-Katana und Schild, meistern sie das Parieren gewaltiger Hiebe und wirken den Wiederherstellungszauber Wunden schließen, um dem Zorn der Drachen standzuhalten.",
+      "factionLabel": "Die Klingen"
+    },
+    "dawnguard": {
+      "name": "Dämmerwacht-Inquisitor",
+      "location": "Festung Dämmerwacht",
+      "description": "Hinter den befestigten Steinmauern der Festung Dämmerwacht im Canyon der Morgendämmerung werden Rekruten von erfahrenen Vampirjägern darauf gedrillt, die Kreaturen der Nacht zu jagen. Sie meistern die mechanische Durchschlagskraft der Dämmerwacht-Armbrust, den Nahkampf mit der Kriegsaxt sowie heilige Sonnenmagie der Wiederherstellung - sie versengen Untote mit Sonnenfeuer, Vampirbann und dem lodernden Mantel von Stendarrs Aura.",
+      "factionLabel": "Die Dämmerwacht"
+    },
+    "necromancer": {
+      "name": "Totenbeschwörer des Flüsterns",
+      "location": "Akademie des Flüsterns",
+      "description": "In den Süden zu den politisch gebilligten Hallen der Akademie des Flüsterns in Cyrodiil entsandt, vertiefen sich die Akolythen in die verbotenen Grenzbereiche von Beschwörung, Seelenbindung und nekromantischer Knechtschaft. Unbelastet von gewöhnlichen Tabus lernen sie, Seelen zu fangen, erweckte Wiedergänger und Schreckenszombies mit einem Stab der Totenbeschwörung zu befehligen und die Lebenden mit beißenden Eisstürmen und Frostmänteln erstarren zu lassen."
+    },
+    "vigilant": {
+      "name": "Paladin von Stendarr",
+      "location": "Stendarrs Leuchtfeuer",
+      "description": "Bei Stendarrs Leuchtfeuer in den Bergen von Pale auf die unnachgiebigen Gebote des Gottes der Barmherzigkeit und der gerechten Herrschaft vereidigt, werden die Novizen zu eifernden Hexenjägern geformt. In schweren Panzerhandschuhen und geweihten Roben schreiten sie mit einem Stahlstreitkolben in der einen und Standhaftem Schutz in der anderen Hand in die Schlacht, stärken ihren Leib mit Veränderungsmagie und verbannen Daedra, Hexen und Untote."
+    },
+    "healer": {
+      "name": "Kleriker von Kynareth",
+      "location": "Tempel von Kynareth",
+      "description": "Unter den Zweigen des heiligen Güldengrünbaums im Tempel von Kynareth in Weißlauf ausgebildet, widmen sich die Akolythen der Bewahrung des Lebens, der Kräuterkunde und der heilenden Gnade. Sie meiden unnötiges Blutvergießen zugunsten des Schutzes, meistern Starke Heilung, Großen Schutz, Eisenhaut sowie heilige Schutzkreise, führen einen Stab der Starken Heilung und stärken ihre Gefährten mit ermutigenden Rufen, um sie selbst in höchster Gefahr auf den Beinen zu halten."
+    },
+    "conjurer": {
+      "name": "Telvanni-Zauberschmied",
+      "location": "Haus Telvanni",
+      "description": "In den Pilzturm-Zitadellen des Großen Hauses Telvanni in Morrowind geschult, werden die Lehrlinge in die erbarmungslos pragmatische Zauberkunst der Dunmer eingeweiht, in der allein arkane Meisterschaft als Gesetz gilt. Sie lernen, die Grenzen zu Oblivion aufzureißen und Flammen-, Frost- und Sturmatronachen an ihren Willen zu binden, während sie mystische beschworene Bögen und Schwerter erschaffen und knisternde Blitzzauber schleudern."
+    },
+    "illusionist": {
+      "name": "Gedankenweber von Julianos",
+      "location": "Schule von Julianos",
+      "description": "Von den klösterlichen Gelehrten der Schule von Julianos in Cyrodiil in Logik, Wahrnehmung und den Künsten des Geistes unterrichtet, erkennen die Initianten, dass das tödlichste Schlachtfeld der sterbliche Verstand ist. Ausgerüstet mit Meisterroben der Illusion, einem Stab der Raserei und einem Elfendolch, stürzen sie Feinde mit Raserei, Panik und Beschwichtigen in Wahnsinn, Schrecken oder gefügige Ruhe, ehe sie in völliger Unsichtbarkeit verschwinden."
+    },
+    "battlemage": {
+      "name": "Kriegsmagier der Synode",
+      "location": "Synoden-Konklave",
+      "description": "Ins kaiserliche Synoden-Konklave im Herzen Cyrodiils berufen, durchlaufen die Kadetten jene strenge Verschmelzung von Kriegskunst und Magie, die einst die alten kaiserlichen Kampfmagier auszeichnete. Gehüllt in schwere Kriegsmagier-Plattenrüstung und den Schutz der Eisenhaut, stürmen sie mit einem verzauberten Elfenschwert des Versengens in der einen Hand ins Gefecht, während sie mit der anderen verheerende Salven aus Feuerbällen, Kettenblitzen und Elementarmänteln entfesseln."
+    },
+    "ranger": {
+      "name": "Gilden-Späher",
+      "location": "Kämpfergilde",
+      "description": "Gestählt durch lange Grenzaufträge und Wildnisexpeditionen der Kämpfergilde, werden die Gilden-Späher darauf geschult, in der Wildnis zu überleben und jede Beute in Tamriel aufzuspüren sowie auszumanövrieren. Ausgerüstet mit leichter vergoldeter Elfenrüstung, einem meisterhaften Elfenbogen und passender Klinge, vereinen sie zielsicheres Bogenschießen aus der Ferne, Heimlichkeit im Wald, Feldalchemie und Selbstheilung, um Gefechte aus der Distanz zu beherrschen."
+    },
+    "dawnbringer": {
+      "name": "Dämmerungsbringer Meridias",
+      "location": "Schrein von Meridia",
+      "description": "Auf dem Gipfel des Berges Kilkreath im blendenden Glanz der Herrin der unendlichen Energien geweiht, werden die Initianten zu lebenden Gefäßen von Meridias Zorn gegen alles Untote und Unheilige geschmiedet. Strahlend in vergoldeter Elfenrüstung mit Elfenschild und einer lodernden, sonnenverzauberten Klinge, läutern sie Totenbeschwörer und Vampire gleichermaßen mit Sonnenfeuer, Vampirbann, Feuerbällen und heiligen Schutzkreisen.",
+      "factionLabel": "Champion von Meridia"
+    },
+    "shadowblade": {
+      "name": "Schattenklinge Boethiahs",
+      "location": "Schrein von Boethiah",
+      "description": "Hoch in den Bergen von Ostmarsch am Schrein von Boethiah durch Blut und Verrat gestählt, verlassen nur jene die Arena des Fürsten der Intrigen, die ihren erbarmungslosen Überlebenswillen beweisen. In mitternachtsschwarzer Ebenerzrüstung, geschützt durch Ebenerzhaut und verborgen durch Lautlosigkeit und Unsichtbarkeit, pirschen sie sich an ihre Beute heran, säen Raserei unter Rivalen und schlagen dann mit einem Ebenerzbogen und einem lebensraubenden Ebenerzschwert des Vampirs zu.",
+      "factionLabel": "Champion von Boethiah"
+    },
+    "nightingale": {
+      "name": "Nachtigall-Wächter",
+      "location": "Nachtigallhalle",
+      "description": "In der verborgenen, in den Fels gehauenen Kammer der Nachtigallhalle dem Immergrau verschworen, wandeln die Initianten auf dem Pfad der Dämmerung als Hüter von Nocturnals Triade. Gehüllt in vollständige mitternachtsschwarze Nachtigallrüstung und bewaffnet mit der lebensraubenden Nachtigallklinge sowie dem sturmgeladenen Nachtigallbogen, gleiten sie als ungesehene Wächter durch die Dunkelheit und beherrschen Unsichtbarkeit, Lautlosigkeit und meisterhafte Illusion.",
+      "factionLabel": "Nachtigall (Nocturnal)"
+    },
+    "dread_scion": {
+      "name": "Schreckensritter von Kalthafen",
+      "location": "Schrein von Molag Bal",
+      "description": "Vor dem verrosteten Altar des Fürsten der Beherrschung in finsterer Unterwerfung gesalbt, durchleiden die Initianten die grausamen Riten von Kalthafen, um die Schwachen zu brechen und über die Toten zu gebieten. In karmesinrot-schwarzer Vampirrüstung zerschmettern sie Leib und Geist mit einem seelenraubenden Ebenerzstreitkolben des Aussaugens, versklaven gefallene Feinde als Schreckenszombies und entfesseln klirrende Eisstürme sowie furchteinflößende Panikmagie.",
+      "factionLabel": "Champion von Molag Bal"
+    },
+    "pack_hunter": {
+      "name": "Urtümlicher Rudeljäger",
+      "location": "Frostmondklippe",
+      "description": "In Majnis zurückgezogenem Rudel unter den gefrorenen Gipfeln von Solstheim - ausschließlich Werwolf-Nachkommen vorbehalten, die Hircines Gabe geerbt haben - lernen junge Lykanthropen, die Bestie in sich im Einklang mit der Wildnis zu meistern. In groben Jägerpelzen und bewaffnet mit einem geschnitzten Nord-Bogen samt Kriegsaxt stellen sie an der Seite geisterhafter Wolfsgefährten in ungezähmten Landen ihrer Beute nach und stärken ihre Verbündeten mit dem Heulen des Rudels.",
+      "factionLabel": "Bestienblut oder Champion von Hircine"
+    },
+    "pack_berserker": {
+      "name": "Urtümlicher Rudelberserker",
+      "location": "Die Tiefenschmiede",
+      "description": "Gewöhnlichen Sterblichen verschlossen und nur Nachkommen mit dem Bestienblut zugänglich, ist das geheime steinerne Heiligtum unter der Himmelsschmiede der Ort, an dem der Zirkel der Gefährten junge Werwölfe darin schult, die ungezügelte Wut des Wolfsgeistes zu beherrschen. In Wolfsrüstung der Himmelsschmiede, bewaffnet mit einer messerscharfen Streitaxt aus Himmelsschmieden-Stahl, stürzen sie sich furchtlos mit markerschütterndem Geheul, geisterhaften Rudelgefährten und der ungezähmten Macht der Bestiengestalt ins Gefecht.",
+      "factionLabel": "Der Zirkel (Tiefenschmiede) oder Bestienblut"
+    }
+  },
+  "blessing": {
+    "meridia": {
+      "name": "Meridia (Glanz der Morgenröte)"
+    },
+    "azura": {
+      "name": "Azura (Weitsicht der Dämmerung)"
+    },
+    "boethiah": {
+      "name": "Boethiah (Mantel der Schatten)"
+    },
+    "nocturnal": {
+      "name": "Nocturnal (Glück der Schattenschuppen)"
+    },
+    "molag_bal": {
+      "name": "Molag Bal (Vampirische Herrschaft)"
+    },
+    "mehrunes_dagon": {
+      "name": "Mehrunes Dagon (Zorn der Klinge)"
+    },
+    "sanguine": {
+      "name": "Sanguine (Ruf des Zechers)"
+    },
+    "hermaeus_mora": {
+      "name": "Hermaeus Mora (Einsicht von Apocrypha)"
+    },
+    "hircine": {
+      "name": "Hircine (Blut des Jägers)"
+    },
+    "malacath": {
+      "name": "Malacath (Macht der Blutsverwandten)"
+    },
+    "mephala": {
+      "name": "Mephala (Flüsterndes Netz)"
+    },
+    "peryite": {
+      "name": "Peryite (Schutz des Zauberbrechers)"
+    }
+  },
+  "encounters": {
+    "cheating_physical_letter": {
+      "modalTitle": "Verkohlter Brief aus der Glut",
+      "modalSubtitle": "Gerichtet an {partner} (Unterschrift des Absenders zerstört)",
+      "envelopeMessage": "Bei deiner Heimkehr entdeckst du ein zurückgelassenes Stück Pergament.",
+      "infoBoxTitle": "Inhalt des Pergaments",
+      "buttonLabel": "Notiz weglegen",
+      "defaults": {
+        "premise": "\"Ich spüre deine Berührung noch immer auf meiner Haut und habe einen verschwiegenen Ort für uns gefunden, an dem uns niemand stören wird.\"",
+        "clue": "\"Schleich dich in Richtung {location} davon, sobald es im Haus ruhig geworden ist.\"",
+        "signOff": "(Die untere Hälfte des Briefes ist im Feuer schwarz verkohlt; der Name des Verfassers ist vollständig vernichtet.)"
+      },
+      "variants": {
+        "Romantic": {
+          "salutation": "\"Meine verbotene Liebe, {partner}, die letzte Nacht in meinen Armen war mir noch längst nicht genug...\""
+        },
+        "Humble": {
+          "salutation": "\"Mein Schatz, {partner}, lass bitte nicht zu, dass Schuldgefühle dich heute Nacht von unserem Bett fernhalten...\""
+        },
+        "Independent": {
+          "salutation": "\"{partner}, komm heute Nacht wieder zu mir - unser Geheimnis bleibt unter uns...\""
+        },
+        "Proud": {
+          "salutation": "\"{partner}, du bist wahrhaft hinreißend - niemand sonst könnte je an die Leidenschaft heranreichen, die wir geteilt haben...\""
+        },
+        "Jealous": {
+          "salutation": "\"{partner}, vergiss deinen abwesenden Partner und komm heute Nacht zurück in mein Bett...\""
+        }
+      }
+    },
+    "cheating_talking_letter": {
+      "modalTitle": "Halb verbrannte Notiz am Herd",
+      "modalSubtitle": "Gerichtet an {partner} (Unterschrift des Absenders verbrannt)",
+      "envelopeMessage": "Bei deiner Heimkehr entdeckst du ein zurückgelassenes Stück Pergament.",
+      "infoBoxTitle": "Inhalt des Pergaments",
+      "buttonLabel": "Notiz weglegen",
+      "defaults": {
+        "premise": "\"Jedes heimliche Gespräch, das wir in letzter Zeit geteilt haben, lässt mich nur noch mehr wünschen, wir müssten uns nicht im Schatten verbergen.\"",
+        "clue": "\"Triff mich in der Nähe von {location}, sobald du dich unbemerkt davonstehlen kannst.\"",
+        "signOff": "(Die untere Ecke des Pergaments und die Unterschrift des Absenders wurden hastig in der Glut des Herdes verbrannt.)"
+      },
+      "variants": {
+        "Romantic": {
+          "salutation": "\"Mein Herz, {partner}, ich kann nicht aufhören, an unser letztes stilles Gespräch zu denken...\""
+        },
+        "Humble": {
+          "salutation": "\"Mein Schatz, {partner}, ich weiß, wie zögerlich du warst, und ich verspreche dir, dass niemand von unseren Treffen erfährt...\""
+        },
+        "Independent": {
+          "salutation": "\"{partner}, stiehl dich aus dem Haus, wann immer du eine freie Stunde hast...\""
+        },
+        "Proud": {
+          "salutation": "\"{partner}, du bist ohnegleichen - jemand von deiner Anmut verdient wahre Hingabe statt eines kalten Herdes...\""
+        },
+        "Jealous": {
+          "salutation": "\"{partner}, warum allein daheim warten, während dein Partner durch Himmelsrand streift? Lass uns heute Abend wieder miteinander reden...\""
+        }
+      }
+    },
+    "open_date_away": {
+      "modalTitle": "Nachricht von {partner}",
+      "modalSubtitle": "Offene Beziehung - Abend außer Haus",
+      "envelopeMessage": "Bei deiner Heimkehr entdeckst du ein zurückgelassenes Stück Pergament.",
+      "infoBoxTitle": "Inhalt des Pergaments",
+      "buttonLabel": "Notiz weglegen",
+      "defaults": {
+        "clue": "Wir verbringen etwas Zeit in der Gegend um {location}. Komm gern dazu, falls dich deine Wege in die Nähe führen, sonst sehen wir uns später heute Abend daheim.",
+        "signOff": "- In Liebe, {partner}"
+      },
+      "variants": {
+        "Romantic": {
+          "salutation": "Mein Herz, {player},",
+          "premise": "Ich hatte gehofft, dich noch anzutreffen, bevor ich aufbrach, doch mein Herz zog mich für diesen Abend hinaus, um bei einem warmen Trunk und guten Gesprächen Zeit mit {lover} zu verbringen."
+        },
+        "Humble": {
+          "salutation": "Mein lieber Schatz, {player},",
+          "premise": "Ich wollte sichergehen, dass du weißt, wo ich bin, damit du dir bei deiner Heimkehr keine Sorgen machst - {lover} hat mich zu einem ruhigen gemeinsamen Abend eingeladen."
+        },
+        "Independent": {
+          "salutation": "{player},",
+          "premise": "Da du unterwegs warst, habe ich beschlossen, den Abend mit {lover} zu verbringen."
+        },
+        "Proud": {
+          "salutation": "An {player},",
+          "premise": "Ich bin ausgegangen, um einen wohlverdienten Abend in Gesellschaft von {lover} zu genießen."
+        },
+        "Jealous": {
+          "salutation": "Mein Liebling, {player},",
+          "premise": "Du warst so lange fort, dass ich die Einladung von {lover} zu einem gemeinsamen Abend schließlich angenommen habe."
+        }
+      }
+    }
+  }
+}
