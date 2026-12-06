@@ -180,7 +180,8 @@ Function Fragment_21()
         player.RemoveFromFaction(married)
     endif
     MARAS.SetEnablePolygamy(true)
-    TTM_Debug.trace("TTM_QuestEnablePolygamy:Removes player from married faction so player can re-marry")
+    TTM_ServiceMarriageQuest.RearmVanillaMarriageQuest()
+    TTM_Debug.trace("TTM_QuestEnablePolygamy:Removes player from married faction and re-arms RelationshipMarriage so player can re-marry")
     if (TTM_Data.GetHasSkyrimNet())
         MARAS.RegisterPolygamyBlessing(Alias_CurrentSpouse.GetActorReference())
     endif

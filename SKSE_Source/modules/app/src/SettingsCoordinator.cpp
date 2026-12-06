@@ -133,6 +133,9 @@ namespace MARAS::App {
             FactionReconciler::GetSingleton().ReconcileAllOnLoad();
             BuffReconciler::GetSingleton().ReconcilePlayerBuffs();
         }
+        if (value) {
+            EmitModCallbackEvent("maras_rearm_vanilla_marriage", "", 0.0f, RE::FormID{ 0 });
+        }
 
         MARAS_LOG_INFO("[SettingsCoordinator] SetEnablePolygamy -> {} (allowedAffairs={})", value, allowedAffairs);
     }

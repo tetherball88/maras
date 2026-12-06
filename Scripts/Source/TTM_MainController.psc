@@ -72,6 +72,7 @@ Function Maintenance()
     RegisterForModEvent("maras_partner_home_arrival_event", "OnMarasPartnerHomeArrivalEvent")
     RegisterForModEvent("maras_interrupt_banter_scene", "OnMarasInterruptBanterScene")
     RegisterForModEvent("maras_stop_polygamy_quest", "OnStopPolygamyQuest")
+    RegisterForModEvent("maras_rearm_vanilla_marriage", "OnRearmVanillaMarriage")
     RegisterForModEvent("maras_track_shared_home", "OnMarasTrackSharedHome")
     RegisterForModEvent("maras_player_house_cell_changed", "OnMarasPlayerHouseCellChanged")
 
@@ -115,7 +116,9 @@ Function Maintenance()
         TTM_Data.SetIsMigrating(true)
     endif
 
+    TTM_Data.SetBool("MARAS_ResettingMarriage", false)
     TTM_ServiceMarriageQuest.CheckOngoingMarriage()
+    TTM_ServiceMarriageQuest.RearmVanillaMarriageQuest()
     questTracker.Maintenance()
     conditions.Maintenance()
     intimateMoments.Maintenance()
@@ -394,6 +397,10 @@ Event OnStopPolygamyQuest(string eventName, string strArg, float numArg, Form se
     StopAndResetPolygamyQuest()
 EndEvent
 
+Event OnRearmVanillaMarriage(string eventName, string strArg, float numArg, Form sender)
+    TTM_ServiceMarriageQuest.RearmVanillaMarriageQuest()
+EndEvent
+
 Event OnMarasInterruptBanterScene(string eventName, string strArg, float numArg, Form sender)
     TTM_NpcsScenes npcScenes = TTM_Data.GetMarasNpcsScenesQuest() as TTM_NpcsScenes
     if (npcScenes)
@@ -592,6 +599,7 @@ Event OnActorDied(string eventName, string strArg, float isPlayerKillerNum, Form
             TTM_ServiceSpouseAssets.StopShareHouseWithPlayer(victim, "deceased")
         endif
         TTM_ServiceMarriageQuest.ResetMarriageQuests(victim)
+        TTM_ServiceMarriageQuest.CheckNextFiance()
     endif
 EndEvent
 

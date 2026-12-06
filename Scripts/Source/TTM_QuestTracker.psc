@@ -17,6 +17,7 @@ Function RegisterQuests()
     Quest turnSpouseToVampireQst = TTM_Data.GetTurnSpouseToVampireQuest()
 
     RegisterForQuestStage(self, weddinCeremonyQst)
+    RegisterForQuestStage(self, marriageMainQst)
     RegisterForQuestStage(self, marriageBreakupQst)
 
     ; RegisterForQuestStage(self, childrenSandboxQst)
@@ -39,6 +40,10 @@ Event OnQuestStageChange(Quest akQuest, Int aiNewStage)
             TTM_ServiceMarriageQuest.OnWeddingQstFinish()
         elseif(aiNewStage == 200)
             TTM_ServiceMarriageQuest.OnWeddingQstCancel()
+        endif
+    elseif(akQuest == TTM_Data.GetMarriageMainQuest())
+        if(aiNewStage == 20)
+            TTM_ServiceMarriageQuest.OnMarriageMainStage20()
         endif
     elseif(akQuest == TTM_Data.GetMarriageBreakupQuest())
         if(aiNewStage == 100)

@@ -27,6 +27,8 @@ bool Function StartEngagement(Actor fiance) global
     ; reset the stuck quest so a new engagement can start cleanly.
     if (main.IsRunning() && main.GetStage() >= 250)
         ResetMarriageQuests()
+    elseif (!main.IsRunning() || main.GetStage() >= 100)
+        RearmVanillaMarriageQuest()
     endif
     ; Wedding quest in progress, try to re-start it when current wedding finished
     if (main.IsRunning() && main.GetStage() >= 20)
@@ -87,14 +89,28 @@ Function ResetMarriageQuests(Actor npc = none, bool complete = false, bool fromO
             mainMarr.FailAllObjectives()
         endif
 
-        mainMarr.Reset()
+        TTM_Data.SetBool("MARAS_ResettingMarriage", true)
         mainMarr.Stop()
+        int stopTicks = 0
+        while (!mainMarr.IsStopped() && stopTicks < 20)
+            Utility.WaitMenuMode(0.05)
+            stopTicks += 1
+        endwhile
+        mainMarr.Reset()
+        RelationshipMarriageQuestScript mainScript = mainMarr as RelationshipMarriageQuestScript
+        if (mainScript)
+            mainScript.WeddingSet = 0
+        endif
+        if (!mainMarr.IsRunning())
+            mainMarr.Start()
+        endif
         ; restore main marriage stage done, some quests/mods uses it to find out if player is "ready to marry"
         mainMarr.SetStage(10)
         mainMarr.SetStage(15)
 
         mainMarr.SetObjectiveDisplayed(10, false)
         mainMarr.SetObjectiveDisplayed(20, false)
+        TTM_Data.SetBool("MARAS_ResettingMarriage", false)
     endif
     Quest wedding = TTM_Data.GetMarriageWeddingQuest()
     if(wedding.IsRunning())
@@ -157,6 +173,7 @@ Function SkipWedding(Actor fiance) global
         if(loveInterest.GetItemCount(matrimonyRing) == 0)
             loveInterest.AddItem(matrimonyRing, 1)
         endif
+        CheckNextFiance()
     endif
 EndFunction
 
@@ -190,6 +207,7 @@ Function CheckOngoingMarriage() global
                 TTM_ServiceSpouseAssets.StartShareHomeWithPlayer(loveInterest)
             endif
         endif
+        RearmVanillaMarriageQuest()
         return
     endif
 
@@ -285,15 +303,126 @@ Function OnWeddingQstCancel() global
 EndFunction
 
 ;/
-  Called when the marriage quest stops. Checks for the next fiance.
+  Ensures Skyrim's vanilla RelationshipMarriage quest (0x00074793) is running at
+  Stage 15 with cleared LoveInterest and WeddingSet = 0 so repeatable vanilla
+  ("Interested in me, are you?") proposals and Maramal wedding setup work after
+  a completed marriage or polygamy unlock.
+  @param forceReset Force reset even if main quest appears running below Stage 20
+  @return           True if vanilla marriage quest was re-armed, false if skipped
+/;
+bool Function RearmVanillaMarriageQuest(bool forceReset = false) global
+    Quest mainMarr = TTM_Data.GetMarriageMainQuest()
+    if (!mainMarr)
+        return false
+    endif
+
+    int curStage = mainMarr.GetStage()
+    bool isRunning = mainMarr.IsRunning()
+
+    ; Never disrupt an active engagement or scheduled wedding (stages 20..99)
+    if (isRunning && curStage >= 20 && curStage < 100)
+        return false
+    endif
+
+    Quest wedding = TTM_Data.GetMarriageWeddingQuest()
+    if (wedding && wedding.IsRunning() && !wedding.GetStageDone(100))
+        return false
+    endif
+
+    RelationshipMarriageQuestScript mainScript = mainMarr as RelationshipMarriageQuestScript
+    bool weddingSetDirty = (mainScript && mainScript.WeddingSet != 0)
+    bool stage10Done = mainMarr.GetStageDone(10)
+    Actor existingLoveInterest = TTM_Utils.GetActorAlias(mainMarr, "LoveInterest")
+
+    bool needsRearm = !isRunning || curStage >= 100 || weddingSetDirty || (existingLoveInterest != none)
+    if (!forceReset && !needsRearm)
+        return false
+    endif
+
+    ; Preserve Maramal's first-time intro on brand-new saves before marriage flow has ever begun
+    bool playerUnlockedMarriageFlow = stage10Done || curStage >= 100 || MARAS.GetStatusCount("married") > 0 || MARAS.GetEnablePolygamy()
+    if (!forceReset && !playerUnlockedMarriageFlow)
+        return false
+    endif
+
+    TTM_Debug.info("TTM_ServiceMarriageQuest:RearmVanillaMarriageQuest: running=" + isRunning + ", stage=" + curStage + ", stage10Done=" + stage10Done + ", weddingSetDirty=" + weddingSetDirty + ", force=" + forceReset)
+
+    TTM_Data.SetBool("MARAS_ResettingMarriage", true)
+    if (mainMarr.IsRunning() || mainMarr.IsStarting())
+        mainMarr.Stop()
+    endif
+    int stopTicks = 0
+    while (!mainMarr.IsStopped() && stopTicks < 20)
+        Utility.WaitMenuMode(0.05)
+        stopTicks += 1
+    endwhile
+
+    mainMarr.Reset()
+    if (mainScript)
+        mainScript.WeddingSet = 0
+    endif
+    if (!mainMarr.IsRunning())
+        mainMarr.Start()
+    endif
+    mainMarr.SetStage(10)
+    mainMarr.SetStage(15)
+    mainMarr.SetObjectiveDisplayed(10, false)
+    mainMarr.SetObjectiveDisplayed(20, false)
+    TTM_Data.SetBool("MARAS_ResettingMarriage", false)
+
+    if (!mainMarr.IsRunning())
+        TTM_Debug.warn("TTM_ServiceMarriageQuest:RearmVanillaMarriageQuest: RelationshipMarriage is still not running after re-arm (stage=" + mainMarr.GetStage() + ")")
+    endif
+    return true
+EndFunction
+
+;/
+  Syncs vanilla ("Interested in me, are you?") engagements at RelationshipMarriage Stage 20 into MARAS.
+/;
+Function OnMarriageMainStage20() global
+    if (TTM_Data.IsMigrating() || TTM_Data.GetBool("MARAS_ResettingMarriage"))
+        return
+    endif
+    Quest mainMarr = TTM_Data.GetMarriageMainQuest()
+    Actor loveInterest = TTM_Utils.GetActorAlias(mainMarr, "LoveInterest")
+    if (!loveInterest)
+        return
+    endif
+
+    ReferenceAlias currentMarriageTarget = TTM_Data.GetMarasDialoguesQuest().GetAliasByName("CurrentMarriageTarget") as ReferenceAlias
+    if (currentMarriageTarget && currentMarriageTarget.GetActorRef() != loveInterest)
+        currentMarriageTarget.ForceRefTo(loveInterest)
+    endif
+
+    if (MARAS.IsNPCStatus(loveInterest, "engaged") || MARAS.IsNPCStatus(loveInterest, "married"))
+        return
+    endif
+
+    Keyword ignoreProposalKw = TTM_Data.GetIgnoreProposalKeyword()
+    if (ignoreProposalKw && loveInterest.HasKeyword(ignoreProposalKw))
+        TTM_Debug.debug("TTM_ServiceMarriageQuest:OnMarriageMainStage20:Skip engaged sync for TTM_IgnoreProposal NPC " + TTM_Utils.GetActorName(loveInterest))
+        return
+    endif
+
+    TTM_Debug.info("TTM_ServiceMarriageQuest:OnMarriageMainStage20:Syncing vanilla engagement for " + TTM_Utils.GetActorName(loveInterest))
+    MARAS.PromoteNPCToStatus(loveInterest, "engaged")
+EndFunction
+
+;/
+  Called when the marriage quest stops. Re-arms vanilla marriage and checks for the next fiance.
 /;
 Function OnMarriageQuestStop() global
+    if (TTM_Data.GetBool("MARAS_ResettingMarriage"))
+        TTM_Debug.trace("TTM_ServiceMarriageQuest:OnMarriageQuestStop:Skip - internal reset in progress")
+        return
+    endif
     TTM_Debug.debug("TTM_ServiceMarriageQuest:OnMarriageQuestStop")
     Quest wedding = TTM_Data.GetMarriageWeddingQuest()
     if(!TTM_Data.IsMigrating() && wedding && wedding.IsRunning() && wedding.GetStageDone(100))
         CompleteWeddingForSpouse(ResolveActiveWeddingSpouse())
     endif
     ResetMarriageQuests(fromOnstop = true)
+    RearmVanillaMarriageQuest()
     CheckNextFiance()
 EndFunction
 

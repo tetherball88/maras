@@ -285,6 +285,11 @@ For full wildcard syntax and evaluation order details, see the [Package Override
    ```
 When the custom marriage quest reaches stage `100`, M.A.R.A.S automatically promotes the NPC to `Married` with the player, granting full spouse hierarchy, buff, affection, and household support without interfering with the follower mod's proposal quest.
 
+### Followers Using Vanilla `RelationshipMarriage` With Custom Progression (e.g., Nether's Elana)
+Some custom followers do **not** run a separate marriage quest—instead they add custom-voiced responses to vanilla `RelationshipMarriage` (*"Interested in me, are you?"*, `0x00074DDB`) and dynamically add `PotentialMarriageFaction` (`0x00019809`) by script once their own affinity/quest threshold is reached:
+- **Do NOT set `ignoreProposal: true` (`TTM_IgnoreProposal` `0xC0B`)** on these followers: if they get registered in M.A.R.A.S, `FactionReconciler` suppresses non-native `PotentialMarriageFaction` (`0x00019809`) while `ignoreProposal` is active, which strips script-added `0x19809` and breaks their vanilla *"Interested in me, are you?"* dialogue.
+- **Use `ignoreInitialDialogue: true` (`TTM_IgnoreInitialDialogue` `0xC0A`)** instead if you want to hide *"(M) Ever think we could be something more?"* and preserve their native affinity progression. Once they unlock `PotentialMarriageFaction` and the player proposes via *"Interested in me, are you?"*, M.A.R.A.S automatically keeps `RelationshipMarriage` (`0x00074793`) re-armed (Stage `15`, `WeddingSet = 0`) across multiple marriages, syncs Stage `20` engagements into M.A.R.A.S, and intercepts `PlayerMarriedFaction` (`0x000C6472`) at wedding completion.
+
 ---
 
 ## 7. Papyrus & Native C++ Integration Points

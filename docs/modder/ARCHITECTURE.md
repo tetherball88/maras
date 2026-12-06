@@ -237,8 +237,8 @@ Because Creation Kit dialogue branches, AI packages, and Story Manager nodes eva
 
 ### 4.2 Quests, Story Manager Nodes & AI Packages in `TT_MARAS.esp`
 - **Core Quests**:
-  - `0x800` (`Main`): Attaches `TTM_MainController.psc` and domain service scripts.
-  - `0x5C` (`EnablePolygamy`): Relaxes vanilla single-marriage guards on `RelationshipMarriage` / `RelationshipMarriageFIN`.
+  - `0x800` (`Main`): Attaches `TTM_MainController.psc` and domain service scripts (`TTM_ServiceMarriageQuest` re-arms vanilla `RelationshipMarriage` `0x00074793` to Stage `15` with `WeddingSet = 0` after weddings, polygamy unlock, and load maintenance, and `TTM_QuestTracker` syncs vanilla Stage `20` engagements).
+  - `0x5C` (`EnablePolygamy`): Relaxes vanilla single-marriage guards on `RelationshipMarriage` / `RelationshipMarriageFIN` and re-arms `RelationshipMarriage` (`0x00074793`) so repeatable vanilla (*"Interested in me, are you?"*) marriage works alongside M.A.R.A.S proposals.
   - `0x67` (`Dialogues`): Player-facing dialogue branches (proposals, breakups, divorce, housing assignment, home share collection, affection gifts, hierarchy changes, intimate invitations).
   - `0x378` (`NpcsScenes` / `TTM_NpcsScenes.psc`): Orchestrates multi-actor AI scenes (autonomous gifts, arguments, breakups, weddings, intimate moments).
   - `0xC25` (`ChildLogic` / `TTM_ServiceChildrenLogic.psc`) & `0x2BC` (`ChildrenSandbox` / `TTM_ChildrenSandbox.psc`): Manages Papyrus alias sandbox/forcegreet slots (2 vanilla or 6 expanded slots via `TTM_ServiceChildrenLogic`, while `WorldStore` stores unbounded children in `HouseholdTable`/`LineageTable`), child chest refills, pet/critter adoption, orders, and games.
