@@ -19,7 +19,6 @@ Whether you want a wholesome monogamous life with a doubled spouse buff, a caref
 - [SKSE64](https://skse.silverlock.org/)
 - [Address Library for SKSE Plugins](https://www.nexusmods.com/skyrimspecialedition/mods/32444)
 - [Magelight UI](https://github.com/Severause/MagelightUI) *(powers the interactive in-game `Alt + B` Dashboard)*
-- [UIExtensions](https://www.nexusmods.com/skyrimspecialedition/mods/17561)
 - [PapyrusUtil SE](https://www.nexusmods.com/skyrimspecialedition/mods/13048)
 - [powerofthree's Papyrus Extender](https://www.nexusmods.com/skyrimspecialedition/mods/22854)
 - [Native EditorID Fix](https://www.nexusmods.com/skyrimspecialedition/mods/85260) *(enables native EditorID lookups across NPCs, packages, factions, and furniture; falls back to powerofthree's Tweaks EditorID cache if absent)*
@@ -130,7 +129,7 @@ This section provides technical documentation for mod authors, patch creators, a
 - **[Quest Event Tracker Configuration](docs/modder/QUEST_TRACKER.md)** — Declarative JSON quest stage hooks (`QuestEventHandler`) for triggering relationship transitions or affection changes on quest events.
 
 ### 3.2 System Architecture & Cross-Layer References
-- **[System Architecture Overview](docs/modder/ARCHITECTURE.md)** — High-level architecture across the SKSE C++23 plugin (`MARAS.dll`), `TT_MARAS.esp` engine mirrors, Papyrus event layer, and Magelight UI frontend, including `'MARS'` v4 SKSE co-save serialization.
+- **[System Architecture Overview](docs/modder/ARCHITECTURE.md)** — High-level architecture across the SKSE C++23 plugin (`MARAS.dll`), `TT_MARAS.esp` engine mirrors, Papyrus event layer, and Magelight UI frontend, including `'MARS'` v7 SKSE co-save serialization.
 - **[Public API & UI Bridge Reference](docs/modder/API_AND_UI_BRIDGE_REFERENCE.md)** — Complete reference for the `MARAS.psc` Papyrus native interface, `MARAS_PublicAPI.h` C/C++ interop header, SKSE `ModCallbackEvent` payloads, and UI JS-to-C++ bridge endpoints.
 - **[Relationship Dynamics Technical Guide](docs/modder/RELATIONSHIP_DYNAMICS_GUIDE.md)** — Canonical `PairKey` state machine, exclusivity/polygamy rules, directional `CheatingRecord` tracking, and autonomous NPC matchmaking pipelines.
 - **[Household & Children Architecture](docs/modder/HOUSEHOLD_AND_CHILDREN_ARCHITECTURE.md)** — Player house registration, tenant sandboxing, guardian vs. biological lineage slot neutrality, and marriage/divorce/death custody resolution.

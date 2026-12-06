@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.8.0 - 2026-12-06
+
+> **First Stable v2 Release:** Graduates the `2.x` alpha series into a full stable release, uniting the C++23 SKSE relationship & family engine, the **Hearthlight Obsidian** **Magelight UI** Dashboard (`Alt + B`), deep **SkyrimNet**, **Fertility Mode Reloaded / Beeing Female NG**, **AWWW!**, **OStim / SexLab**, and **M.O.R.W.H.A** integrations, built-in custom follower compatibility, and full localization support.
+
+### Highlights (Stable v2 Release)
+- **Hearthlight Obsidian Magelight UI Dashboard (`Alt + B`) & Standalone Modals**: Full in-game household, NPC directory, couples, chronicle, matchmaking, and searchable settings dashboard with 4K/ultrawide scaling, auto-pause, interactive first-load welcome tour and help guide, spoiler-free **Intrigue (Secrets) Mode**, and standalone pop-up modals replacing legacy MCM and UIExtensions menus.
+- **Relationships, Partner Agency & Living Society**: Independent commitment paths (`Lover`, `Dating`, `Engaged`, `Married`), dynamic affection (`0–100`), estrangement ultimatums and divorce settlements, spouse hierarchy with 14 household and follower buffs, two-stage player partner affairs (`Talking Stage` -> `Physical Affair`), home-arrival confrontations and tavern notes, ambient NPC couple banter scenes (including player walk-in interruptions), and autonomous world matchmaking.
+- **Property Management, Custom Player Homes & Living Spouse Routines**: Dedicated Properties manager with custom modded home registration and Hearthfire child-marker placement, shared spouse homes, 9 specialized home shops, and configurable **Stay** (with daytime city outings), **Commute**, and **Original** spouse routines.
+- **Unlimited Adoptions, Biological Fertility, 22 Training Academies & Adult Offspring**: Full **Fertility Mode Reloaded (v1.0.7+)** and **Beeing Female NG (v3.6.4+)** lifecycle from expecting (including two-stage hidden affair pregnancies, inherited Werewolf Beastblood, and secret paternity drama) through interactive child naming, 22 guilds/colleges/temples/shrines/werewolf-pack training academies, and independent grown adult adventurer children with optional **M.O.R.W.H.A** genetic spawning.
+- **Integrations, Localization, Diagnostics & Cross-Runtime Support**: SkyrimNet **Decisions (Jev)** + Chat LLM evaluations, 18 conversational AI actions, real-time TTS voicing, perspective-isolated shared episode memories (carrying childhood memories into adulthood), built-in custom follower compatibility patches, **AWWW!** affectionate-touch hooks, built-in **OStim / SexLab** intimacy affection, **Native EditorID Fix** support, multi-language support (with full **Ukrainian** translation pack), `maras debug` diagnostic bundles, save-upgrade protection, and MIT-licensed `FatelessAI/CommonLibVR` + Address Library v5 support (Skyrim SE `1.5.97`, AE `1.6.x` / `1.7.x`, and VR).
+
+### Changed
+- **Natural SkyrimNet Action-Decline Narration**: Updated **Decline (Explain)** modal events sent to SkyrimNet to use the player's actual character name and natural action-specific phrasing (across proposals, engagements, breakups, open-relationship agreements, confessions, and matchmaking) instead of generic `"The player declined ..."` text.
+
 ## 2.7.3.alpha - 2026-12-05
 
 ### Changed
