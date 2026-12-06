@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.7.3.alpha - 2026-12-05
+
+### Changed
+- **SKSE Runtime & Compatibility**: Rebuilt `MARAS.dll` against MIT-licensed `FatelessAI/CommonLibVR` with Address Library v5 support (covering Skyrim SE `1.5.97`, AE `1.6.x` / `1.7.x`, and VR).
+
+### Fixed
+- **SkyrimNet Decline Trigger Audience**: Fixed the `ttm_action_decline` SkyrimNet trigger to target the valid `originator` audience so declined relationship actions narrate reliably.
+
 ## 2.7.2.alpha - 2026-12-05
 
 ### Added
