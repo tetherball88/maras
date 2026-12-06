@@ -19,7 +19,6 @@ Whether you want a wholesome monogamous life with a doubled spouse buff, a caref
 - [SKSE64](https://skse.silverlock.org/)
 - [Address Library for SKSE Plugins](https://www.nexusmods.com/skyrimspecialedition/mods/32444)
 - [Magelight UI](https://github.com/Severause/MagelightUI) *(powers the interactive in-game `Alt + B` Dashboard)*
-- [SkyUI](https://www.nexusmods.com/skyrimspecialedition/mods/12604)
 - [UIExtensions](https://www.nexusmods.com/skyrimspecialedition/mods/17561)
 - [PapyrusUtil SE](https://www.nexusmods.com/skyrimspecialedition/mods/13048)
 - [powerofthree's Papyrus Extender](https://www.nexusmods.com/skyrimspecialedition/mods/22854)
@@ -32,7 +31,8 @@ Whether you want a wholesome monogamous life with a doubled spouse buff, a caref
   - ⚠️ **Beeing Female NG**: **v3.6.4+ (CRITICAL)**
 - 💋 **OStim Standalone / SexLab** — Automatically rewards affection for intimate moments with partners—and triggers secret affairs or bedroom walk-in confrontations if you stray!
 - 🤗 **AWWW!** — Hooks affectionate touches, hugs, and kisses into partner affection, estrangement/family refusals, and caught-in-the-act affair interruptions.
-- 🧬 **MORWHA** — Optional native child/adult mortal spawning pipeline with inherited parental genetics and reactive level scaling for grown biological children.
+- 🧬 **[M.O.R.W.H.A](https://www.nexusmods.com/skyrimspecialedition/mods/200726)** — Optional native child/adult mortal spawning pipeline with inherited parental genetics and reactive level scaling for grown biological children.
+- 🌐 **[Dynamic String Distributor (DSD)](https://www.nexusmods.com/skyrimspecialedition/mods/107676)** — Optional *(required only if installing a non-English Translations Pack)* so `TT_MARAS.esp` dialogue, quests, courier letters, perks, and spells translate cleanly without touching the main plugin.
 
 > [!WARNING]
 > **CRITICAL FERTILITY FRAMEWORK VERSION REQUIREMENTS:**
