@@ -1,0 +1,341 @@
+{
+  "bonuses": {
+    "craftsman": {
+      "0": {
+        "name": "Defensa a medida",
+        "description": "La maestría artesanal de tu cónyuge asegura que tu equipo se ajuste a la perfección y resista con firmeza, reduciendo el daño recibido en un"
+      }
+    },
+    "mage": {
+      "0": {
+        "name": "Unión arcana",
+        "description": "Combatir al lado de quien domina la hechicería renueva tu concentración y acelera la regeneración de magia en un"
+      }
+    },
+    "middle": {
+      "0": {
+        "name": "Vínculo firme",
+        "description": "La estabilidad de tu vida hogareña favorece el aprendizaje, aumentando la experiencia de habilidades obtenida en un"
+      }
+    },
+    "nobles": {
+      "0": {
+        "name": "Favor aristocrático",
+        "description": "Tus lazos con la nobleza facilitan cada trato, reduciendo los precios en las tiendas en un"
+      }
+    },
+    "orator": {
+      "0": {
+        "name": "Voz resonante",
+        "description": "Marchar junto a una voz elocuente fortalece la tuya, reduciendo el tiempo entre gritos en un"
+      }
+    },
+    "outcast": {
+      "0": {
+        "name": "Beso del filo",
+        "description": "Vivir al margen de la sociedad te enseña a golpear desde las sombras, aumentando el daño de los ataques furtivos en un"
+      }
+    },
+    "poverty": {
+      "0": {
+        "name": "Corazones tenaces",
+        "description": "Afrontar las penurias codo con codo forja tu temple y acelera la regeneración de aguante en un"
+      }
+    },
+    "ranger": {
+      "0": {
+        "name": "Vínculo de la espesura",
+        "description": "Tener a tu lado a quien domina la espesura agudiza tus instintos y afianza tu puntería, aumentando el daño a distancia en un"
+      }
+    },
+    "religious": {
+      "0": {
+        "name": "Bendición de la unión",
+        "description": "Vivir bajo la guía divina te protege del mal, aumentando tu resistencia a la magia en un"
+      }
+    },
+    "rogue": {
+      "0": {
+        "name": "Sombras compartidas",
+        "description": "Los pasos silenciosos de tu pareja te enseñan sutileza, aumentando tu eficacia en discreción en un"
+      }
+    },
+    "rulers": {
+      "0": {
+        "name": "Elocuencia soberana",
+        "description": "Estar junto a una figura de autoridad da firmeza a tus palabras, aumentando tu habilidad de Elocuencia en"
+      }
+    },
+    "warrior": {
+      "0": {
+        "name": "Vínculo de acero",
+        "description": "Con tu cónyuge a tu lado en combate, el daño de tus ataques cuerpo a cuerpo aumenta en un"
+      }
+    },
+    "wealthy": {
+      "0": {
+        "name": "Dote mercantil",
+        "description": "Compartir riquezas trae prosperidad, aumentando tus precios de venta en un"
+      }
+    },
+    "working": {
+      "0": {
+        "name": "Legado del esfuerzo",
+        "description": "Un origen forjado en el trabajo duro se hace notar, aumentando tu capacidad de carga en"
+      }
+    }
+  },
+  "training": {
+    "mage": {
+      "name": "Evocador arcano",
+      "location": "Colegio de Hibernalia",
+      "description": "Formados bajo las torres azotadas por el viento del Colegio de Hibernalia, los iniciados pasan sus días inmersos en los antiguos tomos del Arcaneum y en exigentes pruebas elementales en el Salón de los Elementos. Bajo la tutela de magos veteranos, dominan la Destrucción de los tres elementos, lanzando Bola de fuego, Tormenta de hielo y Relámpagos encadenados, mientras tejen Piel de hierro, Custodia inquebrantable y mantos elementales protectores para sobrevivir a los duelos arcanos más letales."
+    },
+    "warrior": {
+      "name": "Compañero de vanguardia",
+      "location": "Jorrvaskr",
+      "description": "Criados en la orgullosa tradición marcial de los Compañeros de Ysgramor, los jóvenes aspirantes se entrenan en el patio trasero de Jorrvaskr y celebran banquetes bajo su techumbre de navío nórdico invertido en Carrera Blanca. Curtidos por combates diarios con el Círculo, maniobras de muro de escudos y largas horas ante la fragua de Eorlund Melena Gris, regresan a casa ataviados con pesada armadura de lobo, portando una equilibrada espada de acero de la Forja del Cielo, un escudo con ribete de hierro y un inquebrantable código de honor en primera línea."
+    },
+    "thief": {
+      "name": "Infiltrador Pie Sombrío",
+      "location": "La Cisterna",
+      "description": "Admitidos en las bóvedas subterráneas de la Cisterna de la Ratonera, bajo Riften, los reclutas aprenden las reglas no escritas de las sombras, el oro y las influencias de la mano de los ladrones veteranos del Gremio de Ladrones. Adiestrados para deslizarse sin ser vistos por los tejados, forzar cerraduras magistrales, aligerar bolsas sin el menor ruido y lanzar andanadas por sorpresa desde la oscuridad, concluyen su formación con flexible armadura de cuero del Gremio, armados con una daga silenciosa y un arco de caza.",
+      "factionLabel": "Gremio de Ladrones"
+    },
+    "assassin": {
+      "name": "Silencioso de la Hermandad Oscura",
+      "location": "El Santuario",
+      "description": "Imbuidos en los temibles Cinco Principios de Sithis y la Madre Noche en un oculto Santuario de la Hermandad Oscura, los iniciados se someten a un adiestramiento implacable en el arte del asesinato invisible. Aprenden a destilar virulentas toxinas alquímicas, velar sus pasos con magia de Amortiguar e Invisibilidad y golpear desde las sombras con precisión letal, para surgir ataviados con la armadura negra y carmesí de la Hermandad como verdugos fríos e imperturbables.",
+      "factionLabel": "La Hermandad Oscura"
+    },
+    "bard": {
+      "name": "Escaldo hoja arcana",
+      "location": "Colegio de Bardos",
+      "description": "Educados en los salones iluminados con velas del Colegio de Bardos de Soledad, los jóvenes escaldos estudian antiguos versos nórdicos, retórica cortesana y el sutil arte de inclinar a su favor tanto a los jarls como el curso de las batallas. Combinando una Elocuencia persuasiva con el acero de duelo, tejen sortilegios de Ilusión para inspirar a los aliados con Reagrupación y Valor o sembrar el caos con Furia y Pacificar, mientras respaldan a sus compañeros con curación de Restauración y protecciones de Piel de roble."
+    },
+    "stormcloak": {
+      "name": "Asaltante Capa de la Tormenta",
+      "location": "Palacio de los Reyes",
+      "description": "Endurecidos sobre las losas heladas del Palacio de los Reyes de Ventalia, los reclutas superan un brutal adiestramiento en la Marca Oriental junto a los edecanes veteranos de Ulfric Capa de la Tormenta. Priorizando la ferocidad nórdica y la movilidad frente a las placas pesadas, dominan el ímpetu arrollador de las hachas de combate a dos manos, los golpes de escudo demoledores y la supervivencia invernal, y regresan a casa envueltos en pieles de los Capas de la Tormenta, dispuestos a abrirse paso por cualquier vanguardia."
+    },
+    "legionnaire": {
+      "name": "Pretoriano imperial",
+      "location": "Castillo Dour",
+      "description": "Instruidos bajo los estandartes del Diamante Rojo en el Castillo Dour de Soledad, los cadetes se forjan en la probada doctrina marcial de la Legión Imperial. Mediante incesantes marchas en formación, disciplina bajo presión y versatilidad táctica, aprenden a mermar las filas enemigas con descargas coordinadas de arco imperial antes de cerrar formación con escudos pesados y avanzar con el acero imperial al estilo de un gladio."
+    },
+    "dragon_slayer": {
+      "name": "Guardia del Dragón akaviri",
+      "location": "Templo del Refugio Celestial",
+      "description": "Adiestrados en lo alto sobre el río Karth, entre los antiguos salones del Templo del Refugio Celestial, los iniciados estudian los tratados perdidos de caza de dragones grabados por la Guardia del Dragón akaviri y custodiados por los Cuchillas. Equipados con pesada armadura ceremonial akaviri, escudo y una afilada katana de los Cuchillas, aprenden a desviar golpes monstruosos y canalizar la magia de Restauración de Cerrar heridas para resistir la furia de los dragones.",
+      "factionLabel": "Los Cuchillas"
+    },
+    "dawnguard": {
+      "name": "Inquisidor de la Guardia del Alba",
+      "location": "Fuerte Guardia del Alba",
+      "description": "Recluidos tras los muros fortificados de piedra de Fuerte Guardia del Alba, en el Cañón de la Aurora, los reclutas son instruidos por cazadores de vampiros veteranos para acechar a las criaturas de la noche. Dominan la contundencia mecánica de la ballesta de la Guardia del Alba, el combate cuerpo a cuerpo con hacha de guerra y la Restauración solar sagrada, abrasando a los no muertos con Fuego solar, Azote de vampiros y el manto ardiente de Aura de Stendarr.",
+      "factionLabel": "Guardia del Alba"
+    },
+    "necromancer": {
+      "name": "Nigromante de los Susurros",
+      "location": "Colegio de los Susurros",
+      "description": "Enviados al sur, a los salones amparados políticamente del Colegio de los Susurros de Cyrodiil, los acólitos exploran las encrucijadas prohibidas de la Conjuración, la captura de almas y la servidumbre nigromántica. Libres de los tabúes comunes, aprenden a atrapar almas, someter a Aparecidos y Zombis terroríficos alzados mediante un bastón nigromántico y helar en seco a los vivos con mordaces Tormentas de hielo y Mantos de escarcha."
+    },
+    "vigilant": {
+      "name": "Paladín de Stendarr",
+      "location": "Faro de Stendarr",
+      "description": "Juramentados bajo los inflexibles preceptos del dios de la Misericordia y el Gobierno Justo en el Faro de Stendarr, en las montañas de El Pálido, los novicios se templan como fervorosos cazadores de brujas. Vestidos con pesados guanteletes y túnicas consagradas, se lanzan a la batalla con una maza de acero en una mano y una Custodia inquebrantable en la otra, fortaleciendo su cuerpo con magia de Alteración mientras destierran a daedra, brujas y no muertos."
+    },
+    "healer": {
+      "name": "Clérigo de Kynareth",
+      "location": "Templo de Kynareth",
+      "description": "Formados bajo las ramas del sagrado Verdeoro en el Templo de Kynareth de Carrera Blanca, los acólitos se consagran a preservar la vida, la herboristería y la gracia sanadora. Rechazando el derramamiento de sangre en favor del amparo, dominan Gran curación, Custodia superior, la protección de Piel de hierro y los sagrados Círculos de protección, empuñando un Bastón de gran curación y lanzando gritos de aliento para mantener en pie a sus compañeros incluso en el mayor peligro."
+    },
+    "conjurer": {
+      "name": "Forjahechizos Telvanni",
+      "location": "Casa Telvanni",
+      "description": "Instruidos en las ciudadelas de torres fúngicas de la Gran Casa Telvanni en Morrowind, los aprendices se curten en la hechicería dunmer implacablemente pragmática, donde la maestría arcana es la única ley. Aprenden a rasgar las barreras de Oblivion para someter a su voluntad a atronachs de llamas, de escarcha y de tormenta, al tiempo que materializan Arcos vinculados y Espadas vinculadas y lanzan chispeantes rayos de magia de descarga."
+    },
+    "illusionist": {
+      "name": "Tejementes de Julianos",
+      "location": "Escuela de Julianos",
+      "description": "Tutelados en lógica, percepción y arcanos cognitivos por los eruditos monásticos de la Escuela de Julianos en Cyrodiil, los iniciados aprenden que el campo de batalla más mortífero es la mente mortal. Equipados con Túnica de maestro de Ilusión, un Bastón de frenesí y una daga élfica, sumen a sus enemigos en la locura, el terror o la calma dócil mediante Derrota aplastante, Frenesí y Pacificar antes de desvanecerse en total Invisibilidad."
+    },
+    "battlemage": {
+      "name": "Mago de guerra del Sínodo",
+      "location": "Cónclave del Sínodo",
+      "description": "Adscritos al Cónclave del Sínodo Imperial en el corazón de Cyrodiil, los cadetes se someten a la rigurosa síntesis marcial y arcana que antaño cultivaron los antiguos magos de batalla imperiales. Acorazados con pesada armadura de mago de guerra y protecciones de Piel de hierro, se lanzan a la refriega con una Espada élfica de abrasamiento encantada en una mano y devastadoras ráfagas de Bola de fuego, Relámpagos encadenados y mantos elementales en la otra."
+    },
+    "ranger": {
+      "name": "Batidor del Gremio",
+      "location": "Gremio de Luchadores",
+      "description": "Curtidos en largos contratos fronterizos y expediciones por tierras salvajes junto al Gremio de Luchadores, los batidores se adiestran para sobrevivir, rastrear y superar en astucia a cualquier presa de Tamriel. Equipados con armadura ligera élfica dorada, un arco élfico magistral y una espada élfica de igual factura, combinan puntería a larga distancia, sigilo en la espesura, alquimia de campaña y curación propia para dominar las escaramuzas desde lejos."
+    },
+    "dawnbringer": {
+      "name": "Portador del Alba de Meridia",
+      "location": "Santuario de Meridia",
+      "description": "Consagrados en la cima del Monte Kilkreath bajo el fulgor cegador de la Dama de las Energías Infinitas, los iniciados se forjan como receptáculos vivos de la ira de Meridia contra todo lo no muerto y profano. Resplandecientes con su armadura élfica dorada, escudo élfico y una hoja encantada con fuego solar, purgan por igual a nigromantes y vampiros con Fuego solar, Azote de vampiros, Bolas de fuego y sagrados Círculos de protección.",
+      "factionLabel": "Campeón de Meridia"
+    },
+    "shadowblade": {
+      "name": "Hoja sombría de Boethiah",
+      "location": "Santuario de Boethiah",
+      "description": "Templados en sangre y traición en lo alto de las montañas de la Marca Oriental, en el Santuario de Boethiah, solo quienes demuestran una voluntad despiadada por sobrevivir salen con vida de la arena del Príncipe de las Conspiraciones. Revestidos de armadura de ébano negra como la medianoche y protecciones de Piel de ébano, acechan a su presa bajo Amortiguar e Invisibilidad, sembrando el Frenesí entre sus rivales antes de atacar con un arco de ébano y una Espada de ébano del vampiro que drena la vida.",
+      "factionLabel": "Campeón de Boethiah"
+    },
+    "nightingale": {
+      "name": "Centinela Ruiseñor",
+      "location": "Salón de los Ruiseñores",
+      "description": "Vinculados por juramento a la Tierra Sombría dentro del santuario excavado en la roca del Salón de los Ruiseñores, los iniciados recorren la senda crepuscular como guardianes de la Tríada de Nocturnal. Cubiertos por completo con la armadura nocturna de ruiseñor y armados con la Hoja de ruiseñor que absorbe vida y el Arco de ruiseñor imbuido de tormenta, se deslizan por la oscuridad como centinelas invisibles que dominan Invisibilidad, Amortiguar y la Ilusión magistral.",
+      "factionLabel": "Ruiseñor (Nocturnal)"
+    },
+    "dread_scion": {
+      "name": "Caballero del Terror de Puerto Gélido",
+      "location": "Santuario de Molag Bal",
+      "description": "Ungidos en oscura subyugación ante el altar oxidado del Señor de la Dominación, los iniciados soportan los atroces ritos de Puerto Gélido para doblegar a los débiles y gobernar sobre los muertos. Ataviados con armadura vampírica negra y carmesí, aplastan cuerpo y espíritu con una Maza de ébano de drenaje que absorbe almas, esclavizando a los enemigos caídos como Zombis terroríficos mientras desatan gélidas Tormentas de hielo y la aterradora magia de Derrota aplastante.",
+      "factionLabel": "Campeón de Molag Bal"
+    },
+    "pack_hunter": {
+      "name": "Cazador de manada primigenio",
+      "location": "Riscos de Luna Gélida",
+      "description": "Reservada exclusivamente a quienes nacieron con sangre de hombre lobo y heredaron el don de Hircine, la apartada manada de Majni, bajo las cumbres heladas de Solstheim, enseña a los jóvenes licántropos a dominar a la bestia interior en armonía con la naturaleza. Vestidos con recias pieles de cazador y armados con un arco nórdico tallado y un hacha de guerra, acechan a sus presas por las tierras salvajes junto a lobos espectrales y enardecen a sus aliados con aullidos de manada.",
+      "factionLabel": "Sangre de bestia o Campeón de Hircine"
+    },
+    "pack_berserker": {
+      "name": "Berserker de manada primigenio",
+      "location": "La Fragua Inferior",
+      "description": "Vedado a los mortales comunes y abierto solo a la prole nacida con la Sangre de bestia, el santuario secreto de piedra bajo la Forja del Cielo es el lugar donde el Círculo interior de los Compañeros adiestra a los jóvenes hombres lobo para canalizar la furia indomable del Espíritu del Lobo. Ataviados con armadura de lobo de la Forja del Cielo y empuñando un hacha de combate de ese mismo acero, de filo implacable, se lanzan sin temor a la batalla con aullidos aterradores, lobos espectrales de la manada y el poder salvaje de la Forma de bestia.",
+      "factionLabel": "El Círculo (La Fragua Inferior) o Sangre de bestia"
+    }
+  },
+  "blessing": {
+    "meridia": {
+      "name": "Meridia (Resplandor del alba)"
+    },
+    "azura": {
+      "name": "Azura (Clarividencia crepuscular)"
+    },
+    "boethiah": {
+      "name": "Boethiah (Manto de sombras)"
+    },
+    "nocturnal": {
+      "name": "Nocturnal (Suerte de Escama Sombría)"
+    },
+    "molag_bal": {
+      "name": "Molag Bal (Dominio vampírico)"
+    },
+    "mehrunes_dagon": {
+      "name": "Mehrunes Dagon (Ira de la Cuchilla)"
+    },
+    "sanguine": {
+      "name": "Sanguine (Invocación del juerguista)"
+    },
+    "hermaeus_mora": {
+      "name": "Hermaeus Mora (Sabiduría de Apocrypha)"
+    },
+    "hircine": {
+      "name": "Hircine (Sangre de cazador)"
+    },
+    "malacath": {
+      "name": "Malacath (Fuerza de hermanos de sangre)"
+    },
+    "mephala": {
+      "name": "Mephala (Telaraña susurrante)"
+    },
+    "peryite": {
+      "name": "Peryite (Custodia de Anulador de hechizos)"
+    }
+  },
+  "encounters": {
+    "cheating_physical_letter": {
+      "modalTitle": "Carta calcinada entre las brasas",
+      "modalSubtitle": "Dirigida a {partner} (firma del remitente destruida)",
+      "envelopeMessage": "Al llegar a casa, reparas en un trozo de pergamino olvidado.",
+      "infoBoxTitle": "Contenido del pergamino",
+      "buttonLabel": "Guardar la nota",
+      "defaults": {
+        "premise": "\"Aún siento tu roce en mi piel, y he dispuesto un lugar discreto donde nadie podrá interrumpirnos.\"",
+        "clue": "\"Escápate hacia {location} en cuanto la casa quede en silencio.\"",
+        "signOff": "(El fuego ha ennegrecido la mitad inferior de la carta y ha destruido el nombre de quien la escribió.)"
+      },
+      "variants": {
+        "Romantic": {
+          "salutation": "\"Mi amor prohibido, {partner}, tenerte anoche entre mis brazos no me bastó...\""
+        },
+        "Humble": {
+          "salutation": "\"Dulce {partner}, por favor, no dejes que la culpa te aleje de nuestro lecho esta noche...\""
+        },
+        "Independent": {
+          "salutation": "\"{partner}, ven a verme otra vez esta noche; nuestro secreto quedará solo entre tú y yo...\""
+        },
+        "Proud": {
+          "salutation": "\"Deslumbrante {partner}, nadie más podría igualar jamás la pasión que compartimos...\""
+        },
+        "Jealous": {
+          "salutation": "\"{partner}, olvídate de esa pareja ausente y vuelve a mi lecho esta noche...\""
+        }
+      }
+    },
+    "cheating_talking_letter": {
+      "modalTitle": "Nota medio quemada junto al fuego del hogar",
+      "modalSubtitle": "Dirigida a {partner} (firma del remitente quemada)",
+      "envelopeMessage": "Al llegar a casa, reparas en un trozo de pergamino olvidado.",
+      "infoBoxTitle": "Contenido del pergamino",
+      "buttonLabel": "Guardar la nota",
+      "defaults": {
+        "premise": "\"Cada conversación furtiva que hemos compartido últimamente solo aumenta mi deseo de no tener que ocultarnos en las sombras.\"",
+        "clue": "\"Reúnete conmigo cerca de {location} en cuanto puedas escabullirte sin levantar sospechas.\"",
+        "signOff": "(Alguien ha quemado a toda prisa en las brasas del hogar la esquina inferior del pergamino y la firma del remitente.)"
+      },
+      "variants": {
+        "Romantic": {
+          "salutation": "\"Mi amor, {partner}, no puedo dejar de pensar en nuestra última charla a solas...\""
+        },
+        "Humble": {
+          "salutation": "\"Dulce {partner}, sé cuántas dudas has tenido, y te prometo que nadie sabrá de nuestros encuentros...\""
+        },
+        "Independent": {
+          "salutation": "\"{partner}, escápate de casa en cuanto tengas una hora libre...\""
+        },
+        "Proud": {
+          "salutation": "\"Incomparable {partner}: alguien con tu porte merece mucha más devoción que un hogar vacío...\""
+        },
+        "Jealous": {
+          "salutation": "\"{partner}, ¿por qué esperar en casa sin compañía mientras tu pareja recorre Skyrim? Volvamos a hablar esta noche...\""
+        }
+      }
+    },
+    "open_date_away": {
+      "modalTitle": "Nota de {partner}",
+      "modalSubtitle": "Relación abierta - Velada fuera",
+      "envelopeMessage": "Al llegar a casa, reparas en un trozo de pergamino olvidado.",
+      "infoBoxTitle": "Contenido del pergamino",
+      "buttonLabel": "Guardar la nota",
+      "defaults": {
+        "clue": "Pasaremos el rato cerca de {location}. No dudes en acercarte si tus viajes te llevan por allí; si no, nos vemos más tarde en casa.",
+        "signOff": "- Con cariño, {partner}"
+      },
+      "variants": {
+        "Romantic": {
+          "salutation": "Mi gran amor, {player}:",
+          "premise": "Esperaba poder verte antes de salir, pero el corazón me ha llevado a pasar la velada compartiendo una bebida caliente y una buena charla con {lover}."
+        },
+        "Humble": {
+          "salutation": "Mi bien, {player}:",
+          "premise": "Quería asegurarme de que supieras adónde había ido para que no te preocuparas al volver a casa: {lover} me ha invitado a pasar una velada tranquila."
+        },
+        "Independent": {
+          "salutation": "{player}:",
+          "premise": "Como estabas de viaje, he decidido pasar la velada con {lover}."
+        },
+        "Proud": {
+          "salutation": "Para {player}:",
+          "premise": "He salido para disfrutar de una merecida velada en compañía de {lover}."
+        },
+        "Jealous": {
+          "salutation": "Mi amor, {player}:",
+          "premise": "Llevabas tanto tiempo fuera que al final he aceptado la invitación de {lover} para pasar la velada en su compañía."
+        }
+      }
+    }
+  }
+}
