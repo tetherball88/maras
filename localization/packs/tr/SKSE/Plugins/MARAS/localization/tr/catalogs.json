@@ -1,0 +1,341 @@
+{
+  "bonuses": {
+    "craftsman": {
+      "0": {
+        "name": "Özel Savunma",
+        "description": "Eşinin zanaattaki ustalığı, donanımının tam oturmasını ve sağlam kalmasını sağlar; alınan hasar azaltımı:"
+      }
+    },
+    "mage": {
+      "0": {
+        "name": "Gizemli Birlik",
+        "description": "Usta bir büyücüyle omuz omuza savaşmak odağını tazeler; Magicka yenilenme hızı artışı:"
+      }
+    },
+    "middle": {
+      "0": {
+        "name": "Sağlam Bağ",
+        "description": "Huzurlu ve düzenli ev yaşamın öğrenmeyi teşvik eder; kazanılan yetenek deneyimi artışı:"
+      }
+    },
+    "nobles": {
+      "0": {
+        "name": "Soylu Lütfu",
+        "description": "Soylu bağların her alışverişi kolaylaştırır; dükkan fiyatlarında indirim:"
+      }
+    },
+    "orator": {
+      "0": {
+        "name": "Yankılanan Ses",
+        "description": "Yetenekli bir hatiple yol almak sesine güç katar; Nida bekleme süresi azaltımı:"
+      }
+    },
+    "outcast": {
+      "0": {
+        "name": "Bıçağın Öpücüğü",
+        "description": "Toplumun kıyısında geçen bir hayat sana görünmeden vurmayı öğretir; gizli saldırı hasarı artışı:"
+      }
+    },
+    "poverty": {
+      "0": {
+        "name": "Dayanıklı Yürekler",
+        "description": "Zorluklara birlikte göğüs germek direncini artırır; Dayanıklılık yenilenme hızı artışı:"
+      }
+    },
+    "ranger": {
+      "0": {
+        "name": "Yaban Görüşü Bağı",
+        "description": "Deneyimli bir korucu yanındayken içgüdülerin keskinleşir ve nişanın sağlamlaşır; menzilli saldırı hasarı artışı:"
+      }
+    },
+    "religious": {
+      "0": {
+        "name": "Birliktelik Kutsaması",
+        "description": "İlahi rehberlik altında yaşamak seni tehlikelerden korur; büyü direnci artışı:"
+      }
+    },
+    "rogue": {
+      "0": {
+        "name": "Paylaşılan Gölgeler",
+        "description": "Partnerinin sessiz adımları sana ustaca gizlenmeyi öğretir; Gizlilik etkinliği artışı:"
+      }
+    },
+    "rulers": {
+      "0": {
+        "name": "Hükümdar Hitabeti",
+        "description": "Otorite sahibi birinin yanında durmak sözlerine ağırlık katar; Hitabet yeteneği artışı:"
+      }
+    },
+    "warrior": {
+      "0": {
+        "name": "Çelikten Bağ",
+        "description": "Savaşta eşin yanındayken yakın dövüş saldırı hasarı artışı:"
+      }
+    },
+    "wealthy": {
+      "0": {
+        "name": "Tüccar Çeyizi",
+        "description": "Zenginliği paylaşmak bereket getirir; satış fiyatlarında artış:"
+      }
+    },
+    "working": {
+      "0": {
+        "name": "Emek Mirası",
+        "description": "Emekçi kökler yükünü sırtlamayı bilir; taşıma kapasitesi artışı:"
+      }
+    }
+  },
+  "training": {
+    "mage": {
+      "name": "Gizemli Yıkım Büyücüsü",
+      "location": "Kışhisar Koleji",
+      "description": "Kışhisar Koleji'nin rüzgarlı kuleleri altında çıraklık yapan adaylar, günlerini Arcanaeum'un kadim ciltleri arasında ve Elementler Salonu'ndaki zorlu element sınavlarında geçirir. Kıdemli büyücülerin gözetiminde üç elementli Yıkım büyüsünde ustalaşır; Ateş Topları, Buz Fırtınaları ve Zincir Yıldırımlar savururken, en ölümcül büyü düellolarından sağ çıkmak için Demir Deri zırhı, Sarsılmaz Kalkanlar ve koruyucu element pelerinleri kuşanırlar."
+    },
+    "warrior": {
+      "name": "Kalkan Kardeşi Öncüsü",
+      "location": "Jorrvaskr",
+      "description": "Ysgramor'un Yoldaşlarının gururlu savaş geleneğiyle yetişen genç adaylar, Jorrvaskr'ın arka avlusunda talim yapar ve Akçay'daki ters çevrilmiş uzun gemi çatısının altında ziyafet çeker. Çember üyeleriyle her gün yapılan idmanlar, kalkan duvarı talimleri ve Eorlund Kıryele'nin ocağında geçen saatlerle pişen mezunlar; ağır Kurt zırhına bürünmüş, ellerinde dengeli bir Gökocağı Çeliği kılıç ve demir çerçeveli bir kalkan, yüreklerinde sarsılmaz bir ön saf onuruyla eve döner."
+    },
+    "thief": {
+      "name": "Gölgeayak Sızmacı",
+      "location": "Sarnıç",
+      "description": "Riften'in altındaki Sıçanyolu Sarnıcı'nın yeraltı mahzenlerine kabul edilen acemiler, Hırsızlar Loncası'nın kıdemli hırsızlarından gölgelerin, altının ve nüfuzun yazılı olmayan kurallarını öğrenir. Çatılarda fark edilmeden dolaşmak, usta işi kilitleri açmak, çıt çıkarmadan kese yürütmek ve karanlıktan pusu okları yağdırmak üzere eğitilen mezunlar; esnek Lonca deri zırhı içinde, sessiz bir hançer ve av yayı kuşanmış olarak geri döner.",
+      "factionLabel": "Hırsızlar Loncası"
+    },
+    "assassin": {
+      "name": "Karanlık Kardeşlik Susturucusu",
+      "location": "Sığınak",
+      "description": "Karanlık Kardeşlik'in gizli Sığınağında Sithis ve Gece Ana'nın ürpertici Beş İlkesi ile yoğrulan adaylar, görünmeden öldürme sanatında acımasız bir eğitimden geçer. Tesirli simya zehirleri hazırlamayı, adımlarını Sessiz Adım ve Görünmezlik büyüleriyle örtmeyi ve gölgelerden ölümcül bir isabetle vurmayı öğrenerek, kan karası Kefen zırhı içinde soğukkanlı, gözünü kırpmayan birer infazcı olarak yetişirler.",
+      "factionLabel": "Karanlık Kardeşlik"
+    },
+    "bard": {
+      "name": "Büyükılıç Ozanı",
+      "location": "Ozanlar Koleji",
+      "description": "Yalnızlık'taki Ozanlar Koleji'nin mum ışığıyla aydınlanan salonlarında eğitim gören genç ozanlar; kadim Nord dizelerini, saray hitabetini ve hem jarlları hem de savaş meydanlarını etkilemenin incelikli sanatını öğrenir. Kıvrak Hitabet becerisini düello kılıcıyla birleştirerek Yanılsama büyüleri dokur; Coşku ve Cesaret ile müttefiklere ilham verir ya da Öfke ve Sakinleştirme ile kargaşa salarken, İyileştirme şifası ve Meşe Derisi kalkanlarıyla yoldaşlarını ayakta tutarlar."
+    },
+    "stormcloak": {
+      "name": "Fırtınapelerin Hücum Savaşçısı",
+      "location": "Krallar Sarayı",
+      "description": "Rüzgarhelm'deki Krallar Sarayı'nın buz tutmuş taş avlularında sertleşen acemiler, Ulfric Fırtınapelerin'in kıdemli yaverleriyle birlikte zorlu Eastmarch eğitiminden geçer. Ağır plaka zırh yerine saf Nord hiddetine ve çevikliğe odaklanarak çift elli savaş baltalarının ezici ivmesinde, kemik sarsan kalkan darbelerinde ve kış şartlarında hayatta kalmada ustalaşır; her türlü ön safı yarıp geçmeye hazır halde Fırtınapelerin kürkleriyle eve dönerler."
+    },
+    "legionnaire": {
+      "name": "İmparatorluk Pretoryanı",
+      "location": "Dour Kalesi",
+      "description": "Yalnızlık'taki Dour Kalesi'nin içinde Kızıl Elmas sancakları altında talim gören adaylar, İmparatorluk Lejyonu'nun çağlar boyunca sınanmış savaş öğretisiyle yoğrulur. Aralıksız saf düzeni yürüyüşleri, ateş altında disiplin ve taktiksel çok yönlülük sayesinde, ağır kalkanlarını kenetleyip gladius biçimli İmparatorluk çeliğiyle ilerlemeden önce İmparatorluk yaylarından çıkan düzenli ok sağanaklarıyla düşman saflarını zayıflatmayı öğrenirler."
+    },
+    "dragon_slayer": {
+      "name": "Akaviri Ejderha Muhafızı",
+      "location": "Gök Sığınağı Tapınağı",
+      "description": "Karth Nehri'nin yükseklerinde, Gök Sığınağı Tapınağı'nın kadim salonlarında eğitilen adaylar; Akaviri Ejderha Muhafızları tarafından taşa kazınıp Kılıçlarca korunmuş kayıp ejderha avı metinlerini inceler. Törensel ağır Akaviri plaka zırhı, ustura gibi keskin bir Kılıçlar katanası ve kalkanla donanan mezunlar; ejderhaların gazabına dayanmak için devasa darbeleri savuşturmada ve Yara Kapatma İyileştirme büyüsünü yönlendirmede ustalaşır.",
+      "factionLabel": "Kılıçlar"
+    },
+    "dawnguard": {
+      "name": "Şafakmuhafızı Engizitörü",
+      "location": "Şafakmuhafızı Kalesi",
+      "description": "Dayspring Kanyonu'ndaki Şafakmuhafızı Kalesi'nin tahkimli taş duvarları ardında eğitilen acemiler, gecenin yaratıklarını avlamak üzere kıdemli vampir avcıları tarafından zorlu talimlerden geçirilir. Şafakmuhafızı arbaletinin delici gücünde, yakın mesafe savaş baltası dövüşünde ve güneşin kutsal İyileştirme büyüsünde ustalaşır; Güneş Ateşi, Vampir Belası ve Stendarr'ın kavurucu Aurası ile yaşayan ölüleri yakıp kül ederler.",
+      "factionLabel": "Şafakmuhafızı"
+    },
+    "necromancer": {
+      "name": "Fısıltılar Ölüm Büyücüsü",
+      "location": "Fısıltılar Koleji",
+      "description": "Güneye, Cyrodiil'deki Fısıltılar Koleji'nin resmi izinli salonlarına gönderilen müritler; Çağırma büyüsü, ruh bağlama ve ölüm büyüsü köleliğinin yasak derinliklerine dalar. Sıradan tabularla kısıtlanmadan ruhları hapsetmeyi, bir ölüm büyüsü asasıyla diriltilmiş Hortlaklara ve Dehşet Zombilerine hükmetmeyi ve kemiklere işleyen Buz Fırtınaları ile Ayaz Pelerinleri kullanarak yaşayanları oldukları yerde dondurmayı öğrenirler."
+    },
+    "vigilant": {
+      "name": "Stendarr Kutsal Şövalyesi",
+      "location": "Stendarr'ın Feneri",
+      "description": "Akdiyar dağlarındaki Stendarr'ın Feneri'nde Merhamet ve Adil Yönetim Tanrısı'nın tavizsiz ilkelerine yemin eden çömezler, gözü pek cadı avcıları olarak yetiştirilir. Ağır zırh eldivenleri ve kutsanmış cübbeler kuşanarak bir ellerinde çelik gürz, diğerinde Sarsılmaz Kalkan ile çarpışmaya atılır; Değişim büyüsüyle bedenlerini güçlendirirken Daedra'ları, cadıları ve yaşayan ölüleri defederler."
+    },
+    "healer": {
+      "name": "Kynareth Şifacısı",
+      "location": "Kynareth Tapınağı",
+      "description": "Akçay'daki Kynareth Tapınağı'nda kutsal Gildergreen'in dalları altında çıraklık yapan müritler; kendilerini yaşamı korumaya, şifalı otlara ve iyileştirici lütfa adar. Kan dökmek yerine sığınak olmayı seçerek Büyük Şifa, Büyük Kalkanlar, Demir Deri koruması ve kutsal Koruma Çemberlerinde ustalaşır; en ağır tehlikelerde bile Büyük Şifa Asası ve cesaret veren haykırışlarla yoldaşlarını ayakta tutarlar."
+    },
+    "conjurer": {
+      "name": "Telvanni Büyü Ustası",
+      "location": "Telvanni Hanesi",
+      "description": "Morrowind'deki Büyük Telvanni Hanesi'nin mantar kuleli kalelerinde eğitilen çıraklar, tek yasanın büyü ustalığı olduğu acımasızca faydacı Dunmer büyücülüğüyle yoğrulur. Oblivion'un sınırlarını yırtarak Ateş, Ayaz ve Fırtına Atronach'larını iradelerine bağlamayı öğrenirken, mistik Bağlı Yaylar ve Kılıçlar var edip çatırdayan Yıldırım büyüsü şimşekleri savururlar."
+    },
+    "illusionist": {
+      "name": "Julianos Zihin Dokuyucusu",
+      "location": "Julianos Okulu",
+      "description": "Cyrodiil'deki Julianos Okulu'nun manastır bilginlerinden mantık, algı ve zihin büyücülüğü dersi alan adaylar, en ölümcül savaş meydanının ölümlü zihni olduğunu kavrar. Usta Yanılsama Cübbesi, Çılgınlık Asası ve bir Elf hançeriyle donanarak, tam Görünmezliğe bürünüp gözden kaybolmadan önce Bozgun, Çılgınlık ve Sakinleştirme büyüleriyle düşmanları deliliğe, dehşete ya da uysal bir sükunete sürüklerler."
+    },
+    "battlemage": {
+      "name": "Sinod Savaş Büyücüsü",
+      "location": "Sinod Meclisi",
+      "description": "Cyrodiil'in kalbindeki İmparatorluk Sinod Meclisi'ne kabul edilen adaylar, bir zamanlar eski İmparatorluk Savaş Büyücülerinin benimsediği zorlu silah ve büyü disiplininde yetişir. Ağır savaş büyücüsü zırhı ve Demir Deri kalkanlarıyla kuşanan mezunlar, bir ellerinde efsunlu Kavurucu Elf Kılıcı, diğerinde ise yıkıcı Ateş Topu, Zincir Yıldırım ve element pelerini sağanaklarıyla çarpışmaya atılırlar."
+    },
+    "ranger": {
+      "name": "Lonca İzci Korucusu",
+      "location": "Savaşçılar Loncası",
+      "description": "Savaşçılar Loncası ile uzun menzilli sınır görevlerinde ve yaban seferlerinde pişen izci korucular; vahşi doğada hayatta kalmak, Tamriel'deki her türlü avın izini sürmek ve onu alt etmek üzere eğitilir. Yaldızlı hafif Elf zırhı, usta işi bir Elf yayı ve uyumlu kılıcıyla donanarak; çatışmaları uzaktan yönetmek için uzun menzilli nişancılığı, orman gizliliğini, arazi simyasını ve kendi yaralarını sarma becerisini birleştirirler."
+    },
+    "dawnbringer": {
+      "name": "Meridia Şafakgetireni",
+      "location": "Meridia Mabedi",
+      "description": "Kilkreath Dağı'nın zirvesinde Sonsuz Enerjilerin Hanımı'nın göz kamaştırıcı ışıltısı altında kutsanan adaylar, Meridia'nın yaşayan ölülere ve murdar olan her şeye karşı duyduğu gazabın canlı taşıyıcılarına dönüştürülür. Yaldızlı Elf zırhı, Elf Kalkanı ve güneş efsunlu alevli bir kılıçla ışıldayarak; Güneş Ateşi, Vampir Belası, Ateş Topları ve kutsal Koruma Çemberleri ile ölüm büyücülerini ve vampirleri yeryüzünden temizlerler.",
+      "factionLabel": "Meridia Şampiyonu"
+    },
+    "shadowblade": {
+      "name": "Boethiah Gölgekılıcı",
+      "location": "Boethiah Mabedi",
+      "description": "Eastmarch dağlarının yükseklerindeki Boethiah Mabedi'nde kan ve ihanetle sınanan adaylar arasından yalnızca acımasız hayatta kalma iradesini kanıtlayanlar Entrikalar Prensi'nin arenasından çıkabilir. Gece karası Abanoz zırh ve Abanoz Deri kalkanlarıyla kuşanarak Sessiz Adım ve Görünmezlik altında avlarının izini sürer; Abanoz Yay ve yaşam sömüren Vampir Abanoz Kılıcı ile saldırmadan önce rakipleri arasına Çılgınlık tohumları ekerler.",
+      "factionLabel": "Boethiah Şampiyonu"
+    },
+    "nightingale": {
+      "name": "Bülbül Gözcüsü",
+      "location": "Bülbül Salonu",
+      "description": "Bülbül Salonu'nun kayalara oyulmuş gizli mabedinde Ebedi Alacakaranlık'a yemin eden adaylar, Nocturnal Üçlüsü'nün koruyucuları olarak alacakaranlık yolunda yürür. Gece karası tam Bülbül zırhına bürünüp yaşam emen Bülbül Kılıcı ve fırtına yüklü Bülbül Yayı kuşanarak; Görünmezlik, Sessiz Adım ve usta işi Yanılsama büyülerine hükmeden fark edilmeyen gözcüler olarak karanlıkta süzülürler.",
+      "factionLabel": "Bülbül (Nocturnal)"
+    },
+    "dread_scion": {
+      "name": "Soğukliman Dehşet Şövalyesi",
+      "location": "Molag Bal Mabedi",
+      "description": "Tahakküm Lordu'nun paslı sunağı önünde karanlık boyundurukla kutsanan adaylar, zayıfları ezmek ve ölülere hükmetmek için Soğukliman'ın dehşet verici ayinlerinden geçer. Kızıl ve siyah vampir zırhına bürünerek ruh sömüren Can Emen Abanoz Gürzü ile hem bedeni hem ruhu ezer; dondurucu Buz Fırtınaları ve korku salan Bozgun büyüleri salarken devrilen düşmanları Dehşet Zombileri olarak köleleştirirler.",
+      "factionLabel": "Molag Bal Şampiyonu"
+    },
+    "pack_hunter": {
+      "name": "Yaban Sürü Avcısı",
+      "location": "Ayazay Kayalığı",
+      "description": "Yalnızca Hircine'in armağanını miras alan kurtadam kanlı gençlere ayrılan bu yolda, Majni'nin Solstheim'ın donmuş zirveleri altındaki münzevi sürüsü, genç kurtadamlara içlerindeki canavarı yabanla uyum içinde dizginlemeyi öğretir. Sağlam avcı kürkleri giyip oymalı bir Nord yayı ve savaş baltası kuşanarak hayalet kurt yoldaşlarla yaban topraklarda av peşine düşer ve sürü ulumalarıyla müttefiklerine güç verirler.",
+      "factionLabel": "Canavar Kanı veya Hircine Şampiyonu"
+    },
+    "pack_berserker": {
+      "name": "Yaban Sürü Berserkeri",
+      "location": "Yeraltı Ocağı",
+      "description": "Sıradan ölümlülere kapalı olup yalnızca Canavar Kanı ile doğan çocuklara açılan Gökocağı altındaki gizli taş mabet, Yoldaşların İç Çemberi'nin genç kurtadamlara Kurt Ruhu'nun dizginsiz öfkesini yönlendirmeyi öğrettiği yerdir. Gökocağı Kurt Zırhı kuşanıp ustura keskinliğinde bir Gökocağı Çeliği Savaş Baltası savurarak; dehşet saçan ulumalar, hayalet sürü yoldaşları ve Canavar Biçimi'nin zapt edilemez gücüyle korkusuzca çarpışmaya atılırlar.",
+      "factionLabel": "Çember (Yeraltı Ocağı) veya Canavar Kanı"
+    }
+  },
+  "blessing": {
+    "meridia": {
+      "name": "Meridia (Şafağın Işıltısı)"
+    },
+    "azura": {
+      "name": "Azura (Alacakaranlık Öngörüsü)"
+    },
+    "boethiah": {
+      "name": "Boethiah (Gölgeler Pelerini)"
+    },
+    "nocturnal": {
+      "name": "Nocturnal (Gölgepul Şansı)"
+    },
+    "molag_bal": {
+      "name": "Molag Bal (Vampir Tahakkümü)"
+    },
+    "mehrunes_dagon": {
+      "name": "Mehrunes Dagon (Usturanın Gazabı)"
+    },
+    "sanguine": {
+      "name": "Sanguine (Cümbüş Çağrısı)"
+    },
+    "hermaeus_mora": {
+      "name": "Hermaeus Mora (Apocrypha'nın İçgörüsü)"
+    },
+    "hircine": {
+      "name": "Hircine (Avcı Kanı)"
+    },
+    "malacath": {
+      "name": "Malacath (Kan Kardeşi Kudreti)"
+    },
+    "mephala": {
+      "name": "Mephala (Fısıldayan Ağ)"
+    },
+    "peryite": {
+      "name": "Peryite (Efsunkıran'ın Kalkanı)"
+    }
+  },
+  "encounters": {
+    "cheating_physical_letter": {
+      "modalTitle": "Közler Arasında Bulunan Yanık Mektup",
+      "modalSubtitle": "Alıcı: {partner} (Gönderenin İmzası Yok Olmuş)",
+      "envelopeMessage": "Eve vardığında geride bırakılmış bir parşömen parçası fark ediyorsun.",
+      "infoBoxTitle": "Parşömen İçeriği",
+      "buttonLabel": "Notu Kaldır",
+      "defaults": {
+        "premise": "\"Dokunuşunu hala tenimde hissediyorum; kimsenin bizi rahatsız edemeyeceği kuytu bir yer ayarladım.\"",
+        "clue": "\"Ev sessizleşir sessizleşmez {location} yönüne doğru sıvış.\"",
+        "signOff": "(Mektubun alt yarısı ateşte simsiyah yanmış, yazanın adı yok olmuş.)"
+      },
+      "variants": {
+        "Romantic": {
+          "salutation": "\"Yasak aşkım {partner}, dün gece kollarımda geçirdiğin saatler bana yetmedi...\""
+        },
+        "Humble": {
+          "salutation": "\"Canım {partner}, ne olur suçluluk duygusu bu gece seni yatağımızdan uzak tutmasın...\""
+        },
+        "Independent": {
+          "salutation": "\"{partner}, bu gece yine bana gel; sırrımız ikimizin arasında kalacak...\""
+        },
+        "Proud": {
+          "salutation": "\"Eşsiz {partner}, paylaştığımız tutkunun yanına bile yaklaşabilecek kimse yok...\""
+        },
+        "Jealous": {
+          "salutation": "\"{partner}, ortalarda görünmeyen o sevdiğini unut ve bu gece yine yatağıma dön...\""
+        }
+      }
+    },
+    "cheating_talking_letter": {
+      "modalTitle": "Ocak Başında Bulunan Yarı Yanmış Not",
+      "modalSubtitle": "Alıcı: {partner} (Gönderenin İmzası Yanmış)",
+      "envelopeMessage": "Eve vardığında geride bırakılmış bir parşömen parçası fark ediyorsun.",
+      "infoBoxTitle": "Parşömen İçeriği",
+      "buttonLabel": "Notu Kaldır",
+      "defaults": {
+        "premise": "\"Son zamanlarda gizlice yaptığımız her sohbet, gölgelerde saklanmak zorunda kalmayacağımız günlerin özlemini daha da büyüttü.\"",
+        "clue": "\"Fark edilmeden sıvışabildiğinde {location} civarında benimle buluş.\"",
+        "signOff": "(Parşömenin alt köşesi ve gönderenin imzası ocak közlerinde aceleyle yakılmış.)"
+      },
+      "variants": {
+        "Romantic": {
+          "salutation": "\"Sevgili {partner}, son baş başa sohbetimizi aklımdan çıkaramıyorum...\""
+        },
+        "Humble": {
+          "salutation": "\"Canım {partner}, ne kadar tereddüt ettiğini biliyorum ama söz veriyorum, buluşmalarımızı kimse öğrenmeyecek...\""
+        },
+        "Independent": {
+          "salutation": "\"{partner}, boş bir saat bulduğunda evden sıvışıp gel...\""
+        },
+        "Proud": {
+          "salutation": "\"Eşi benzeri olmayan {partner}, senin gibi zarif biri boş bir ocaktan çok daha fazlasını, gerçek bir bağlılığı hak ediyor...\""
+        },
+        "Jealous": {
+          "salutation": "\"{partner}, sevdiğin kişi Skyrim'i dolaşırken neden evde yapayalnız bekleyesin? Gel bu gece yine konuşalım...\""
+        }
+      }
+    },
+    "open_date_away": {
+      "modalTitle": "{partner} İmzalı Not",
+      "modalSubtitle": "Açık İlişki - Akşam Buluşması",
+      "envelopeMessage": "Eve vardığında geride bırakılmış bir parşömen parçası fark ediyorsun.",
+      "infoBoxTitle": "Parşömen İçeriği",
+      "buttonLabel": "Notu Kaldır",
+      "defaults": {
+        "clue": "{location} civarında vakit geçireceğiz. Yolun oralara düşerse bize katılmaktan çekinme, yoksa bu akşam ilerleyen saatlerde evde görüşürüz.",
+        "signOff": "- Sevgilerle, {partner}"
+      },
+      "variants": {
+        "Romantic": {
+          "salutation": "Canım sevgilim {player},",
+          "premise": "Çıkmadan önce seni yakalamayı umuyordum ama kalbim beni bu akşam {lover} ile sıcak bir içki ve güzel bir sohbet paylaşmaya çağırdı."
+        },
+        "Humble": {
+          "salutation": "Sevgili {player},",
+          "premise": "Eve döndüğünde meraklanmaman için nereye gittiğimi bilmeni istedim; {lover} beni birlikte sakin bir akşam geçirmeye davet etti."
+        },
+        "Independent": {
+          "salutation": "{player},",
+          "premise": "Sen yollardayken ben de bu akşamı {lover} ile geçirmeye karar verdim."
+        },
+        "Proud": {
+          "salutation": "Değerli {player},",
+          "premise": "Hak ettiğim güzel bir akşamın tadını çıkarmak üzere {lover} eşliğinde dışarı çıktım."
+        },
+        "Jealous": {
+          "salutation": "Aşkım {player},",
+          "premise": "O kadar uzun zamandır yoksun ki, {lover} bu akşamı birlikte geçirmeyi teklif edince sonunda kabul ettim."
+        }
+      }
+    }
+  }
+}
