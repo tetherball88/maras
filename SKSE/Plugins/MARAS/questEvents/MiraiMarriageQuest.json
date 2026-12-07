@@ -3,8 +3,11 @@
     "description": "Integration with Mirai custom marriage quest"
   },
   "__formData|zMirai.esp|0xc528f": {
-    "comment": "Mirai Marriage",
+    "comment": "Mirai Marriage (The First and the Last)",
     "onStageChange:95": [
+      "promoteToStatus:__formData|zMirai.esp|0xd61:Married"
+    ],
+    "onStageChange:110": [
       "promoteToStatus:__formData|zMirai.esp|0xd61:Married"
     ]
   }

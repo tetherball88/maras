@@ -1,11 +1,11 @@
 {
   "__metaInfo": {
     "description": "Integration with Recorder custom marriage quest",
-    "author": "MiskatonicUniv"
+    "author": "TangyTweaks & MiskatonicUniv"
   },
   "__formData|Recorder Follower Base.esp|0x016367": {
-    "comment": "Recorder Marriage",
-    "onStageChange:10": [
+    "comment": "Recorder Marriage (PPRecorderMarriageQuest)",
+    "onStageChange:20": [
       "promoteToStatus:__formData|Recorder Follower Base.esp|0x002306:Married"
     ]
   }

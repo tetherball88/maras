@@ -3,6 +3,8 @@
     "comment": "Aniya",
     "social": "wealthy",
     "skill": "warrior",
-    "temperament": "romantic"
+    "temperament": "romantic",
+    "ignoreProposal": true,
+    "useNpcVoiceInMisc": true
   }
 }

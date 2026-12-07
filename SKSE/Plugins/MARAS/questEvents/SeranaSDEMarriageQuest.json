@@ -1,9 +1,15 @@
 {
   "__metaInfo": {
-    "description": "Integration with Serana Dialogue Expansion (SDE) custom romance"
+    "description": "Integration with Serana Dialogue Expansion (SDE) custom romance (ESP, ESL & Backported)"
   },
-  "__formData|SeranaDialogueExpansion - Romance.esp|0xB2F967": {
-    "comment": "Ambivalence (SDE Romance)",
+  "__formData|SeranaDialogueExpansion - Romance.esp|0x17230E": {
+    "comment": "Ambivalence (SDE Romance - ESP / Backported)",
+    "onStageChange:25": [
+      "promoteToStatus:__formData|Dawnguard.esm|0x2b74:Married"
+    ]
+  },
+  "__formData|SeranaDialogueExpansion - Romance.esp|0x000198": {
+    "comment": "Ambivalence (SDE Romance - ESL)",
     "onStageChange:25": [
       "promoteToStatus:__formData|Dawnguard.esm|0x2b74:Married"
     ]

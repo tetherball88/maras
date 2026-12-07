@@ -1,9 +1,12 @@
 {
   "__metaInfo": {
-    "description": "Integration with Val Serano custom marriage quest"
+    "description": "Integration with Val Serano custom marriage quest (Dark Rose & Temple of Mara ceremonies)"
   },
   "__formData|AX ValSerano.esp|0x9b2444": {
-    "comment": "Val Serano's Wedding",
+    "comment": "Val Serano's Wedding (Making an Honest Man of Him)",
+    "onStageChange:50": [
+      "promoteToStatus:__formData|AX ValSerano.esp|0xAA0F:Married"
+    ],
     "onStageChange:130": [
       "promoteToStatus:__formData|AX ValSerano.esp|0xAA0F:Married"
     ]

@@ -3,13 +3,13 @@
     "description": "Spouse archetype overrides for Nether's followers (Jen & Kat, Amaniri & Neranith, Elana, Ninara)",
     "author": "MiskatonicUniv"
   },
-  "__formData|nwsJennaFollower.esp|0x000D6F": {
+  "__formData|nwsJennaFollower.esp|0x000800": {
     "comment": "Jen (Nether's Jen and Kat)",
     "social": "middle",
     "skill": "warrior",
     "temperament": "romantic"
   },
-  "__formData|nwsJennaFollower.esp|0x205930": {
+  "__formData|nwsJennaFollower.esp|0x20592F": {
     "comment": "Kat (Nether's Jen and Kat)",
     "social": "middle",
     "skill": "warrior",
@@ -21,19 +21,19 @@
     "skill": "rogue",
     "temperament": "proud"
   },
-  "__formData|NWS_Amaniri.esp|0x000A9C": {
+  "__formData|NWS_Amaniri.esp|0x000A97": {
     "comment": "Neranith (Nether's Amaniri and Neranith)",
     "social": "middle",
     "skill": "rogue",
     "temperament": "independent"
   },
-  "__formData|NWS_Elana.esp|0x00081A": {
+  "__formData|NWS_Elana.esp|0x000800": {
     "comment": "Elana (Nether's Elana)",
     "social": "outcast",
     "skill": "mage",
     "temperament": "romantic"
   },
-  "__formData|NWS_Nina.esp|0x000817": {
+  "__formData|NWS_Nina.esp|0x00080A": {
     "comment": "Ninara (Nether's Ninara)",
     "social": "middle",
     "skill": "warrior"

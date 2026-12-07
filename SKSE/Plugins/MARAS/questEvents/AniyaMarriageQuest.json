@@ -1,0 +1,11 @@
+{
+  "__metaInfo": {
+    "description": "Integration with Aniya custom marriage quest"
+  },
+  "__formData|Aniya Follower.esp|0x44EFCB": {
+    "comment": "Aniya's Wedding (Bound in Love)",
+    "onStageChange:30": [
+      "promoteToStatus:__formData|Aniya Follower.esp|0x59d8:Married"
+    ]
+  }
+}

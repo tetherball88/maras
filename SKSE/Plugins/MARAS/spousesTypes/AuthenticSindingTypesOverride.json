@@ -3,7 +3,7 @@
     "description": "Spouse archetype override for Sinding (Authentic Sinding Follower)",
     "author": "MiskatonicUniv"
   },
-  "__formData|Skyrim.esm|0x02ABBD": {
+  "__formData|Skyrim.esm|0x0136AC": {
     "comment": "Sinding (Authentic Sinding Follower)",
     "requiredPlugins": [
       "AuthenticSindingFollower.esp"

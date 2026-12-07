@@ -1,12 +1,12 @@
 {
   "__metaInfo": {
-    "description": "Integration with For The Love Of Babette custom marriage quest",
-    "author": "MiskatonicUniv"
+    "description": "Integration with For The Love Of Babette romance quest (couple stage unlocks vanilla/MARAS marriage)",
+    "author": "TangyTweaks & MiskatonicUniv"
   },
   "__formData|OPBabette.esp|0x42AA37": {
-    "comment": "Grown-up Babette Marriage",
+    "comment": "For the Love of Babette (Becoming a Couple)",
     "onStageChange:71": [
-      "promoteToStatus:__formData|OPBabette.esp|0x0A796F:Married"
+      "promoteToStatus:__formData|OPBabette.esp|0x0A796F:Dating"
     ]
   }
 }

@@ -3,7 +3,7 @@
     "description": "Custom romance compatibility for Bjorn",
     "author": "MiskatonicUniv"
   },
-  "__formData|dg04bjornfollower.esp|0x0893ED": {
+  "__formData|dg04bjornfollower.esp|0x00AA00": {
     "comment": "Bjorn",
     "ignoreProposal": true,
     "useNpcVoiceInMisc": true

@@ -1,27 +1,110 @@
 # 🧩 Bundled NPC & Follower Compatibility Patches
 
-M.A.R.A.S ships built-in, load-order-aware NPC and follower patches directly inside `SKSE/Plugins/MARAS/spousesTypes/` and `SKSE/Plugins/MARAS/questEvents/`—no separate Patch FOMOD or SPID file is required. Each patch activates automatically only when its target plugin is installed, and every per-NPC flag or quest rule can be toggled live in-game under **Dashboard (`Alt + B`) $\rightarrow$ Settings $\rightarrow$ Compatibility & Debug**.
+M.A.R.A.S ships **72 built-in, load-order-aware patch files** (`43` in `SKSE/Plugins/MARAS/spousesTypes/` and `29` in `SKSE/Plugins/MARAS/questEvents/`)—no separate Patch FOMOD, SPID distribution file, or standalone compatibility `.esp` is required.
 
-| Mod | NPC | NPC FormKey | Archetype (`Social` / `Skill` / `Temperament`) | Compatibility Flags | Tracked Marriage Quest(s) $\rightarrow$ `Married` | Patch Files | Author |
+- Each patch activates **automatically** only when its target plugin is active in your load order.
+- Custom marriage quests, dialogue (`onTopicInfo`), and global (`onGlobal`) triggers automatically sync into M.A.R.A.S both **live** and **retroactively on mid-save installs**.
+- `ignoreProposal` (`TTM_IgnoreProposal`) keeps vanilla `PotentialMarriageFaction` (`0x019809`) untouched (`LeaveUntouched`), so mods that unlock vanilla marriage via affinity or quest progression work cleanly without M.A.R.A.S interfering.
+- Custom player-side marriage-lock factions (e.g., SDA's `SDA_MarriedToSeranaFaction`) are handled natively via `polygamyBlockedPlayerFactions` when Player Polygamy is enabled.
+- Every per-NPC flag and tracked quest rule can be inspected, toggled, or manually synced live in-game under **Dashboard (`Alt + B`) $\rightarrow$ Settings $\rightarrow$ Compatibility & Patches**.
+
+---
+
+## 1. Custom Marriage & Romance Quest Integrations
+
+Mods with custom wedding ceremonies, romance dialogue finalizers, or quest-driven relationship milestones (`29` `questEvents/*.json` integrations + paired `spousesTypes/*.json` overrides):
+
+| Mod | NPC | NPC FormKey | Archetype (`Social` / `Skill` / `Temperament`) | Compatibility Flags | Tracked Quest / Dialogue / Global Triggers | Patch Files | Author |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Aniya - A Custom Voiced Follower** | Aniya | `Aniya Follower.esp\|0x59D8` | `wealthy` / `warrior` / `romantic` | — | — | `AniyaTypesOverride.json` | TangyTweaks |
-| **Astrid - Heart of Ice** | Astrid | `SM_Astrid.esp\|0x5900` | `working` / `warrior` / `proud` | `ignoreProposal`, `useNpcVoiceInMisc` | `SM_Astrid.esp\|0x8440` (*Astrid's Wedding*, Stages `100, 200, 300`) | `AstridHeartOfIceTypesOverride.json`, `AstridHeartOfIceMarriageQuest.json` | TangyTweaks |
-| **Dawnguard** *(Official DLC)* | Harkon | `Dawnguard.esm\|0x3BA8` | `rulers` / *auto* / *auto* | — | — | `DawnguardRoyalFamilyTypesOverride.json` | TangyTweaks |
-| **Dawnguard** *(Official DLC)* | Valerica | `Dawnguard.esm\|0x3B8B` | `rulers` / *auto* / *auto* | — | — | `DawnguardRoyalFamilyTypesOverride.json` | TangyTweaks |
-| **Death Consumes All** | Livia | `Death Consumes All.esp\|0xD62` | `nobles` / `warrior` / `proud` | `ignoreProposal`, `useNpcVoiceInMisc` | — | `LiviaDeathConsumesAllTypesOverride.json` | TangyTweaks |
-| **Kaidan 2 (AIO + Immersive Features)** | Kaidan | `0Kaidan.esp\|0x2F9A` | `working` / `warrior` / `independent` | `ignoreProposal`, `useNpcVoiceInMisc` | `0Kaidan.esp\|0x217E07` (*Small*, `30`), `0x23A8BD` (*Big*, `30`)<br>`Kaidan - Immersive Features.esp\|0xEC87C` (*Big - IF*, `30`), `0x46DB25` (*Big - WR*, `30`) | `Kaidan2TypesOverride.json`, `Kaidan2MarriageQuest.json` | TangyTweaks |
-| **Kaidan Revoiced - Community Expansion (KRCE)** | Kaidan | `KW-Kaidan.esp\|0x2F9A` | `working` / `warrior` / `independent` | `ignoreProposal`, `useNpcVoiceInMisc` | `KW-Kaidan.esp\|0x17F821` (*Small*, `50`), `0x17F824` (*Big*, `50`) | `KaidanKRCETypesOverride.json`, `KaidanKRCEMarriageQuest.json` | TangyTweaks |
-| **Lyssia** | Lyssia | `OrbOfDivines.esp\|0xF7507` | `middle` / `mage` / `proud` | `ignoreProposal`, `useNpcVoiceInMisc` | — | `LyssiaTypesOverride.json` | TangyTweaks |
-| **Mirai - the Girl with the Dragon Heart** | Mirai | `zMirai.esp\|0xD61` | `working` / `mage` / `independent` | `ignoreProposal`, `useNpcVoiceInMisc` | `zMirai.esp\|0xC528F` (*Mirai Marriage*, Stage `95`) | `MiraiTypesOverride.json`, `MiraiMarriageQuest.json` | TangyTweaks |
-| **M'rissi's Tails of Troubles** | M'rissi | `MrissiTailOfTroubles.esp\|0xAA19` | `working` / `ranger` / `romantic` | `ignoreProposal`, `useNpcVoiceInMisc` | `MrissiTailOfTroubles.esp\|0x30DCA3` (*Ceremonial Turmoil*, Stage `125`) | `MrissiTailsOfTroublesTypesOverride.json`, `MrissiTailsOfTroublesMarriageQuest.json` | TangyTweaks |
-| **Neiva Deep Water** | Neiva Deep Water | `Neiva_Deep_Water_Follower_1_Form.esp\|0x800` | `middle` / `mage` / `independent` | `ignoreProposal`, `useNpcVoiceInMisc` | `Neiva_Deep_Water_Follower_1_Form.esp\|0x2A7109` (*Neiva's Wedding*, Stage `250`) | `NeivaDeepWaterTypesOverride.json`, `NeivaDeepWaterMarriageQuest.json` | TangyTweaks |
-| **Remiel - Custom Voiced Dwemer Specialist** | Remiel | `HLIORemi.esp\|0x5900` | `working` / `craftsman` / `independent` | `ignoreProposal`, `useNpcVoiceInMisc` | — | `RemielDwemerSpecialistTypesOverride.json` | TangyTweaks |
-| **Serana Dialogue Add-On (SDA)** *(+ Dawnguard)* | Serana | `Dawnguard.esm\|0x2B74` | `rulers` / *auto* / *auto* | `ignoreProposal`, `useNpcVoiceInMisc` *(only when SDA or SDE Romance is installed)* | `SeranaDialogAddon.esp\|0xB2F967` (*A New Covenant*, Stage `25`) | `DawnguardRoyalFamilyTypesOverride.json`, `SeranaCustomMarriageOverride.json`, `SeranaSDAMarriageQuest.json` | TangyTweaks |
-| **Serana Dialogue Expansion (SDE — Romance)** *(+ Dawnguard)* | Serana | `Dawnguard.esm\|0x2B74` | `rulers` / *auto* / *auto* | `ignoreProposal`, `useNpcVoiceInMisc` *(only when SDA or SDE Romance is installed)* | `SeranaDialogueExpansion - Romance.esp\|0xB2F967` (*Ambivalence*, Stage `25`) | `DawnguardRoyalFamilyTypesOverride.json`, `SeranaCustomMarriageOverride.json`, `SeranaSDEMarriageQuest.json` | TangyTweaks |
-| **Sofia - The Funny Fully Voiced Follower** | Sofia | `SofiaFollower.esp\|0x12C4` | `poverty` / `warrior` / `proud` | `ignoreProposal`, `useNpcVoiceInMisc` | `SofiaFollower.esp\|0x5167F` (*Sofia's Wedding*, Stage `200`) | `SofiaFunnyFollowerTypesOverride.json`, `SofiaFunnyFollowerMarriageQuest.json` | TangyTweaks |
-| **Song of the Green (Auri Follower)** | Auri | `018Auri.esp\|0xD63` | `working` / `ranger` / `independent` | — | — | `AuriTypesOverride.json` | TangyTweaks |
-| **Val Serano** | Val Serano | `AX ValSerano.esp\|0xAA0F` | `outcast` / `rogue` / `romantic` | `ignoreProposal`, `useNpcVoiceInMisc` | `AX ValSerano.esp\|0x9B2444` (*Val Serano's Wedding*, Stage `130`) | `ValSeranoTypesOverride.json`, `ValSeranoMarriageQuest.json` | TangyTweaks |
-| **Vilja in Skyrim** | Vilja | `EMCompViljaSkyrim.esp\|0xD67` | `working` / `craftsman` / `romantic` | `ignoreProposal`, `useNpcVoiceInMisc` | `EMCompViljaSkyrim.esp\|0x4391` (*Vilja Romance / Wedding*, Stage `104`) | `ViljaInSkyrimTypesOverride.json`, `ViljaInSkyrimMarriageQuest.json` | TangyTweaks |
+| **A Serious Wedding - Teldryn Sero Marriage Mod** | Teldryn Sero | `Dragonborn.esm\|0x038560` | *auto* | `ignoreProposal` *(when `TSR_MarryTeldrynSero.esp` active)* | `TSR_MarryTeldrynSero.esp\|0x005901` (*A Serious Wedding*, Stages `80, 130` $\rightarrow$ `Married`) | `TeldrynSeroSeriousWeddingTypesOverride.json`, `TeldrynSeroSeriousWeddingMarriageQuest.json` | MiskatonicUniv |
+| **Aniya - A Custom Voiced Follower** | Aniya | `Aniya Follower.esp\|0x59D8` | `wealthy` / `warrior` / `romantic` | `ignoreProposal`, `useNpcVoiceInMisc` | `Aniya Follower.esp\|0x44EFCB` (*Bound in Love*, Stage `30` $\rightarrow$ `Married`) | `AniyaTypesOverride.json`, `AniyaMarriageQuest.json` | TangyTweaks |
+| **Astrid - Heart of Ice** | Astrid | `SM_Astrid.esp\|0x5900` | `working` / `warrior` / `proud` | `ignoreProposal`, `useNpcVoiceInMisc` | `SM_Astrid.esp\|0x084440` (*Forever Together*, Stages `80, 100, 200, 300` $\rightarrow$ `Married`) | `AstridHeartOfIceTypesOverride.json`, `AstridHeartOfIceMarriageQuest.json` | TangyTweaks |
+| **Bjorn - Fully Voiced Follower** | Bjorn | `dg04bjornfollower.esp\|0x00AA00` | *auto* | `ignoreProposal`, `useNpcVoiceInMisc` | `dg04bjornfollower.esp\|0xCD21E6` (*Bjorn Marriage*, Stage `110` $\rightarrow$ `Married`) | `BjornTypesOverride.json`, `BjornMarriageQuest.json` | MiskatonicUniv |
+| **For The Love Of Babette** | Grown-up Babette | `OPBabette.esp\|0x07F116` | `middle` / `rogue` / `romantic` | `useNpcVoiceInMisc` | `OPBabette.esp\|0x42AA37` (*Becoming a Couple*, Stage `71` $\rightarrow$ `Dating`; unlocks vanilla/MARAS marriage) | `ForTheLoveOfBabetteTypesOverride.json`, `ForTheLoveOfBabetteMarriageQuest.json` | TangyTweaks & MiskatonicUniv |
+| **Helgen Reborn** | Cienna | `Helgen Reborn.esp\|0x00D4DE` | *auto* | `ignoreProposal`, `useNpcVoiceInMisc` | `Helgen Reborn.esp\|0x0EA35B` (*BalokCiennaQuest*, Stage `180` $\rightarrow$ `Married`) | `HelgenRebornCiennaTypesOverride.json`, `HelgenRebornCiennaMarriageQuest.json` | TangyTweaks & MiskatonicUniv |
+| **Kaidan 2 (AIO + Immersive Features)** | Kaidan | `0Kaidan.esp\|0x2F9A` | `working` / `warrior` / `independent` | `ignoreProposal`, `useNpcVoiceInMisc` | `0Kaidan.esp\|0x217E07` (*Small*, `30`), `0x23A8BD` (*Big*, `30`)<br>`Kaidan - Immersive Features.esp\|0xEC87C` (*Big - IF*, `30`), `0x46DB25` (*Big - WR*, `30`) $\rightarrow$ `Married` | `Kaidan2TypesOverride.json`, `Kaidan2MarriageQuest.json` | TangyTweaks |
+| **Kaidan Revoiced - Community Expansion (KRCE)** | Kaidan | `KW-Kaidan.esp\|0x2F9A` | `working` / `warrior` / `independent` | `ignoreProposal`, `useNpcVoiceInMisc` | `KW-Kaidan.esp\|0x17F821` (*Small*, `50`), `0x17F824` (*Big*, `50`) $\rightarrow$ `Married` | `KaidanKRCETypesOverride.json`, `KaidanKRCEMarriageQuest.json` | TangyTweaks |
+| **Karla Raven** | Karla Raven | `CSV_KarlaRaven.esp\|0x005900` | `outcast` / `warrior` / *auto* | `ignoreProposal`, `useNpcVoiceInMisc` | `CSV_KarlaRaven.esp\|0x0662BC` (*RAVN_ConversationQuest*): `onTopicInfo:0x06633F:end` & `onGlobal:0x066530>=1` $\rightarrow$ `Married` | `KarlaRavenTypesOverride.json`, `KarlaRavenMarriageQuest.json` | TangyTweaks & MiskatonicUniv |
+| **Karla Raven** | The Revenant | `CSV_KarlaRaven.esp\|0x0F9B40` | `outcast` / `warrior` / *auto* | `ignoreProposal`, `useNpcVoiceInMisc` | — | `KarlaRavenTypesOverride.json` | TangyTweaks & MiskatonicUniv |
+| **Katria Follower** | Katria | `Katria.esp\|0x002F9A` | `nobles` / `ranger` / *auto* | `ignoreProposal`, `useNpcVoiceInMisc` | `Katria.esp\|0x25C1A8` (*OL11RelationshipMarriage*, Stage `100` $\rightarrow$ `Married`) | `KatriaTypesOverride.json`, `KatriaMarriageQuest.json` | TangyTweaks & MiskatonicUniv |
+| **Lilissa the Druid** | Lilissa | `LilissaDruidFollower.esp\|0x003DEB` | `religious` / `mage` / *auto* | `ignoreProposal`, `useNpcVoiceInMisc` | `LilissaDruidFollower.esp\|0x0AB045` (*Lilissa Marriage*, Stage `20` $\rightarrow$ `Married`) | `LilissaDruidTypesOverride.json`, `LilissaDruidMarriageQuest.json` | MiskatonicUniv |
+| **Marvellous Mirabelle** | Mirabelle Ervine | `Skyrim.esm\|0x01C1A0` | *auto* | `ignoreProposal` *(when `nwsMirabelleFollower.esp` active)* | `nwsMirabelleFollower.esp\|0x000D67` (*nwsMirabelleFollower*): `onTopicInfo:0x01B318:end` (*nwsMirabelleMarriageDone*) $\rightarrow$ `Married` | `MarvellousMirabelleTypesOverride.json`, `MarvellousMirabelleMarriageQuest.json` | TangyTweaks & MiskatonicUniv |
+| **Mirai - the Girl with the Dragon Heart** | Mirai | `zMirai.esp\|0xD61` | `working` / `mage` / `independent` | `ignoreProposal`, `useNpcVoiceInMisc` | `zMirai.esp\|0xC528F` (*The First and the Last*, Stages `95, 110` $\rightarrow$ `Married`) | `MiraiTypesOverride.json`, `MiraiMarriageQuest.json` | TangyTweaks |
+| **Morgaine Custom Voiced Follower** | Morgaine | `Morgaine Custom voiced follower.esp\|0x0C0E98` | `wealthy` / `mage` / *auto* | `ignoreProposal`, `useNpcVoiceInMisc` | `Morgaine Custom voiced follower.esp\|0x1C1D7C` (*Morgaine Marriage*, Stage `30` $\rightarrow$ `Married`) | `MorgaineTypesOverride.json`, `MorgaineMarriageQuest.json` | MiskatonicUniv |
+| **M'rissi's Tails of Troubles** | M'rissi | `MrissiTailOfTroubles.esp\|0xAA19` | `working` / `ranger` / `romantic` | `ignoreProposal`, `useNpcVoiceInMisc` | `MrissiTailOfTroubles.esp\|0x30DCA3` (*Ceremonial Turmoil*, Stage `125` $\rightarrow$ `Married`) | `MrissiTailsOfTroublesTypesOverride.json`, `MrissiTailsOfTroublesMarriageQuest.json` | TangyTweaks |
+| **Neiva Deep Water** | Neiva Deep Water | `Neiva_Deep_Water_Follower_1_Form.esp\|0x800` | `middle` / `mage` / `independent` | `ignoreProposal`, `useNpcVoiceInMisc` | `Neiva_Deep_Water_Follower_1_Form.esp\|0x2A7109` (*Neiva's Wedding*, Stage `250` $\rightarrow$ `Married`) | `NeivaDeepWaterTypesOverride.json`, `NeivaDeepWaterMarriageQuest.json` | TangyTweaks |
+| **Recorder - Standalone Fully Voiced Follower** | Recorder | `Recorder Follower Base.esp\|0x000D70` | `working` / `orator` / *auto* | `ignoreProposal`, `useNpcVoiceInMisc` | `Recorder Follower Base.esp\|0x016367` (*PPRecorderMarriageQuest*, Stage `20` $\rightarrow$ `Married`) | `RecorderTypesOverride.json`, `RecorderMarriageQuest.json` | TangyTweaks & MiskatonicUniv |
+| **Sa'chil - Custom Voiced Khajiit Follower** | Sa'chil | `SU04SachilFollower.esp\|0x02B025` | `working` / `rogue` / *auto* | `ignoreProposal`, `useNpcVoiceInMisc` | `SU04SachilFollower.esp\|0xB4F743` (*Sa'chil Marriage*, Stages `40, 100` $\rightarrow$ `Married`) | `SachilTypesOverride.json`, `SachilMarriageQuest.json` | MiskatonicUniv |
+| **Serana Dialogue Add-On (SDA)** *(+ Dawnguard)* | Serana | `Dawnguard.esm\|0x2B74` | `rulers` / *auto* / *auto* | `ignoreProposal`, `useNpcVoiceInMisc` *(when SDA or SDE Romance active)*<br>`polygamyBlockedPlayerFactions`: `SeranaDialogAddon.esp\|0xBE5DB6` | `SeranaDialogAddon.esp\|0xB2F967` (*A New Covenant*, Stage `25` $\rightarrow$ `Married`) | `DawnguardRoyalFamilyTypesOverride.json`, `SeranaCustomMarriageOverride.json`, `SeranaSDAMarriageQuest.json` | TangyTweaks & MiskatonicUniv |
+| **Serana Dialogue Expansion (SDE — Romance)** *(+ Dawnguard)* | Serana | `Dawnguard.esm\|0x2B74` | `rulers` / *auto* / *auto* | `ignoreProposal`, `useNpcVoiceInMisc` *(when SDA or SDE Romance active)* | `SeranaDialogueExpansion - Romance.esp\|0x17230E` (*Ambivalence* ESP/Backported, Stage `25`), `0x000198` (*Ambivalence* ESL, Stage `25`) $\rightarrow$ `Married` | `DawnguardRoyalFamilyTypesOverride.json`, `SeranaCustomMarriageOverride.json`, `SeranaSDEMarriageQuest.json` | TangyTweaks |
+| **Sofia - The Funny Fully Voiced Follower** | Sofia | `SofiaFollower.esp\|0x12C4` | `poverty` / `warrior` / `proud` | `ignoreProposal`, `useNpcVoiceInMisc` | `SofiaFollower.esp\|0x5167F` (*Sofia's Wedding*, Stage `200` $\rightarrow$ `Married`) | `SofiaFunnyFollowerTypesOverride.json`, `SofiaFunnyFollowerMarriageQuest.json` | TangyTweaks |
+| **The Brotherhood of Old** | Vala Amatius | `The Brotherhood of Old.esp\|0x00ED35` | `wealthy` / `rogue` / *auto* | `ignoreProposal`, `useNpcVoiceInMisc` | `The Brotherhood of Old.esp\|0x0DA361` (*TBOValaMarriageWedding*, Stage `100` $\rightarrow$ `Married`) | `BrotherhoodOfOldValaTypesOverride.json`, `BrotherhoodOfOldValaMarriageQuest.json` | MiskatonicUniv |
+| **The Frozen Heart** | Othriel | `ksws07_quest.esm\|0x002039` | `nobles` / *auto* / *auto* | `ignoreProposal`, `useNpcVoiceInMisc` | `ksws07_quest.esm\|0x000E83` (*ksws07UtilityQuest*): `onTopicInfo:0x002481:begin` & `onGlobal:0x002483>=1` $\rightarrow$ `Married` | `FrozenHeartOthrielTypesOverride.json`, `FrozenHeartOthrielMarriageQuest.json` | TangyTweaks & MiskatonicUniv |
+| **The Iceheart Sisters** | Anja | `CS_TheIceheartSisters.esp\|0x000811` | `middle` / `mage` / *auto* | `ignoreProposal`, `useNpcVoiceInMisc` | `CS_TheIceheartSisters.esp\|0x066528` (*Anja Romance / Marriage*, Stage `50` $\rightarrow$ `Married`) | `IceheartSistersTypesOverride.json`, `IceheartSistersMarriageQuest.json` | TangyTweaks & MiskatonicUniv |
+| **The Iceheart Sisters** | Kelsa | `CS_TheIceheartSisters.esp\|0x00101D` | `middle` / `warrior` / *auto* | `ignoreProposal`, `useNpcVoiceInMisc` | `CS_TheIceheartSisters.esp\|0x084B2B` (*Kelsa Romance / Marriage*, Stage `50` $\rightarrow$ `Married`) | `IceheartSistersTypesOverride.json`, `IceheartSistersMarriageQuest.json` | TangyTweaks & MiskatonicUniv |
+| **Thogra gra-Mugur** | Thogra gra-Mugur | `DK_Thogra.esp\|0x000812` | `working` / `warrior` / *auto* | `ignoreProposal`, `useNpcVoiceInMisc` | `DK_Thogra.esp\|0x1F0E0E` (*Temple of Mara*, Stage `100`), `0x232B5A` (*Orcish Ceremony*, Stage `100`) $\rightarrow$ `Married` | `ThograTypesOverride.json`, `ThograMarriageQuest.json` | TangyTweaks & MiskatonicUniv |
+| **Val Serano** | Val Serano | `AX ValSerano.esp\|0xAA0F` | `outcast` / `rogue` / `romantic` | `ignoreProposal`, `useNpcVoiceInMisc` | `AX ValSerano.esp\|0x9B2444` (*Making an Honest Man of Him*, Stages `50, 130` $\rightarrow$ `Married`) | `ValSeranoTypesOverride.json`, `ValSeranoMarriageQuest.json` | TangyTweaks |
+| **Vayne - Custom Voiced Follower** | Vayne | `CSV_Vayne.esp\|0x000807` | `outcast` / `rogue` / *auto* | `ignoreProposal`, `useNpcVoiceInMisc` | `CSV_Vayne.esp\|0x000835` (*Vayne_CSVP_Romance*): `onTopicInfo:0x0008B3:end` & `onGlobal:0x000833>=1` $\rightarrow$ `Married` | `VayneTypesOverride.json`, `VayneMarriageQuest.json` | TangyTweaks & MiskatonicUniv |
+| **Vilja in Skyrim** | Vilja | `EMCompViljaSkyrim.esp\|0xD67` | `working` / `craftsman` / `romantic` | `ignoreProposal`, `useNpcVoiceInMisc` | `EMCompViljaSkyrim.esp\|0x4391` (*Vilja Romance / Wedding*, Stage `104` $\rightarrow$ `Married`) | `ViljaInSkyrimTypesOverride.json`, `ViljaInSkyrimMarriageQuest.json` | TangyTweaks |
+| **Your Choices Matter - Dark Brotherhood** | Astrid | `Skyrim.esm\|0x01BDB4` | *auto* | `ignoreProposal` *(when `ww_AlternateDBEnding.esp` active)* | `ww_AlternateDBEnding.esp\|0x027F96` (*A Shrouded Wedding*, Stage `30` $\rightarrow$ `Married`) | `YourChoiceMattersAstridTypesOverride.json`, `YourChoiceMattersAstridMarriageQuest.json` | TangyTweaks & MiskatonicUniv |
+
+---
+
+## 2. Follower & NPC Archetype / Proposal-Gating Overrides
+
+Mods that either use vanilla `RelationshipMarriage` (often unlocked dynamically via affinity/quest progression) or use M.A.R.A.S's own proposal system directly (`spousesTypes/*.json` only):
+
+| Mod | NPC | NPC FormKey | Archetype (`Social` / `Skill` / `Temperament`) | Compatibility Flags | Patch File | Author |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Authentic Sinding Follower** | Sinding | `Skyrim.esm\|0x0136AC` | `working` / `warrior` / `romantic` | *(when `AuthenticSindingFollower.esp` active)* | `AuthenticSindingTypesOverride.json` | MiskatonicUniv |
+| **Caesia Follower** | Caesia | `CaesiaFollower.esp\|0x000D62` | `nobles` / *auto* / *auto* | — | `CaesiaTypesOverride.json` | MiskatonicUniv |
+| **Dawnguard** *(Official DLC)* | Harkon | `Dawnguard.esm\|0x3BA8` | `rulers` / *auto* / *auto* | — | `DawnguardRoyalFamilyTypesOverride.json` | TangyTweaks |
+| **Dawnguard** *(Official DLC)* | Valerica | `Dawnguard.esm\|0x3B8B` | `rulers` / *auto* / *auto* | — | `DawnguardRoyalFamilyTypesOverride.json` | TangyTweaks |
+| **Death Consumes All** | Livia | `Death Consumes All.esp\|0xD62` | `nobles` / `warrior` / `proud` | `ignoreProposal`, `useNpcVoiceInMisc` | `LiviaDeathConsumesAllTypesOverride.json` | TangyTweaks |
+| **Hidden Gems - Eris Ashore** | Eris | `Skyrim.esm\|0x0AF522` | *auto* | `ignoreProposal` *(when `HGErisAshore.esp` active)* | `HiddenGemsTypesOverride.json` | TangyTweaks & MiskatonicUniv |
+| **Hidden Gems - Lovely Luaffyn** | Luaffyn | `Skyrim.esm\|0x047CAD` | *auto* | `ignoreProposal` *(when `HGLovelyLuaffyn.esp` active)* | `HiddenGemsTypesOverride.json` | TangyTweaks & MiskatonicUniv |
+| **Hidden Gems - Saving Alva** | Alva | `HGSavingAlva.esp\|0x005900` *(ESP)*<br>`HGSavingAlva.esp\|0x000000` *(ESL)* | `nobles` / `rogue` / *auto* | `ignoreProposal` | `HiddenGemsTypesOverride.json` | TangyTweaks & MiskatonicUniv |
+| **Lyssia** | Lyssia | `OrbOfDivines.esp\|0xF7507` | `middle` / `mage` / `proud` | `ignoreProposal`, `useNpcVoiceInMisc` | `LyssiaTypesOverride.json` | TangyTweaks |
+| **MEI - Maven Elenwen Ingun** | Elenwen | `MEI - Maven Elenwen Ingun.esp\|0x000997` | `nobles` / `mage` / *auto* | — | `MEIElenwenTypesOverride.json` | MiskatonicUniv |
+| **Melana the War Maiden** | Melana | `DZ08_Melana.esp\|0x000D61` | *auto* / `warrior` / `romantic` | — | `MelanaTypesOverride.json` | MiskatonicUniv |
+| **Miraak - Dragonborn Follower SE** | Miraak | `MiraakFollower.esp\|0x0036C9` | `rulers` / `orator` / `proud` | — | `MiraakFollowerTypesOverride.json` | MiskatonicUniv |
+| **Nether's Duo - Amaniri and Neranith** | Amaniri | `NWS_Amaniri.esp\|0x000800` | `middle` / `rogue` / `proud` | — | `NetherFollowersTypesOverride.json` | MiskatonicUniv |
+| **Nether's Duo - Amaniri and Neranith** | Neranith | `NWS_Amaniri.esp\|0x000A97` | `middle` / `rogue` / `independent` | — | `NetherFollowersTypesOverride.json` | MiskatonicUniv |
+| **Nether's Elana** | Elana | `NWS_Elana.esp\|0x000800` | `outcast` / `mage` / `romantic` | — | `NetherFollowersTypesOverride.json` | MiskatonicUniv |
+| **Nether's Jen and Kat** | Jen (Jenna) | `nwsJennaFollower.esp\|0x000800` | `middle` / `warrior` / `romantic` | — | `NetherFollowersTypesOverride.json` | MiskatonicUniv |
+| **Nether's Jen and Kat** | Kat (Katya) | `nwsJennaFollower.esp\|0x20592F` | `middle` / `warrior` / `independent` | — | `NetherFollowersTypesOverride.json` | MiskatonicUniv |
+| **Nether's Ninara** | Ninara | `NWS_Nina.esp\|0x00080A` | `middle` / `warrior` / *auto* | — | `NetherFollowersTypesOverride.json` | MiskatonicUniv |
+| **Remiel - Custom Voiced Dwemer Specialist** | Remiel | `HLIORemi.esp\|0x5900` | `working` / `craftsman` / `independent` | `ignoreProposal`, `useNpcVoiceInMisc` | `RemielDwemerSpecialistTypesOverride.json` | TangyTweaks |
+| **Selina (CFE / ColdSun)** | Selina | `CK_Selina_Follower.esp\|0x000808` | `middle` / `mage` / *auto* | *(see FDE Selina below for `ignoreProposal`)* | `SelinaTypesOverride.json` | TangyTweaks & MiskatonicUniv |
+| **Song of the Green (Auri Follower)** | Auri | `018Auri.esp\|0xD63` | `working` / `ranger` / `independent` | — | `AuriTypesOverride.json` | TangyTweaks |
+| **The Welkynar Knight** | Nirenoore | `ksws04_quest.esp\|0x000800` | `nobles` / `warrior` / *auto* | `ignoreProposal`, `useNpcVoiceInMisc` | `WelkynarKnightNirenooreTypesOverride.json` | TangyTweaks & MiskatonicUniv |
+
+---
+
+## 3. Follower Dialogue Expansion (FDE) Romance Modules
+
+All 16 supported FDE modules live in `FollowerDialogueExpansionTypesOverride.json` (*Author: TangyTweaks & MiskatonicUniv*). Each entry gates on its matching `FDE *.esp` via `requiredPlugins` and applies `ignoreProposal: true` so the FDE romance progression unlocks vanilla `RelationshipMarriage` cleanly:
+
+| FDE Module (`requiredPlugins`) | NPC | NPC FormKey | Extra Overrides |
+| :--- | :--- | :--- | :--- |
+| `FDE Aranea.esp` | Aranea Ienith | `Skyrim.esm\|0x028AD0` | — |
+| `FDE Borgakh.esp` | Borgakh the Steel Heart | `Skyrim.esm\|0x019959` | — |
+| `FDE Calder.esp` | Calder | `Skyrim.esm\|0x0A2C90` | — |
+| `FDE Camilla.esp` | Camilla Valerius | `Skyrim.esm\|0x01347B` | — |
+| `FDE Elisif.esp` | Elisif the Fair | `Skyrim.esm\|0x01326A` | — |
+| `FDE Erik.esp` | Erik the Slayer | `Skyrim.esm\|0x065657` | — |
+| `FDE Fura.esp` | Fura Bloodmouth | `Dawnguard.esm\|0x003363` | — |
+| `FDE Jenassa.esp` | Jenassa | `Skyrim.esm\|0x0B9982` | — |
+| `FDE Lisette.esp` | Lisette | `Skyrim.esm\|0x013297` | — |
+| `FDE Marcurio.esp` | Marcurio | `Skyrim.esm\|0x0B9980` | — |
+| `FDE Mjoll.esp` | Mjoll the Lioness | `Skyrim.esm\|0x01336B` | — |
+| `FDE Olfina.esp` | Olfina Gray-Mane | `Skyrim.esm\|0x013B9B` | — |
+| `FDE Rayya.esp` | Rayya | `HearthFires.esm\|0x005215` | — |
+| `FDE Saadia.esp` | Saadia | `Skyrim.esm\|0x013BA2` | `social: nobles` |
+| `FDE Selina.esp` | Selina | `CK_Selina_Follower.esp\|0x000808` | *(archetype via `SelinaTypesOverride.json`)* |
+| `FDE Senna.esp` | Senna | `Skyrim.esm\|0x0133B7` | — |
+
+---
 
 > [!TIP]
 > **Want to add a patch for another follower?** See [Advanced Configuration & Modding](../modder/ADVANCED_CONFIGURATION_AND_MODDING.md) and [Quest Event Tracker](../modder/QUEST_TRACKER.md) for JSON schemas (`spousesTypes/*.json` and `questEvents/*.json`).

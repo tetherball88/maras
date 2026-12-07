@@ -1,11 +1,11 @@
 {
   "__metaInfo": {
     "description": "Integration with Your Choices Matter - Dark Brotherhood (Astrid) custom marriage quest",
-    "author": "MiskatonicUniv"
+    "author": "TangyTweaks & MiskatonicUniv"
   },
-  "__formData|ww_AlternateDBEnding.esp|0x028A7E": {
-    "comment": "Astrid Marriage (Your Choices Matter)",
-    "onStageChange:25": [
+  "__formData|ww_AlternateDBEnding.esp|0x027F96": {
+    "comment": "A Shrouded Wedding (Astrid Marriage)",
+    "onStageChange:30": [
       "promoteToStatus:__formData|Skyrim.esm|0x01BDE8:Married"
     ]
   }

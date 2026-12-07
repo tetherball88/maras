@@ -1,11 +1,11 @@
 {
   "__metaInfo": {
-    "description": "Integration with Marvellous Mirabelle custom marriage quest",
-    "author": "MiskatonicUniv"
+    "description": "Integration with Marvellous Mirabelle custom marriage ceremony",
+    "author": "TangyTweaks & MiskatonicUniv"
   },
-  "__formData|nwsMirabelleFollower.esp|0x01C8B9": {
-    "comment": "Mirabelle Ervine Marriage",
-    "onStageChange:40": [
+  "__formData|nwsMirabelleFollower.esp|0x000D67": {
+    "comment": "Mirabelle Ervine Marriage (nwsMirabelleMarriageDone)",
+    "onTopicInfo:__formData|nwsMirabelleFollower.esp|0x01B318:end": [
       "promoteToStatus:__formData|Skyrim.esm|0x01C1B9:Married"
     ]
   }

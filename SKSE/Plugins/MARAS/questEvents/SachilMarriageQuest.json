@@ -5,6 +5,9 @@
   },
   "__formData|SU04SachilFollower.esp|0xB4F743": {
     "comment": "Sa'chil Marriage",
+    "onStageChange:40": [
+      "promoteToStatus:__formData|SU04SachilFollower.esp|0x1EE316:Married"
+    ],
     "onStageChange:100": [
       "promoteToStatus:__formData|SU04SachilFollower.esp|0x1EE316:Married"
     ]
