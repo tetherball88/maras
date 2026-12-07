@@ -1,34 +1,42 @@
-# customCategory: TTM_CategoryRelationship
+version: 2
 name: ResolveAffair
-description: "{{render_template(\"maras_actions/maras_action_resolve_affair\")}}"
+category: relationships
+label: resolve exposed affair
+summary: "Settle an exposed affair by reconciling, opening the relationship, or breaking up."
+description: |-
+  {% set speakingNpc = decnpc(npc.UUID) %}
+  Fire ONLY when {{ speakingNpc.name }} explicitly states or settles right now in this reply how their primary relationship will proceed after an already-exposed affair with the chosen partner.
+  Do NOT fire while they are still arguing, demanding explanations, venting anger without choosing an outcome, deferring the decision ("I need time to think"), or issuing conditional ultimatums without declaring a final resolution.
 questEditorId: TTM_MainController
 scriptName: TTM_Actions
 executionFunctionName: ResolveAffair
 parameterMapping:
   - type: speaker
     name: akActor
-    description: Speaker Actor parameter (cheater or victim declaring resolution)
   - type: dynamic
-    name: partnerName
-    description: Display name of the partner to resolve the affair with.
-    useNearbyActors: false
-  - type: dynamic
-    name: affairPartnerName
-    description: Display name of the third-party affair partner involved.
-    useNearbyActors: false
+    name: affairKey
+    slot: affair
+    kind: choice
+    choicesFrom: ttm_resolve_affair_choices(npc.UUID)
+    description: Specific exposed affair and partner being resolved.
   - type: dynamic
     name: resolution
-    description: Chosen resolution outcome ('confronted', 'allowed', or 'breakup').
-    useNearbyActors: false
-  - type: dynamic
-    name: reasoning
-    description: Explain your decision in first person. 1 short sentence.
-    useNearbyActors: false
+    slot: resolution
+    kind: choice
+    choices:
+      confronted: Cheater agrees to cut all ties with the affair partner and reconcile exclusively with their primary partner.
+      allowed: Primary partner forgives or permits the secondary relationship, mutually transitioning the relationship into an open relationship.
+      breakup: Either party declares the betrayal unforgivable and ends the primary relationship (breakup or divorce).
+    description: Concrete outcome chosen to settle the exposed affair.
+risk: high
+minConfidence: 0.80
+focusWhen: true
+group: maras_affair_drama
+exclusive: true
 enabled: true
 eligibilityRules:
   - conditions:
-      - decoratorName: ttm_get_resolve_affair_candidates
+      - decoratorName: ttm_resolve_affair_choices
         arguments:
           - currentActor
-        comparisonOperator: "!="
-        expectedValue: ""
+        comparisonOperator: is_not_empty

@@ -1,26 +1,40 @@
-customCategory: TTM_CategoryRelationship
+version: 2
 name: ProposeDating
-description: "{{render_template(\"maras_actions/maras_action_propose_dating\")}}"
+category: relationships
+label: propose dating
+summary: 'Propose dating{% set e = ttm_get_lovers_becoming_ex(npc.UUID) %}{% if e != "" %}—will end lover ties ({{ e }}){% endif %}.'
+description: |-
+  {% set speakingNpc = decnpc(npc.UUID) %}
+  {% set loversBecomingEx = ttm_get_lovers_becoming_ex(npc.UUID) %}
+  Dating is a committed, semi-exclusive romantic relationship (being a couple or being together)—more emotionally serious than a casual lover arrangement and less formal than engagement. Dating is an independent relationship type and does not require prior lover status or eventual marriage.
+  {% if loversBecomingEx != "" %}
+  NOTE: {{ speakingNpc.name }} currently has casual lover(s) ({{ loversBecomingEx }}); starting this dating relationship will end those lover arrangements (they become ex-lovers).
+  {% endif %}
+  Fire ONLY when {{ speakingNpc.name }} explicitly asks or proposes right now in this reply to become a romantic couple / start dating the chosen partner (direct address such as "be with me" or "let's be together" identifies the interlocutor).
+  Do NOT fire for casual flirting, compliments, physical attraction, hypotheticals, quotes, future conditions ("maybe someday after the war"), or proposals about becoming casual lovers or getting engaged.
 questEditorId: TTM_MainController
 scriptName: TTM_Actions
 executionFunctionName: ProposeRelationshipChange
 parameterMapping:
   - type: speaker
     name: akActor
-    description: Speaker Actor parameter (triggering entity)
   - type: dynamic
-    name: partner
-    description: Display name of the actor you are proposing to.
-    useNearbyActors: false
+    name: partnerKey
+    slot: partner
+    kind: choice
+    choicesFrom: ttm_propose_dating_choices(npc.UUID)
+    description: Eligible nearby actor to propose dating to.
   - type: static
-    name: targetStatus
+    name: suggestedStatus
     value: "dating"
+risk: medium
+minConfidence: 0.75
+group: maras_relationship_proposal
+exclusive: true
 enabled: true
 eligibilityRules:
   - conditions:
-      - decoratorName: ttm_get_propose_dating_candidates
+      - decoratorName: ttm_propose_dating_choices
         arguments:
           - currentActor
-        comparisonOperator: "!="
-        expectedValue: ""
-
+        comparisonOperator: is_not_empty

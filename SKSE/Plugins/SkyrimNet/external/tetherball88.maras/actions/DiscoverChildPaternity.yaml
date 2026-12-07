@@ -1,26 +1,31 @@
-# customCategory: TTM_CategoryRelationship
+version: 2
 name: DiscoverChildPaternity
-description: "{{render_template(\"maras_actions/maras_action_discover_child_paternity\")}}"
+category: relationships
+label: discover child paternity
+summary: "Record that you have learned or uncovered the truth about a child's or unborn baby's biological paternity."
+description: |-
+  {% set speakingNpc = decnpc(npc.UUID) %}
+  Fire ONLY when {{ speakingNpc.name }} explicitly realizes, learns, or confronts the truth right now in this reply about a child's or unborn baby's true biological parentage—either as a presumed father realizing the child/baby is NOT biologically his (from a confession, confrontation, or undeniable physical mismatch in a born child), or as a biological father realizing the child/baby IS biologically his.
+  CRITICAL SECRECY RULE: For any choice marked UNANNOUNCED, {{ speakingNpc.name }} has ZERO prior knowledge that the mother is pregnant. NEVER fire for an UNANNOUNCED choice unless the mother explicitly confessed or revealed the pregnancy and paternity truth during the current exchange.
+  Do NOT fire for vague suspicions, idle jokes, normal parenting talk, or when {{ speakingNpc.name }} has not actually uncovered or acknowledged the paternity truth in this turn.
 questEditorId: TTM_MainController
 scriptName: TTM_Actions
 executionFunctionName: DiscoverChildPaternity
 parameterMapping:
   - type: speaker
     name: akActor
-    description: Speaker Actor parameter (triggering entity, father discovering truth about child)
   - type: dynamic
-    name: childName
-    description: Display name of the child whose paternity truth is discovered/learned.
-    useNearbyActors: false
-  - type: dynamic
-    name: motherName
-    description: Display name of the mother of the child, if known.
-    useNearbyActors: false
+    name: discoveryKey
+    slot: discovery
+    kind: choice
+    choicesFrom: ttm_discover_child_paternity_choices(npc.UUID)
+    description: Specific child or unborn pregnancy whose true biological paternity the speaker just learned.
+risk: high
+minConfidence: 0.85
 enabled: true
 eligibilityRules:
   - conditions:
-      - decoratorName: ttm_get_discover_child_paternity_candidates
+      - decoratorName: ttm_discover_child_paternity_choices
         arguments:
           - currentActor
-        comparisonOperator: "!="
-        expectedValue: ""
+        comparisonOperator: is_not_empty

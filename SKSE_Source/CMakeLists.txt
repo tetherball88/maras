@@ -115,6 +115,7 @@ add_library(maras_domain_relationships STATIC
     modules/domain_relationships/src/GiftAndIntimacyRules.cpp
     modules/domain_relationships/src/AwwwRules.cpp
     modules/domain_relationships/src/DialogueAndActionRules.cpp
+    modules/domain_relationships/src/SkyrimNetActionKeys.cpp
     modules/domain_relationships/src/BonusesDomain.cpp
 )
 target_compile_features(maras_domain_relationships PUBLIC cxx_std_23)
@@ -376,6 +377,7 @@ target_link_libraries(maras_bridge_ui PRIVATE maras_app maras_engine)
 target_precompile_headers(maras_bridge_ui REUSE_FROM maras_pch_engine)
 
 add_library(maras_bridge_skyrimnet OBJECT
+    modules/bridge_skyrimnet/src/SkyrimNetActionChoices.cpp
     modules/bridge_skyrimnet/src/SkyrimNetApiLoader.cpp
     modules/bridge_skyrimnet/src/SkyrimNetDecisions.cpp
     modules/bridge_skyrimnet/src/SkyrimNetDecorators.cpp
