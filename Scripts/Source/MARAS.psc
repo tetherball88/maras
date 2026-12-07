@@ -1163,16 +1163,17 @@ int Function ApplyDialoguePromptEnd(Actor speaker, string promptKey) global nati
 ;/ Map divorce resolution decision ("reconcile" -> 100, "divorce" -> 200, else 0) /;
 int Function GetDivorceResolutionQuestStage(string decision) global native
 
-;/ Execute SkyrimNet YAML action handlers natively in C++ /;
-bool Function ExecuteProposeRelationshipAction(Actor akActor, Actor partner, string suggestedStatus) global native
-bool Function ExecuteConsiderRelationshipAction(Actor akActor, Actor partner, string decision, string status, string reasoning = "") global native
-bool Function ExecuteBreakupRelationshipAction(Actor akActor, string partnerName, string status, string reasoning = "") global native
-bool Function ExecuteSetOpenRelationshipAction(Actor akActor, Actor partner, bool isOpen, string reasoning = "") global native
-bool Function ExecuteRevealChildSecretAction(Actor akActor, string targetFather, string childName, string revealMode = "true_paternity") global native
-bool Function ExecuteDiscoverChildPaternityAction(Actor akActor, string childName, string motherName = "") global native
-bool Function ExecuteConfessAffairAction(Actor akActor, string victimName, string affairPartnerName, string reasoning = "") global native
-bool Function ExecuteExposeAffairAction(Actor akActor, string victimName, string cheaterName, string reasoning = "") global native
-bool Function ExecuteResolveAffairAction(Actor akActor, string partnerName, string affairPartnerName, string resolution, string reasoning = "") global native
+;/ Execute SkyrimNet Actions v2 handlers natively in C++ (FormID-backed choice keys) /;
+bool Function ExecuteProposeRelationshipAction(Actor akActor, string partnerKey, string suggestedStatus) global native
+bool Function ExecuteConsiderRelationshipAction(Actor akActor, string partnerKey, string decision, string status) global native
+bool Function ExecuteBreakupRelationshipAction(Actor akActor, string partnerKey, string status) global native
+bool Function ExecuteSetOpenRelationshipAction(Actor akActor, string partnerKey, bool isOpen) global native
+bool Function ExecuteAnnouncePregnancyAction(Actor akActor, string pregnancyKey) global native
+bool Function ExecuteRevealChildSecretAction(Actor akActor, string revealKey) global native
+bool Function ExecuteDiscoverChildPaternityAction(Actor akActor, string discoveryKey) global native
+bool Function ExecuteConfessAffairAction(Actor akActor, string affairKey) global native
+bool Function ExecuteExposeAffairAction(Actor akActor, string affairKey) global native
+bool Function ExecuteResolveAffairAction(Actor akActor, string affairKey, string resolution) global native
 
 ; ── Fertility Lifecycle Consolidation (FMR & Beeing Female NG) ─────────
 ;/ Handle conception registration, delivery batch init, and SkyrimNet/affection triggers /;

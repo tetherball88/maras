@@ -1,32 +1,48 @@
-customCategory: TTM_CategoryRelationship
+version: 2
 name: ConsiderLoverProposal
-description: "{{render_template(\"maras_actions/maras_action_consider_lover\")}}"
+category: relationships
+label: answer lover proposal
+summary: 'Accept or reject lovers{% set p = ttm_get_exclusive_main_partners(npc.UUID) %}{% if p != "" %}—cheats on {{ p }}{% endif %}.'
+description: |-
+  {% set speakingNpc = decnpc(npc.UUID) %}
+  {% set exclusivePartners = ttm_get_exclusive_main_partners(npc.UUID) %}
+  Lovers is a casual, recurring physical/sexual arrangement—NOT exclusive and less committed than dating.
+  {% if exclusivePartners != "" %}
+  WARNING: {{ speakingNpc.name }} is in an exclusive relationship with {{ exclusivePartners }}; accepting this lover proposal will count as cheating on them.
+  {% endif %}
+  Fire ONLY when someone explicitly proposed becoming recurring casual lovers with {{ speakingNpc.name }} and {{ speakingNpc.name }} clearly accepts or declines right now in this reply.
+  Do NOT fire if {{ speakingNpc.name }} is initiating the proposal, deferring ("ask me later"), responding to casual flirting or a single hookup without an ongoing arrangement, or answering a dating or marriage proposal.
 questEditorId: TTM_MainController
 scriptName: TTM_Actions
 executionFunctionName: ConsiderRelationshipChange
 parameterMapping:
   - type: speaker
     name: akActor
-    description: Speaker Actor parameter (triggering entity). Npc who is considering the proposal.
   - type: dynamic
-    name: partner
-    description: Display name of the actor who proposed to you.
-    useNearbyActors: false
+    name: partnerKey
+    slot: partner
+    kind: choice
+    choicesFrom: ttm_propose_lover_choices(npc.UUID)
+    description: Nearby actor who proposed becoming lovers.
   - type: dynamic
     name: decision
-    description: "'accept' or 'reject'"
+    slot: decision
+    kind: choice
+    choices:
+      accept: Speaker clearly agrees right now to become recurring casual lovers with the proposer.
+      reject: Speaker clearly declines or turns down the lover proposal right now.
+    description: Whether the speaker accepts or rejects the lover proposal.
   - type: static
-    name: targetStatus
+    name: status
     value: "lover"
-  - type: dynamic
-    name: reasoning
-    description: Explain your decision in first person. 1 short sentence.
+risk: medium
+minConfidence: 0.75
+group: maras_relationship_proposal
+exclusive: true
 enabled: true
 eligibilityRules:
   - conditions:
-      - decoratorName: ttm_get_propose_lover_candidates
+      - decoratorName: ttm_propose_lover_choices
         arguments:
           - currentActor
-        comparisonOperator: "!="
-        expectedValue: ""
-
+        comparisonOperator: is_not_empty

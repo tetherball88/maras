@@ -12,6 +12,7 @@
 #include "maras/domain/relationships/NpcTypeRules.h"
 #include "maras/domain/relationships/RelationshipRules.h"
 #include "maras/domain/relationships/RelationshipSettlementRules.h"
+#include "maras/domain/relationships/SkyrimNetActionKeys.h"
 #include "maras/domain/relationships/SpouseHierarchyRules.h"
 #include "maras/foundation/IRng.h"
 #include "maras/foundation/StringUtils.h"
@@ -2195,6 +2196,36 @@ namespace MARAS::Tests {
         MARAS_CHECK(!IsIntimateCheatingPairEligible(snapDisabled, closedSpouse, committedAggressor, ActorId::Player(), assaultThread));
         MARAS_CHECK(EvaluateIntimateThreadParticipants(snapDisabled, assaultThread, true, {}, &meta).cheatersCaughtMidAct.empty());
         MARAS_REQUIRE_EQ(EvaluateIntimateThreadParticipants(snapDisabled, playerThread, false, {}, &meta).playerIntimacyPartners.size(), std::size_t{ 1 });
+    }
+
+    MARAS_TEST(DomainRelationships, SkyrimNetActionKeys_ActorAndAffairRoundTrip) {
+        const ActorId player = ActorId::Player();
+        const ActorId lydia{ 0x000A2C94u };
+        const ActorId ysolda{ 0x0001A69Au };
+
+        MARAS_CHECK_EQ(FormatActorChoiceKey(player), std::string("0x00000014"));
+        MARAS_CHECK_EQ(FormatActorChoiceKey(lydia), std::string("0x000A2C94"));
+        MARAS_CHECK(FormatActorChoiceKey(ActorId{}).empty());
+
+        const auto parsedLydia = ParseActorChoiceKey("  0x000a2c94  ");
+        MARAS_REQUIRE(parsedLydia.has_value());
+        MARAS_CHECK_EQ(*parsedLydia, lydia);
+        MARAS_CHECK_EQ(*ParseActorChoiceKey("14"), player);
+        MARAS_CHECK(!ParseActorChoiceKey("").has_value());
+        MARAS_CHECK(!ParseActorChoiceKey("0x00000000").has_value());
+        MARAS_CHECK(!ParseActorChoiceKey("0xFF700001").has_value());
+        MARAS_CHECK(!ParseActorChoiceKey("0xFFFFFFFE").has_value());
+        MARAS_CHECK(!ParseActorChoiceKey("Lydia").has_value());
+
+        const std::string affairKey = FormatAffairChoiceKey(player, ysolda);
+        MARAS_CHECK_EQ(affairKey, std::string("0x00000014|0x0001A69A"));
+        const auto parsedAffair = ParseAffairChoiceKey(affairKey);
+        MARAS_REQUIRE(parsedAffair.has_value());
+        MARAS_CHECK_EQ(parsedAffair->primaryActor, player);
+        MARAS_CHECK_EQ(parsedAffair->secondaryActor, ysolda);
+        MARAS_CHECK(!ParseAffairChoiceKey("0x00000014|0x00000014").has_value());
+        MARAS_CHECK(!ParseAffairChoiceKey("0x00000014").has_value());
+        MARAS_CHECK(!ParseAffairChoiceKey("0x00000014|0x0001A69A|0x000A2C94").has_value());
     }
 
 }  // namespace MARAS::Tests

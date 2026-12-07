@@ -43,7 +43,7 @@ Nothing ruins a good soap opera faster than an AI spouse magically knowing you c
 
 ## 2. Conversational AI Actions: What NPCs Can Do in Chat 🗣️⚡
 
-With SkyrimNet, you don't have to click dialogue menus to change relationships. Based on how your conversation goes, **NPCs can trigger 18 real M.A.R.A.S actions on their own** (17 individual relationship/drama actions plus the `ManageRelationships` multi-action dispatcher)—both with **you** and with **other nearby NPCs**!
+With SkyrimNet, you don't have to click dialogue menus to change relationships. Based on how your conversation goes, **NPCs can trigger 19 real M.A.R.A.S Actions v2 on their own**—both with **you** and with **other nearby NPCs**!
 
 ### 💘 Starting & Advancing Romance (Two-Way Proposals!)
 - **When *You* Make a Move**: Flirt with an NPC, ask them out on a date, suggest becoming casual lovers, or propose marriage in voice/text chat! The NPC runs **`ConsiderLoverProposal`**, **`ConsiderDatingProposal`**, or **`ConsiderEngagementProposal`**, weighing their feelings, personality, and your Prestige before saying yes or turning you down!
@@ -52,7 +52,7 @@ With SkyrimNet, you don't have to click dialogue menus to change relationships. 
 ### 🔓 Opening, Closing & Ending Relationships
 - **Negotiating Open Relationships**: Talk your partner into opening up your relationship (`OpenRelationship`) or returning to exclusivity (`CloseRelationship`).
 - **Breakups & Divorces**: Push a partner too far in an argument—or tell them it's over—and they can end a casual fling (`BreakupLover`), dump you (`BreakupDating`), call off the wedding (`CallOffEngagement`), or **Divorce** you (`Divorce`) right in the middle of the conversation!
-- **Saving an Estranged Marriage (*"Marriage: The Last Word"*)**: When a spouse's affection drops into **Estranged (`0–24`)**, they'll confront you on the brink of divorce. With SkyrimNet, you have to genuinely apologize and win back their heart in roleplay—or watch them walk out!
+- **Saving an Estranged Marriage (*"Marriage: The Last Word"*)**: When a spouse's affection drops into **Estranged (`0–24`)**, they'll confront you on the brink of divorce. With SkyrimNet, you have to genuinely apologize and win back their heart in roleplay so they trigger **`ResolveEstrangedMarriage`** to reconcile—or watch them walk out!
 
 ### 🗡️ Confessing, Exposing & Resolving Affairs
 When someone is cheating, three dramatic actions can trigger in conversation:
@@ -60,8 +60,9 @@ When someone is cheating, three dramatic actions can trigger in conversation:
 2. **`ExposeAffair`**: The messy third-party paramour walks up to the betrayed spouse and **spills the beans** out of jealousy or spite! 😱
 3. **`ResolveAffair`**: Once an affair is out in the open, the couple hashes it out in conversation—ending with the cheater **dumping the affair partner**, the couple **opening the relationship**, or an immediate **breakup/divorce**!
 
-### 🍼 Paternity Bombshells in Conversation
-- **`RevealChildSecret`**: A mother carrying a secret baby can confess the truth to her deceived partner, to the real biological father, or to **both of them at once**!
+### 🍼 Pregnancy Announcements & Paternity Bombshells in Conversation
+- **`AnnouncePregnancy`**: A pregnant mother can break the news of an unannounced pregnancy to her partner while letting them believe the baby is theirs (keeping a secret biological father hidden).
+- **`RevealChildSecret`**: A mother carrying or raising a secret baby can confess the true biological father to her deceived partner, to the real biological father, or to **both of them at once**!
 - **`DiscoverChildPaternity`**: If a father starts asking questions—especially when the child has a **noticeable racial/physical difference** from the presumed dad—he can connect the dots and uncover the paternity secret right in dialogue!
 
 ### 🛡️ The "Decline & Explain Why" Button!

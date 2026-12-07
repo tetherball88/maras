@@ -8,6 +8,8 @@
 #include "maras/app/RelationshipUseCases.h"
 #include "maras/domain/lineage/PaternityActionRules.h"
 #include "maras/domain/relationships/DialogueAndActionRules.h"
+#include "maras/domain/relationships/SkyrimNetActionKeys.h"
+#include "maras/engine/ActorEngineUtils.h"
 #include "maras/engine/ActorService.h"
 #include "maras/engine/EngineLogging.h"
 #include "maras/engine/SpatialWorldIndex.h"
@@ -17,7 +19,6 @@
 #include "maras/foundation/StrongIds.h"
 
 #include <algorithm>
-#include <unordered_set>
 
 namespace MARAS::App {
 
@@ -139,10 +140,14 @@ namespace MARAS::App {
 
     void SkyrimNetActionCoordinator::ProposeRelationshipChange(
         RE::Actor* akActor,
-        RE::Actor* partner,
+        std::string partnerKey,
         std::string suggestedStatus,
         std::function<void(bool)> onComplete) {
-        if (!akActor || !partner) {
+        const auto parsedPartner = Domain::Relationships::ParseActorChoiceKey(partnerKey);
+        RE::Actor* partner = parsedPartner ? LookupActorSafe(parsedPartner->raw()) : nullptr;
+        if (!akActor || !partner || partner == akActor) {
+            MARAS_LOG_WARN("[SkyrimNetActionCoordinator] ProposeRelationshipChange({}): invalid actor or partnerKey '{}'",
+                           suggestedStatus, partnerKey);
             if (onComplete) {
                 onComplete(false);
             }
@@ -257,24 +262,25 @@ namespace MARAS::App {
 
     void SkyrimNetActionCoordinator::ConsiderRelationshipChange(
         RE::Actor* akActor,
-        RE::Actor* partner,
+        std::string partnerKey,
         std::string decision,
         std::string status,
-        std::string reasoning,
         std::function<void(bool)> onComplete) {
+        const auto parsedPartner = Domain::Relationships::ParseActorChoiceKey(partnerKey);
+        RE::Actor* partner = parsedPartner ? LookupActorSafe(parsedPartner->raw()) : nullptr;
         const RE::FormID akActorId = akActor ? akActor->GetFormID() : 0;
         const RE::FormID partnerId = partner ? partner->GetFormID() : 0;
-        MARAS_LOG_DEBUG("[SkyrimNetActionCoordinator] ConsiderRelationshipChange({}): {} ({:08X}) and {} ({:08X}) decision='{}' reasoning='{}'",
+        MARAS_LOG_DEBUG("[SkyrimNetActionCoordinator] ConsiderRelationshipChange({}): {} ({:08X}) and {} ({:08X}) decision='{}'",
                         status,
                         akActor ? ActorSvc::GetName(akActorId) : "None",
                         akActorId,
                         partner ? ActorSvc::GetName(partnerId) : "None",
                         partnerId,
-                        decision,
-                        reasoning);
+                        decision);
 
-        if (!akActor || !partner) {
-            MARAS_LOG_DEBUG("[SkyrimNetActionCoordinator] ConsiderRelationshipChange({}): invalid actor(s)", status);
+        if (!akActor || !partner || partner == akActor) {
+            MARAS_LOG_WARN("[SkyrimNetActionCoordinator] ConsiderRelationshipChange({}): invalid actor or partnerKey '{}'",
+                           status, partnerKey);
             if (onComplete) {
                 onComplete(false);
             }
@@ -384,20 +390,20 @@ namespace MARAS::App {
 
     void SkyrimNetActionCoordinator::BreakupRelationship(
         RE::Actor* akActor,
-        std::string partnerName,
+        std::string partnerKey,
         std::string status,
-        std::string reasoning,
         std::function<void(bool)> onComplete) {
         const RE::FormID akActorId = akActor ? akActor->GetFormID() : 0;
-        MARAS_LOG_DEBUG("[SkyrimNetActionCoordinator] BreakupRelationship({}): {} ({:08X}) with '{}' reasoning='{}'",
+        MARAS_LOG_DEBUG("[SkyrimNetActionCoordinator] BreakupRelationship({}): {} ({:08X}) partnerKey='{}'",
                         status,
                         akActor ? ActorSvc::GetName(akActorId) : "None",
                         akActorId,
-                        partnerName,
-                        reasoning);
+                        partnerKey);
 
-        const std::string_view trimmedPartner = StringUtils::TrimView(partnerName);
-        if (!akActor || trimmedPartner.empty()) {
+        const auto parsedPartner = Domain::Relationships::ParseActorChoiceKey(partnerKey);
+        if (!akActor || !parsedPartner) {
+            MARAS_LOG_WARN("[SkyrimNetActionCoordinator] BreakupRelationship({}): invalid actor or partnerKey '{}'",
+                           status, partnerKey);
             if (onComplete) {
                 onComplete(false);
             }
@@ -414,28 +420,21 @@ namespace MARAS::App {
             return;
         }
 
+        const RE::FormID partnerId = parsedPartner->raw();
         auto& relSvc = RelationshipUseCases::GetSingleton();
-        const auto partners = relSvc.GetPartners(akActorId, *requiredCurrent);
-        RE::FormID partnerId = 0;
-        RE::FormID caseInsensitiveMatch = 0;
-        for (const RE::FormID candId : partners) {
-            const std::string candName = ActorSvc::GetName(candId);
-            if (candName == partnerName) {
-                partnerId = candId;
-                break;
+        if (relSvc.GetRelationshipStatus(akActorId, partnerId) != *requiredCurrent) {
+            MARAS_LOG_WARN("[SkyrimNetActionCoordinator] BreakupRelationship({}): partner {:08X} does not have required status for {} ({:08X})",
+                           status, partnerId, ActorSvc::GetName(akActorId), akActorId);
+            if (onComplete) {
+                onComplete(false);
             }
-            if (caseInsensitiveMatch == 0 && StringUtils::CaseInsensitiveEquals(candName, trimmedPartner)) {
-                caseInsensitiveMatch = candId;
-            }
-        }
-        if (partnerId == 0) {
-            partnerId = caseInsensitiveMatch;
+            return;
         }
 
         RE::Actor* partnerActor = LookupActorSafe(partnerId);
-        if (partnerId == 0 || !partnerActor) {
-            MARAS_LOG_WARN("[SkyrimNetActionCoordinator] BreakupRelationship({}): no partner matching '{}' found for {} ({:08X})",
-                           status, partnerName, ActorSvc::GetName(akActorId), akActorId);
+        if (!partnerActor) {
+            MARAS_LOG_WARN("[SkyrimNetActionCoordinator] BreakupRelationship({}): partner {:08X} could not be resolved for {} ({:08X})",
+                           status, partnerId, ActorSvc::GetName(akActorId), akActorId);
             if (onComplete) {
                 onComplete(false);
             }
@@ -504,21 +503,23 @@ namespace MARAS::App {
 
     void SkyrimNetActionCoordinator::SetOpenRelationshipChange(
         RE::Actor* akActor,
-        RE::Actor* partner,
+        std::string partnerKey,
         bool isOpen,
-        std::string reasoning,
         std::function<void(bool)> onComplete) {
+        const auto parsedPartner = Domain::Relationships::ParseActorChoiceKey(partnerKey);
+        RE::Actor* partner = parsedPartner ? LookupActorSafe(parsedPartner->raw()) : nullptr;
         const RE::FormID akActorId = akActor ? akActor->GetFormID() : 0;
         const RE::FormID partnerId = partner ? partner->GetFormID() : 0;
-        MARAS_LOG_DEBUG("[SkyrimNetActionCoordinator] SetOpenRelationshipChange: {} ({:08X}) and {} ({:08X}) open={} reasoning='{}'",
+        MARAS_LOG_DEBUG("[SkyrimNetActionCoordinator] SetOpenRelationshipChange: {} ({:08X}) and {} ({:08X}) open={}",
                         akActor ? ActorSvc::GetName(akActorId) : "None",
                         akActorId,
                         partner ? ActorSvc::GetName(partnerId) : "None",
                         partnerId,
-                        isOpen,
-                        reasoning);
+                        isOpen);
 
-        if (!akActor || !partner) {
+        if (!akActor || !partner || partner == akActor) {
+            MARAS_LOG_WARN("[SkyrimNetActionCoordinator] SetOpenRelationshipChange: invalid actor or partnerKey '{}'",
+                           partnerKey);
             if (onComplete) {
                 onComplete(false);
             }
@@ -588,190 +589,149 @@ namespace MARAS::App {
             });
     }
 
-    bool SkyrimNetActionCoordinator::RevealChildSecret(
+    bool SkyrimNetActionCoordinator::AnnouncePregnancy(
         RE::Actor* akActor,
-        std::string_view targetFather,
-        std::string_view childName,
-        std::string_view revealMode) {
+        std::string_view pregnancyKey) {
         if (!akActor) {
             return false;
         }
 
         const RE::FormID akActorId = akActor->GetFormID();
-        MARAS_LOG_DEBUG("[SkyrimNetActionCoordinator] RevealChildSecret: {} ({:08X}) targetFather='{}' childName='{}' mode='{}'",
-                        ActorSvc::GetName(akActorId), akActorId, targetFather, childName, revealMode);
-
-        const auto directive = Domain::Lineage::ParsePaternityRevealDirective(targetFather, childName, revealMode);
-        RE::Actor* targetFatherActor = !directive.fatherLookupQuery.empty()
-                                           ? ResolveActorByName(directive.fatherLookupQuery)
-                                           : nullptr;
-        const RE::FormID targetFatherId = targetFatherActor ? targetFatherActor->GetFormID() : 0;
-
-        auto& paternitySvc = PaternityWorkflowCoordinator::GetSingleton();
-        auto& lineageSvc = LineageUseCases::GetSingleton();
-
-        RE::FormID filterFatherId = targetFatherId;
-        RE::FormID childID = paternitySvc.FindChildPaternitySecret(akActorId, filterFatherId, std::string(childName));
-        if (childID == 0 && filterFatherId != 0) {
-            filterFatherId = 0;
-            childID = paternitySvc.FindChildPaternitySecret(akActorId, 0, std::string(childName));
-        }
-        if (childID == 0) {
-            MARAS_LOG_WARN("[SkyrimNetActionCoordinator] RevealChildSecret: no child with active paternity secret for mother {} ({:08X}) (childName='{}')",
-                           ActorSvc::GetName(akActorId), akActorId, childName);
+        const auto parsedChildId = Domain::Lineage::ParsePregnancyAnnouncementKey(pregnancyKey);
+        if (!parsedChildId.has_value()) {
+            MARAS_LOG_WARN("[SkyrimNetActionCoordinator] AnnouncePregnancy: invalid pregnancyKey '{}' for {} ({:08X})",
+                           pregnancyKey, ActorSvc::GetName(akActorId), akActorId);
             return false;
         }
 
-        if (directive.isPregnancyOnly) {
-            if (!paternitySvc.IsPregnancySecretForPartner(childID)) {
-                MARAS_LOG_DEBUG("[SkyrimNetActionCoordinator] RevealChildSecret: ignoring pregnancy_only reveal for {:08X}; partner already aware",
-                                childID);
-                return false;
-            }
-            SuppressSkyrimNetActionNarrationIfAvailable();
-            const bool ok = paternitySvc.RevealPregnancyToPartner(childID, /*byVisibleBelly=*/false, /*sendEvent=*/true);
-            if (directive.isBoth) {
-                (void)paternitySvc.ResolvePaternitySecretForBioFather(childID, /*discoveredByBioFather=*/false, /*sendEvent=*/true);
-            }
-            return ok;
+        const RE::FormID childID = parsedChildId->raw();
+        auto& lineageSvc = LineageUseCases::GetSingleton();
+        auto& paternitySvc = PaternityWorkflowCoordinator::GetSingleton();
+
+        if (!MARAS::MatchesActor(lineageSvc.GetBioMother(childID), akActorId)) {
+            MARAS_LOG_WARN("[SkyrimNetActionCoordinator] AnnouncePregnancy: {} ({:08X}) is not bio-mother of {:08X}",
+                           ActorSvc::GetName(akActorId), akActorId, childID);
+            return false;
         }
-
-        auto resolveOne = [&](RE::FormID id) -> bool {
-            const RE::FormID bioFatherId = lineageSvc.GetBioFather(id);
-            const RE::FormID presumedFatherId = lineageSvc.GetMotherPartner(id);
-            const std::string bioFatherName = bioFatherId != 0 ? ActorSvc::GetName(bioFatherId) : std::string{};
-            const std::string presumedFatherName = presumedFatherId != 0 ? ActorSvc::GetName(presumedFatherId) : std::string{};
-
-            switch (Domain::Lineage::ClassifyPaternityRevealTarget(
-                directive,
-                Foundation::ActorId{ targetFatherId },
-                targetFather,
-                Foundation::ActorId{ bioFatherId },
-                bioFatherName,
-                Foundation::ActorId{ presumedFatherId },
-                presumedFatherName)) {
-                case Domain::Lineage::PaternityRevealTarget::BioFather:
-                    return paternitySvc.ResolvePaternitySecretForBioFather(id, /*discoveredByBioFather=*/false, /*sendEvent=*/true);
-                case Domain::Lineage::PaternityRevealTarget::PresumedPartner:
-                    return paternitySvc.ResolvePaternitySecretForPartner(id, /*discoveredByPartner=*/false, /*sendEvent=*/true);
-                case Domain::Lineage::PaternityRevealTarget::Both:
-                default:
-                    return paternitySvc.ResolvePaternitySecret(id, /*discoveredByPartner=*/false, /*sendEvent=*/true);
-            }
-        };
+        if (!paternitySvc.IsPregnancySecretForPartner(childID)) {
+            MARAS_LOG_DEBUG("[SkyrimNetActionCoordinator] AnnouncePregnancy: partner already aware of pregnancy {:08X}",
+                            childID);
+            return false;
+        }
 
         SuppressSkyrimNetActionNarrationIfAvailable();
-        const bool ok = resolveOne(childID);
+        return paternitySvc.RevealPregnancyToPartner(childID, /*byVisibleBelly=*/false, /*sendEvent=*/true);
+    }
 
-        if (directive.resolveAllMatches) {
-            std::unordered_set<RE::FormID> visited{ childID };
-            const auto candidates = paternitySvc.GetChildrenWithActiveSecretsForActor(akActorId);
-            for (const RE::FormID candId : candidates) {
-                if (candId == 0 || !visited.insert(candId).second) {
-                    continue;
-                }
-                if (filterFatherId != 0 &&
-                    lineageSvc.GetBioFather(candId) != filterFatherId &&
-                    lineageSvc.GetMotherPartner(candId) != filterFatherId) {
-                    continue;
-                }
-                (void)resolveOne(candId);
-            }
+    bool SkyrimNetActionCoordinator::RevealChildSecret(
+        RE::Actor* akActor,
+        std::string_view revealKey) {
+        if (!akActor) {
+            return false;
         }
 
-        return ok;
+        const RE::FormID akActorId = akActor->GetFormID();
+        const auto parsed = Domain::Lineage::ParsePaternityRevealKey(revealKey);
+        if (!parsed.has_value()) {
+            MARAS_LOG_WARN("[SkyrimNetActionCoordinator] RevealChildSecret: invalid revealKey '{}' for {} ({:08X})",
+                           revealKey, ActorSvc::GetName(akActorId), akActorId);
+            return false;
+        }
+
+        const RE::FormID childID = parsed->childId.raw();
+        auto& lineageSvc = LineageUseCases::GetSingleton();
+        auto& paternitySvc = PaternityWorkflowCoordinator::GetSingleton();
+
+        if (!MARAS::MatchesActor(lineageSvc.GetBioMother(childID), akActorId)) {
+            MARAS_LOG_WARN("[SkyrimNetActionCoordinator] RevealChildSecret: {} ({:08X}) is not bio-mother of {:08X}",
+                           ActorSvc::GetName(akActorId), akActorId, childID);
+            return false;
+        }
+
+        MARAS_LOG_DEBUG("[SkyrimNetActionCoordinator] RevealChildSecret: {} ({:08X}) child={:08X} target={}",
+                        ActorSvc::GetName(akActorId), akActorId, childID, static_cast<int>(parsed->target));
+
+        SuppressSkyrimNetActionNarrationIfAvailable();
+        switch (parsed->target) {
+            case Domain::Lineage::PaternityRevealTarget::BioFather:
+                return paternitySvc.ResolvePaternitySecretForBioFather(
+                    childID, /*discoveredByBioFather=*/false, /*sendEvent=*/true);
+            case Domain::Lineage::PaternityRevealTarget::PresumedPartner:
+                return paternitySvc.ResolvePaternitySecretForPartner(
+                    childID, /*discoveredByPartner=*/false, /*sendEvent=*/true);
+            case Domain::Lineage::PaternityRevealTarget::Both:
+            default:
+                return paternitySvc.ResolvePaternitySecret(
+                    childID, /*discoveredByPartner=*/false, /*sendEvent=*/true);
+        }
     }
 
     bool SkyrimNetActionCoordinator::DiscoverChildPaternity(
         RE::Actor* akActor,
-        std::string_view childName,
-        std::string_view motherName) {
+        std::string_view discoveryKey) {
         if (!akActor) {
             return false;
         }
 
         const RE::FormID akActorId = akActor->GetFormID();
-        MARAS_LOG_DEBUG("[SkyrimNetActionCoordinator] DiscoverChildPaternity: {} ({:08X}) child='{}' mother='{}'",
-                        ActorSvc::GetName(akActorId), akActorId, childName, motherName);
-
-        RE::Actor* motherActor = !motherName.empty() ? ResolveActorByName(motherName) : nullptr;
-        RE::FormID motherId = motherActor ? motherActor->GetFormID() : 0;
-
-        auto& paternitySvc = PaternityWorkflowCoordinator::GetSingleton();
-        auto& lineageSvc = LineageUseCases::GetSingleton();
-
-        RE::FormID childID = paternitySvc.FindChildPaternitySecret(akActorId, motherId, std::string(childName));
-        if (childID == 0 && motherId != 0) {
-            childID = paternitySvc.FindChildPaternitySecret(akActorId, 0, std::string(childName));
-            if (childID != 0) {
-                motherId = lineageSvc.GetBioMother(childID);
-            }
-        }
-        if (childID == 0) {
-            MARAS_LOG_WARN("[SkyrimNetActionCoordinator] DiscoverChildPaternity: no child with active paternity secret for father {} ({:08X}) (childName='{}')",
-                           ActorSvc::GetName(akActorId), akActorId, childName);
+        const auto parsed = Domain::Lineage::ParsePaternityDiscoveryKey(discoveryKey);
+        if (!parsed.has_value()) {
+            MARAS_LOG_WARN("[SkyrimNetActionCoordinator] DiscoverChildPaternity: invalid discoveryKey '{}' for {} ({:08X})",
+                           discoveryKey, ActorSvc::GetName(akActorId), akActorId);
             return false;
         }
 
-        if (motherId == 0) {
-            motherId = lineageSvc.GetBioMother(childID);
-        }
+        const RE::FormID childID = parsed->childId.raw();
+        auto& lineageSvc = LineageUseCases::GetSingleton();
+        auto& paternitySvc = PaternityWorkflowCoordinator::GetSingleton();
 
-        auto discoverOne = [&](RE::FormID id) -> bool {
-            const RE::FormID presumedId = lineageSvc.GetMotherPartner(id);
-            const RE::FormID bioId = lineageSvc.GetBioFather(id);
-            const bool isSecPartner = paternitySvc.IsSecretForPartner(id);
+        MARAS_LOG_DEBUG("[SkyrimNetActionCoordinator] DiscoverChildPaternity: {} ({:08X}) child={:08X} target={}",
+                        ActorSvc::GetName(akActorId), akActorId, childID, static_cast<int>(parsed->target));
 
-            switch (Domain::Lineage::ClassifyPaternityDiscoveryTarget(
-                Foundation::ActorId{ akActorId },
-                Foundation::ActorId{ presumedId },
-                Foundation::ActorId{ bioId },
-                isSecPartner)) {
-                case Domain::Lineage::PaternityDiscoveryTarget::PresumedPartner:
-                    return paternitySvc.ResolvePaternitySecretForPartner(id, /*discoveredByPartner=*/true, /*sendEvent=*/true);
-                case Domain::Lineage::PaternityDiscoveryTarget::BioFather:
-                default:
-                    return paternitySvc.ResolvePaternitySecretForBioFather(id, /*discoveredByBioFather=*/true, /*sendEvent=*/true);
-            }
-        };
-
-        SuppressSkyrimNetActionNarrationIfAvailable();
-        const bool ok = discoverOne(childID);
-
-        if (StringUtils::CaseInsensitiveEquals(StringUtils::TrimView(childName), "all")) {
-            std::unordered_set<RE::FormID> visited{ childID };
-            const auto candidates = paternitySvc.GetChildrenWithActiveSecretsForActor(akActorId);
-            for (const RE::FormID candId : candidates) {
-                if (candId == 0 || !visited.insert(candId).second) {
-                    continue;
+        switch (parsed->target) {
+            case Domain::Lineage::PaternityDiscoveryTarget::PresumedPartner:
+                if (!MARAS::MatchesActor(lineageSvc.GetMotherPartner(childID), akActorId) ||
+                    !paternitySvc.IsSecretForPartner(childID)) {
+                    MARAS_LOG_WARN("[SkyrimNetActionCoordinator] DiscoverChildPaternity: {} ({:08X}) not eligible partner for {:08X}",
+                                   ActorSvc::GetName(akActorId), akActorId, childID);
+                    return false;
                 }
-                if (motherId != 0 && lineageSvc.GetBioMother(candId) != motherId) {
-                    continue;
+                SuppressSkyrimNetActionNarrationIfAvailable();
+                return paternitySvc.ResolvePaternitySecretForPartner(
+                    childID, /*discoveredByPartner=*/true, /*sendEvent=*/true);
+            case Domain::Lineage::PaternityDiscoveryTarget::BioFather:
+                if (!MARAS::MatchesActor(lineageSvc.GetBioFather(childID), akActorId) ||
+                    !paternitySvc.IsSecretForBioFather(childID)) {
+                    MARAS_LOG_WARN("[SkyrimNetActionCoordinator] DiscoverChildPaternity: {} ({:08X}) not eligible bio-father for {:08X}",
+                                   ActorSvc::GetName(akActorId), akActorId, childID);
+                    return false;
                 }
-                (void)discoverOne(candId);
-            }
+                SuppressSkyrimNetActionNarrationIfAvailable();
+                return paternitySvc.ResolvePaternitySecretForBioFather(
+                    childID, /*discoveredByBioFather=*/true, /*sendEvent=*/true);
         }
-
-        return ok;
+        return false;
     }
 
     bool SkyrimNetActionCoordinator::ConfessAffair(
         RE::Actor* akActor,
-        std::string_view victimName,
-        std::string_view affairPartnerName,
-        std::string_view reasoning) {
+        std::string_view affairKey) {
         if (!akActor) {
             return false;
         }
 
         const RE::FormID akActorId = akActor->GetFormID();
-        MARAS_LOG_DEBUG("[SkyrimNetActionCoordinator] ConfessAffair: {} ({:08X}) confessing '{}' to '{}' reasoning='{}'",
-                        ActorSvc::GetName(akActorId), akActorId, affairPartnerName, victimName, reasoning);
+        const auto parsed = Domain::Relationships::ParseAffairChoiceKey(affairKey);
+        if (!parsed.has_value()) {
+            MARAS_LOG_WARN("[SkyrimNetActionCoordinator] ConfessAffair: invalid affairKey '{}' for {} ({:08X})",
+                           affairKey, ActorSvc::GetName(akActorId), akActorId);
+            return false;
+        }
 
-        RE::Actor* victim = ResolveActorByName(victimName);
-        RE::Actor* affairPartner = ResolveActorByName(affairPartnerName);
-        const RE::FormID victimId = victim ? victim->GetFormID() : 0;
-        const RE::FormID affairPartnerId = affairPartner ? affairPartner->GetFormID() : 0;
+        const RE::FormID victimId = parsed->primaryActor.raw();
+        const RE::FormID affairPartnerId = parsed->secondaryActor.raw();
+        MARAS_LOG_DEBUG("[SkyrimNetActionCoordinator] ConfessAffair: {} ({:08X}) confessing {:08X} to {:08X}",
+                        ActorSvc::GetName(akActorId), akActorId, affairPartnerId, victimId);
 
         SuppressSkyrimNetActionNarrationIfAvailable();
         const bool success = RelationshipUseCases::GetSingleton().SetCheatingDiscovered(
@@ -785,21 +745,23 @@ namespace MARAS::App {
 
     bool SkyrimNetActionCoordinator::ExposeAffair(
         RE::Actor* akActor,
-        std::string_view victimName,
-        std::string_view cheaterName,
-        std::string_view reasoning) {
+        std::string_view affairKey) {
         if (!akActor) {
             return false;
         }
 
         const RE::FormID akActorId = akActor->GetFormID();
-        MARAS_LOG_DEBUG("[SkyrimNetActionCoordinator] ExposeAffair: {} ({:08X}) exposing '{}' to '{}' reasoning='{}'",
-                        ActorSvc::GetName(akActorId), akActorId, cheaterName, victimName, reasoning);
+        const auto parsed = Domain::Relationships::ParseAffairChoiceKey(affairKey);
+        if (!parsed.has_value()) {
+            MARAS_LOG_WARN("[SkyrimNetActionCoordinator] ExposeAffair: invalid affairKey '{}' for {} ({:08X})",
+                           affairKey, ActorSvc::GetName(akActorId), akActorId);
+            return false;
+        }
 
-        RE::Actor* victim = ResolveActorByName(victimName);
-        RE::Actor* cheater = ResolveActorByName(cheaterName);
-        const RE::FormID victimId = victim ? victim->GetFormID() : 0;
-        const RE::FormID cheaterId = cheater ? cheater->GetFormID() : 0;
+        const RE::FormID victimId = parsed->primaryActor.raw();
+        const RE::FormID cheaterId = parsed->secondaryActor.raw();
+        MARAS_LOG_DEBUG("[SkyrimNetActionCoordinator] ExposeAffair: {} ({:08X}) exposing {:08X} to {:08X}",
+                        ActorSvc::GetName(akActorId), akActorId, cheaterId, victimId);
 
         SuppressSkyrimNetActionNarrationIfAvailable();
         const bool success = RelationshipUseCases::GetSingleton().SetCheatingDiscovered(
@@ -813,22 +775,24 @@ namespace MARAS::App {
 
     bool SkyrimNetActionCoordinator::ResolveAffair(
         RE::Actor* akActor,
-        std::string_view partnerName,
-        std::string_view affairPartnerName,
-        std::string_view resolution,
-        std::string_view reasoning) {
+        std::string_view affairKey,
+        std::string_view resolution) {
         if (!akActor) {
             return false;
         }
 
         const RE::FormID akActorId = akActor->GetFormID();
-        MARAS_LOG_DEBUG("[SkyrimNetActionCoordinator] ResolveAffair: {} ({:08X}) partner='{}' affairPartner='{}' res='{}' reasoning='{}'",
-                        ActorSvc::GetName(akActorId), akActorId, partnerName, affairPartnerName, resolution, reasoning);
+        const auto parsed = Domain::Relationships::ParseAffairChoiceKey(affairKey);
+        if (!parsed.has_value()) {
+            MARAS_LOG_WARN("[SkyrimNetActionCoordinator] ResolveAffair: invalid affairKey '{}' for {} ({:08X})",
+                           affairKey, ActorSvc::GetName(akActorId), akActorId);
+            return false;
+        }
 
-        RE::Actor* otherParty = ResolveActorByName(partnerName);
-        RE::Actor* affairPartner = ResolveActorByName(affairPartnerName);
-        const RE::FormID otherPartyId = otherParty ? otherParty->GetFormID() : 0;
-        const RE::FormID affairPartnerId = affairPartner ? affairPartner->GetFormID() : 0;
+        const RE::FormID otherPartyId = parsed->primaryActor.raw();
+        const RE::FormID affairPartnerId = parsed->secondaryActor.raw();
+        MARAS_LOG_DEBUG("[SkyrimNetActionCoordinator] ResolveAffair: {} ({:08X}) other={:08X} affairPartner={:08X} res='{}'",
+                        ActorSvc::GetName(akActorId), akActorId, otherPartyId, affairPartnerId, resolution);
 
         RE::FormID cheaterId = akActorId;
         RE::FormID victimId = otherPartyId;

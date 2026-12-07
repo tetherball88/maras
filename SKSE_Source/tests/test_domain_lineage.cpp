@@ -614,69 +614,51 @@ namespace MARAS::Tests {
         MARAS_CHECK(GetVisualDiscrepancyDescription(PhenotypeTier::Redguard, PhenotypeTier::PaleHuman, "Amren").find("complexion") != std::string::npos);
     }
 
-    MARAS_TEST(DomainLineage, PaternityActionRules_RevealDirectiveAndTargetClassification) {
+    MARAS_TEST(DomainLineage, PaternityActionRules_ChoiceKeysAndDiscoveryClassification) {
         using namespace MARAS::Domain::Lineage;
         using MARAS::Foundation::ActorId;
+        using MARAS::Foundation::ChildId;
 
-        const auto bothAll = ParsePaternityRevealDirective("  Both  ", "all", "true_paternity");
-        MARAS_CHECK(bothAll.isBoth);
-        MARAS_CHECK(!bothAll.isPregnancyOnly);
-        MARAS_CHECK(bothAll.resolveAllMatches);
-        MARAS_CHECK(bothAll.fatherLookupQuery.empty());
+        const ChildId unborn{ 0xFF700005u };
+        const ChildId born{ 0x0003A102u };
 
-        const auto pregOnly = ParsePaternityRevealDirective("Marcurio", "all", "pregnancy_only");
-        MARAS_CHECK(!pregOnly.isBoth);
-        MARAS_CHECK(pregOnly.isPregnancyOnly);
-        MARAS_CHECK(!pregOnly.resolveAllMatches);
-        MARAS_CHECK_EQ(pregOnly.fatherLookupQuery, std::string("Marcurio"));
+        // Pregnancy announcement key round-trip
+        MARAS_CHECK_EQ(FormatPregnancyAnnouncementKey(unborn), std::string("0xFF700005"));
+        MARAS_CHECK(FormatPregnancyAnnouncementKey(ChildId{}).empty());
+        const auto parsedPreg = ParsePregnancyAnnouncementKey(" 0xff700005 ");
+        MARAS_REQUIRE(parsedPreg.has_value());
+        MARAS_CHECK_EQ(*parsedPreg, unborn);
+        MARAS_CHECK(!ParsePregnancyAnnouncementKey("").has_value());
+        MARAS_CHECK(!ParsePregnancyAnnouncementKey("0x00000000").has_value());
+        MARAS_CHECK(!ParsePregnancyAnnouncementKey("0xFFFFFFFE").has_value());
 
-        const auto announcePreg = ParsePaternityRevealDirective("Husband", "Sven Jr", "announce_pregnancy");
-        MARAS_CHECK(announcePreg.isPregnancyOnly);
-        const auto hidePat = ParsePaternityRevealDirective("targetFather_pregnancy_only", "all", "hide_paternity");
-        MARAS_CHECK(hidePat.isPregnancyOnly);
-        MARAS_CHECK(!hidePat.resolveAllMatches);
+        // Reveal key round-trip (partner / bio / both)
+        for (const auto target : { PaternityRevealTarget::PresumedPartner,
+                                   PaternityRevealTarget::BioFather,
+                                   PaternityRevealTarget::Both }) {
+            const std::string key = FormatPaternityRevealKey(born, target);
+            const auto parsed = ParsePaternityRevealKey(key);
+            MARAS_REQUIRE(parsed.has_value());
+            MARAS_CHECK_EQ(parsed->childId, born);
+            MARAS_CHECK_EQ(parsed->target, target);
+        }
+        MARAS_CHECK(!ParsePaternityRevealKey("0x0003A102|unknown").has_value());
+        MARAS_CHECK(!ParsePaternityRevealKey("0x0003A102").has_value());
+        MARAS_CHECK(!ParsePaternityRevealKey("0x0003A102|partner|extra").has_value());
 
-        // Exact ActorId / display-name identity overrides substring matches ("Fabio" contains "bio")
-        const auto namedDirective = ParsePaternityRevealDirective("Fabio", "Baby", "true_paternity");
-        MARAS_CHECK_EQ(
-            ClassifyPaternityRevealTarget(
-                namedDirective, ActorId{ 0x101u }, "Fabio",
-                ActorId{ 0x202u }, "Vorstag",
-                ActorId{ 0x101u }, "Fabio"),
-            PaternityRevealTarget::PresumedPartner);
-        MARAS_CHECK_EQ(
-            ClassifyPaternityRevealTarget(
-                namedDirective, ActorId{}, "Fabio",
-                ActorId{ 0x202u }, "Vorstag",
-                ActorId{ 0x101u }, "Fabio"),
-            PaternityRevealTarget::PresumedPartner);
-        MARAS_CHECK_EQ(
-            ClassifyPaternityRevealTarget(
-                namedDirective, ActorId{ 0x202u }, "Vorstag",
-                ActorId{ 0x202u }, "Vorstag",
-                ActorId{ 0x101u }, "Fabio"),
-            PaternityRevealTarget::BioFather);
+        // Discovery key round-trip (partner / bio)
+        const auto discPartner = ParsePaternityDiscoveryKey(
+            FormatPaternityDiscoveryKey(unborn, PaternityDiscoveryTarget::PresumedPartner));
+        MARAS_REQUIRE(discPartner.has_value());
+        MARAS_CHECK_EQ(discPartner->childId, unborn);
+        MARAS_CHECK_EQ(discPartner->target, PaternityDiscoveryTarget::PresumedPartner);
 
-        // Role substring heuristics & unknown fallback
-        const auto heuristicDirective = ParsePaternityRevealDirective("bio father", "Baby", "true_paternity");
-        MARAS_CHECK_EQ(
-            ClassifyPaternityRevealTarget(
-                heuristicDirective, ActorId{}, "the biological father",
-                ActorId{ 0x202u }, "Vorstag",
-                ActorId{ 0x101u }, "Fabio"),
-            PaternityRevealTarget::BioFather);
-        MARAS_CHECK_EQ(
-            ClassifyPaternityRevealTarget(
-                heuristicDirective, ActorId{}, "presumed husband",
-                ActorId{ 0x202u }, "Vorstag",
-                ActorId{ 0x101u }, "Fabio"),
-            PaternityRevealTarget::PresumedPartner);
-        MARAS_CHECK_EQ(
-            ClassifyPaternityRevealTarget(
-                heuristicDirective, ActorId{}, "someone unknown",
-                ActorId{ 0x202u }, "Vorstag",
-                ActorId{ 0x101u }, "Fabio"),
-            PaternityRevealTarget::Both);
+        const auto discBio = ParsePaternityDiscoveryKey(
+            FormatPaternityDiscoveryKey(born, PaternityDiscoveryTarget::BioFather));
+        MARAS_REQUIRE(discBio.has_value());
+        MARAS_CHECK_EQ(discBio->childId, born);
+        MARAS_CHECK_EQ(discBio->target, PaternityDiscoveryTarget::BioFather);
+        MARAS_CHECK(!ParsePaternityDiscoveryKey("0x0003A102|both").has_value());
 
         // Discovery target classification (BioFather must not be misclassified when partner edge is also secret)
         MARAS_CHECK_EQ(
@@ -986,21 +968,6 @@ namespace MARAS::Tests {
                 ws.Snapshot(), ChildId{}, mother, npcFather, ChildStage::Adult);
             MARAS_CHECK_EQ(datingAdultPlan.npcGuardianA, mother);
             MARAS_CHECK_EQ(datingAdultPlan.npcGuardianB, datingPartner);
-        }
-
-        // 3. PaternityActionRules::ParsePaternityRevealDirective role keywords & pregnancy_only guard
-        {
-            for (const char* kw : { "bio", "biological", "presumed", "assumed", "partner", "both" }) {
-                const auto dir = ParsePaternityRevealDirective(kw, "all", "full");
-                MARAS_CHECK(dir.fatherLookupQuery.empty());
-            }
-            const auto npcDir = ParsePaternityRevealDirective("  Brynjolf  ", "all", "full");
-            MARAS_CHECK_EQ(npcDir.fatherLookupQuery, std::string("Brynjolf"));
-            MARAS_CHECK(npcDir.resolveAllMatches);
-
-            const auto pregOnlyDir = ParsePaternityRevealDirective("partner", "all", "pregnancy_only");
-            MARAS_CHECK(pregOnlyDir.isPregnancyOnly);
-            MARAS_CHECK(!pregOnlyDir.resolveAllMatches);
         }
     }
 

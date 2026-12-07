@@ -1,30 +1,32 @@
-# customCategory: TTM_CategoryRelationship
+version: 2
 name: ConfessAffair
-description: "{{render_template(\"maras_actions/maras_action_confess_affair\")}}"
+category: relationships
+label: confess secret affair
+summary: "Verbally confess an ongoing secret affair directly to your deceived partner."
+description: |-
+  {% set speakingNpc = decnpc(npc.UUID) %}
+  Fire ONLY when {{ speakingNpc.name }} explicitly and verbally confesses, admits, or comes clean out loud right now in this reply about their own ongoing secret affair directly to the deceived partner.
+  Do NOT fire if {{ speakingNpc.name }} is only thinking silently, feeling guilty, hinting vaguely without actually admitting the affair, denying accusations, promising to talk later, or discussing someone else's affair.
 questEditorId: TTM_MainController
 scriptName: TTM_Actions
 executionFunctionName: ConfessAffair
 parameterMapping:
   - type: speaker
     name: akActor
-    description: Speaker Actor parameter (cheater confessing affair)
   - type: dynamic
-    name: victimName
-    description: Display name of the partner who was cheated on and to whom confession is made.
-    useNearbyActors: false
-  - type: dynamic
-    name: affairPartnerName
-    description: Display name of the lover/person the speaker had the secret affair with.
-    useNearbyActors: false
-  - type: dynamic
-    name: reasoning
-    description: Explain your confession in first person. 1 short sentence.
-    useNearbyActors: false
+    name: affairKey
+    slot: affair
+    kind: choice
+    choicesFrom: ttm_confess_affair_choices(npc.UUID)
+    description: Specific deceived partner and secret affair being confessed.
+risk: high
+minConfidence: 0.80
+group: maras_affair_drama
+exclusive: true
 enabled: true
 eligibilityRules:
   - conditions:
-      - decoratorName: ttm_get_confess_affair_candidates
+      - decoratorName: ttm_confess_affair_choices
         arguments:
           - currentActor
-        comparisonOperator: "!="
-        expectedValue: ""
+        comparisonOperator: is_not_empty

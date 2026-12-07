@@ -3,6 +3,7 @@
 #include "maras/foundation/StrongIds.h"
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -19,29 +20,41 @@ namespace MARAS::Domain::Lineage {
         BioFather = 1,
     };
 
-    struct PaternityRevealDirective {
-        bool isBoth{ false };
-        bool isPregnancyOnly{ false };
-        bool resolveAllMatches{ false };
-        std::string fatherLookupQuery{};
+    struct PaternityRevealChoiceKey {
+        Foundation::ChildId childId{};
+        PaternityRevealTarget target{ PaternityRevealTarget::Both };
+
+        auto operator<=>(const PaternityRevealChoiceKey&) const noexcept = default;
     };
 
-    /// Parses raw SkyrimNet `RevealChildSecret` action parameters into a typed reveal directive.
-    [[nodiscard]] PaternityRevealDirective ParsePaternityRevealDirective(
-        std::string_view rawTargetFather,
-        std::string_view childName,
-        std::string_view revealMode);
+    struct PaternityDiscoveryChoiceKey {
+        Foundation::ChildId childId{};
+        PaternityDiscoveryTarget target{ PaternityDiscoveryTarget::PresumedPartner };
 
-    /// Classifies whether a reveal targets the biological father, presumed partner, or both.
-    /// Exact ActorId/display-name identity always takes precedence over substring role heuristics.
-    [[nodiscard]] PaternityRevealTarget ClassifyPaternityRevealTarget(
-        const PaternityRevealDirective& directive,
-        Foundation::ActorId resolvedFatherActorId,
-        std::string_view rawTargetFather,
-        Foundation::ActorId bioFatherId,
-        std::string_view bioFatherName,
-        Foundation::ActorId presumedFatherId,
-        std::string_view presumedFatherName);
+        auto operator<=>(const PaternityDiscoveryChoiceKey&) const noexcept = default;
+    };
+
+    /// Formats an unannounced-pregnancy choice key ("0xFF700001") for `AnnouncePregnancy`.
+    [[nodiscard]] std::string FormatPregnancyAnnouncementKey(Foundation::ChildId childId);
+
+    /// Parses an `AnnouncePregnancy` choice key ("0xFF700001") into a non-null ChildId.
+    [[nodiscard]] std::optional<Foundation::ChildId> ParsePregnancyAnnouncementKey(std::string_view raw) noexcept;
+
+    /// Formats a `RevealChildSecret` choice key ("0x<childId>|partner|bio|both").
+    [[nodiscard]] std::string FormatPaternityRevealKey(
+        Foundation::ChildId childId,
+        PaternityRevealTarget target);
+
+    /// Parses a `RevealChildSecret` choice key ("0x<childId>|partner|bio|both").
+    [[nodiscard]] std::optional<PaternityRevealChoiceKey> ParsePaternityRevealKey(std::string_view raw) noexcept;
+
+    /// Formats a `DiscoverChildPaternity` choice key ("0x<childId>|partner|bio").
+    [[nodiscard]] std::string FormatPaternityDiscoveryKey(
+        Foundation::ChildId childId,
+        PaternityDiscoveryTarget target);
+
+    /// Parses a `DiscoverChildPaternity` choice key ("0x<childId>|partner|bio").
+    [[nodiscard]] std::optional<PaternityDiscoveryChoiceKey> ParsePaternityDiscoveryKey(std::string_view raw) noexcept;
 
     /// Classifies which secret edge (`PresumedPartner` vs `BioFather`) is resolved when a father discovers paternity.
     [[nodiscard]] PaternityDiscoveryTarget ClassifyPaternityDiscoveryTarget(

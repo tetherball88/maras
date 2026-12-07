@@ -1,30 +1,32 @@
-# customCategory: TTM_CategoryRelationship
+version: 2
 name: ExposeAffair
-description: "{{render_template(\"maras_actions/maras_action_expose_affair\")}}"
+category: relationships
+label: expose secret affair
+summary: "Expose a secret affair you are part of directly to the deceived partner."
+description: |-
+  {% set speakingNpc = decnpc(npc.UUID) %}
+  Fire ONLY when {{ speakingNpc.name }} (as the affair partner) explicitly and verbally exposes out loud right now in this reply their secret romantic or physical affair with the cheater directly to the deceived victim.
+  Do NOT fire for subtle hints, passive-aggressive insinuations that never reveal the affair, threats to tell later ("if they don't leave you, I'll tell you everything"), private thoughts, or gossip unrelated to {{ speakingNpc.name }}'s own secret affair.
 questEditorId: TTM_MainController
 scriptName: TTM_Actions
 executionFunctionName: ExposeAffair
 parameterMapping:
   - type: speaker
     name: akActor
-    description: Speaker Actor parameter (affair partner exposing affair)
   - type: dynamic
-    name: victimName
-    description: Display name of the partner who was cheated on and to whom affair is exposed.
-    useNearbyActors: false
-  - type: dynamic
-    name: cheaterName
-    description: Display name of the cheating partner with whom speaker had the affair.
-    useNearbyActors: false
-  - type: dynamic
-    name: reasoning
-    description: Explain your motive for exposing the affair in first person. 1 short sentence.
-    useNearbyActors: false
+    name: affairKey
+    slot: affair
+    kind: choice
+    choicesFrom: ttm_expose_affair_choices(npc.UUID)
+    description: Specific victim and secret affair being exposed.
+risk: high
+minConfidence: 0.85
+group: maras_affair_drama
+exclusive: true
 enabled: true
 eligibilityRules:
   - conditions:
-      - decoratorName: ttm_get_expose_affair_candidates
+      - decoratorName: ttm_expose_affair_choices
         arguments:
           - currentActor
-        comparisonOperator: "!="
-        expectedValue: ""
+        comparisonOperator: is_not_empty

@@ -1,26 +1,40 @@
-customCategory: TTM_CategoryRelationship
+version: 2
 name: ProposeLover
-description: "{{render_template(\"maras_actions/maras_action_propose_lover\")}}"
+category: relationships
+label: propose becoming lovers
+summary: 'Propose becoming lovers{% set p = ttm_get_exclusive_main_partners(npc.UUID) %}{% if p != "" %}—cheating on {{ p }}{% endif %}.'
+description: |-
+  {% set speakingNpc = decnpc(npc.UUID) %}
+  {% set exclusivePartners = ttm_get_exclusive_main_partners(npc.UUID) %}
+  Lovers is a casual, recurring physical/sexual arrangement—NOT exclusive and NOT a committed romantic couple (less serious than dating). It is an independent relationship type.
+  {% if exclusivePartners != "" %}
+  WARNING: {{ speakingNpc.name }} is in an exclusive relationship with {{ exclusivePartners }}; entering a lover arrangement will count as cheating on them.
+  {% endif %}
+  Fire ONLY when {{ speakingNpc.name }} explicitly proposes right now in this reply an ongoing casual lover arrangement with the chosen partner.
+  Do NOT fire for mere flirting, compliments, expressing attraction, initiating a single one-off sexual encounter/hookup, hypotheticals, jokes, or proposals to start dating or get engaged.
 questEditorId: TTM_MainController
 scriptName: TTM_Actions
 executionFunctionName: ProposeRelationshipChange
 parameterMapping:
   - type: speaker
     name: akActor
-    description: Speaker Actor parameter (triggering entity)
   - type: dynamic
-    name: partner
-    description: Display name of the actor you are proposing to.
-    useNearbyActors: false
+    name: partnerKey
+    slot: partner
+    kind: choice
+    choicesFrom: ttm_propose_lover_choices(npc.UUID)
+    description: Eligible nearby actor to propose becoming lovers with.
   - type: static
-    name: targetStatus
+    name: suggestedStatus
     value: "lover"
+risk: medium
+minConfidence: 0.75
+group: maras_relationship_proposal
+exclusive: true
 enabled: true
 eligibilityRules:
   - conditions:
-      - decoratorName: ttm_get_propose_lover_candidates
+      - decoratorName: ttm_propose_lover_choices
         arguments:
           - currentActor
-        comparisonOperator: "!="
-        expectedValue: ""
-
+        comparisonOperator: is_not_empty

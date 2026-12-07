@@ -1,28 +1,36 @@
-customCategory: TTM_CategoryRelationship
+version: 2
 name: BreakupDating
-description: "{{render_template(\"maras_actions/maras_action_breakup_dating\")}}"
+category: relationships
+label: break up dating
+summary: "End a current dating relationship with a partner permanently."
+description: |-
+  {% set speakingNpc = decnpc(npc.UUID) %}
+  Ending a dating relationship is unilateral and irreversible.
+  Fire ONLY when {{ speakingNpc.name }} clearly declares or accepts right now in this reply that their dating relationship with the chosen partner is over (direct address like "we're done" identifies the interlocutor; off-screen partners may also be ended explicitly by name).
+  Do NOT fire for heated arguments, conditional threats or ultimatums ("change or we're through"), sarcasm, hypotheticals, quotes, or when ending a casual lover arrangement, calling off an engagement, or divorcing a spouse.
 questEditorId: TTM_MainController
 scriptName: TTM_Actions
 executionFunctionName: BreakupRelationship
 parameterMapping:
   - type: speaker
     name: akActor
-    description: Speaker Actor parameter (triggering entity)
   - type: dynamic
-    name: partnerName
-    description: Display name of the partner to break up with.
-    useNearbyActors: false
+    name: partnerKey
+    slot: partner
+    kind: choice
+    choicesFrom: ttm_breakup_dating_choices(npc.UUID)
+    description: Current dating partner to break up with.
   - type: static
     name: status
     value: "exdating"
-  - type: dynamic
-    name: reasoning
-    description: Explain your decision in first person. 1 short sentence.
+risk: high
+minConfidence: 0.80
+group: maras_relationship_end
+exclusive: true
 enabled: true
 eligibilityRules:
   - conditions:
-      - decoratorName: ttm_get_breakup_dating_candidates
+      - decoratorName: ttm_breakup_dating_choices
         arguments:
           - currentActor
-        comparisonOperator: "!="
-        expectedValue: ""
+        comparisonOperator: is_not_empty
