@@ -1,0 +1,341 @@
+{
+  "bonuses": {
+    "craftsman": {
+      "0": {
+        "name": "Dopasowana obrona",
+        "description": "Mistrzowski fach małżonka sprawia, że twój rynsztunek leży jak ulał i znosi każdy cios, zmniejszając otrzymywane obrażenia o"
+      }
+    },
+    "mage": {
+      "0": {
+        "name": "Tajemna więź",
+        "description": "Walka u boku doświadczonego maga odnawia twoje skupienie, przyspieszając regenerację magii o"
+      }
+    },
+    "middle": {
+      "0": {
+        "name": "Trwałe pokrewieństwo",
+        "description": "Spokojne i stateczne życie domowe sprzyja nauce, zwiększając zdobywane doświadczenie umiejętności o"
+      }
+    },
+    "nobles": {
+      "0": {
+        "name": "Przychylność szlachty",
+        "description": "Twoje szlacheckie koligacje ułatwiają każdy interes, obniżając ceny u kupców o"
+      }
+    },
+    "orator": {
+      "0": {
+        "name": "Echo Głosu",
+        "description": "Wędrówka u boku utalentowanego mówcy wzmacnia twój Głos, skracając czas odnowienia Krzyków o"
+      }
+    },
+    "outcast": {
+      "0": {
+        "name": "Pocałunek ostrza",
+        "description": "Życie na marginesie uczy cię uderzać niepostrzeżenie, zwiększając obrażenia od ataków z ukrycia o"
+      }
+    },
+    "poverty": {
+      "0": {
+        "name": "Wytrwałe serca",
+        "description": "Wspólne znoszenie trudów hartuje ducha i wzmacnia wytrzymałość, przyspieszając regenerację kondycji o"
+      }
+    },
+    "ranger": {
+      "0": {
+        "name": "Więź dziczy",
+        "description": "U boku zaprawionego łowcy wyostrzają się twoje instynkty i pewność ręki, zwiększając obrażenia dystansowe o"
+      }
+    },
+    "religious": {
+      "0": {
+        "name": "Błogosławieństwo związku",
+        "description": "Życie pod boską opieką chroni cię przed krzywdą, zwiększając twoją odporność na magię o"
+      }
+    },
+    "rogue": {
+      "0": {
+        "name": "Wspólne cienie",
+        "description": "Bezgłośne kroki partnera uczą cię dyskrecji, zwiększając skuteczność skradania się o"
+      }
+    },
+    "rulers": {
+      "0": {
+        "name": "Mowa władców",
+        "description": "Obecność osoby o wielkim autorytecie dodaje mocy twoim słowom, zwiększając umiejętność Retoryki o"
+      }
+    },
+    "warrior": {
+      "0": {
+        "name": "Stalowa więź",
+        "description": "Gdy małżonek walczy u twego boku, obrażenia twoich ataków wręcz wzrastają o"
+      }
+    },
+    "wealthy": {
+      "0": {
+        "name": "Kupiecki posag",
+        "description": "Wspólny majątek przynosi dostatek, zwiększając ceny sprzedaży towarów o"
+      }
+    },
+    "working": {
+      "0": {
+        "name": "Dziedzictwo pracy",
+        "description": "Pracowite korzenie dają solidne oparcie, zwiększając twój udźwig o"
+      }
+    }
+  },
+  "training": {
+    "mage": {
+      "name": "Tajemny mag żywiołów",
+      "location": "Akademia w Zimowej Twierdzy",
+      "description": "Terminując pod smaganymi wiatrem iglicami Akademii w Zimowej Twierdzy, adepci spędzają dni nad starożytnymi księgami Arcanaeum oraz na wymagających próbach w Komnacie Żywiołów. Pod okiem starszych magów zgłębiają szkołę Zniszczenia w trzech żywiołach - ciskając Kule ognia, Burze lodowe i Łańcuchy błyskawic - a zarazem splatają Żelazne ciało, Niezłomne ochrony i płaszcze żywiołów, by przetrwać najgroźniejsze magiczne pojedynki."
+    },
+    "warrior": {
+      "name": "Tarczownik awangardy",
+      "location": "Jorrvaskr",
+      "description": "Wychowywani w dumnej tradycji wojennej Towarzyszy Ysgramora, młodzi kandydaci ćwiczą na dziedzińcu za Jorrvaskr i ucztują pod jego dachem z odwróconego drakkara w Białej Grani. Zahartowani codziennymi pojedynkami ćwiczebnymi z Kręgiem, musztrą w ścianie tarcz i godzinami przy kuźni Eorlunda Siwo-Włosego, absolwenci wracają do domu w ciężkim Wilczym pancerzu, z wyważonym ostrzem ze stali z Niebiańskiej Kuźni, okutą żelazem tarczą i niezłomnym kodeksem honoru pierwszej linii."
+    },
+    "thief": {
+      "name": "Cieniostopy infiltrator",
+      "location": "Cysterna",
+      "description": "Wprowadzeni do podziemnych sklepień Cysterny w Szczurzych Norach pod Pękniną, rekruci poznają niepisane prawa cienia, złota i wpływów od weteranów Gildii Złodziei. Szkoleni, by przemykać niezauważenie po dachach, otwierać mistrzowskie zamki, opróżniać sakiewki bez szelestu i razić z zasadzki w ciemnościach, kończą naukę w miękkim skórzanym pancerzu Gildii, uzbrojeni w cichy sztylet i łuk myśliwski.",
+      "factionLabel": "Gildia Złodziei"
+    },
+    "assassin": {
+      "name": "Uciszacz Mrocznego Bractwa",
+      "location": "Sanktuarium",
+      "description": "Przesiąknięci mrocznymi Pięcioma Zasadami Sithisa i Nocnej Matki w ukrytym Sanktuarium Mrocznego Bractwa, nowicjusze przechodzą bezlitosne szkolenie w sztuce skrytobójstwa. Uczą się warzyć zabójcze alchemiczne trucizny, tłumić kroki magią Wyciszenia i Niewidzialności oraz uderzać z cienia z morderczą precyzją, by opuścić Sanktuarium w krwistoczarnej Zbroi mroku jako chłodni, nieugięci egzekutorzy.",
+      "factionLabel": "Mroczne Bractwo"
+    },
+    "bard": {
+      "name": "Skald zaklętego ostrza",
+      "location": "Akademia Bardów",
+      "description": "Kształceni w rozświetlonych świecami salach Akademii Bardów w Samotni, młodzi skaldowie zgłębiają starożytną nordycką poezję, dworską wymowę oraz subtelną sztukę wpływania zarówno na jarlów, jak i na losy bitew. Łącząc złotoustą Retorykę ze sztuką fechtunku, splatają zaklęcia Iluzji - zagrzewając sojuszników Zbiórką i Odwagą albo siejąc zamęt Furią i Uspokojeniem - a jednocześnie wspierają towarzyszy magią Przywracania i Dębowym ciałem."
+    },
+    "stormcloak": {
+      "name": "Szturmowiec Gromowładnych",
+      "location": "Pałac Królów",
+      "description": "Zahartowani na skutej mrozem posadzce Pałacu Królów w Wichrowym Tronie, rekruci znoszą bezlitosną zaprawę Wschodniej Marchii u boku doświadczonych huskarlów Ulfrica Gromowładnego. Przedkładając surową nordycką zaciekłość i zwinność nad ciężką zbroję płytową, opanowują miażdżącą siłę dwuręcznych toporów bojowych, ogłuszające uderzenia tarczą i sztukę przetrwania zimy, wracając do domu w futrach Gromowładnych, gotowi przełamać każdą linię wroga."
+    },
+    "legionnaire": {
+      "name": "Cesarski pretorianin",
+      "location": "Zamek Dour",
+      "description": "Musztrowani pod sztandarami Czerwonego Diamentu na Zamku Dour w Samotni, kadeci poznają sprawdzoną w boju doktrynę wojenną Legionu Cesarskiego. Dzięki nieustannym marszom w szyku, żelaznej dyscyplinie pod ostrzałem i taktycznej wszechstronności uczą się kruszyć szeregi wroga zgranymi salwami z cesarskich łuków, zanim zewrą ciężkie tarcze i ruszą do natarcia z cesarskimi mieczami w dłoni."
+    },
+    "dragon_slayer": {
+      "name": "Akavirski Smoczy Strażnik",
+      "location": "Świątynia Niebiańskiej Przystani",
+      "description": "Szkoleni wysoko nad rzeką Karth w pradawnych salach Świątyni Niebiańskiej Przystani, adepci zgłębiają zapomniane traktaty łowców smoków, wyryte przez akavirską Smoczą Straż i przechowane przez Ostrza. Odziani w ceremonialną ciężką zbroję akavirską, z ostrą jak brzytwa kataną Ostrzy i tarczą, opanowują parowanie potężnych ciosów oraz zaklęcie Zamknięcia ran ze szkoły Przywracania, by przetrwać furię smoków.",
+      "factionLabel": "Ostrza"
+    },
+    "dawnguard": {
+      "name": "Inkwizytor Obrońców Świtu",
+      "location": "Fort Świtu",
+      "description": "Odosobnieni za potężnymi kamiennymi murami Fortu Świtu w Kanionie Brzasku, rekruci przechodzą u doświadczonych łowców wampirów twarde szkolenie w tropieniu istot nocy. Opanowują przebijającą siłę kuszy Obrońców Świtu, walkę w zwarciu toporem wojennym oraz świętą słoneczną magię Przywracania - wypalając nieumarłych Słonecznym ogniem, Zgubą wampirów i płonącą Aurą Stendarra.",
+      "factionLabel": "Obrońcy Świtu"
+    },
+    "necromancer": {
+      "name": "Nekromanta Szeptów",
+      "location": "Kolegium Szeptów",
+      "description": "Wysłani na południe do działających za przyzwoleniem władz sal Kolegium Szeptów w Cyrodiil, akolici zgłębiają zakazane pogranicze Przywołania, pętania dusz i nekromantycznej służby. Wolni od powszechnych tabu, uczą się chwytać dusze, rozkazywać wskrzeszonym Upiorom i Koszmarnym zombie przy użyciu nekromantycznego kostura oraz skuwać żywych lodem za pomocą przejmujących Burz lodowych i Płaszczy mrozu."
+    },
+    "vigilant": {
+      "name": "Paladyn Stendarra",
+      "location": "Latarnia Stendarra",
+      "description": "Zaprzysiężeni nieugiętym nakazom Boga Miłosierdzia i Sprawiedliwych Rządów w Latarni Stendarra w górach Bieli, nowicjusze hartują się na gorliwych łowców czarownic. W ciężkich rękawicach i poświęconych szatach wkraczają w bój ze stalową buławą w jednej dłoni i Niezłomną ochroną w drugiej, wzmacniając ciało magią Przemiany, gdy wypędzają Daedry, czarownice i nieumarłych."
+    },
+    "healer": {
+      "name": "Kleryk Kynareth",
+      "location": "Świątynia Kynareth",
+      "description": "Pobierając nauki w cieniu konarów świętego Zielonnika w Świątyni Kynareth w Białej Grani, akolici poświęcają się ochronie życia, zielarstwu i sztuce uzdrawiania. Stroniąc od rozlewu krwi i niosąc ocalenie, opanowują Wielkie leczenie, Potężną ochronę, Żelazne ciało i święte Kręgi ochrony, dzierżąc Kostur wielkiego leczenia i wznosząc pokrzepiające okrzyki, by ich towarzysze przetrwali najcięższe próby."
+    },
+    "conjurer": {
+      "name": "Mistrz zaklęć Telvanni",
+      "location": "Ród Telvanni",
+      "description": "Szkoleni w grzybowych wieżach-cytadelach Wielkiego Rodu Telvanni w Morrowind, uczniowie nasiąkają bezwzględnie pragmatyczną dunmerską magią, gdzie jedynym prawem jest biegłość w sztuce tajemnej. Uczą się rozdzierać zasłony Otchłani - podporządkowując swojej woli atronachy ognia, mrozu i burzy - a zarazem tworzyć z magii Przywołane łuki i miecze oraz ciskać trzaskające pociski porażenia."
+    },
+    "illusionist": {
+      "name": "Tkacz umysłów Julianosa",
+      "location": "Szkoła Julianosa",
+      "description": "Kształceni w logice, postrzeganiu i arkanach poznania przez klasztornych uczonych ze Szkoły Julianosa w Cyrodiil, adepci odkrywają, że najgroźniejszym polem bitwy jest śmiertelny umysł. Wyposażeni w Mistrzowskie szaty iluzji, Kostur szału i elfi sztylet, wpędzają wrogów w szaleństwo, trwogę lub potulny spokój za pomocą Paniki, Szału i Uspokojenia, po czym znikają w całkowitej Niewidzialności."
+    },
+    "battlemage": {
+      "name": "Mag wojenny Synodu",
+      "location": "Konklawe Synodu",
+      "description": "Powołani w szeregi cesarskiego Konklawe Synodu w sercu Cyrodiil, kadeci przechodzą rygorystyczne szkolenie łączące oręż z magią, niegdyś cenione przez dawnych Cesarskich Magów Bitewnych. Okuci w ciężką płytową zbroję maga wojennego i osłony Żelaznego ciała, ruszają w wir walki z zaklętym Elfim mieczem żaru w jednej dłoni oraz niszczycielskimi salwami Kul ognia, Łańcuchów błyskawic i płaszczy żywiołów w drugiej."
+    },
+    "ranger": {
+      "name": "Zwiadowca Gildii",
+      "location": "Gildia Wojowników",
+      "description": "Zahartowani w dalekich zleceniach na pograniczu i wyprawach w dzicz z ramienia Gildii Wojowników, zwiadowcy uczą się przetrwać, tropić i przechytrzyć każdą zwierzynę w Tamriel. Wyposażeni w lekki Złocony elfi pancerz, mistrzowski elfi łuk i pasujące do niego ostrze, łączą strzelanie na dystans, leśne skradanie, polową alchemię oraz leczenie ran, by dyktować warunki starć z oddali."
+    },
+    "dawnbringer": {
+      "name": "Zwiastun świtu Meridii",
+      "location": "Kapliczka Meridii",
+      "description": "Wyświęceni na szczycie Góry Kilkreath w oślepiającym blasku Pani Nieskończonych Energii, adepci stają się żywymi naczyniami gniewu Meridii przeciwko wszystkiemu, co nieumarłe i nieczyste. Lśniący w Złoconym elfim pancerzu, z elfią tarczą i ostrzem płonącym słonecznym zaklęciem, oczyszczają świat z nekromantów i wampirów za pomocą Słonecznego ognia, Zguby wampirów, Kul ognia i świętych Kręgów ochrony.",
+      "factionLabel": "Czempion Meridii"
+    },
+    "shadowblade": {
+      "name": "Ostrze cienia Boethiah",
+      "location": "Sacellum Boethiah",
+      "description": "Na arenie Księcia Spisków w Sacellum Boethiah, wysoko w górach Wschodniej Marchii, próby krwi i zdrady przetrwają jedynie ci o bezwzględnej woli życia. Odziani w czarną jak północ ebonową zbroję płytową i chronieni Ebonowym ciałem, tropią ofiary pod osłoną Wyciszenia i Niewidzialności, siejąc Szał wśród rywali, nim uderzą strzałą z ebonowego łuku i wysysającym życie Ebonowym mieczem wampira.",
+      "factionLabel": "Czempion Boethiah"
+    },
+    "nightingale": {
+      "name": "Strażnik Słowików",
+      "location": "Sala Słowików",
+      "description": "Zaprzysiężeni Wiecznemu Zmrokowi w ukrytym, wykutym w skale sanktuarium Sali Słowików, adepci kroczą ścieżką półmroku jako strażnicy Triady Nocturnal. Okryci pełnym czarnym Pancerzem Słowika i uzbrojeni w wysysające życie Ostrze Słowika oraz nasycony burzą Łuk Słowika, suną przez mrok niczym niewidzialni wartownicy, władając Niewidzialnością, Wyciszeniem i mistrzowską Iluzją.",
+      "factionLabel": "Słowik (Nocturnal)"
+    },
+    "dread_scion": {
+      "name": "Rycerz grozy Zimnej Przystani",
+      "location": "Kapliczka Molag Bala",
+      "description": "Naznaczeni piętnem mrocznego poddaństwa przed zardzewiałym ołtarzem Władcy Dominacji, adepci przechodzą wstrząsające rytuały Zimnej Przystani, by łamać słabych i rozkazywać zmarłym. W szkarłatno-czarnej wampirzej zbroi płytowej miażdżą ciało i ducha pochłaniającą dusze Ebonową buławą wysysania, zniewalając poległych wrogów jako Koszmarne zombie i spuszczając na żywych mroźne Burze lodowe oraz przerażającą magię Paniki.",
+      "factionLabel": "Czempion Molag Bala"
+    },
+    "pack_hunter": {
+      "name": "Pierwotny łowca stada",
+      "location": "Grań Mroźnego Księżyca",
+      "description": "U stóp skutych lodem szczytów Solstheim odludne stado Majniego przyjmuje wyłącznie młodzież z wilkołaczą krwią, która odziedziczyła dar Hircyna, ucząc młodych likantropów poskramiać wewnętrzną bestię w harmonii z dziczą. Odziani w surowe myśliwskie futra, z rzeźbionym nordyckim łukiem i toporem wojennym, tropią zwierzynę po bezdrożach u boku widmowych wilczych towarzyszy i wzmacniają sojuszników wyciem watahy.",
+      "factionLabel": "Krew bestii lub Czempion Hircyna"
+    },
+    "pack_berserker": {
+      "name": "Pierwotny berserker stada",
+      "location": "Podkuźnia",
+      "description": "Zamknięte przed zwykłymi śmiertelnikami i otwarte jedynie dla potomstwa zrodzonego z Krwią bestii, tajemne kamienne sanktuarium pod Niebiańską Kuźnią to miejsce, gdzie Wewnętrzny Krąg Towarzyszy uczy młodych wilkołaków panować nad nieposkromioną furią Ducha Wilka. W Wilczym pancerzu z Niebiańskiej Kuźni, dzierżąc ostry jak brzytwa dwuręczny topór z tamtejszej stali, rzucają się bez trwogi w wir walki z przerażającym wyciem, widmowymi kompanami stada i dziką mocą Postaci bestii.",
+      "factionLabel": "Krąg (Podkuźnia) lub Krew bestii"
+    }
+  },
+  "blessing": {
+    "meridia": {
+      "name": "Meridia (Blask świtu)"
+    },
+    "azura": {
+      "name": "Azura (Przenikliwość zmierzchu)"
+    },
+    "boethiah": {
+      "name": "Boethiah (Płaszcz cieni)"
+    },
+    "nocturnal": {
+      "name": "Nocturnal (Szczęście Cieniołuskich)"
+    },
+    "molag_bal": {
+      "name": "Molag Bal (Wampirza dominacja)"
+    },
+    "mehrunes_dagon": {
+      "name": "Mehrunes Dagon (Gniew Brzytwy)"
+    },
+    "sanguine": {
+      "name": "Sanguine (Wezwanie biesiadnika)"
+    },
+    "hermaeus_mora": {
+      "name": "Hermaeus Mora (Wgląd Apokryfy)"
+    },
+    "hircine": {
+      "name": "Hircyn (Krew łowcy)"
+    },
+    "malacath": {
+      "name": "Malacath (Potęga Krewniaków)"
+    },
+    "mephala": {
+      "name": "Mephala (Szepcząca sieć)"
+    },
+    "peryite": {
+      "name": "Peryite (Osłona Łamacza Zaklęć)"
+    }
+  },
+  "encounters": {
+    "cheating_physical_letter": {
+      "modalTitle": "Nadpalony list znaleziony w żarze",
+      "modalSubtitle": "Adresat: {partner} (podpis nadawcy zniszczony)",
+      "envelopeMessage": "Po powrocie do domu zauważasz pozostawiony kawałek pergaminu.",
+      "infoBoxTitle": "Treść pergaminu",
+      "buttonLabel": "Schowaj notatkę",
+      "defaults": {
+        "premise": "\"Wciąż czuję twój dotyk na skórze - mam już dla nas ustronne miejsce, gdzie nikt nam nie przeszkodzi.\"",
+        "clue": "\"Wymknij się w stronę miejsca '{location}', gdy tylko w domu zapadnie cisza.\"",
+        "signOff": "(Dolna połowa listu zwęgliła się w ogniu, niszcząc podpis nadawcy.)"
+      },
+      "variants": {
+        "Romantic": {
+          "salutation": "\"{partner}, moja zakazana miłości - wczorajsza noc w moich ramionach to wciąż za mało...\""
+        },
+        "Humble": {
+          "salutation": "\"{partner}, kochanie - proszę, niech wyrzuty sumienia nie powstrzymają cię dziś w nocy przed powrotem do naszego łoża...\""
+        },
+        "Independent": {
+          "salutation": "\"{partner}, przyjdź do mnie znowu dziś w nocy - nasz sekret pozostanie tylko między nami...\""
+        },
+        "Proud": {
+          "salutation": "\"{partner}, nie masz sobie równych - nikt nigdy nie dorówna namiętności, jaka nas połączyła...\""
+        },
+        "Jealous": {
+          "salutation": "\"{partner}, zapomnij o swojej wiecznie nieobecnej drugiej połówce i wróć dziś w nocy do mego łoża...\""
+        }
+      }
+    },
+    "cheating_talking_letter": {
+      "modalTitle": "Nadpalona notatka przy palenisku",
+      "modalSubtitle": "Adresat: {partner} (podpis nadawcy spłonął)",
+      "envelopeMessage": "Po powrocie do domu zauważasz pozostawiony kawałek pergaminu.",
+      "infoBoxTitle": "Treść pergaminu",
+      "buttonLabel": "Schowaj notatkę",
+      "defaults": {
+        "premise": "\"Każda nasza ukradkowa rozmowa z ostatnich dni tylko podsyca we mnie pragnienie, by nie trzeba było dłużej kryć się w cieniu.\"",
+        "clue": "\"Spotkajmy się w pobliżu miejsca '{location}', gdy tylko zdołasz się dyskretnie wymknąć.\"",
+        "signOff": "(Dolny róg pergaminu wraz z podpisem nadawcy w pośpiechu spalono w żarze paleniska.)"
+      },
+      "variants": {
+        "Romantic": {
+          "salutation": "\"{partner}, moje kochanie - nie mogę przestać myśleć o naszej ostatniej cichej rozmowie...\""
+        },
+        "Humble": {
+          "salutation": "\"{partner}, moje serce - wiem, jak bardzo się wahasz, i obiecuję, że nikt nie dowie się o naszych spotkaniach...\""
+        },
+        "Independent": {
+          "salutation": "\"{partner}, wymknij się z domu, gdy tylko znajdziesz wolną chwilę...\""
+        },
+        "Proud": {
+          "salutation": "\"{partner}, niezrównana duszo - ktoś o takim wdzięku zasługuje na znacznie więcej oddania niż puste palenisko...\""
+        },
+        "Jealous": {
+          "salutation": "\"{partner}, po co czekać w samotności w domu, gdy twoja druga połówka błąka się po Skyrim? Porozmawiajmy znów dziś wieczorem...\""
+        }
+      }
+    },
+    "open_date_away": {
+      "modalTitle": "Notatka ({partner})",
+      "modalSubtitle": "Otwarty związek - wieczorne wyjście",
+      "envelopeMessage": "Po powrocie do domu zauważasz pozostawiony kawałek pergaminu.",
+      "infoBoxTitle": "Treść pergaminu",
+      "buttonLabel": "Schowaj notatkę",
+      "defaults": {
+        "clue": "Spędzimy ten czas w okolicach miejsca \"{location}\". Śmiało do nas dołącz, jeśli twoje wędrówki zaprowadzą cię w pobliże - a jeśli nie, zobaczymy się w domu później wieczorem.",
+        "signOff": "- Z oddaniem, {partner}"
+      },
+      "variants": {
+        "Romantic": {
+          "salutation": "{player}, najdroższe kochanie,",
+          "premise": "Szkoda, że nie udało nam się spotkać przed moim wyjściem, lecz serce ciągnie mnie dziś z domu - czeka na mnie ciepły trunek i rozmowa, a towarzyszyć mi będzie {lover}."
+        },
+        "Humble": {
+          "salutation": "{player}, kochanie,",
+          "premise": "Zostawiam tę notatkę, by po powrocie do domu nie dręczył cię niepokój o to, gdzie jestem - czeka mnie dziś spokojny wieczór, na który zaprasza mnie {lover}."
+        },
+        "Independent": {
+          "salutation": "{player},",
+          "premise": "Skoro wciąż jesteś w drodze, ten wieczór spędzę poza domem - dotrzyma mi towarzystwa {lover}."
+        },
+        "Proud": {
+          "salutation": "Dla ciebie, {player},",
+          "premise": "Wychodzę, by cieszyć się w pełni zasłużonym wieczorem, który umili mi dziś {lover}."
+        },
+        "Jealous": {
+          "salutation": "{player}, moja miłości,",
+          "premise": "Tak długo nie ma cię w domu, że w końcu przystaję na propozycję wspólnego wieczoru, jaką składa mi {lover}."
+        }
+      }
+    }
+  }
+}
