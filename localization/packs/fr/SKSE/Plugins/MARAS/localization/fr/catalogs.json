@@ -1,0 +1,341 @@
+{
+  "bonuses": {
+    "craftsman": {
+      "0": {
+        "name": "Défense sur mesure",
+        "description": "La maîtrise artisanale de votre conjoint assure à votre équipement un ajustement parfait et une solidité à toute épreuve, réduisant les dégâts subis de"
+      }
+    },
+    "mage": {
+      "0": {
+        "name": "Union arcanique",
+        "description": "Combattre aux côtés d'un lanceur de sorts aguerri ravive votre concentration, accélérant la régénération de votre magie de"
+      }
+    },
+    "middle": {
+      "0": {
+        "name": "Lien durable",
+        "description": "Votre vie de foyer équilibrée favorise l'apprentissage, augmentant l'expérience de compétence gagnée de"
+      }
+    },
+    "nobles": {
+      "0": {
+        "name": "Faveur aristocratique",
+        "description": "Vos liens avec la noblesse facilitent chaque négoce, réduisant les prix des marchands de"
+      }
+    },
+    "orator": {
+      "0": {
+        "name": "Voix résonnante",
+        "description": "Voyager auprès d'un orateur de talent renforce votre voix, réduisant le temps entre vos Cris de"
+      }
+    },
+    "outcast": {
+      "0": {
+        "name": "Baiser de la lame",
+        "description": "Une vie en marge vous apprend à frapper dans l'ombre, augmentant les dégâts de vos attaques furtives de"
+      }
+    },
+    "poverty": {
+      "0": {
+        "name": "Cœurs tenaces",
+        "description": "Affronter l'adversité ensemble forge votre endurance, accélérant la régénération de votre vigueur de"
+      }
+    },
+    "ranger": {
+      "0": {
+        "name": "Lien de la nature",
+        "description": "Avec un rôdeur chevronné à vos côtés, vos instincts s'aiguisent et votre visée s'affermit, augmentant vos dégâts à distance de"
+      }
+    },
+    "religious": {
+      "0": {
+        "name": "Bénédiction de l'union",
+        "description": "Vivre sous la grâce divine vous préserve du mal, augmentant votre résistance à la magie de"
+      }
+    },
+    "rogue": {
+      "0": {
+        "name": "Ombres partagées",
+        "description": "Les pas silencieux de votre partenaire vous enseignent la discrétion, augmentant votre efficacité en Furtivité de"
+      }
+    },
+    "rulers": {
+      "0": {
+        "name": "Éloquence souveraine",
+        "description": "Marcher aux côtés d'une figure d'autorité affermit votre verbe, augmentant votre compétence d'Éloquence de"
+      }
+    },
+    "warrior": {
+      "0": {
+        "name": "Lien d'acier",
+        "description": "Avec votre conjoint à vos côtés au combat, vos dégâts en mêlée augmentent de"
+      }
+    },
+    "wealthy": {
+      "0": {
+        "name": "Dot marchande",
+        "description": "Partager la richesse apporte la prospérité, augmentant vos prix de vente de"
+      }
+    },
+    "working": {
+      "0": {
+        "name": "Héritage du labeur",
+        "description": "Des racines laborieuses forgent des épaules solides, augmentant votre capacité de port de"
+      }
+    }
+  },
+  "training": {
+    "mage": {
+      "name": "Évocateur arcanique",
+      "location": "Académie de Fortdhiver",
+      "description": "Formés sous les flèches battues par les vents de l'Académie de Fortdhiver, les initiés passent leurs journées entre les anciens grimoires de l'Arcanaeum et de rigoureuses épreuves élémentaires dans le Hall des éléments. Sous la tutelle de mages chevronnés, ils maîtrisent la Destruction tri-élémentaire - lançant Boules de feu, Tempêtes de glace et Chaînes d'éclairs - tout en tissant Corps de fer, Moyenne barrière et des manteaux élémentaires protecteurs pour survivre aux duels arcaniques les plus mortels."
+    },
+    "warrior": {
+      "name": "Avant-garde des frères d'armes",
+      "location": "Jorrvaskr",
+      "description": "Élevés dans la fière tradition martiale des Compagnons d'Ysgramor, les jeunes aspirants s'entraînent dans la cour derrière Jorrvaskr et festoient sous sa toiture en drakkar renversé, à Blancherive. Forgés par des passes d'armes quotidiennes avec le Cercle, des exercices de mur de boucliers et de longues heures auprès de la forge d'Eorlund Grisetoison, ils reviennent au foyer vêtus d'une lourde armure du loup, armés d'une lame équilibrée en acier de Forgeciel, d'un bouclier cerclé de fer et d'un code d'honneur inébranlable en première ligne."
+    },
+    "thief": {
+      "name": "Infiltrateur des ombres",
+      "location": "La Citerne",
+      "description": "Intronisées dans les voûtes souterraines de la Citerne de la Souricière sous Faillaise, les recrues apprennent les règles tacites de l'ombre, de l'or et de l'influence auprès des vétérans de la Guilde des voleurs. Entraînées à courir sur les toits sans être vues, crocheter des serrures de maître, couper les bourses sans un bruit et décocher des salves en embuscade depuis l'obscurité, elles achèvent leur formation en armure souple de cuir de la Guilde, armées d'une dague silencieuse et d'un arc de chasse.",
+      "factionLabel": "Guilde des voleurs"
+    },
+    "assassin": {
+      "name": "Silencieux de la Confrérie noire",
+      "location": "Le Sanctuaire",
+      "description": "Imprégnés des redoutables Cinq Préceptes de Sithis et de la Mère de la Nuit au sein d'un Sanctuaire secret de la Confrérie noire, les initiés subissent un conditionnement impitoyable dans l'art du meurtre invisible. Ils apprennent à concocter de virulents poisons alchimiques, à étouffer leurs pas grâce aux sorts Silence et Invisibilité, et à frapper depuis les ténèbres avec une précision mortelle, ressortant vêtus de l'armure sibylline noir et sang tels des exécuteurs froids et implacables.",
+      "factionLabel": "Confrérie noire"
+    },
+    "bard": {
+      "name": "Scalde magelame",
+      "location": "Académie des bardes",
+      "description": "Instruits dans les salles éclairées à la chandelle de l'Académie des bardes de Solitude, les jeunes scaldes étudient la poésie nordique ancienne, la rhétorique de cour et l'art subtil d'influencer aussi bien les jarls que les champs de bataille. Mêlant une Éloquence enjôleuse à l'acier du duelliste, ils tissent des enchantements d'Illusion - galvanisant leurs alliés par Ralliement et Courage ou semant le chaos avec Furie et Pacification - tout en soutenant leurs compagnons par la magie de Guérison et la protection de Corps de chêne."
+    },
+    "stormcloak": {
+      "name": "Guerrier d'assaut sombrage",
+      "location": "Palais des Rois",
+      "description": "Endurcies sur les dalles gelées du Palais des Rois de Vendeaume, les recrues subissent l'âpre entraînement d'Estemarche aux côtés des Huscarls vétérans d'Ulfric Sombrage. Privilégiant la férocité nordique brute et la mobilité plutôt que les lourdes plaques, elles maîtrisent l'élan dévastateur des haches d'armes à deux mains, les coups de bouclier fracassants et la survie hivernale, rentrant au foyer drapées dans les fourrures des Sombrages, prêtes à fendre n'importe quelle ligne de front."
+    },
+    "legionnaire": {
+      "name": "Prétorien impérial",
+      "location": "Château Dour",
+      "description": "Entraînés sous les bannières du Diamant rouge au cœur du Château Dour de Solitude, les cadets sont forgés dans la doctrine martiale éprouvée de la Légion impériale. Au fil de marches en formation incessantes, d'une discipline de fer sous les flèches et d'une grande polyvalence tactique, ils apprennent à entamer les rangs adverses par des volées coordonnées d'arcs impériaux avant de verrouiller leurs lourds boucliers et d'avancer, glaive impérial au poing."
+    },
+    "dragon_slayer": {
+      "name": "Garde-dragon akavirois",
+      "location": "Temple de Havreciel",
+      "description": "Formés au-dessus de la rivière Karth dans les salles antiques du Temple de Havreciel, les initiés étudient les traités oubliés de chasse aux dragons gravés par la Garde-dragon akaviroise et préservés par les Lames. Équipés d'une lourde armure de cérémonie akaviroise, d'un katana des Lames tranchant comme un rasoir et d'un bouclier, ils apprennent à parer des coups monstrueux et à canaliser le sort de Guérison Cicatrisation pour résister à la fureur des dragons.",
+      "factionLabel": "Les Lames"
+    },
+    "dawnguard": {
+      "name": "Inquisiteur de la Garde de l'Aube",
+      "location": "Fort de la Garde de l'Aube",
+      "description": "Retranchées derrière les murailles de pierre du Fort de la Garde de l'Aube, dans le Canyon du Levant, les recrues sont entraînées par des chasseurs de vampires aguerris à traquer les créatures de la nuit. Elles maîtrisent la puissance mécanique de l'arbalète de la Garde de l'Aube, le combat rapproché à la hache de guerre et la Guérison solaire sacrée - calcinant les morts-vivants par le Feu solaire, le Fléau des vampires et le manteau ardent de l'Aura de Stendarr.",
+      "factionLabel": "La Garde de l'Aube"
+    },
+    "necromancer": {
+      "name": "Nécromancien des Murmures",
+      "location": "Collège des Murmures",
+      "description": "Envoyés au sud dans les salles officiellement reconnues du Collège des Murmures de Cyrodiil, les acolytes explorent les confins interdits de la Conjuration, de la capture d'âmes et de la servitude nécromantique. Affranchis des tabous ordinaires, ils apprennent à emprisonner les âmes, à relever et commander des Revenants et des Zombies d'effroi à l'aide d'un bâton nécromantique, et à figer les vivants sur place sous des Tempêtes de glace mordantes et des Manteaux de givre."
+    },
+    "vigilant": {
+      "name": "Paladin de Stendarr",
+      "location": "Balise de Stendarr",
+      "description": "Voués aux préceptes inflexibles du Dieu de la Miséricorde et du Juste Règne à la Balise de Stendarr, dans les montagnes du Clos, les novices sont forgés en chasseurs de sorcières zélés. Vêtus de lourds gantelets et de robes consacrées, ils se jettent dans la mêlée une masse d'acier dans une main et une Moyenne barrière dans l'autre, fortifiant leur chair par la magie d'Altération tout en bannissant Daedra, sorcières et morts-vivants."
+    },
+    "healer": {
+      "name": "Clerc de Kynareth",
+      "location": "Temple de Kynareth",
+      "description": "Initiés sous les ramures du Vermidor sacré au Temple de Kynareth de Blancherive, les acolytes se consacrent à la préservation de la vie, à l'herboristerie et à la grâce salvatrice. Préférant le refuge au carnage, ils maîtrisent le Grand soin, la Grande barrière, la protection de Corps de fer et les saints Cercles de protection, maniant un Bâton de grand soin et des cris de ralliement pour garder leurs compagnons debout dans les pires périls."
+    },
+    "conjurer": {
+      "name": "Tisseur de sorts Telvanni",
+      "location": "Maison Telvanni",
+      "description": "Formés dans les citadelles aux tours-champignons de la Grande Maison Telvanni en Morrowind, les apprentis s'imprègnent d'une sorcellerie dunmer impitoyablement pragmatique où seule la maîtrise arcanique fait loi. Ils apprennent à déchirer les barrières d'Oblivion - pliant des Atronachs de feu, de glace et de foudre à leur volonté - tout en manifestant des Arcs et Épées liés mystiques et en déchaînant des éclairs crépitants de magie de foudre."
+    },
+    "illusionist": {
+      "name": "Tisse-esprit de Julianos",
+      "location": "École de Julianos",
+      "description": "Instruits en logique, perception et arcanes de l'esprit par les érudits monastiques de l'École de Julianos en Cyrodiil, les initiés apprennent que le champ de bataille le plus meurtrier demeure l'esprit mortel. Équipés d'une Robe de maître d'Illusion, d'un Bâton de frénésie et d'une dague elfique, ils plongent leurs ennemis dans la folie, la terreur ou un calme docile grâce à Déroute, Frénésie et Pacification avant de s'évanouir dans une Invisibilité totale."
+    },
+    "battlemage": {
+      "name": "Mage de guerre du Synode",
+      "location": "Conclave du Synode",
+      "description": "Incorporés au Conclave du Synode impérial au cœur de Cyrodiil, les cadets suivent la rigoureuse synthèse martiale et arcanique chère aux anciens Mages de guerre impériaux. Protégés par une lourde armure de plaques de mage de guerre et des défenses de Corps de fer, ils chargent dans la mêlée, une épée elfique ardente enchantée dans une main et des salves dévastatrices de Boules de feu, de Chaînes d'éclairs et de manteaux élémentaires dans l'autre."
+    },
+    "ranger": {
+      "name": "Éclaireur de la Guilde",
+      "location": "Guilde des guerriers",
+      "description": "Aguerris par les contrats lointains aux frontières et les expéditions en terres sauvages de la Guilde des guerriers, ces éclaireurs sont formés pour survivre, pister et déjouer n'importe quelle proie en Tamriel. Vêtus d'une armure légère elfique dorée et dotés d'un arc elfique de maître et d'une lame assortie, ils conjuguent tir de précision à longue distance, furtivité forestière, alchimie de terrain et soins autonomes pour dominer les escarmouches à distance."
+    },
+    "dawnbringer": {
+      "name": "Porteur d'Aube de Méridia",
+      "location": "Autel de Méridia",
+      "description": "Consacrés au sommet du mont Kilkreath sous l'éclat aveuglant de la Dame des Énergies infinies, les initiés sont forgés en réceptacles vivants de la colère de Méridia contre tout ce qui est mort-vivant et profane. Resplendissants dans leur armure elfique dorée, portant un bouclier elfique et une lame ardente à enchantement solaire, ils purgent nécromanciens et vampires à coups de Feu solaire, de Fléau des vampires, de Boules de feu et de saints Cercles de protection.",
+      "factionLabel": "Champion de Méridia"
+    },
+    "shadowblade": {
+      "name": "Lame d'ombre de Boéthia",
+      "location": "Sanctuaire de Boéthia",
+      "description": "Trempés dans le sang et la trahison sur les cimes d'Estemarche, au Sanctuaire de Boéthia, seuls ceux qui font preuve d'une volonté impitoyable de survivre sortent vivants de l'arène du Prince des Complots. Revêtus d'une armure d'ébonite noir de jais et renforcés par Corps d'ébonite, ils traquent leur proie sous Silence et Invisibilité, semant la Frénésie parmi leurs rivaux avant de frapper avec un arc d'ébonite et une épée d'ébonite du vampire qui draine la vie.",
+      "factionLabel": "Champion de Boéthia"
+    },
+    "nightingale": {
+      "name": "Sentinelle Rossignol",
+      "location": "Hall des Rossignols",
+      "description": "Liés par serment au Crépuscule éternel au sein du sanctuaire caché creusé dans la roche du Hall des Rossignols, les initiés suivent la voie du crépuscule en gardiens de la Triade de Nocturne. Drapés dans l'armure complète de Rossignol couleur de minuit et armés de la Lame de Rossignol qui siphonne la vie et de l'Arc de Rossignol chargé de foudre, ils glissent dans l'obscurité telles des sentinelles invisibles maîtrisant Invisibilité, Silence et la haute Illusion.",
+      "factionLabel": "Rossignol (Nocturne)"
+    },
+    "dread_scion": {
+      "name": "Chevalier d'effroi de Havreglace",
+      "location": "Autel de Molag Bal",
+      "description": "Oints dans la sombre soumission devant l'autel rouillé du Seigneur de la Domination, les initiés endurent les rites déchirants de Havreglace pour briser les faibles et commander aux morts. Revêtus d'une armure de plaques vampirique noire et pourpre, ils écrasent le corps comme l'esprit avec une masse d'ébonite de sangsue qui aspire l'âme, asservissant les ennemis tombés en Zombies d'effroi tout en déchaînant des Tempêtes de glace implacables et la terreur de Déroute.",
+      "factionLabel": "Champion de Molag Bal"
+    },
+    "pack_hunter": {
+      "name": "Chasseur de meute primal",
+      "location": "Pic de Lunegivre",
+      "description": "Réservée exclusivement aux enfants au sang de loup-garou ayant hérité du don d'Hircine, la meute recluse de Majni, sous les cimes glacées de Solstheim, apprend aux jeunes lycanthropes à dompter la bête intérieure en harmonie avec la nature sauvage. Vêtus de robustes fourrures de chasseur et armés d'un arc et d'une hache de guerre nordiques sculptés, ils traquent leur proie dans les étendues sauvages aux côtés de loups spectraux et galvanisent leurs alliés de leurs hurlements de meute.",
+      "factionLabel": "Sang de la bête ou Champion d'Hircine"
+    },
+    "pack_berserker": {
+      "name": "Berserker de meute primal",
+      "location": "La Forge souterraine",
+      "description": "Fermé aux simples mortels et ouvert aux seuls enfants nés avec le Sang de la bête, le sanctuaire de pierre secret enfoui sous Forgeciel est le lieu où le Cercle des Compagnons forme les jeunes loups-garous à canaliser la fureur indomptée de l'Esprit du loup. Vêtus de l'armure du loup de Forgeciel et brandissant une hache d'armes acérée en acier de Forgeciel, ils chargent sans crainte dans la mêlée, accompagnés de hurlements terrifiants, de compagnons de meute spectraux et de la puissance sauvage de la Forme bestiale.",
+      "factionLabel": "Le Cercle (Forge souterraine) ou Sang de la bête"
+    }
+  },
+  "blessing": {
+    "meridia": {
+      "name": "Méridia (Éclat de l'Aube)"
+    },
+    "azura": {
+      "name": "Azura (Clairvoyance crépusculaire)"
+    },
+    "boethiah": {
+      "name": "Boéthia (Manteau des ombres)"
+    },
+    "nocturnal": {
+      "name": "Nocturne (Chance d'Écaille d'ombre)"
+    },
+    "molag_bal": {
+      "name": "Molag Bal (Domination vampirique)"
+    },
+    "mehrunes_dagon": {
+      "name": "Méhrunès Dagon (Courroux du Rasoir)"
+    },
+    "sanguine": {
+      "name": "Sanghin (Appel du noceur)"
+    },
+    "hermaeus_mora": {
+      "name": "Hermaeus Mora (Savoir d'Apocrypha)"
+    },
+    "hircine": {
+      "name": "Hircine (Sang du chasseur)"
+    },
+    "malacath": {
+      "name": "Malacath (Force des parents de sang)"
+    },
+    "mephala": {
+      "name": "Méphala (Toile murmurante)"
+    },
+    "peryite": {
+      "name": "Péryite (Barrière de Brise-sort)"
+    }
+  },
+  "encounters": {
+    "cheating_physical_letter": {
+      "modalTitle": "Lettre calcinée trouvée dans les braises",
+      "modalSubtitle": "Adressée à {partner} (Signature de l'expéditeur détruite)",
+      "envelopeMessage": "En rentrant chez vous, vous remarquez un morceau de parchemin oublié.",
+      "infoBoxTitle": "Contenu du parchemin",
+      "buttonLabel": "Ranger la note",
+      "defaults": {
+        "premise": "\"Je sens encore la chaleur de tes mains sur ma peau, et j'ai préparé un endroit discret où personne ne viendra nous déranger.\"",
+        "clue": "\"Éclipse-toi vers {location} dès que la maison sera calme.\"",
+        "signOff": "(La moitié inférieure de la lettre a été noircie par le feu, détruisant le nom de l'expéditeur.)"
+      },
+      "variants": {
+        "Romantic": {
+          "salutation": "\"Mon amour interdit, {partner}, la nuit dernière dans mes bras ne m'a pas suffi...\""
+        },
+        "Humble": {
+          "salutation": "\"Mon cœur, {partner}, je t'en prie, ne laisse pas la culpabilité t'éloigner de notre lit ce soir...\""
+        },
+        "Independent": {
+          "salutation": "\"{partner}, rejoins-moi encore ce soir - notre secret reste entre nous deux...\""
+        },
+        "Proud": {
+          "salutation": "\"Magnifique {partner}, personne d'autre ne saurait égaler la passion que nous avons partagée...\""
+        },
+        "Jealous": {
+          "salutation": "\"{partner}, oublie ta moitié si souvent absente et reviens dans mon lit ce soir...\""
+        }
+      }
+    },
+    "cheating_talking_letter": {
+      "modalTitle": "Note à moitié brûlée près de l'âtre",
+      "modalSubtitle": "Adressée à {partner} (Signature de l'expéditeur brûlée)",
+      "envelopeMessage": "En rentrant chez vous, vous remarquez un morceau de parchemin oublié.",
+      "infoBoxTitle": "Contenu du parchemin",
+      "buttonLabel": "Ranger la note",
+      "defaults": {
+        "premise": "\"Chaque conversation dérobée que nous avons partagée ces derniers temps n'a fait qu'aviver mon désir de ne plus avoir à nous cacher dans l'ombre.\"",
+        "clue": "\"Retrouve-moi vers {location} dès que tu pourras t'éclipser discrètement.\"",
+        "signOff": "(Le coin inférieur du parchemin et la signature de l'expéditeur ont été brûlés à la hâte dans les braises de l'âtre.)"
+      },
+      "variants": {
+        "Romantic": {
+          "salutation": "\"Mon tendre amour, {partner}, je ne cesse de repenser à notre dernière conversation à voix basse...\""
+        },
+        "Humble": {
+          "salutation": "\"Mon cœur, {partner}, je sais combien tu hésites, et je te promets que personne ne découvrira nos rendez-vous...\""
+        },
+        "Independent": {
+          "salutation": "\"{partner}, éclipse-toi de la maison dès que tu auras une heure de libre...\""
+        },
+        "Proud": {
+          "salutation": "\"Incomparable {partner}, une personne de ta grâce mérite bien plus de dévotion qu'un foyer vide...\""
+        },
+        "Jealous": {
+          "salutation": "\"{partner}, pourquoi languir au foyer pendant que ta moitié parcourt Bordeciel ? Parlons de nouveau ce soir...\""
+        }
+      }
+    },
+    "open_date_away": {
+      "modalTitle": "Note laissée par {partner}",
+      "modalSubtitle": "Relation ouverte - Sortie en soirée",
+      "envelopeMessage": "En rentrant chez vous, vous remarquez un morceau de parchemin oublié.",
+      "infoBoxTitle": "Contenu du parchemin",
+      "buttonLabel": "Ranger la note",
+      "defaults": {
+        "clue": "Nous passerons un moment vers {location}. N'hésite pas à nous rejoindre si tes voyages t'amènent dans les parages, sinon je te retrouve à la maison plus tard dans la soirée.",
+        "signOff": "- Bien à toi, {partner}"
+      },
+      "variants": {
+        "Romantic": {
+          "salutation": "Mon tendre amour, {player},",
+          "premise": "J'espérais te croiser avant de partir, mais j'ai suivi l'élan de mon cœur pour passer la soirée à partager un verre bien chaud et une douce conversation avec {lover}."
+        },
+        "Humble": {
+          "salutation": "Mon cœur, {player},",
+          "premise": "Je voulais m'assurer que tu saches où me trouver afin que tu ne t'inquiètes pas en rentrant : {lover} m'a proposé de passer une soirée tranquille ensemble."
+        },
+        "Independent": {
+          "salutation": "{player},",
+          "premise": "Comme tu étais sur la route, j'ai décidé de passer la soirée avec {lover}."
+        },
+        "Proud": {
+          "salutation": "À {player},",
+          "premise": "J'ai pris la liberté de sortir profiter d'une soirée bien méritée avec {lover}."
+        },
+        "Jealous": {
+          "salutation": "Mon amour, {player},",
+          "premise": "Ton absence a tellement duré que, quand {lover} m'a proposé de passer la soirée ensemble, j'ai fini par accepter."
+        }
+      }
+    }
+  }
+}
