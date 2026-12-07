@@ -36,3 +36,4 @@ run_request.js
 dotnet-install.ps1
 /ui-src/node_modules
 sanity_digest.md
+/patches/sources mods
