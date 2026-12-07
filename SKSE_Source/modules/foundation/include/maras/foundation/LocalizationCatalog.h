@@ -71,6 +71,11 @@ namespace MARAS::Foundation {
     /// to a canonical MARAS localization folder code (e.g. "ru", "de", "zh-TW"). Defaults to "en".
     [[nodiscard]] std::string MapSkyrimIniLanguageToCode(std::string_view skyrimIniLang);
 
+    /// Returns default `LocalizationMeta` (`code`, English `name`, and `nativeName`) for a known
+    /// ISO/BCP-47 language code (e.g. "de" -> "German"/"Deutsch", "zh-CN" -> "Simplified Chinese"/"简体中文").
+    /// Unknown codes preserve the trimmed input as `code`, `name`, and `nativeName`.
+    [[nodiscard]] LocalizationMeta DefaultLocalizationMetaForCode(std::string_view langCode);
+
     /// Selects the CLDR cardinal plural category for `count` under `langCode` (e.g. "en", "ru", "pl", "fr", "ja").
     [[nodiscard]] PluralCategory SelectPluralCategory(std::string_view langCode, std::int64_t count) noexcept;
 

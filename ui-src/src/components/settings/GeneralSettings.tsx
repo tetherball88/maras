@@ -2,6 +2,7 @@ import React from 'react'
 import { useMarasStore } from '../../store/useMarasStore'
 import { reloadLocalization } from '../../store/uiBridge'
 import { useTranslation } from '../../i18n'
+import { LocaleMeta } from '../../types'
 import { SettingRow } from './SettingRow'
 import { ToggleSwitch } from '../shared/ToggleSwitch'
 import { SliderInput } from '../shared/SliderInput'
@@ -9,6 +10,41 @@ import { SelectInput } from '../shared/SelectInput'
 import { SettingsSectionCard } from './SettingsSectionCard'
 import { Button } from '../ui/button'
 import { Sliders, Monitor } from 'lucide-react'
+
+function resolveIntlLanguageName(code: string, displayLocale: string): string | undefined {
+  try {
+    const normalized = code.replace(/_/g, '-')
+    const dn = new Intl.DisplayNames([displayLocale], { type: 'language' })
+    const resolved = dn.of(normalized)
+    if (resolved && resolved.toLowerCase() !== normalized.toLowerCase()) {
+      return resolved.charAt(0).toLocaleUpperCase(displayLocale) + resolved.slice(1)
+    }
+  } catch {
+    // Ignore unsupported BCP-47 tags
+  }
+  return undefined
+}
+
+function formatLanguageOptionLabel(meta: LocaleMeta): string {
+  const code = meta.code || ''
+  const codeLower = code.toLowerCase()
+  const rawName = (meta.name || '').trim()
+  const rawNative = (meta.nativeName || '').trim()
+
+  const name =
+    rawName && rawName.toLowerCase() !== codeLower
+      ? rawName
+      : (resolveIntlLanguageName(code, 'en') ?? rawName)
+  const nativeName =
+    rawNative && rawNative.toLowerCase() !== codeLower
+      ? rawNative
+      : (resolveIntlLanguageName(code, code.replace(/_/g, '-')) ?? rawNative)
+
+  if (nativeName && name && nativeName.toLowerCase() !== name.toLowerCase()) {
+    return `${nativeName} (${name})`
+  }
+  return nativeName || name || code
+}
 
 export const GeneralSettings: React.FC = () => {
   const { t, tp, selectedLanguage, detectedSkyrimLanguage, availableLanguages } = useTranslation()
@@ -19,19 +55,30 @@ export const GeneralSettings: React.FC = () => {
   const updateMatchmakingSettings = useMarasStore((s) => s.updateMatchmakingSettings)
   const lonelinessDays = settings.lonelinessThresholdDays ?? 2
 
+  const detectedCode = detectedSkyrimLanguage || 'en'
+  const detectedMeta = availableLanguages.find(
+    (m) => m.code.toLowerCase() === detectedCode.toLowerCase(),
+  )
+  const detectedLabel =
+    (detectedMeta &&
+      (detectedMeta.nativeName && detectedMeta.nativeName.toLowerCase() !== detectedCode.toLowerCase()
+        ? detectedMeta.nativeName
+        : detectedMeta.name && detectedMeta.name.toLowerCase() !== detectedCode.toLowerCase()
+          ? detectedMeta.name
+          : undefined)) ??
+    resolveIntlLanguageName(detectedCode, 'en') ??
+    detectedCode.toUpperCase()
+
   const languageOptions = [
     {
       value: 'auto',
       label: t('settings.general.languageAuto', {
-        lang: (detectedSkyrimLanguage || 'en').toUpperCase(),
+        lang: detectedLabel,
       }),
     },
     ...availableLanguages.map((m) => ({
       value: m.code,
-      label:
-        m.nativeName && m.nativeName !== m.name
-          ? `${m.nativeName} (${m.name})`
-          : (m.nativeName || m.name || m.code),
+      label: formatLanguageOptionLabel(m),
     })),
   ]
 

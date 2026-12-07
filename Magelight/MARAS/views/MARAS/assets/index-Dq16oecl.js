@@ -32072,7 +32072,7 @@ Defaulting to \`null\`.`;
     ] });
   };
   const PropertiesPage$2 = React$2.lazy(
-    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-DKE9hak7.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
+    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-Dq16oecl.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
   );
   const MyHouseholdPage = () => {
     const { t: t2 } = useTranslation();
@@ -37752,6 +37752,30 @@ Defaulting to \`null\`.`;
       }
     ) });
   };
+  function resolveIntlLanguageName(code, displayLocale) {
+    try {
+      const normalized = code.replace(/_/g, "-");
+      const dn = new Intl.DisplayNames([displayLocale], { type: "language" });
+      const resolved = dn.of(normalized);
+      if (resolved && resolved.toLowerCase() !== normalized.toLowerCase()) {
+        return resolved.charAt(0).toLocaleUpperCase(displayLocale) + resolved.slice(1);
+      }
+    } catch {
+    }
+    return void 0;
+  }
+  function formatLanguageOptionLabel(meta) {
+    const code = meta.code || "";
+    const codeLower = code.toLowerCase();
+    const rawName = (meta.name || "").trim();
+    const rawNative = (meta.nativeName || "").trim();
+    const name = rawName && rawName.toLowerCase() !== codeLower ? rawName : resolveIntlLanguageName(code, "en") ?? rawName;
+    const nativeName = rawNative && rawNative.toLowerCase() !== codeLower ? rawNative : resolveIntlLanguageName(code, code.replace(/_/g, "-")) ?? rawNative;
+    if (nativeName && name && nativeName.toLowerCase() !== name.toLowerCase()) {
+      return `${nativeName} (${name})`;
+    }
+    return nativeName || name || code;
+  }
   const GeneralSettings = () => {
     const { t: t2, selectedLanguage, detectedSkyrimLanguage, availableLanguages } = useTranslation();
     const settings2 = useMarasStore((s) => s.settings);
@@ -37759,16 +37783,21 @@ Defaulting to \`null\`.`;
     const uiScale = settings2.uiScale ?? 1;
     const updateMatchmakingSettings = useMarasStore((s) => s.updateMatchmakingSettings);
     const lonelinessDays = settings2.lonelinessThresholdDays ?? 2;
+    const detectedCode = detectedSkyrimLanguage || "en";
+    const detectedMeta = availableLanguages.find(
+      (m2) => m2.code.toLowerCase() === detectedCode.toLowerCase()
+    );
+    const detectedLabel = (detectedMeta && (detectedMeta.nativeName && detectedMeta.nativeName.toLowerCase() !== detectedCode.toLowerCase() ? detectedMeta.nativeName : detectedMeta.name && detectedMeta.name.toLowerCase() !== detectedCode.toLowerCase() ? detectedMeta.name : void 0)) ?? resolveIntlLanguageName(detectedCode, "en") ?? detectedCode.toUpperCase();
     const languageOptions = [
       {
         value: "auto",
         label: t2("settings.general.languageAuto", {
-          lang: (detectedSkyrimLanguage || "en").toUpperCase()
+          lang: detectedLabel
         })
       },
       ...availableLanguages.map((m2) => ({
         value: m2.code,
-        label: m2.nativeName && m2.nativeName !== m2.name ? `${m2.nativeName} (${m2.name})` : m2.nativeName || m2.name || m2.code
+        label: formatLanguageOptionLabel(m2)
       }))
     ];
     return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [

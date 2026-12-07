@@ -75,15 +75,7 @@ namespace MARAS::Engine {
         [[nodiscard]] Foundation::LocalizationMeta ParseMetaForDirectory(
             const std::filesystem::path& langDir,
             std::string_view fallbackCode) {
-            Foundation::LocalizationMeta meta{};
-            meta.code = std::string(fallbackCode);
-            meta.name = std::string(fallbackCode);
-            meta.nativeName = std::string(fallbackCode);
-            if (Foundation::StringUtils::CaseInsensitiveEquals(fallbackCode, "en")) {
-                meta.code = "en";
-                meta.name = "English";
-                meta.nativeName = "English";
-            }
+            Foundation::LocalizationMeta meta = Foundation::DefaultLocalizationMetaForCode(fallbackCode);
 
             const std::filesystem::path metaPath = langDir / "_meta.json";
             std::error_code ec;
@@ -97,14 +89,20 @@ namespace MARAS::Engine {
             }
 
             if (std::string code = ReadJsonStringField(root, "code"); !code.empty()) {
-                meta.code = std::move(code);
+                meta = Foundation::DefaultLocalizationMetaForCode(code);
             }
-            if (std::string name = ReadJsonStringField(root, "name"); !name.empty()) {
-                meta.name = std::move(name);
+            const bool hasKnownDefault =
+                !Foundation::StringUtils::CaseInsensitiveEquals(meta.name, meta.code);
+            const std::string name = ReadJsonStringField(root, "name");
+            const std::string nativeName = ReadJsonStringField(root, "nativeName");
+            if (!name.empty() &&
+                (!hasKnownDefault || !Foundation::StringUtils::CaseInsensitiveEquals(name, meta.code))) {
+                meta.name = name;
             }
-            if (std::string nativeName = ReadJsonStringField(root, "nativeName"); !nativeName.empty()) {
-                meta.nativeName = std::move(nativeName);
-            } else {
+            if (!nativeName.empty() &&
+                (!hasKnownDefault || !Foundation::StringUtils::CaseInsensitiveEquals(nativeName, meta.code))) {
+                meta.nativeName = nativeName;
+            } else if (!name.empty() && !hasKnownDefault) {
                 meta.nativeName = meta.name;
             }
             meta.author = ReadJsonStringField(root, "author");

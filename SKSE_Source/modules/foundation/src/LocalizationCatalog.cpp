@@ -99,6 +99,78 @@ namespace MARAS::Foundation {
         return "en";
     }
 
+    LocalizationMeta DefaultLocalizationMetaForCode(std::string_view langCode) {
+        const std::string trimmed = StringUtils::TrimStd(langCode);
+        LocalizationMeta meta{};
+        meta.code = trimmed.empty() ? "en" : trimmed;
+        meta.name = meta.code;
+        meta.nativeName = meta.code;
+
+        std::string normalized = StringUtils::ToLowerStd(meta.code);
+        std::replace(normalized.begin(), normalized.end(), '_', '-');
+
+        struct KnownLanguage {
+            std::string_view key;
+            std::string_view name;
+            std::string_view nativeName;
+        };
+
+        static constexpr std::array<KnownLanguage, 40> kKnownLanguages = { {
+            { "en", "English", "English" },
+            { "de", "German", "Deutsch" },
+            { "es", "Spanish", "Español" },
+            { "es-419", "Latin American Spanish", "Español (Latinoamérica)" },
+            { "es-mx", "Mexican Spanish", "Español (México)" },
+            { "fr", "French", "Français" },
+            { "it", "Italian", "Italiano" },
+            { "ru", "Russian", "Русский" },
+            { "uk", "Ukrainian", "Українська" },
+            { "pl", "Polish", "Polski" },
+            { "cs", "Czech", "Čeština" },
+            { "sk", "Slovak", "Slovenčina" },
+            { "pt-br", "Brazilian Portuguese", "Português (Brasil)" },
+            { "pt-pt", "Portuguese", "Português" },
+            { "pt", "Portuguese", "Português" },
+            { "tr", "Turkish", "Türkçe" },
+            { "ja", "Japanese", "日本語" },
+            { "ko", "Korean", "한국어" },
+            { "zh-cn", "Simplified Chinese", "简体中文" },
+            { "zh-hans", "Simplified Chinese", "简体中文" },
+            { "zh", "Simplified Chinese", "简体中文" },
+            { "zh-tw", "Traditional Chinese", "繁體中文" },
+            { "zh-hant", "Traditional Chinese", "繁體中文" },
+            { "zh-hk", "Traditional Chinese", "繁體中文" },
+            { "nl", "Dutch", "Nederlands" },
+            { "sv", "Swedish", "Svenska" },
+            { "da", "Danish", "Dansk" },
+            { "no", "Norwegian", "Norsk" },
+            { "nb", "Norwegian", "Norsk" },
+            { "fi", "Finnish", "Suomi" },
+            { "hu", "Hungarian", "Magyar" },
+            { "ro", "Romanian", "Română" },
+            { "bg", "Bulgarian", "Български" },
+            { "el", "Greek", "Ελληνικά" },
+            { "hr", "Croatian", "Hrvatski" },
+            { "sr", "Serbian", "Српски" },
+            { "be", "Belarusian", "Беларуская" },
+            { "vi", "Vietnamese", "Tiếng Việt" },
+            { "th", "Thai", "ไทย" },
+            { "id", "Indonesian", "Bahasa Indonesia" },
+        } };
+
+        for (const auto& entry : kKnownLanguages) {
+            if (normalized == entry.key) {
+                if (normalized == "en") {
+                    meta.code = "en";
+                }
+                meta.name = std::string(entry.name);
+                meta.nativeName = std::string(entry.nativeName);
+                return meta;
+            }
+        }
+        return meta;
+    }
+
     PluralCategory SelectPluralCategory(std::string_view langCode, std::int64_t count) noexcept {
         const std::uint64_t n = (count < 0)
                                     ? static_cast<std::uint64_t>(-(count + 1)) + 1ULL

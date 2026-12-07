@@ -5,6 +5,7 @@
 
 namespace {
 
+    using MARAS::Foundation::DefaultLocalizationMetaForCode;
     using MARAS::Foundation::ExtractPlaceholders;
     using MARAS::Foundation::FormatTemplate;
     using MARAS::Foundation::LocalizationCatalog;
@@ -14,6 +15,34 @@ namespace {
     using MARAS::Foundation::SelectPluralCategory;
     using MARAS::Foundation::StringDictionary;
     using MARAS::Foundation::ValidateOverlayAgainstBase;
+
+    MARAS_TEST(Localization, DefaultLanguageMetadataForKnownAndUnknownCodes) {
+        const auto en = DefaultLocalizationMetaForCode("EN");
+        MARAS_CHECK_EQ(en.code, "en");
+        MARAS_CHECK_EQ(en.name, "English");
+        MARAS_CHECK_EQ(en.nativeName, "English");
+
+        const auto de = DefaultLocalizationMetaForCode("de");
+        MARAS_CHECK_EQ(de.name, "German");
+        MARAS_CHECK_EQ(de.nativeName, "Deutsch");
+
+        const auto ja = DefaultLocalizationMetaForCode("ja");
+        MARAS_CHECK_EQ(ja.name, "Japanese");
+        MARAS_CHECK_EQ(ja.nativeName, "日本語");
+
+        const auto zhCn = DefaultLocalizationMetaForCode("zh_CN");
+        MARAS_CHECK_EQ(zhCn.name, "Simplified Chinese");
+        MARAS_CHECK_EQ(zhCn.nativeName, "简体中文");
+
+        const auto uk = DefaultLocalizationMetaForCode("uk");
+        MARAS_CHECK_EQ(uk.name, "Ukrainian");
+        MARAS_CHECK_EQ(uk.nativeName, "Українська");
+
+        const auto custom = DefaultLocalizationMetaForCode("dovah");
+        MARAS_CHECK_EQ(custom.code, "dovah");
+        MARAS_CHECK_EQ(custom.name, "dovah");
+        MARAS_CHECK_EQ(custom.nativeName, "dovah");
+    }
 
     MARAS_TEST(Localization, SkyrimIniLanguageMapping) {
         MARAS_CHECK_EQ(MapSkyrimIniLanguageToCode("ENGLISH"), "en");
