@@ -77,11 +77,14 @@ namespace MARAS::State {
     void SpatialActorSnapshot::Clear() noexcept {
         currentGameDay_ = -1.0f;
         sequence_ = 0;
+        playerSneakingHidden_ = false;
         samples_.clear();
+        playerDetectors_.clear();
     }
 
     void SpatialActorSnapshot::Reserve(std::size_t capacity) {
         samples_.reserve(capacity);
+        playerDetectors_.reserve(capacity);
     }
 
     void SpatialActorSnapshot::SetMetadata(float currentGameDay, std::uint64_t sequence) noexcept {
@@ -103,6 +106,25 @@ namespace MARAS::State {
             return a.refId == b.refId;
         });
         samples_.erase(uniqueEnd, samples_.end());
+
+        std::sort(playerDetectors_.begin(), playerDetectors_.end());
+        playerDetectors_.erase(std::unique(playerDetectors_.begin(), playerDetectors_.end()), playerDetectors_.end());
+    }
+
+    void SpatialActorSnapshot::AddPlayerDetector(RefId observerId) {
+        if (!observerId.IsNull()) {
+            playerDetectors_.push_back(observerId);
+        }
+    }
+
+    bool SpatialActorSnapshot::CanObserverPerceivePlayer(RefId observerId) const noexcept {
+        if (!playerSneakingHidden_ || observerId.IsNull() || observerId == RefId::Player()) {
+            return true;
+        }
+        if (const LoadedActorSample* obs = Find(observerId); obs && obs->IsPlayerTeammate()) {
+            return true;
+        }
+        return std::binary_search(playerDetectors_.begin(), playerDetectors_.end(), observerId);
     }
 
     const LoadedActorSample* SpatialActorSnapshot::Find(RefId refId) const noexcept {

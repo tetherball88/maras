@@ -22,6 +22,8 @@ parameterMapping:
     description: Specific child or unborn pregnancy whose true biological paternity the speaker just learned.
 risk: high
 minConfidence: 0.85
+group: maras_paternity_secret
+exclusive: true
 enabled: true
 eligibilityRules:
   - conditions:

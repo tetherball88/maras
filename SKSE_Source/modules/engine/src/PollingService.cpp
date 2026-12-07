@@ -1,6 +1,7 @@
 #include "maras/engine/PollingService.h"
 
 #include "RE/A/AIProcess.h"
+#include "RE/D/DetectionPriorities.h"
 #include "maras/engine/ActorEngineUtils.h"
 #include "maras/engine/BuffReconciler.h"
 #include "maras/engine/ChildIdentityClassifier.h"
@@ -16,6 +17,7 @@
 #include "maras/state/SpatialActorSnapshot.h"
 #include "maras/state/WorldStore.h"
 
+#include <Windows.h>
 #include <mutex>
 #include <string_view>
 
@@ -529,9 +531,17 @@ namespace MARAS {
         auto* player = RE::PlayerCharacter::GetSingleton();
         auto* processLists = RE::ProcessLists::GetSingleton();
 
+        const bool skyrimNetAvailable =
+            (!worldSnap || !worldSnap->settings || !worldSnap->settings->simulateNoSkyrimNet) &&
+            (::GetModuleHandleW(L"SkyrimNet.dll") != nullptr);
+
         State::SpatialSnapshotStore::GetSingleton().Publish(
             currentGameDay,
             [&](State::SpatialActorSnapshot& outSnap) {
+                const bool playerSneakingHidden =
+                    skyrimNetAvailable && player && player->IsSneaking() && !player->IsInCombat();
+                outSnap.SetPlayerSneakingHidden(playerSneakingHidden);
+
                 if (player && player->GetFormID() != 0) {
                     outSnap.AddSample(BuildLoadedActorSample(
                         player,
@@ -545,6 +555,9 @@ namespace MARAS {
                 if (!processLists) {
                     return;
                 }
+
+                RE::TESObjectCELL* playerCell = (player && playerSneakingHidden) ? player->GetParentCell() : nullptr;
+                const bool playerLoaded3d = player && playerSneakingHidden && player->Is3DLoaded();
 
                 for (auto& handle : processLists->highActorHandles) {
                     if (!handle) {
@@ -562,6 +575,25 @@ namespace MARAS {
                         cache,
                         s_kwActorTypeNpc,
                         trackedFaction));
+
+                    if (playerSneakingHidden) {
+                        if (actor->IsPlayerTeammate()) {
+                            outSnap.AddPlayerDetector(State::RefId{ actor->GetFormID() });
+                        } else if (playerLoaded3d && !actor->IsDead() && actor->Is3DLoaded() &&
+                                   actor->GetActorRuntimeData().currentProcess != nullptr) {
+                            auto* actorCell = actor->GetParentCell();
+                            const bool sameSpace = actorCell && playerCell &&
+                                                   (actorCell == playerCell ||
+                                                    (actorCell->IsExteriorCell() && playerCell->IsExteriorCell()));
+                            if (sameSpace &&
+                                actor->RequestDetectionLevel(player, RE::DETECTION_PRIORITY::kNormal) > 0) {
+                                bool unusedLos = false;
+                                if (actor->HasLineOfSight(player, unusedLos)) {
+                                    outSnap.AddPlayerDetector(State::RefId{ actor->GetFormID() });
+                                }
+                            }
+                        }
+                    }
                 }
             });
     }
