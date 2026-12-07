@@ -168,10 +168,17 @@ namespace MARAS::State {
         [[nodiscard]] std::vector<RefId> GetPlayerTeammates(
             const ActorProfileTable* optionalRegisteredFilter = nullptr) const;
 
+        void SetPlayerSneakingHidden(bool hidden) noexcept { playerSneakingHidden_ = hidden; }
+        [[nodiscard]] bool IsPlayerSneakingHidden() const noexcept { return playerSneakingHidden_; }
+        void AddPlayerDetector(RefId observerId);
+        [[nodiscard]] bool CanObserverPerceivePlayer(RefId observerId) const noexcept;
+
     private:
         float currentGameDay_{ -1.0f };
         std::uint64_t sequence_{ 0 };
+        bool playerSneakingHidden_{ false };
         std::vector<LoadedActorSample> samples_{};
+        std::vector<RefId> playerDetectors_{};
     };
 
     /**

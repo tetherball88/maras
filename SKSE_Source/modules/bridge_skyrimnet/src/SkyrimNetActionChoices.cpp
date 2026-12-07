@@ -80,11 +80,32 @@ namespace MARAS::Bridge::SkyrimNet {
             return name;
         }
 
+        bool ShouldRespectSkyrimNetStealth() {
+            const std::string val = GetPluginConfigValueExport("game", "stealth.respectStealth", "true");
+            return !MARAS::Foundation::StringUtils::CaseInsensitiveEquals(val, "false") && val != "0";
+        }
+
+        template <typename Fn>
+        void ForEachPerceivedNearbyCandidate(RE::FormID centerFid,
+                                             const MARAS::State::SpatialActorSnapshot& spatial,
+                                             float radius,
+                                             Fn&& visitor) {
+            const bool respectStealth = ShouldRespectSkyrimNetStealth();
+            const MARAS::State::RefId centerRef{ centerFid };
+            spatial.ForEachNearbyCandidate(centerRef, radius,
+                [&](const MARAS::State::LoadedActorSample& sample) {
+                    if (respectStealth && sample.IsPlayer() && !spatial.CanObserverPerceivePlayer(centerRef)) {
+                        return;
+                    }
+                    visitor(sample);
+                });
+        }
+
         std::vector<RE::FormID> CollectNearbyIds(RE::FormID centerFid,
                                                  const MARAS::State::SpatialActorSnapshot& spatial,
                                                  float radius) {
             std::vector<RE::FormID> ids;
-            spatial.ForEachNearbyCandidate(MARAS::State::RefId{ centerFid }, radius,
+            ForEachPerceivedNearbyCandidate(centerFid, spatial, radius,
                 [&](const MARAS::State::LoadedActorSample& sample) {
                     ids.push_back(sample.refId.raw());
                 });
@@ -122,7 +143,7 @@ namespace MARAS::Bridge::SkyrimNet {
             const float radius = GetNearbyActorsRadius();
 
             nlohmann::json choices = nlohmann::json::array();
-            spatialSnap->ForEachNearbyCandidate(MARAS::State::RefId{ fid }, radius,
+            ForEachPerceivedNearbyCandidate(fid, *spatialSnap, radius,
                 [&](const MARAS::State::LoadedActorSample& sample) {
                     const auto targetFid = sample.refId.raw();
                     if (!pairCheck(fid, targetFid) || (extraFilter && !extraFilter(fid, targetFid))) {
@@ -242,7 +263,7 @@ namespace MARAS::Bridge::SkyrimNet {
                 if (!datingPartners.empty()) {
                     const auto datingPartnerFid = datingPartners[0];
                     bool matched = false;
-                    spatialSnap->ForEachNearbyCandidate(MARAS::State::RefId{ fid }, radius,
+                    ForEachPerceivedNearbyCandidate(fid, *spatialSnap, radius,
                         [&](const MARAS::State::LoadedActorSample& sample) {
                             if (matched) {
                                 return;
@@ -261,7 +282,7 @@ namespace MARAS::Bridge::SkyrimNet {
                 }
 
                 // Single actor: nearby eligible candidates without leaking third-party secret Dating edges
-                spatialSnap->ForEachNearbyCandidate(MARAS::State::RefId{ fid }, radius,
+                ForEachPerceivedNearbyCandidate(fid, *spatialSnap, radius,
                     [&](const MARAS::State::LoadedActorSample& sample) {
                         const auto targetFid = sample.refId.raw();
                         const MARAS::State::ActorId targetActorId{ targetFid };

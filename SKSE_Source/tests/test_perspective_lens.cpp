@@ -278,6 +278,16 @@ MARAS_TEST(SpatialSnapshot, NearbyCandidatesAndTeammatesParity) {
     regTable.Upsert(rec);
     const auto teammatesFromTable = snap.GetPlayerTeammates(&regTable);
     MARAS_CHECK_EQ(teammatesFromTable.size(), std::size_t{ 1 });
+
+    // Sneaking player stealth visibility: hidden from unaware observers, visible to spotters and teammates
+    MARAS_CHECK(snap.CanObserverPerceivePlayer(validNear));
+    snap.SetPlayerSneakingHidden(true);
+    MARAS_CHECK(!snap.CanObserverPerceivePlayer(validNear));
+    MARAS_CHECK(snap.CanObserverPerceivePlayer(followerReg));
+    MARAS_CHECK(snap.CanObserverPerceivePlayer(center));
+    snap.AddPlayerDetector(validNear);
+    snap.FinalizeSortAndDedupe();
+    MARAS_CHECK(snap.CanObserverPerceivePlayer(validNear));
     MARAS_CHECK(ContainsRef(teammatesFromTable, followerUnreg));
 }
 
