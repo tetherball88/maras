@@ -23,6 +23,7 @@
 #include "maras/engine/BedOwnershipReconciler.h"
 #include "maras/engine/BuffReconciler.h"
 #include "maras/engine/ChildVisualReconciler.h"
+#include "maras/engine/DawnguardVampireSpousePatch.h"
 #include "maras/engine/DeferredActorResolver.h"
 #include "maras/engine/EngineLogging.h"
 #include "maras/engine/FactionReconciler.h"
@@ -378,6 +379,7 @@ namespace MARAS::App {
                 lineageUseCases.TryResolvePendingChildren(base->GetFormID(), item.actorId);
             }
             deferredResolver.OnActorLoaded(item.actor);
+            Engine::DawnguardVampireSpousePatch::GetSingleton().OnActorLoaded(item.actor);
             relUseCases.OnActorLoaded(item.actorId, item.fromInitScript);
             if (item.actor->Is3DLoaded()) {
                 lineageUseCases.ApplyChildVisualsOn3DLoad(item.actor);

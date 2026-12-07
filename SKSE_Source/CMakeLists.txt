@@ -213,6 +213,7 @@ add_library(maras_engine OBJECT
     modules/engine/src/ChildSpawnService.cpp
     modules/engine/src/ChildVisualReconciler.cpp
     modules/engine/src/CityPoiIndex.cpp
+    modules/engine/src/DawnguardVampireSpousePatch.cpp
     modules/engine/src/DeathEventHandler.cpp
     modules/engine/src/DebugBundleWriter.cpp
     modules/engine/src/DeferredActorResolver.cpp

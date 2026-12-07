@@ -34,6 +34,7 @@
 #include "maras/engine/ChildVisualReconciler.h"
 #include "maras/engine/ChildrenFleeService.h"
 #include "maras/engine/CityPoiIndex.h"
+#include "maras/engine/DawnguardVampireSpousePatch.h"
 #include "maras/engine/DeathEventHandler.h"
 #include "maras/engine/DebugBundleWriter.h"
 #include "maras/engine/DeferredActorResolver.h"
@@ -489,6 +490,7 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse) {
                         MARAS::BumpSessionEpoch("MessagingInterface::kPreLoadGame");
                         MARAS::ResetPluginEventSinks();
                         MARAS::DialogueEventSink::GetSingleton()->Revert();
+                        MARAS::Engine::DawnguardVampireSpousePatch::GetSingleton().Revert();
                         MARAS::GiftMenuEventSink::GetSingleton()->Revert();
                         MARAS::FertilityNamingMenuSink::GetSingleton()->Revert();
                         MARAS::PlayerMiscStatsTracker::GetSingleton()->Revert();
@@ -567,6 +569,8 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse) {
                             }
                         }
 
+                        MARAS::Engine::DawnguardVampireSpousePatch::GetSingleton().OnPostLoadGame(isNewGame);
+
                         MARAS::App::RelationshipUseCases::GetSingleton().LogStatistics();
                         MARAS::App::OnboardingCoordinator::GetSingleton().SchedulePostLoadCheck();
                         if (MARAS::AwwwIntegrationService::GetSingleton().HasApi()) {
@@ -633,12 +637,20 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse) {
                         // Load package override suppression patterns from INI
                         MARAS::PackageReconciler::GetSingleton().LoadConfig();
 
+                        // Patch Dawnguard's "The Gift" (DLC1RV06) in memory for polygamy / M.A.R.A.S spouses
+                        const bool dawnguardVampirePatchActive =
+                            MARAS::Engine::DawnguardVampireSpousePatch::GetSingleton().InitializeAtDataLoaded();
+
                         // Register quest & death event sinks
                         if (auto* scriptEventSourceHolder = RE::ScriptEventSourceHolder::GetSingleton()) {
                             scriptEventSourceHolder->AddEventSink<RE::TESQuestStartStopEvent>(
                                 MARAS::QuestStartStopEventSink::GetSingleton());
                             scriptEventSourceHolder->AddEventSink<RE::TESQuestStageEvent>(
                                 MARAS::QuestStageEventSink::GetSingleton());
+                            if (dawnguardVampirePatchActive) {
+                                scriptEventSourceHolder->AddEventSink<RE::TESQuestStageEvent>(
+                                    &MARAS::Engine::DawnguardVampireSpousePatch::GetSingleton());
+                            }
                             scriptEventSourceHolder->AddEventSink<RE::TESTopicInfoEvent>(
                                 MARAS::TopicInfoEventSink::GetSingleton());
                             scriptEventSourceHolder->AddEventSink<RE::TESDeathEvent>(

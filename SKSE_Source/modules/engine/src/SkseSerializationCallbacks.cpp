@@ -4,6 +4,7 @@
 #include "maras/engine/BuffReconciler.h"
 #include "maras/engine/ChildVisualReconciler.h"
 #include "maras/engine/ChildrenFleeService.h"
+#include "maras/engine/DawnguardVampireSpousePatch.h"
 #include "maras/engine/DeferredActorResolver.h"
 #include "maras/engine/DialogueEventSink.h"
 #include "maras/engine/FertilityNamingMenuSink.h"
@@ -243,6 +244,7 @@ namespace MARAS::Serialization {
         SpatialWorldIndex::GetSingleton().ClearLoadedActors();
         IntimateThreadService::GetSingleton().ClearAll();
         ChildrenFleeService::GetSingleton().Reset();
+        Engine::DawnguardVampireSpousePatch::GetSingleton().Revert();
         if (auto* dialogueSink = DialogueEventSink::GetSingleton()) {
             dialogueSink->Revert();
         }
