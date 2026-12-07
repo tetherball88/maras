@@ -1,0 +1,11 @@
+{
+  "__metaInfo": {
+    "description": "Spouse archetype override for Selina (CFE Selina)",
+    "author": "TangyTweaks & MiskatonicUniv"
+  },
+  "__formData|CK_Selina_Follower.esp|0x000808": {
+    "comment": "Selina",
+    "social": "middle",
+    "skill": "mage"
+  }
+}

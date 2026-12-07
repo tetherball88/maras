@@ -84,6 +84,12 @@ namespace MARAS::Engine {
         /// Returns true if optional `"requiredPlugins"` (all) and `"requiredAnyPlugins"` (any) gates on `obj` are satisfied.
         [[nodiscard]] static bool ArePluginRequirementsMet(const nlohmann::json& obj);
 
+        /// Registers any resolved `RE::TESFaction` FormIDs listed under root `"polygamyBlockedPlayerFactions"`
+        /// onto `FactionReconciler` (caller must have already checked `ArePluginRequirementsMet(root)`).
+        static std::size_t RegisterPolygamyBlockedPlayerFactions(
+            const nlohmann::json& root,
+            const std::filesystem::path& sourceFile);
+
         /// Loads and merges all valid NPC override files from `folderPath` into `outOverrides`.
         static bool LoadOverridesFromFolder(const std::filesystem::path& folderPath, OverrideMap& outOverrides);
 

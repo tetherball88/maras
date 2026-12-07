@@ -202,7 +202,9 @@ export const NpcCompatibilitySection: React.FC<NpcCompatibilitySectionProps> = (
                           ? t('settings.compatibility.triggerStage', { stage: tr.stage ?? 0 })
                           : tr.triggerType === 'start'
                             ? t('settings.compatibility.triggerStart')
-                            : t('settings.compatibility.triggerStop')}{' '}
+                            : tr.triggerType === 'stop'
+                              ? t('settings.compatibility.triggerStop')
+                              : (tr.triggerLabel ?? tr.triggerType)}{' '}
                         -&gt; {tr.commands.map((c) => c.argument).join(', ')}
                       </span>
                       <div className="flex items-center gap-[0.375rem]">

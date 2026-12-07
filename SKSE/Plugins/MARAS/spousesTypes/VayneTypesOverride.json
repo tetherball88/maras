@@ -1,0 +1,13 @@
+{
+  "__metaInfo": {
+    "description": "Spouse archetype and custom romance compatibility for Vayne",
+    "author": "TangyTweaks & MiskatonicUniv"
+  },
+  "__formData|CSV_Vayne.esp|0x000807": {
+    "comment": "Vayne",
+    "social": "outcast",
+    "skill": "rogue",
+    "ignoreProposal": true,
+    "useNpcVoiceInMisc": true
+  }
+}

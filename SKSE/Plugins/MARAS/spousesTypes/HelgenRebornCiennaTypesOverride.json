@@ -1,0 +1,11 @@
+{
+  "__metaInfo": {
+    "description": "Custom romance compatibility for Cienna (Helgen Reborn)",
+    "author": "TangyTweaks & MiskatonicUniv"
+  },
+  "__formData|Helgen Reborn.esp|0x00D4DE": {
+    "comment": "Cienna (Helgen Reborn)",
+    "ignoreProposal": true,
+    "useNpcVoiceInMisc": true
+  }
+}

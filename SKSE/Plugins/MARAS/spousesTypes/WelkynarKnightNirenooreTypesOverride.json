@@ -1,0 +1,13 @@
+{
+  "__metaInfo": {
+    "description": "Spouse archetype and custom romance compatibility for Nirenoore (The Welkynar Knight)",
+    "author": "TangyTweaks & MiskatonicUniv"
+  },
+  "__formData|ksws04_quest.esp|0x000800": {
+    "comment": "Nirenoore (The Welkynar Knight)",
+    "social": "nobles",
+    "skill": "warrior",
+    "ignoreProposal": true,
+    "useNpcVoiceInMisc": true
+  }
+}

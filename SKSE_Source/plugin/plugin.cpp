@@ -598,6 +598,8 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse) {
                             holder->AddEventSink<RE::TESCellFullyLoadedEvent>(CellFullyLoadedEventSink::GetSingleton());
                         }
 
+                        MARAS::FactionReconciler::GetSingleton().ClearCustomPolygamyBlockedPlayerFactions();
+
                         auto& relUseCases = MARAS::App::RelationshipUseCases::GetSingleton();
                         const std::filesystem::path overrideFolder = "Data/SKSE/Plugins/MARAS/spousesTypes";
                         if (relUseCases.LoadOverridesFromFolder(overrideFolder.string())) {
@@ -637,6 +639,8 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse) {
                                 MARAS::QuestStartStopEventSink::GetSingleton());
                             scriptEventSourceHolder->AddEventSink<RE::TESQuestStageEvent>(
                                 MARAS::QuestStageEventSink::GetSingleton());
+                            scriptEventSourceHolder->AddEventSink<RE::TESTopicInfoEvent>(
+                                MARAS::TopicInfoEventSink::GetSingleton());
                             scriptEventSourceHolder->AddEventSink<RE::TESDeathEvent>(
                                 MARAS::DeathEventHandler::GetSingleton());
                             scriptEventSourceHolder->AddEventSink<RE::TESTrackedStatsEvent>(

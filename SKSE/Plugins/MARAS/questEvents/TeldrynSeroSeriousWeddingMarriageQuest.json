@@ -1,0 +1,12 @@
+{
+  "__metaInfo": {
+    "description": "Integration with Teldryn Serious Wedding custom marriage quest",
+    "author": "MiskatonicUniv"
+  },
+  "__formData|TSR_MarryTeldrynSero.esp|0x005901": {
+    "comment": "Teldryn Sero Serious Wedding",
+    "onStageChange:130": [
+      "promoteToStatus:__formData|Dragonborn.esm|0x038565:Married"
+    ]
+  }
+}

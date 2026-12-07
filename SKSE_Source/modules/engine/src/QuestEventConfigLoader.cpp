@@ -101,6 +101,7 @@ namespace MARAS::Engine {
                             filePath.string());
             return true;
         }
+        (void)JsonOverrideLoader::RegisterPolygamyBlockedPlayerFactions(root, filePath);
 
         const nlohmann::json* questsContainer = &root;
         if (root.contains("quests") && root["quests"].is_object()) {
@@ -144,7 +145,9 @@ namespace MARAS::Engine {
 
             const bool hasHandlers = !parsedConfig->onStartCommands.empty() ||
                                      !parsedConfig->onStopCommands.empty() ||
-                                     !parsedConfig->onStageChangeCommands.empty();
+                                     !parsedConfig->onStageChangeCommands.empty() ||
+                                     !parsedConfig->onTopicInfoTriggers.empty() ||
+                                     !parsedConfig->onGlobalTriggers.empty();
             if (!hasHandlers) {
                 MARAS_LOG_WARN("[QuestEventConfigLoader] Quest config '{}' ({:08X}) has no event handlers",
                                formKey, quest->GetFormID());
@@ -189,7 +192,91 @@ namespace MARAS::Engine {
             config.onStopCommands = ParseCommandArray(questJson["onStop"]);
         }
 
-        // Primary legacy schema: "onStageChange:<stage>": [ ... ]
+        // Primary legacy schema: "onStageChange:<stage>", "onTopicInfo:<formKey[:begin|:end]>",
+        // "onGlobal:<formKey[<op><val>]>"
+        auto addTopicInfoTrigger = [&](std::string_view rawSpec, const nlohmann::json& cmdArr) {
+            if (!cmdArr.is_array()) {
+                MARAS_LOG_WARN("[QuestEventConfigLoader] onTopicInfo '{}' value is not an array for quest '{}'",
+                               rawSpec, formKey);
+                return;
+            }
+            const auto parsedSpec = Domain::Relationships::ParseTopicInfoTriggerSpec(rawSpec);
+            if (!parsedSpec.has_value()) {
+                MARAS_LOG_WARN("[QuestEventConfigLoader] Invalid onTopicInfo spec '{}' for quest '{}'",
+                               rawSpec, formKey);
+                return;
+            }
+            const auto parsedKey = MARAS::Utils::ParseFormKey(parsedSpec->formKey);
+            if (!parsedKey.isValid) {
+                MARAS_LOG_WARN("[QuestEventConfigLoader] Invalid TopicInfo form key '{}' for quest '{}'",
+                               parsedSpec->formKey, formKey);
+                return;
+            }
+            auto* info = MARAS::Utils::LookupForm<RE::TESTopicInfo>(
+                parsedKey.localFormID, parsedKey.pluginName, "QuestEventConfigLoader", /*logMissingPluginAsError=*/false);
+            if (!info) {
+                MARAS_LOG_DEBUG("[QuestEventConfigLoader] TopicInfo '{}' did not resolve for quest '{}'",
+                                parsedSpec->formKey, formKey);
+                return;
+            }
+            auto cmds = ParseCommandArray(cmdArr);
+            if (cmds.empty()) {
+                return;
+            }
+            TopicInfoTrigger trig{};
+            trig.topicInfoFormID = info->GetFormID();
+            trig.formKey = parsedSpec->formKey;
+            trig.onBegin = parsedSpec->onBegin;
+            trig.commands = std::move(cmds);
+            config.onTopicInfoTriggers.push_back(std::move(trig));
+        };
+
+        auto addGlobalTrigger = [&](std::string_view rawExpr, const nlohmann::json& cmdArr) {
+            if (!cmdArr.is_array()) {
+                MARAS_LOG_WARN("[QuestEventConfigLoader] onGlobal '{}' value is not an array for quest '{}'",
+                               rawExpr, formKey);
+                return;
+            }
+            const auto parsedExpr = Domain::Relationships::ParseGlobalTriggerExpr(rawExpr);
+            if (!parsedExpr.has_value()) {
+                MARAS_LOG_WARN("[QuestEventConfigLoader] Invalid onGlobal expression '{}' for quest '{}'",
+                               rawExpr, formKey);
+                return;
+            }
+            const auto parsedKey = MARAS::Utils::ParseFormKey(parsedExpr->formKey);
+            if (!parsedKey.isValid) {
+                MARAS_LOG_WARN("[QuestEventConfigLoader] Invalid Global form key '{}' for quest '{}'",
+                               parsedExpr->formKey, formKey);
+                return;
+            }
+            auto* global = MARAS::Utils::LookupForm<RE::TESGlobal>(
+                parsedKey.localFormID, parsedKey.pluginName, "QuestEventConfigLoader", /*logMissingPluginAsError=*/false);
+            if (!global) {
+                MARAS_LOG_DEBUG("[QuestEventConfigLoader] Global '{}' did not resolve for quest '{}'",
+                                parsedExpr->formKey, formKey);
+                return;
+            }
+            auto cmds = ParseCommandArray(cmdArr);
+            if (cmds.empty()) {
+                return;
+            }
+            const char* edid = MARAS::Utils::GetFormEditorIDCStr(global);
+            const std::string namePart = (edid && edid[0] != '\0')
+                ? std::string(edid)
+                : std::format("0x{:06X}", parsedKey.localFormID);
+            GlobalTrigger trig{};
+            trig.globalFormID = global->GetFormID();
+            trig.formKey = parsedExpr->formKey;
+            trig.op = parsedExpr->op;
+            trig.threshold = parsedExpr->threshold;
+            trig.label = std::format("{} {} {:g}",
+                                     namePart,
+                                     Domain::Relationships::GlobalCompareOpToString(parsedExpr->op),
+                                     parsedExpr->threshold);
+            trig.commands = std::move(cmds);
+            config.onGlobalTriggers.push_back(std::move(trig));
+        };
+
         for (const auto& [key, value] : questJson.items()) {
             if (key.starts_with("onStageChange:")) {
                 const std::string_view stageStr = std::string_view(key).substr(14);
@@ -205,6 +292,10 @@ namespace MARAS::Engine {
                     continue;
                 }
                 config.onStageChangeCommands[*stage] = ParseCommandArray(value);
+            } else if (key.starts_with("onTopicInfo:")) {
+                addTopicInfoTrigger(std::string_view(key).substr(12), value);
+            } else if (key.starts_with("onGlobal:")) {
+                addGlobalTrigger(std::string_view(key).substr(9), value);
             }
         }
 
@@ -218,6 +309,16 @@ namespace MARAS::Engine {
                     continue;
                 }
                 config.onStageChangeCommands[*stage] = ParseCommandArray(cmdArray);
+            }
+        }
+        if (questJson.contains("onTopicInfo") && questJson["onTopicInfo"].is_object()) {
+            for (const auto& [specStr, cmdArray] : questJson["onTopicInfo"].items()) {
+                addTopicInfoTrigger(specStr, cmdArray);
+            }
+        }
+        if (questJson.contains("onGlobal") && questJson["onGlobal"].is_object()) {
+            for (const auto& [exprStr, cmdArray] : questJson["onGlobal"].items()) {
+                addGlobalTrigger(exprStr, cmdArray);
             }
         }
 

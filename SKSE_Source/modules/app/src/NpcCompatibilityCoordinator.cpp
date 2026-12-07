@@ -202,18 +202,10 @@ namespace MARAS::App {
                 continue;
             }
 
-            std::vector<std::uint16_t> sortedStages;
-            sortedStages.reserve(cfg.onStageChangeCommands.size());
-            for (const auto& [stage, _] : cfg.onStageChangeCommands) {
-                sortedStages.push_back(stage);
-            }
-            std::sort(sortedStages.begin(), sortedStages.end());
-
-            for (const std::uint16_t stage : sortedStages) {
-                if (!QuestEventManager::IsQuestStageDone(quest, stage)) {
-                    continue;
-                }
-                const auto& cmds = cfg.onStageChangeCommands.at(stage);
+            auto tryCollectMarriageCommands = [&](const std::vector<QuestCommand>& cmds,
+                                                  std::uint16_t stage,
+                                                  bool isGlobal,
+                                                  RE::FormID globalFormID) {
                 for (const auto& cmd : cmds) {
                     if (!Foundation::StringUtils::CaseInsensitiveEquals(cmd.commandType, "promoteToStatus") ||
                         !Foundation::StringUtils::CaseInsensitiveEquals(cmd.argument, "married")) {
@@ -237,6 +229,8 @@ namespace MARAS::App {
                     CompletedCustomMarriageCandidate cand{};
                     cand.questFormID = cfg.questFormID;
                     cand.stage = stage;
+                    cand.isGlobalTrigger = isGlobal;
+                    cand.globalFormID = globalFormID;
                     cand.npcRefID = npcId;
                     cand.npcBaseID = Engine::NpcCompatibilityService::ResolveBaseFormID(npcId);
                     cand.npcName = idx.GetName(npcId);
@@ -251,6 +245,27 @@ namespace MARAS::App {
                     cand.command = cmd;
                     out.push_back(std::move(cand));
                 }
+            };
+
+            std::vector<std::uint16_t> sortedStages;
+            sortedStages.reserve(cfg.onStageChangeCommands.size());
+            for (const auto& [stage, _] : cfg.onStageChangeCommands) {
+                sortedStages.push_back(stage);
+            }
+            std::sort(sortedStages.begin(), sortedStages.end());
+
+            for (const std::uint16_t stage : sortedStages) {
+                if (!QuestEventManager::IsQuestStageDone(quest, stage)) {
+                    continue;
+                }
+                tryCollectMarriageCommands(cfg.onStageChangeCommands.at(stage), stage, false, 0);
+            }
+
+            for (const auto& gt : cfg.onGlobalTriggers) {
+                if (!QuestEventManager::IsGlobalTriggerMet(gt)) {
+                    continue;
+                }
+                tryCollectMarriageCommands(gt.commands, 0, true, gt.globalFormID);
             }
         }
 
@@ -274,9 +289,15 @@ namespace MARAS::App {
             }
             if (qm.ExecuteCommandNow(cand.command, quest, "retroactiveLoadSync")) {
                 ++synced;
-                MARAS_LOG_INFO(
-                    "[NpcCompatibilityCoordinator] Retroactively promoted {} ({:08X}) to Married from completed quest '{}' ({:08X}) stage {}",
-                    cand.npcName, cand.npcRefID, cand.questName, cand.questFormID, cand.stage);
+                if (cand.isGlobalTrigger) {
+                    MARAS_LOG_INFO(
+                        "[NpcCompatibilityCoordinator] Retroactively promoted {} ({:08X}) to Married from global {:08X} on quest '{}' ({:08X})",
+                        cand.npcName, cand.npcRefID, cand.globalFormID, cand.questName, cand.questFormID);
+                } else {
+                    MARAS_LOG_INFO(
+                        "[NpcCompatibilityCoordinator] Retroactively promoted {} ({:08X}) to Married from completed quest '{}' ({:08X}) stage {}",
+                        cand.npcName, cand.npcRefID, cand.questName, cand.questFormID, cand.stage);
+                }
             }
         }
 
@@ -286,6 +307,41 @@ namespace MARAS::App {
             auto& ui = GetUiBridgeGateway();
             if (ui.IsDashboardOpen()) {
                 ui.SendOverviewData();
+                ui.SendCompatibilityData();
+            }
+        }
+        return synced;
+    }
+
+    std::size_t NpcCompatibilityCoordinator::SyncTriggeredGlobalMarriagesLive() {
+        auto& qm = QuestEventManager::GetSingleton();
+        if (!qm.HasAnyGlobalTriggers()) {
+            return 0;
+        }
+        const auto candidates = CollectCompletedCustomMarriages(false);
+        std::size_t synced = 0;
+        for (const auto& cand : candidates) {
+            if (!cand.isGlobalTrigger) {
+                continue;
+            }
+            auto* quest = RE::TESForm::LookupByID<RE::TESQuest>(cand.questFormID);
+            if (!quest || quest->IsDeleted()) {
+                continue;
+            }
+            if (qm.ExecuteCommandNow(cand.command, quest, "liveGlobalTrigger")) {
+                ++synced;
+                MARAS_LOG_INFO(
+                    "[NpcCompatibilityCoordinator] Promoted {} ({:08X}) to Married from live global {:08X} on quest '{}' ({:08X})",
+                    cand.npcName, cand.npcRefID, cand.globalFormID, cand.questName, cand.questFormID);
+            }
+        }
+        if (synced > 0) {
+            ReconcileAllKeywordsOnLoad();
+            GlobalVarReconciler::GetSingleton().ReconcileGlobals();
+            auto& ui = GetUiBridgeGateway();
+            if (ui.IsDashboardOpen()) {
+                ui.SendOverviewData();
+                ui.SendNPCList();
                 ui.SendCompatibilityData();
             }
         }
@@ -323,6 +379,54 @@ namespace MARAS::App {
             }
             if (qm.ExecuteCommandNow(cmd, quest, "manualDashboardSync")) {
                 anyOk = true;
+            }
+        }
+
+        if (anyOk) {
+            ReconcileAllKeywordsOnLoad();
+            GlobalVarReconciler::GetSingleton().ReconcileGlobals();
+            auto& ui = GetUiBridgeGateway();
+            if (ui.IsDashboardOpen()) {
+                ui.SendOverviewData();
+                ui.SendNPCList();
+                ui.SendCompatibilityData();
+            }
+        }
+        return anyOk;
+    }
+
+    bool NpcCompatibilityCoordinator::SyncGlobalQuestEventNow(RE::FormID questFormID) {
+        auto& qm = QuestEventManager::GetSingleton();
+        const auto* cfg = qm.GetConfigForQuest(questFormID);
+        if (!cfg || cfg->onGlobalTriggers.empty()) {
+            return false;
+        }
+        auto* quest = RE::TESForm::LookupByID<RE::TESQuest>(questFormID);
+        if (!quest || quest->IsDeleted()) {
+            return false;
+        }
+
+        bool anyOk = false;
+        const auto snap = State::WorldStore::GetSingleton().Snapshot();
+        for (const auto& gt : cfg->onGlobalTriggers) {
+            if (!QuestEventManager::IsGlobalTriggerMet(gt)) {
+                continue;
+            }
+            for (const auto& cmd : gt.commands) {
+                const RE::FormID npcId = qm.ResolveNPC(cmd.npcSpecifier, quest);
+                if (npcId == 0 || LineageUseCases::GetSingleton().IsDeceased(npcId)) {
+                    continue;
+                }
+                if (snap &&
+                    Foundation::StringUtils::CaseInsensitiveEquals(cmd.commandType, "promoteToStatus") &&
+                    Foundation::StringUtils::CaseInsensitiveEquals(cmd.argument, "married") &&
+                    snap->relationships->GetStatus(Foundation::ActorId{ npcId }, Foundation::ActorId::Player()) ==
+                        Foundation::RelationshipStatus::Married) {
+                    continue;
+                }
+                if (qm.ExecuteCommandNow(cmd, quest, "manualDashboardGlobalSync")) {
+                    anyOk = true;
+                }
             }
         }
 

@@ -6,7 +6,10 @@
 
 #include <atomic>
 #include <optional>
+#include <shared_mutex>
 #include <span>
+#include <unordered_set>
+#include <vector>
 
 namespace MARAS {
 
@@ -46,8 +49,17 @@ namespace MARAS {
         // Converges Player (0x14) factions (`PlayerMarriedFaction` & `CanFormNonCheatingMain`).
         void ReconcilePlayer();
 
-        // Removes PlayerMarriedFaction from the player if polygamy is currently enabled.
+        // Removes PlayerMarriedFaction (and any configured custom polygamy-blocked player factions)
+        // from the player if polygamy is currently enabled.
         void SanitizePlayerMarriedFaction();
+
+        // Data-driven custom third-party monogamy player factions loaded from `polygamyBlockedPlayerFactions`
+        // in compatibility JSON configs (e.g. SDA_MarriageFaction). Blocked/stripped on Player only while
+        // `enablePlayerPolygamy` is true; never touches NPCs.
+        void ClearCustomPolygamyBlockedPlayerFactions();
+        void RegisterCustomPolygamyBlockedPlayerFaction(RE::FormID factionId);
+        [[nodiscard]] bool IsCustomPolygamyBlockedPlayerFaction(RE::FormID factionId) const noexcept;
+        [[nodiscard]] std::vector<RE::FormID> CopyCustomPolygamyBlockedPlayerFactions() const;
 
         // Converges a loaded actor's full MARAS + mirrored vanilla factions from WorldStore::Snapshot().
         void ReconcileLoadedActor(RE::Actor* actor);
@@ -110,6 +122,9 @@ namespace MARAS {
         void ClearUnknownActorMarasFactions(RE::Actor* actor);
 
         std::atomic<bool> pendingAllOnLoad_{ false };
+        mutable std::shared_mutex customPolygamyFactionsMutex_;
+        std::atomic<bool> hasCustomPolygamyBlockedFactions_{ false };
+        std::unordered_set<RE::FormID> customPolygamyBlockedPlayerFactions_;
     };
 
 }  // namespace MARAS

@@ -23,7 +23,13 @@ All `.json` files in this folder are scanned and loaded automatically at `kDataL
 
 ```json
 {
-  "__metaInfo": "Optional file-level description (any key starting with __metaInfo is ignored)",
+  "__metaInfo": {
+    "description": "Optional file-level description (any key starting with __metaInfo is ignored)",
+    "author": "Optional author attribution"
+  },
+  "polygamyBlockedPlayerFactions": [
+    "__formData|CustomMod.esp|0xFactionFormID"
+  ],
   "__formData|PluginName.esp|0xFormID": {
     "comment": "Optional human-readable note",
     "onStart": [
@@ -35,12 +41,11 @@ All `.json` files in this folder are scanned and loaded automatically at `kDataL
     "onStageChange:10": [
       "commandType:npcSpecifier:argument"
     ],
-    "onStageChange:100": [
-      {
-        "type": "commandType",
-        "npc": "npcSpecifier",
-        "arg": "argument"
-      }
+    "onTopicInfo:__formData|PluginName.esp|0xTopicInfoID:end": [
+      "commandType:npcSpecifier:argument"
+    ],
+    "onGlobal:__formData|PluginName.esp|0xGlobalID>=1": [
+      "commandType:npcSpecifier:argument"
     ]
   }
 }
@@ -51,19 +56,22 @@ All `.json` files in this folder are scanned and loaded automatically at `kDataL
 - **`0xFormID`**: The local hexadecimal FormID of the `TESQuest` record (e.g., `0x00021382` for *The Book of Love* in `Skyrim.esm`).
 - **`__metaInfo*` Keys**: Top-level keys starting with `__metaInfo` are ignored by the parser and can be used for file metadata.
 - **Optional Plugin Gates (`requiredPlugins` / `requiredAnyPlugins`)**: Optional arrays of plugin filenames at the root or quest-entry level to gate loading on additional plugins.
-- **Dashboard Visibility, Enable/Disable & Retroactive Mid-Save Sync**: All active quest rules appear in **Dashboard $\rightarrow$ Settings $\rightarrow$ Compatibility & Patches** (and on their target NPC's Detail page) with live current-stage status, global enable/disable toggles stored in `userNpcCompatibility.json`, and a **Sync Now** button for completed stages. On mid-save installs or subsequent loads, already-completed `promoteToStatus:...:Married` stages are automatically detected (via the initial Relationship Audit Modal or post-load retroactive sync when the NPC has never been `Married`/`Divorced`/`Jilted` with the Player).
+- **Data-Driven Polygamy Player Faction Blocking (`polygamyBlockedPlayerFactions`)**: Optional root-level array of `"__formData|Plugin|0xLocalID"` `TESFaction` FormKeys (also supported in `spousesTypes/*.json`). When `enablePlayerPolygamy` is enabled, `FactionReconciler` and `FactionHooks` automatically block additions of these factions to the Player and strip them during player reconciliation — replacing standalone ESP patches (e.g., `SeranaDialogAddon.esp|0xBE5DB6` `SDA_MarriedToSeranaFaction`).
+- **Dashboard Visibility, Enable/Disable & Retroactive Mid-Save Sync**: All active quest rules appear in **Dashboard $\rightarrow$ Settings $\rightarrow$ Compatibility & Patches** (and on their target NPC's Detail page) with live current-stage or global-condition status, global enable/disable toggles stored in `userNpcCompatibility.json`, and a **Sync Now** button for completed stages or satisfied `onGlobal` conditions. On mid-save installs or subsequent loads, already-completed `promoteToStatus:...:Married` stages and satisfied `onGlobal` conditions are automatically detected (via the initial Relationship Audit Modal or post-load retroactive sync when the NPC has never been `Married`/`Divorced`/`Jilted` with the Player).
 
 ---
 
-## 2. Quest Lifecycle Triggers
+## 2. Quest, Dialogue & Global Triggers
 
-Each quest object can define any combination of three trigger types:
+Each quest object can define any combination of five trigger types:
 
 1. **`onStart`**: Array of commands executed when the quest starts (`RE::TESQuestStartStopEvent` with `started == true`).
 2. **`onStop`**: Array of commands executed when the quest stops or completes (`RE::TESQuestStartStopEvent` with `started == false`).
 3. **`onStageChange:<StageNumber>`**: Array of commands executed when the quest advances to stage `<StageNumber>` (`RE::TESQuestStageEvent`). You can define as many `onStageChange:<N>` keys per quest as needed.
+4. **`onTopicInfo:__formData|<Plugin>|<0xTopicInfoID>[:begin|:end]`** *(or nested `"onTopicInfo": { "<spec>": [...] }`)*: Array of commands executed live when the specified `RE::TESTopicInfo` line starts (`:begin`, `kTopicBegin`) or finishes (`:end`, `kTopicEnd` — default when omitted) via `RE::TESTopicInfoEvent`. Ideal for custom romance mods that finalize marriage directly inside a dialogue fragment without advancing a quest stage.
+5. **`onGlobal:__formData|<Plugin>|<0xGlobalID>[<op><value>]`** *(or nested `"onGlobal": { "<expr>": [...] }`)*: Array of commands evaluated against a `RE::TESGlobal`'s float value (`>=`, `<=`, `==`, `!=`, `>`, `<`; defaults to `>=1` when omitted). Evaluated live when dialogue closes (`DialogueEventSink` $\rightarrow$ `SyncTriggeredGlobalMarriagesLive`), retroactively on save load / mid-save install audit (`CollectCompletedCustomMarriages`), and manually via the Dashboard **Sync Now** button. Pairing `onTopicInfo` (instant mid-dialogue trigger) with `onGlobal` (mid-save retroactive catch-up + post-dialogue safety net) replaces external ESP/Papyrus marriage bridge patches completely.
 
-Commands within an array are executed sequentially in the order listed. Both `QuestStartStopEventSink::ProcessEvent` and `QuestStageEventSink::ProcessEvent` capture `GetSessionEpoch()` and marshal execution onto the main game thread via `AddEpochTask(...)` locking `GetPapyrusMutex()` rather than mutating domain state inside the raw SKSE sink.
+Commands within an array are executed sequentially in the order listed. `QuestStartStopEventSink`, `QuestStageEventSink`, and `TopicInfoEventSink` capture `GetSessionEpoch()` and marshal execution onto the main game thread via `AddEpochTask(...)` locking `GetPapyrusMutex()` rather than mutating domain state inside raw SKSE sinks.
 
 ---
 

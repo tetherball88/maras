@@ -1,0 +1,15 @@
+{
+  "__metaInfo": {
+    "description": "Spouse archetype override for Sinding (Authentic Sinding Follower)",
+    "author": "MiskatonicUniv"
+  },
+  "__formData|Skyrim.esm|0x02ABBD": {
+    "comment": "Sinding (Authentic Sinding Follower)",
+    "requiredPlugins": [
+      "AuthenticSindingFollower.esp"
+    ],
+    "social": "working",
+    "skill": "warrior",
+    "temperament": "romantic"
+  }
+}

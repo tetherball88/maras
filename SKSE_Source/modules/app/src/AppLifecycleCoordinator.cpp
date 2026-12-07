@@ -437,6 +437,11 @@ namespace MARAS::App {
         RelationshipInteractionCoordinator::GetSingleton().OnDialogueOpened(npcId);
     }
 
+    void AppLifecycleCoordinator::OnDialogueClosed() {
+        std::lock_guard lock(GetPapyrusMutex());
+        (void)NpcCompatibilityCoordinator::GetSingleton().SyncTriggeredGlobalMarriagesLive();
+    }
+
     bool AppLifecycleCoordinator::OnRecordIntimateCheating(RE::FormID cheaterId,
                                                            RE::FormID victimId,
                                                            RE::FormID affairPartnerId,

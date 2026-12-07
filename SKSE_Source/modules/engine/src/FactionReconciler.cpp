@@ -209,6 +209,15 @@ namespace MARAS {
                 plan.hasMarriedFaction ? State::FactionMembershipOp::EnsurePresent : State::FactionMembershipOp::EnsureAbsent,
                 0, false);
         }
+        if (snap->settings && snap->settings->enablePlayerPolygamy &&
+            hasCustomPolygamyBlockedFactions_.load(std::memory_order_acquire)) {
+            const auto customBlocked = CopyCustomPolygamyBlockedPlayerFactions();
+            for (const RE::FormID facId : customBlocked) {
+                if (auto* customFac = RE::TESForm::LookupByID<RE::TESFaction>(facId)) {
+                    (void)ApplyMembershipOp(player, customFac, State::FactionMembershipOp::EnsureAbsent, 0, false);
+                }
+            }
+        }
         if (auto* nonCheatingFac = fc.GetCanFormNonCheatingMainFaction()) {
             (void)SyncActorFaction(player, nonCheatingFac, plan.canFormNonCheatingMainRank);
         }
@@ -216,6 +225,37 @@ namespace MARAS {
 
     void FactionReconciler::SanitizePlayerMarriedFaction() {
         ReconcilePlayer();
+    }
+
+    void FactionReconciler::ClearCustomPolygamyBlockedPlayerFactions() {
+        std::unique_lock lock(customPolygamyFactionsMutex_);
+        customPolygamyBlockedPlayerFactions_.clear();
+        hasCustomPolygamyBlockedFactions_.store(false, std::memory_order_release);
+    }
+
+    void FactionReconciler::RegisterCustomPolygamyBlockedPlayerFaction(RE::FormID factionId) {
+        if (factionId == 0 || factionId == State::kVanillaPlayerMarriedFactionRawId) {
+            return;
+        }
+        std::unique_lock lock(customPolygamyFactionsMutex_);
+        customPolygamyBlockedPlayerFactions_.insert(factionId);
+        hasCustomPolygamyBlockedFactions_.store(true, std::memory_order_release);
+    }
+
+    bool FactionReconciler::IsCustomPolygamyBlockedPlayerFaction(RE::FormID factionId) const noexcept {
+        if (factionId == 0 || !hasCustomPolygamyBlockedFactions_.load(std::memory_order_acquire)) {
+            return false;
+        }
+        std::shared_lock lock(customPolygamyFactionsMutex_);
+        return customPolygamyBlockedPlayerFactions_.contains(factionId);
+    }
+
+    std::vector<RE::FormID> FactionReconciler::CopyCustomPolygamyBlockedPlayerFactions() const {
+        if (!hasCustomPolygamyBlockedFactions_.load(std::memory_order_acquire)) {
+            return {};
+        }
+        std::shared_lock lock(customPolygamyFactionsMutex_);
+        return { customPolygamyBlockedPlayerFactions_.begin(), customPolygamyBlockedPlayerFactions_.end() };
     }
 
     void FactionReconciler::ReconcileMerchantFactions(

@@ -1,0 +1,12 @@
+{
+  "__metaInfo": {
+    "description": "Integration with Lilissa the Druid custom marriage quest",
+    "author": "MiskatonicUniv"
+  },
+  "__formData|LilissaDruidFollower.esp|0x0AB045": {
+    "comment": "Lilissa Marriage",
+    "onStageChange:20": [
+      "promoteToStatus:__formData|LilissaDruidFollower.esp|0x006914:Married"
+    ]
+  }
+}

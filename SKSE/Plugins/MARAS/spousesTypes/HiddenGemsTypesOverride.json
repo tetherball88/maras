@@ -1,0 +1,32 @@
+{
+  "__metaInfo": {
+    "description": "Proposal gating and overrides for Hidden Gems romance mods (Eris, Luaffyn, Saving Alva ESP & ESL)",
+    "author": "TangyTweaks & MiskatonicUniv"
+  },
+  "__formData|Skyrim.esm|0x0AF522": {
+    "comment": "Eris (Hidden Gems - Eris Ashore)",
+    "requiredPlugins": [
+      "HGErisAshore.esp"
+    ],
+    "ignoreProposal": true
+  },
+  "__formData|Skyrim.esm|0x047CAD": {
+    "comment": "Luaffyn (Hidden Gems - Lovely Luaffyn)",
+    "requiredPlugins": [
+      "HGLovelyLuaffyn.esp"
+    ],
+    "ignoreProposal": true
+  },
+  "__formData|HGSavingAlva.esp|0x005900": {
+    "comment": "Alva (Hidden Gems - Saving Alva ESP)",
+    "social": "nobles",
+    "skill": "rogue",
+    "ignoreProposal": true
+  },
+  "__formData|HGSavingAlva.esp|0x000000": {
+    "comment": "Alva (Hidden Gems - Saving Alva ESL)",
+    "social": "nobles",
+    "skill": "rogue",
+    "ignoreProposal": true
+  }
+}

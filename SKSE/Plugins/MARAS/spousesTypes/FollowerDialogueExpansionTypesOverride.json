@@ -1,0 +1,119 @@
+{
+  "__metaInfo": {
+    "description": "Proposal gating and overrides for Follower Dialogue Expansion (FDE) romance modules",
+    "author": "TangyTweaks & MiskatonicUniv"
+  },
+  "__formData|Skyrim.esm|0x028AD0": {
+    "comment": "Aranea Ienith (FDE Aranea)",
+    "requiredPlugins": [
+      "FDE Aranea.esp"
+    ],
+    "ignoreProposal": true
+  },
+  "__formData|Skyrim.esm|0x019959": {
+    "comment": "Borgakh the Steel Heart (FDE Borgakh)",
+    "requiredPlugins": [
+      "FDE Borgakh.esp"
+    ],
+    "ignoreProposal": true
+  },
+  "__formData|Skyrim.esm|0x0A2C90": {
+    "comment": "Calder (FDE Calder)",
+    "requiredPlugins": [
+      "FDE Calder.esp"
+    ],
+    "ignoreProposal": true
+  },
+  "__formData|Skyrim.esm|0x01347B": {
+    "comment": "Camilla Valerius (FDE Camilla)",
+    "requiredPlugins": [
+      "FDE Camilla.esp"
+    ],
+    "ignoreProposal": true
+  },
+  "__formData|Skyrim.esm|0x01326A": {
+    "comment": "Elisif the Fair (FDE Elisif)",
+    "requiredPlugins": [
+      "FDE Elisif.esp"
+    ],
+    "ignoreProposal": true
+  },
+  "__formData|Skyrim.esm|0x065657": {
+    "comment": "Erik the Slayer (FDE Erik)",
+    "requiredPlugins": [
+      "FDE Erik.esp"
+    ],
+    "ignoreProposal": true
+  },
+  "__formData|Dawnguard.esm|0x003363": {
+    "comment": "Fura Bloodmouth (FDE Fura)",
+    "requiredPlugins": [
+      "FDE Fura.esp"
+    ],
+    "ignoreProposal": true
+  },
+  "__formData|Skyrim.esm|0x0B9982": {
+    "comment": "Jenassa (FDE Jenassa)",
+    "requiredPlugins": [
+      "FDE Jenassa.esp"
+    ],
+    "ignoreProposal": true
+  },
+  "__formData|Skyrim.esm|0x013297": {
+    "comment": "Lisette (FDE Lisette)",
+    "requiredPlugins": [
+      "FDE Lisette.esp"
+    ],
+    "ignoreProposal": true
+  },
+  "__formData|Skyrim.esm|0x0B9980": {
+    "comment": "Marcurio (FDE Marcurio)",
+    "requiredPlugins": [
+      "FDE Marcurio.esp"
+    ],
+    "ignoreProposal": true
+  },
+  "__formData|Skyrim.esm|0x01336B": {
+    "comment": "Mjoll the Lioness (FDE Mjoll)",
+    "requiredPlugins": [
+      "FDE Mjoll.esp"
+    ],
+    "ignoreProposal": true
+  },
+  "__formData|Skyrim.esm|0x013B9B": {
+    "comment": "Olfina Gray-Mane (FDE Olfina)",
+    "requiredPlugins": [
+      "FDE Olfina.esp"
+    ],
+    "ignoreProposal": true
+  },
+  "__formData|HearthFires.esm|0x005215": {
+    "comment": "Rayya (FDE Rayya)",
+    "requiredPlugins": [
+      "FDE Rayya.esp"
+    ],
+    "ignoreProposal": true
+  },
+  "__formData|Skyrim.esm|0x013BA2": {
+    "comment": "Saadia (FDE Saadia)",
+    "requiredPlugins": [
+      "FDE Saadia.esp"
+    ],
+    "social": "nobles",
+    "ignoreProposal": true
+  },
+  "__formData|CK_Selina_Follower.esp|0x000808": {
+    "comment": "Selina (FDE Selina)",
+    "requiredPlugins": [
+      "FDE Selina.esp"
+    ],
+    "ignoreProposal": true
+  },
+  "__formData|Skyrim.esm|0x0133B7": {
+    "comment": "Senna (FDE Senna)",
+    "requiredPlugins": [
+      "FDE Senna.esp"
+    ],
+    "ignoreProposal": true
+  }
+}

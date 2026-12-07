@@ -6,6 +6,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <string>
 #include <string_view>
 
 namespace MARAS::Domain::Relationships {
@@ -109,5 +110,41 @@ namespace MARAS::Domain::Relationships {
     [[nodiscard]] std::string_view TriStateOverrideToString(TriStateOverride value) noexcept;
     [[nodiscard]] TriStateOverride StringToTriStateOverride(std::string_view value) noexcept;
     [[nodiscard]] std::string_view CompatibilityFlagSourceToString(CompatibilityFlagSource source) noexcept;
+
+    enum class GlobalCompareOp : std::uint8_t {
+        GreaterOrEqual = 0,
+        Equal = 1,
+        NotEqual = 2,
+        Greater = 3,
+        LessOrEqual = 4,
+        Less = 5
+    };
+
+    struct ParsedGlobalTriggerExpr {
+        std::string formKey{};
+        GlobalCompareOp op{ GlobalCompareOp::GreaterOrEqual };
+        float threshold{ 1.0f };
+
+        bool operator==(const ParsedGlobalTriggerExpr&) const noexcept = default;
+    };
+
+    struct ParsedTopicInfoTriggerSpec {
+        std::string formKey{};
+        bool onBegin{ false };
+
+        bool operator==(const ParsedTopicInfoTriggerSpec&) const noexcept = default;
+    };
+
+    /// Parses `"__formData|Plugin|0xHexID[<op><value>]"` into a FormKey, comparison operator, and threshold.
+    /// Defaults to `>= 1.0` when no operator/value suffix is present.
+    [[nodiscard]] std::optional<ParsedGlobalTriggerExpr> ParseGlobalTriggerExpr(std::string_view rawExpr);
+
+    /// Evaluates a `TESGlobal::value` against `op` and `threshold` using floating-point epsilon tolerance.
+    [[nodiscard]] bool EvaluateGlobalCondition(float currentValue, GlobalCompareOp op, float threshold) noexcept;
+
+    [[nodiscard]] std::string_view GlobalCompareOpToString(GlobalCompareOp op) noexcept;
+
+    /// Parses `"__formData|Plugin|0xHexID[:begin|:end]"` for `onTopicInfo` triggers (default: `end`).
+    [[nodiscard]] std::optional<ParsedTopicInfoTriggerSpec> ParseTopicInfoTriggerSpec(std::string_view rawSpec);
 
 }  // namespace MARAS::Domain::Relationships

@@ -1,0 +1,13 @@
+{
+  "__metaInfo": {
+    "description": "Spouse archetype and custom romance compatibility for Recorder",
+    "author": "MiskatonicUniv"
+  },
+  "__formData|Recorder Follower Base.esp|0x002306": {
+    "comment": "Recorder",
+    "social": "working",
+    "skill": "orator",
+    "ignoreProposal": true,
+    "useNpcVoiceInMisc": true
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "__metaInfo": {
+    "description": "Spouse archetype and custom romance compatibility for Othriel (The Frozen Heart)",
+    "author": "TangyTweaks & MiskatonicUniv"
+  },
+  "__formData|ksws07_quest.esm|0x002039": {
+    "comment": "Othriel (The Frozen Heart)",
+    "social": "nobles",
+    "ignoreProposal": true,
+    "useNpcVoiceInMisc": true
+  }
+}

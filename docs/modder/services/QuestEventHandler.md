@@ -5,7 +5,7 @@
 
 ## Overview
 
-`QuestEventManager` and `QuestEventConfigLoader` (`modules/engine`) allow third-party mod patches and quest integrations to react automatically to Skyrim quest start, stop, and stage-change events without writing or recompiling custom Papyrus fragments (replaces legacy `QuestEventManager.md`).
+`QuestEventManager` and `QuestEventConfigLoader` (`modules/engine`) allow third-party mod patches and quest integrations to react automatically to Skyrim quest start, stop, stage-change, dialogue topic-info (`TESTopicInfoEvent`), and global variable (`TESGlobal`) triggers without writing or recompiling custom Papyrus fragments (replaces legacy `QuestEventManager.md`).
 
 ---
 
@@ -13,12 +13,14 @@
 
 `QuestEventManager::LoadConfigFromFolder` reads sorted `*.json` configuration files from `Data/SKSE/Plugins/MARAS/questEvents` at `kDataLoaded`:
 
-- **Root Containers & Plugin Gates**: Supports top-level `"__formData|Plugin.esp|0xLocalID"` quest keys or an explicit `"quests": { ... }` object, plus optional file-level or quest-level `"requiredPlugins"` (all) and `"requiredAnyPlugins"` (any) load-order gates. Unresolved quests (missing mods in the active load order) are gracefully skipped and counted in `LoadStatistics`. Each loaded entry retains its canonical `ruleKey` (`Plugin|0xLocalID`), `pluginName`, `sourceFile`, and `comment` metadata for Dashboard inspection and per-rule disable checks against `NpcCompatibilityService` (`userNpcCompatibility.json`).
-- **Retroactive & Manual Sync**: `QuestEventManager::IsQuestStageDone` inspects `TESQuest::executedStages` (bit `0x1` done flag, with `currentStage` fallback), enabling `NpcCompatibilityCoordinator` to surface already-completed custom marriage stages in `ScanExistingRelationships`'s initial Player Relationship Audit Modal, auto-sync them on subsequent save loads when `CanRetroactivelySyncQuestMarriage` confirms the NPC has never been `Married`/`Divorced`/`Jilted` with the Player, and execute manual Dashboard **Sync Now** triggers via `ExecuteCommandNow`.
+- **Root Containers, Plugin Gates & Polygamy Factions**: Supports top-level `"__formData|Plugin.esp|0xLocalID"` quest keys or an explicit `"quests": { ... }` object, optional file-level or quest-level `"requiredPlugins"` (all) and `"requiredAnyPlugins"` (any) load-order gates, and optional root-level `"polygamyBlockedPlayerFactions"` forwarded to `JsonOverrideLoader::RegisterPolygamyBlockedPlayerFactions`. Unresolved quests (missing mods in the active load order) are gracefully skipped and counted in `LoadStatistics`. Each loaded entry retains its canonical `ruleKey` (`Plugin|0xLocalID`), `pluginName`, `sourceFile`, and `comment` metadata for Dashboard inspection and per-rule disable checks against `NpcCompatibilityService` (`userNpcCompatibility.json`).
+- **Retroactive, Dialogue-Close & Manual Sync**: `QuestEventManager::IsQuestStageDone` inspects `TESQuest::executedStages` (bit `0x1` done flag, with `currentStage` fallback), and `IsGlobalTriggerMet` evaluates `TESGlobal::value` using pure domain rules (`NpcCompatibilityRules::EvaluateGlobalCondition`). Together these enable `NpcCompatibilityCoordinator` to surface already-completed custom marriage stages and satisfied `onGlobal` triggers in `ScanExistingRelationships`'s initial Player Relationship Audit Modal, auto-sync them on subsequent save loads when `CanRetroactivelySyncQuestMarriage` confirms the NPC has never been `Married`/`Divorced`/`Jilted` with the Player, promote live on dialogue close (`DialogueEventSink` $\rightarrow$ `SyncTriggeredGlobalMarriagesLive`), and execute manual Dashboard **Sync Now** triggers (`SyncQuestEventNow` / `SyncGlobalQuestEventNow`).
 - **Event Trigger Keys**:
   - `onStart`: Array of commands run when `TESQuestStartStopEvent` fires with `started == true`.
   - `onStop`: Array of commands run when `TESQuestStartStopEvent` fires with `started == false`.
   - `onStageChange:<stage>` (primary) or nested `"onStageChange": { "<stage>": [...] }` (optional): Arrays of commands mapped to `std::uint16_t` quest stages.
+  - `onTopicInfo:__formData|<Plugin>|<0xTopicInfoID>[:begin|:end]` or nested `"onTopicInfo": { "<spec>": [...] }`: Arrays of commands mapped to a `RE::TESTopicInfo` FormID and lifecycle phase (`kTopicBegin` vs `kTopicEnd`, defaulting to `end`), parsed via `NpcCompatibilityRules::ParseTopicInfoTriggerSpec` and indexed in `topicInfoToQuests_` for O(1) sink pre-filtering.
+  - `onGlobal:__formData|<Plugin>|<0xGlobalID>[<op><value>]` or nested `"onGlobal": { "<expr>": [...] }`: Arrays of commands conditioned on a `RE::TESGlobal` float comparison (`>=`, `<=`, `==`, `!=`, `>`, `<`; default `>=1`), parsed via `NpcCompatibilityRules::ParseGlobalTriggerExpr`. Sets an atomic `hasGlobalTriggers_` fast-path flag so dialogue close incurs zero overhead when no active mod uses global triggers.
 - **Command Schemas**:
   - **Legacy Colon String**: `"<commandType>:<npcSpecifier>:<argument>"` (split on the first two colons so arguments containing colons like `quest:15` stay intact).
   - **Structured Object**: `{ "type" | "action": "...", "npc": "...", "arg": ... }` or `"args": [npc, arg]`.
@@ -28,11 +30,12 @@
 
 ## Event Sinks & Main-Thread Epoch Dispatch
 
-`QuestStartStopEventSink` and `QuestStageEventSink` subscribe to Skyrim's quest event sources:
+`QuestStartStopEventSink`, `QuestStageEventSink`, and `TopicInfoEventSink` subscribe to Skyrim's quest and topic-info event sources (`RE::ScriptEventSourceHolder`):
 
-1. **Fast Pre-Filter**: Inside `ProcessEvent`, the sink checks `GetConfigForQuest(event->formID)` and verifies non-empty handlers for that specific start/stop flag or stage number before allocating or queuing any work.
+1. **Fast Pre-Filter**: Inside `ProcessEvent`, quest sinks check `GetConfigForQuest(event->formID)` and `TopicInfoEventSink` checks `HasTopicInfoTrigger(event->topicInfoFormID, isBegin)` against the reverse index before allocating or queuing any work.
 2. **Epoch-Fenced Main-Thread Dispatch**: Captures `GetSessionEpoch()` and enqueues an SKSE task via `AddEpochTask(expectedEpoch, ...)`.
-3. **Locked Execution**: On the main thread, the task acquires `GetPapyrusMutex()`, verifies `IsSessionEpochCurrent(expectedEpoch)` and non-deleted `RE::TESQuest*`, and executes matched commands sequentially.
+3. **Locked Execution**: On the main thread, the task acquires `GetPapyrusMutex()`, verifies `IsSessionEpochCurrent(expectedEpoch)` and non-deleted `RE::TESQuest*`, checks per-rule disable state in `NpcCompatibilityService`, and executes matched commands sequentially.
+4. **Dialogue-Close Global Sweep**: When `HasAnyGlobalTriggers()` is true, `DialogueEventSink` schedules an epoch-fenced `OnDialogueClosed` hook that runs `NpcCompatibilityCoordinator::SyncTriggeredGlobalMarriagesLive()` so dialogue-set marriage globals promote immediately when the conversation closes even if a topic info was skipped or overridden.
 
 ---
 

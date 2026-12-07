@@ -1,0 +1,18 @@
+{
+  "__metaInfo": {
+    "description": "Integration with Thogra gra-Mugur custom marriage quests (Mara & Orcish ceremonies)",
+    "author": "TangyTweaks & MiskatonicUniv"
+  },
+  "__formData|DK_Thogra.esp|0x1F0E0E": {
+    "comment": "Thogra Marriage (Temple of Mara)",
+    "onStageChange:100": [
+      "promoteToStatus:__formData|DK_Thogra.esp|0x0A2836:Married"
+    ]
+  },
+  "__formData|DK_Thogra.esp|0x232B5A": {
+    "comment": "Thogra Marriage (Orcish Ceremony)",
+    "onStageChange:100": [
+      "promoteToStatus:__formData|DK_Thogra.esp|0x0A2836:Married"
+    ]
+  }
+}

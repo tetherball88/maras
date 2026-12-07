@@ -388,7 +388,10 @@ namespace MARAS::State {
                 }
 
                 if (ignoreMarasProposal && !hasReachedPlayerMarriageLifecycle) {
-                    plan.marriagePotentialOp = FactionMembershipOp::EnsureAbsent;
+                    // Never mirror PotentialMarriageFaction onto ignoreProposal NPCs, while leaving
+                    // dynamically script-added PotentialMarriageFaction untouched for mods (FDE,
+                    // Hidden Gems, etc.) that unlock vanilla Amulet of Mara marriage after romance.
+                    plan.marriagePotentialOp = FactionMembershipOp::LeaveUntouched;
                 } else if (marriedToNpc && !snap.settings->enablePlayerPolygamy) {
                     plan.marriagePotentialOp = FactionMembershipOp::EnsureAbsent;
                 } else if (playerStatus != RelationshipStatus::Unknown ||
@@ -713,7 +716,8 @@ namespace MARAS::State {
         ActorId actorId,
         std::uint32_t factionFormId,
         std::int8_t targetRank,
-        bool isBlockedEngineFamily) noexcept {
+        bool isBlockedEngineFamily,
+        bool isCustomPolygamyBlockedPlayerFaction) noexcept {
         if (actorId.IsNull() || actorId.IsSyntheticChild() || actorId.IsUnknownFather()) {
             return ExternalFactionWriteAction::Passthrough;
         }
@@ -721,7 +725,7 @@ namespace MARAS::State {
         const bool isRemoval = (targetRank < 0);
 
         if (IsPlayerRawId(actorId)) {
-            if (factionFormId == kVanillaPlayerMarriedFactionRawId &&
+            if ((factionFormId == kVanillaPlayerMarriedFactionRawId || isCustomPolygamyBlockedPlayerFaction) &&
                 !isRemoval &&
                 snap.settings &&
                 snap.settings->enablePlayerPolygamy) {

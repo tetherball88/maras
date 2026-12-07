@@ -440,7 +440,9 @@ export const CompatibilitySettings: React.FC = () => {
                         ? t('settings.compatibility.triggerStage', { stage: tr.stage ?? 0 })
                         : tr.triggerType === 'start'
                           ? t('settings.compatibility.triggerStart')
-                          : t('settings.compatibility.triggerStop')
+                          : tr.triggerType === 'stop'
+                            ? t('settings.compatibility.triggerStop')
+                            : (tr.triggerLabel ?? tr.triggerType)
                     const anyCanSync = tr.commands.some((c) => c.canSyncNow)
                     const allSynced = tr.commands.length > 0 && tr.commands.every((c) => c.isSynced)
 

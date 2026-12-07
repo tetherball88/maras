@@ -55,6 +55,8 @@ namespace MARAS {
             std::filesystem::path(folderPath), loadedConfigs);
 
         questConfigs_.clear();
+        topicInfoToQuests_.clear();
+        hasGlobalTriggers_.store(false, std::memory_order_release);
         resolvedFormKeyCache_.clear();
         questConfigs_.reserve(loadedConfigs.size());
 
@@ -89,6 +91,35 @@ namespace MARAS {
                 cacheCommandFormKeys(converted);
                 cfg.onStageChangeCommands.emplace(stage, std::move(converted));
             }
+            for (const auto& srcTrig : engineCfg.onTopicInfoTriggers) {
+                TopicInfoTrigger trig{};
+                trig.topicInfoFormID = srcTrig.topicInfoFormID;
+                trig.formKey = srcTrig.formKey;
+                trig.onBegin = srcTrig.onBegin;
+                trig.commands = ConvertCommandList(srcTrig.commands);
+                cacheCommandFormKeys(trig.commands);
+                if (trig.topicInfoFormID != 0 && !trig.commands.empty()) {
+                    auto& owners = topicInfoToQuests_[trig.topicInfoFormID];
+                    if (std::find(owners.begin(), owners.end(), cfg.questFormID) == owners.end()) {
+                        owners.push_back(cfg.questFormID);
+                    }
+                    cfg.onTopicInfoTriggers.push_back(std::move(trig));
+                }
+            }
+            for (const auto& srcGlobal : engineCfg.onGlobalTriggers) {
+                GlobalTrigger trig{};
+                trig.globalFormID = srcGlobal.globalFormID;
+                trig.formKey = srcGlobal.formKey;
+                trig.label = srcGlobal.label;
+                trig.op = srcGlobal.op;
+                trig.threshold = srcGlobal.threshold;
+                trig.commands = ConvertCommandList(srcGlobal.commands);
+                cacheCommandFormKeys(trig.commands);
+                if (trig.globalFormID != 0 && !trig.commands.empty()) {
+                    hasGlobalTriggers_.store(true, std::memory_order_release);
+                    cfg.onGlobalTriggers.push_back(std::move(trig));
+                }
+            }
             questConfigs_.emplace(questID, std::move(cfg));
         }
 
@@ -97,6 +128,8 @@ namespace MARAS {
 
     void QuestEventManager::ClearConfig() {
         questConfigs_.clear();
+        topicInfoToQuests_.clear();
+        hasGlobalTriggers_.store(false, std::memory_order_release);
         resolvedFormKeyCache_.clear();
         MARAS_LOG_INFO("Cleared all quest event configurations");
     }
@@ -137,6 +170,36 @@ namespace MARAS {
         }
         return stage > 0 && quest->GetCurrentStageID() == stage &&
                (quest->alreadyRun || quest->IsRunning() || quest->IsCompleted());
+    }
+
+    bool QuestEventManager::IsGlobalTriggerMet(const GlobalTrigger& trig) noexcept {
+        if (trig.globalFormID == 0) {
+            return false;
+        }
+        auto* global = RE::TESForm::LookupByID<RE::TESGlobal>(trig.globalFormID);
+        if (!global || global->IsDeleted()) {
+            return false;
+        }
+        return Domain::Relationships::EvaluateGlobalCondition(global->value, trig.op, trig.threshold);
+    }
+
+    bool QuestEventManager::HasTopicInfoTrigger(RE::FormID topicInfoFormID, bool isBegin) const noexcept {
+        const auto idxIt = topicInfoToQuests_.find(topicInfoFormID);
+        if (idxIt == topicInfoToQuests_.end()) {
+            return false;
+        }
+        for (const RE::FormID questID : idxIt->second) {
+            const auto cfgIt = questConfigs_.find(questID);
+            if (cfgIt == questConfigs_.end()) {
+                continue;
+            }
+            for (const auto& trig : cfgIt->second.onTopicInfoTriggers) {
+                if (trig.topicInfoFormID == topicInfoFormID && trig.onBegin == isBegin && !trig.commands.empty()) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     bool QuestEventManager::ExecuteCommandNow(const QuestCommand& command,
@@ -198,6 +261,37 @@ namespace MARAS {
                 MARAS_LOG_INFO("Quest stage changed: {} (0x{:08X}) stage {}, executing {} commands",
                                quest->GetName(), quest->GetFormID(), stage, stageIt->second.size());
                 ExecuteCommands(stageIt->second, quest, fmt::format("onStageChange:{}", stage));
+            }
+        }
+    }
+
+    void QuestEventManager::ExecuteTopicInfoCommands(RE::FormID topicInfoFormID, bool isBegin) {
+        const auto idxIt = topicInfoToQuests_.find(topicInfoFormID);
+        if (idxIt == topicInfoToQuests_.end()) {
+            return;
+        }
+        for (const RE::FormID questID : idxIt->second) {
+            const auto cfgIt = questConfigs_.find(questID);
+            if (cfgIt == questConfigs_.end()) {
+                continue;
+            }
+            if (Engine::NpcCompatibilityService::GetSingleton().IsQuestRuleDisabled(cfgIt->second.ruleKey)) {
+                MARAS_LOG_DEBUG("TopicInfo 0x{:08X} ({}) skipped (rule '{}' disabled)",
+                                topicInfoFormID, isBegin ? "begin" : "end", cfgIt->second.ruleKey);
+                continue;
+            }
+            auto* quest = RE::TESForm::LookupByID<RE::TESQuest>(questID);
+            if (!quest || quest->IsDeleted()) {
+                continue;
+            }
+            for (const auto& trig : cfgIt->second.onTopicInfoTriggers) {
+                if (trig.topicInfoFormID == topicInfoFormID && trig.onBegin == isBegin && !trig.commands.empty()) {
+                    MARAS_LOG_INFO("TopicInfo fired: 0x{:08X} ({}) for quest {} (0x{:08X}), executing {} commands",
+                                   topicInfoFormID, isBegin ? "begin" : "end",
+                                   quest->GetName(), quest->GetFormID(), trig.commands.size());
+                    ExecuteCommands(trig.commands, quest,
+                                    fmt::format("onTopicInfo:{:08X}:{}", topicInfoFormID, isBegin ? "begin" : "end"));
+                }
             }
         }
     }
@@ -430,6 +524,45 @@ namespace MARAS {
                 return;
             }
             QuestEventManager::GetSingleton().ExecuteQuestStageCommands(quest, stage);
+        });
+
+        return RE::BSEventNotifyControl::kContinue;
+    }
+
+    // ========================================
+    // Dialogue TopicInfo Event Sink
+    // ========================================
+
+    TopicInfoEventSink* TopicInfoEventSink::GetSingleton() {
+        static TopicInfoEventSink singleton;
+        return &singleton;
+    }
+
+    RE::BSEventNotifyControl TopicInfoEventSink::ProcessEvent(
+        const RE::TESTopicInfoEvent* event,
+        RE::BSTEventSource<RE::TESTopicInfoEvent>*) {
+        if (!event || !event->topicInfoFormID) {
+            return RE::BSEventNotifyControl::kContinue;
+        }
+
+        const bool isBegin = (event->type == RE::TESTopicInfoEvent::TopicInfoEventType::kTopicBegin);
+        const bool isEnd = (event->type == RE::TESTopicInfoEvent::TopicInfoEventType::kTopicEnd);
+        if (!isBegin && !isEnd) {
+            return RE::BSEventNotifyControl::kContinue;
+        }
+
+        const RE::FormID topicInfoFormID = event->topicInfoFormID;
+        if (!QuestEventManager::GetSingleton().HasTopicInfoTrigger(topicInfoFormID, isBegin)) {
+            return RE::BSEventNotifyControl::kContinue;
+        }
+
+        const SessionEpoch expectedEpoch = GetSessionEpoch();
+        AddEpochTask(expectedEpoch, "TopicInfoEventSink::ProcessEvent", [topicInfoFormID, isBegin, expectedEpoch]() {
+            std::lock_guard papyrusLock(GetPapyrusMutex());
+            if (!IsSessionEpochCurrent(expectedEpoch)) {
+                return;
+            }
+            QuestEventManager::GetSingleton().ExecuteTopicInfoCommands(topicInfoFormID, isBegin);
         });
 
         return RE::BSEventNotifyControl::kContinue;

@@ -1,0 +1,12 @@
+{
+  "__metaInfo": {
+    "description": "Integration with Your Choices Matter - Dark Brotherhood (Astrid) custom marriage quest",
+    "author": "MiskatonicUniv"
+  },
+  "__formData|ww_AlternateDBEnding.esp|0x028A7E": {
+    "comment": "Astrid Marriage (Your Choices Matter)",
+    "onStageChange:25": [
+      "promoteToStatus:__formData|Skyrim.esm|0x01BDE8:Married"
+    ]
+  }
+}

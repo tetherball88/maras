@@ -1,0 +1,15 @@
+{
+  "__metaInfo": {
+    "description": "Integration with Karla Raven custom marriage via native dialogue/global triggers",
+    "author": "TangyTweaks & MiskatonicUniv"
+  },
+  "__formData|CSV_KarlaRaven.esp|0x0662BC": {
+    "comment": "Karla Raven Marriage (RAVN_ConversationQuest)",
+    "onTopicInfo:__formData|CSV_KarlaRaven.esp|0x06633F:end": [
+      "promoteToStatus:__formData|CSV_KarlaRaven.esp|0x00FB91:Married"
+    ],
+    "onGlobal:__formData|CSV_KarlaRaven.esp|0x066530>=1": [
+      "promoteToStatus:__formData|CSV_KarlaRaven.esp|0x00FB91:Married"
+    ]
+  }
+}

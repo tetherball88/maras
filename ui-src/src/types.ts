@@ -534,7 +534,8 @@ export interface QuestEventCommandItem {
 }
 
 export interface QuestEventTriggerItem {
-  triggerType: 'start' | 'stage' | 'stop'
+  triggerType: 'start' | 'stage' | 'stop' | 'topicInfo' | 'global'
+  triggerLabel?: string
   stage?: number
   stageDone: boolean
   commands: QuestEventCommandItem[]

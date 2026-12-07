@@ -175,6 +175,22 @@ namespace MARAS::Bridge::Ui {
                     }
                 }
                 if (!matchesFilter) {
+                    for (const auto& ti : cfg.onTopicInfoTriggers) {
+                        if (anyMatches(ti.commands)) {
+                            matchesFilter = true;
+                            break;
+                        }
+                    }
+                }
+                if (!matchesFilter) {
+                    for (const auto& gt : cfg.onGlobalTriggers) {
+                        if (anyMatches(gt.commands)) {
+                            matchesFilter = true;
+                            break;
+                        }
+                    }
+                }
+                if (!matchesFilter) {
                     return nlohmann::json{};
                 }
             }
@@ -230,6 +246,43 @@ namespace MARAS::Bridge::Ui {
             }
 
             appendTrigger("stop", std::nullopt, cfg.onStopCommands);
+
+            for (const auto& ti : cfg.onTopicInfoTriggers) {
+                if (ti.commands.empty()) {
+                    continue;
+                }
+                nlohmann::json cmdsJson = nlohmann::json::array();
+                for (const auto& cmd : ti.commands) {
+                    const RE::FormID npcId = resolveNpc(cmd.npcSpecifier);
+                    cmdsJson.push_back(BuildCommandJson(cmd, npcId, false, false, snap));
+                }
+                triggers.push_back({
+                    { "triggerType", "topicInfo" },
+                    { "triggerLabel", std::format("TopicInfo 0x{:08X} ({})", ti.topicInfoFormID, ti.onBegin ? "begin" : "end") },
+                    { "stageDone", false },
+                    { "commands", std::move(cmdsJson) }
+                });
+            }
+
+            for (const auto& gt : cfg.onGlobalTriggers) {
+                if (gt.commands.empty()) {
+                    continue;
+                }
+                const bool met = QuestEventManager::IsGlobalTriggerMet(gt);
+                nlohmann::json cmdsJson = nlohmann::json::array();
+                for (const auto& cmd : gt.commands) {
+                    const RE::FormID npcId = resolveNpc(cmd.npcSpecifier);
+                    cmdsJson.push_back(BuildCommandJson(cmd, npcId, true, met, snap));
+                }
+                nlohmann::json trig = {
+                    { "triggerType", "global" },
+                    { "triggerLabel", gt.label },
+                    { "stageDone", met },
+                    { "stage", -1 },
+                    { "commands", std::move(cmdsJson) }
+                };
+                triggers.push_back(std::move(trig));
+            }
 
             return {
                 { "ruleKey", cfg.ruleKey },

@@ -1,0 +1,13 @@
+{
+  "__metaInfo": {
+    "description": "Spouse archetype and custom romance compatibility for Katria Follower",
+    "author": "TangyTweaks & MiskatonicUniv"
+  },
+  "__formData|Katria.esp|0x002F9A": {
+    "comment": "Katria",
+    "social": "nobles",
+    "skill": "ranger",
+    "ignoreProposal": true,
+    "useNpcVoiceInMisc": true
+  }
+}

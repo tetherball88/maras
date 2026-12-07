@@ -1,0 +1,12 @@
+{
+  "__metaInfo": {
+    "description": "Spouse archetype override for Miraak Follower",
+    "author": "MiskatonicUniv"
+  },
+  "__formData|MiraakFollower.esp|0x06FBE4": {
+    "comment": "Miraak",
+    "social": "rulers",
+    "skill": "orator",
+    "temperament": "proud"
+  }
+}

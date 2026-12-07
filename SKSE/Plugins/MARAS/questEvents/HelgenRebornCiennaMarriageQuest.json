@@ -1,0 +1,12 @@
+{
+  "__metaInfo": {
+    "description": "Integration with Helgen Reborn (Cienna) custom marriage quest",
+    "author": "TangyTweaks & MiskatonicUniv"
+  },
+  "__formData|Helgen Reborn.esp|0x0EA35B": {
+    "comment": "Cienna Marriage (BalokCiennaQuest)",
+    "onStageChange:180": [
+      "promoteToStatus:__formData|Helgen Reborn.esp|0x00D4DE:Married"
+    ]
+  }
+}

@@ -2,6 +2,9 @@
 
 #include "maras/foundation/StringUtils.h"
 
+#include <charconv>
+#include <cmath>
+
 namespace MARAS::Domain::Relationships {
 
     namespace {
@@ -204,6 +207,150 @@ namespace MARAS::Domain::Relationships {
             default:
                 return "none";
         }
+    }
+
+    std::optional<ParsedGlobalTriggerExpr> ParseGlobalTriggerExpr(std::string_view rawExpr) {
+        const std::string_view trimmed = Foundation::StringUtils::TrimView(rawExpr);
+        if (!Foundation::StringUtils::StartsWith(trimmed, "__formData|", false)) {
+            return std::nullopt;
+        }
+        const auto lastPipe = trimmed.rfind('|');
+        if (lastPipe == std::string_view::npos || lastPipe + 1 >= trimmed.size()) {
+            return std::nullopt;
+        }
+
+        const std::string_view afterPipe = trimmed.substr(lastPipe + 1);
+        std::size_t opPos = std::string_view::npos;
+        std::size_t opLen = 0;
+        GlobalCompareOp op = GlobalCompareOp::GreaterOrEqual;
+
+        for (std::size_t i = 0; i < afterPipe.size(); ++i) {
+            const char c = afterPipe[i];
+            if (c == '>' || c == '<' || c == '=' || c == '!') {
+                opPos = i;
+                const char next = (i + 1 < afterPipe.size()) ? afterPipe[i + 1] : '\0';
+                if (c == '>' && next == '=') {
+                    op = GlobalCompareOp::GreaterOrEqual;
+                    opLen = 2;
+                } else if (c == '<' && next == '=') {
+                    op = GlobalCompareOp::LessOrEqual;
+                    opLen = 2;
+                } else if (c == '=' && next == '=') {
+                    op = GlobalCompareOp::Equal;
+                    opLen = 2;
+                } else if (c == '!' && next == '=') {
+                    op = GlobalCompareOp::NotEqual;
+                    opLen = 2;
+                } else if (c == '>') {
+                    op = GlobalCompareOp::Greater;
+                    opLen = 1;
+                } else if (c == '<') {
+                    op = GlobalCompareOp::Less;
+                    opLen = 1;
+                } else {
+                    return std::nullopt;
+                }
+                break;
+            }
+        }
+
+        if (opPos == std::string_view::npos) {
+            ParsedGlobalTriggerExpr out{};
+            out.formKey = std::string(trimmed);
+            out.op = GlobalCompareOp::GreaterOrEqual;
+            out.threshold = 1.0f;
+            return out;
+        }
+
+        const std::string_view fkView = Foundation::StringUtils::TrimView(trimmed.substr(0, lastPipe + 1 + opPos));
+        const std::string_view numView = Foundation::StringUtils::TrimView(afterPipe.substr(opPos + opLen));
+        if (fkView.empty() || numView.empty()) {
+            return std::nullopt;
+        }
+
+        float threshold = 0.0f;
+        const char* begin = numView.data();
+        const char* end = begin + numView.size();
+        const auto [ptr, ec] = std::from_chars(begin, end, threshold);
+        if (ec != std::errc{} || ptr != end || !std::isfinite(threshold)) {
+            return std::nullopt;
+        }
+
+        ParsedGlobalTriggerExpr out{};
+        out.formKey = std::string(fkView);
+        out.op = op;
+        out.threshold = threshold;
+        return out;
+    }
+
+    bool EvaluateGlobalCondition(float currentValue, GlobalCompareOp op, float threshold) noexcept {
+        if (!std::isfinite(currentValue) || !std::isfinite(threshold)) {
+            return false;
+        }
+        constexpr float kEps = 1e-4f;
+        switch (op) {
+            case GlobalCompareOp::GreaterOrEqual:
+                return currentValue >= (threshold - kEps);
+            case GlobalCompareOp::Equal:
+                return std::fabs(currentValue - threshold) <= kEps;
+            case GlobalCompareOp::NotEqual:
+                return std::fabs(currentValue - threshold) > kEps;
+            case GlobalCompareOp::Greater:
+                return currentValue > (threshold + kEps);
+            case GlobalCompareOp::LessOrEqual:
+                return currentValue <= (threshold + kEps);
+            case GlobalCompareOp::Less:
+                return currentValue < (threshold - kEps);
+            default:
+                return false;
+        }
+    }
+
+    std::string_view GlobalCompareOpToString(GlobalCompareOp op) noexcept {
+        switch (op) {
+            case GlobalCompareOp::GreaterOrEqual:
+                return ">=";
+            case GlobalCompareOp::Equal:
+                return "==";
+            case GlobalCompareOp::NotEqual:
+                return "!=";
+            case GlobalCompareOp::Greater:
+                return ">";
+            case GlobalCompareOp::LessOrEqual:
+                return "<=";
+            case GlobalCompareOp::Less:
+                return "<";
+            default:
+                return ">=";
+        }
+    }
+
+    std::optional<ParsedTopicInfoTriggerSpec> ParseTopicInfoTriggerSpec(std::string_view rawSpec) {
+        const std::string_view trimmed = Foundation::StringUtils::TrimView(rawSpec);
+        if (!Foundation::StringUtils::StartsWith(trimmed, "__formData|", false)) {
+            return std::nullopt;
+        }
+        const auto lastPipe = trimmed.rfind('|');
+        if (lastPipe == std::string_view::npos || lastPipe + 1 >= trimmed.size()) {
+            return std::nullopt;
+        }
+        const auto colonPos = trimmed.find(':', lastPipe + 1);
+        if (colonPos == std::string_view::npos) {
+            return ParsedTopicInfoTriggerSpec{ std::string(trimmed), false };
+        }
+
+        const std::string_view fkView = Foundation::StringUtils::TrimView(trimmed.substr(0, colonPos));
+        const std::string_view phaseView = Foundation::StringUtils::TrimView(trimmed.substr(colonPos + 1));
+        if (fkView.empty()) {
+            return std::nullopt;
+        }
+        if (Foundation::StringUtils::CaseInsensitiveEquals(phaseView, "begin")) {
+            return ParsedTopicInfoTriggerSpec{ std::string(fkView), true };
+        }
+        if (Foundation::StringUtils::CaseInsensitiveEquals(phaseView, "end")) {
+            return ParsedTopicInfoTriggerSpec{ std::string(fkView), false };
+        }
+        return std::nullopt;
     }
 
 }  // namespace MARAS::Domain::Relationships

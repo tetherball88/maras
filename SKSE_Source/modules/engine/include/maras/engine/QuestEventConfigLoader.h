@@ -3,6 +3,8 @@
 #include <RE/Skyrim.h>
 #include <nlohmann/json.hpp>
 
+#include "maras/domain/relationships/NpcCompatibilityRules.h"
+
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -20,7 +22,25 @@ namespace MARAS::Engine {
         std::string argument;
     };
 
-    /// Configured start/stop/stage commands bound to a resolved Skyrim quest FormID.
+    /// Dialogue TopicInfo trigger bound to a resolved `RE::TESTopicInfo` FormID.
+    struct TopicInfoTrigger {
+        RE::FormID topicInfoFormID{ 0 };
+        std::string formKey;
+        bool onBegin{ false };
+        std::vector<QuestCommand> commands;
+    };
+
+    /// GlobalVariable condition trigger bound to a resolved `RE::TESGlobal` FormID.
+    struct GlobalTrigger {
+        RE::FormID globalFormID{ 0 };
+        std::string formKey;
+        std::string label;
+        Domain::Relationships::GlobalCompareOp op{ Domain::Relationships::GlobalCompareOp::GreaterOrEqual };
+        float threshold{ 1.0f };
+        std::vector<QuestCommand> commands;
+    };
+
+    /// Configured start/stop/stage/topicInfo/global commands bound to a resolved Skyrim quest FormID.
     struct QuestEventConfig {
         RE::FormID questFormID{ 0 };
         std::string ruleKey;
@@ -31,6 +51,8 @@ namespace MARAS::Engine {
         std::vector<QuestCommand> onStartCommands;
         std::vector<QuestCommand> onStopCommands;
         std::unordered_map<std::uint16_t, std::vector<QuestCommand>> onStageChangeCommands;
+        std::vector<TopicInfoTrigger> onTopicInfoTriggers;
+        std::vector<GlobalTrigger> onGlobalTriggers;
     };
 
     /// Map from resolved quest FormID to its configured quest event commands.

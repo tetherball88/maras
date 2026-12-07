@@ -1,0 +1,15 @@
+{
+  "__metaInfo": {
+    "description": "Integration with Vayne custom marriage via native dialogue/global triggers",
+    "author": "TangyTweaks & MiskatonicUniv"
+  },
+  "__formData|CSV_Vayne.esp|0x000835": {
+    "comment": "Vayne Marriage (Vayne_CSVP_Romance)",
+    "onTopicInfo:__formData|CSV_Vayne.esp|0x0008B3:end": [
+      "promoteToStatus:__formData|CSV_Vayne.esp|0x000806:Married"
+    ],
+    "onGlobal:__formData|CSV_Vayne.esp|0x000833>=1": [
+      "promoteToStatus:__formData|CSV_Vayne.esp|0x000806:Married"
+    ]
+  }
+}

@@ -1,6 +1,7 @@
 #include "maras/engine/JsonOverrideLoader.h"
 
 #include "maras/engine/EngineLogging.h"
+#include "maras/engine/FactionReconciler.h"
 #include "maras/engine/FormUtils.h"
 #include "maras/foundation/EnumUtils.h"
 #include "maras/foundation/StringUtils.h"
@@ -94,6 +95,45 @@ namespace MARAS::Engine {
         return true;
     }
 
+    std::size_t JsonOverrideLoader::RegisterPolygamyBlockedPlayerFactions(
+        const nlohmann::json& root,
+        const std::filesystem::path& sourceFile) {
+        if (!root.is_object() || !root.contains("polygamyBlockedPlayerFactions") ||
+            !root["polygamyBlockedPlayerFactions"].is_array()) {
+            return 0;
+        }
+        std::size_t registered = 0;
+        for (const auto& item : root["polygamyBlockedPlayerFactions"]) {
+            if (!item.is_string()) {
+                continue;
+            }
+            const std::string formKey = MARAS::Foundation::StringUtils::TrimStd(item.get<std::string>());
+            if (formKey.empty()) {
+                continue;
+            }
+            const auto parsed = MARAS::Utils::ParseFormKey(formKey);
+            if (!parsed.isValid) {
+                MARAS_LOG_WARN("[JsonOverrideLoader] Invalid polygamyBlockedPlayerFactions key '{}' in '{}'",
+                               formKey, sourceFile.string());
+                continue;
+            }
+            auto* faction = MARAS::Utils::LookupForm<RE::TESFaction>(
+                parsed.localFormID, parsed.pluginName, "JsonOverrideLoader", /*logMissingPluginAsError=*/false);
+            if (!faction) {
+                MARAS_LOG_DEBUG("[JsonOverrideLoader] polygamyBlockedPlayerFactions '{}' in '{}' not resolved in active load order",
+                                formKey, sourceFile.string());
+                continue;
+            }
+            MARAS::FactionReconciler::GetSingleton().RegisterCustomPolygamyBlockedPlayerFaction(faction->GetFormID());
+            MARAS_LOG_INFO("[JsonOverrideLoader] Registered custom polygamy-blocked player faction {:08X} ({}) from '{}'",
+                           faction->GetFormID(),
+                           faction->GetName() ? faction->GetName() : "",
+                           sourceFile.filename().string());
+            ++registered;
+        }
+        return registered;
+    }
+
     bool JsonOverrideLoader::IsValidJsonFile(const std::filesystem::path& filePath) {
         std::error_code ec;
         if (!std::filesystem::exists(filePath, ec) || !std::filesystem::is_regular_file(filePath, ec)) {
@@ -182,6 +222,7 @@ namespace MARAS::Engine {
                             filePath.string());
             return true;
         }
+        (void)RegisterPolygamyBlockedPlayerFactions(root, filePath);
 
         const nlohmann::json* container = &root;
         if (root.contains("NPCs") && root["NPCs"].is_object()) {

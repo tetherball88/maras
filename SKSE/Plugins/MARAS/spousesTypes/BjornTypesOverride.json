@@ -1,0 +1,11 @@
+{
+  "__metaInfo": {
+    "description": "Custom romance compatibility for Bjorn",
+    "author": "MiskatonicUniv"
+  },
+  "__formData|dg04bjornfollower.esp|0x0893ED": {
+    "comment": "Bjorn",
+    "ignoreProposal": true,
+    "useNpcVoiceInMisc": true
+  }
+}

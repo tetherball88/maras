@@ -1,0 +1,10 @@
+{
+  "__metaInfo": {
+    "description": "Spouse archetype override for Caesia",
+    "author": "MiskatonicUniv"
+  },
+  "__formData|CaesiaFollower.esp|0x000D62": {
+    "comment": "Caesia",
+    "social": "nobles"
+  }
+}

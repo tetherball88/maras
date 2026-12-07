@@ -1,0 +1,12 @@
+{
+  "__metaInfo": {
+    "description": "Integration with Katria Follower custom marriage quest",
+    "author": "TangyTweaks & MiskatonicUniv"
+  },
+  "__formData|Katria.esp|0x25C1A8": {
+    "comment": "Katria's Wedding (OL11RelationshipMarriage)",
+    "onStageChange:100": [
+      "promoteToStatus:__formData|Katria.esp|0x002F9A:Married"
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "__metaInfo": {
+    "description": "Integration with For The Love Of Babette custom marriage quest",
+    "author": "MiskatonicUniv"
+  },
+  "__formData|OPBabette.esp|0x42AA37": {
+    "comment": "Grown-up Babette Marriage",
+    "onStageChange:71": [
+      "promoteToStatus:__formData|OPBabette.esp|0x0A796F:Married"
+    ]
+  }
+}

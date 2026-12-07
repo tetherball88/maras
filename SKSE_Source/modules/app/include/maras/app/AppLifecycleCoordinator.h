@@ -62,6 +62,7 @@ namespace MARAS::App {
         void OnExternalMarriageFactionAdded(RE::FormID actorId, std::int8_t rank) override;
         void OnExternalMarriageFactionRemoved(RE::FormID actorId) override;
         void OnDialogueOpened(RE::FormID npcId) override;
+        void OnDialogueClosed() override;
         bool OnRecordIntimateCheating(RE::FormID cheaterId,
                                       RE::FormID victimId,
                                       RE::FormID affairPartnerId,

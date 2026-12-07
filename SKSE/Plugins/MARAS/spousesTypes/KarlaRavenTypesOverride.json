@@ -1,0 +1,20 @@
+{
+  "__metaInfo": {
+    "description": "Spouse archetypes and custom romance compatibility for Karla Raven & The Revenant",
+    "author": "TangyTweaks & MiskatonicUniv"
+  },
+  "__formData|CSV_KarlaRaven.esp|0x005900": {
+    "comment": "Karla Raven",
+    "social": "outcast",
+    "skill": "warrior",
+    "ignoreProposal": true,
+    "useNpcVoiceInMisc": true
+  },
+  "__formData|CSV_KarlaRaven.esp|0x0F9B40": {
+    "comment": "The Revenant (Karla Raven)",
+    "social": "outcast",
+    "skill": "warrior",
+    "ignoreProposal": true,
+    "useNpcVoiceInMisc": true
+  }
+}

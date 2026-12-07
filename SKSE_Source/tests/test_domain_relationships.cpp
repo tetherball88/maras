@@ -2012,4 +2012,78 @@ namespace MARAS::Tests {
             std::string("The player declined the action with Serana and wants to explain."));
     }
 
+    MARAS_TEST(DomainRelationships, QuestEventGlobalAndTopicInfoTriggerParsers) {
+        // Default operator (>= 1.0) when suffix omitted
+        const auto defGlobal = ParseGlobalTriggerExpr("__formData|ksws07_quest.esm|0x002483");
+        MARAS_REQUIRE(defGlobal.has_value());
+        MARAS_CHECK_EQ(defGlobal->formKey, std::string("__formData|ksws07_quest.esm|0x002483"));
+        MARAS_CHECK_EQ(defGlobal->op, GlobalCompareOp::GreaterOrEqual);
+        MARAS_CHECK(std::fabs(defGlobal->threshold - 1.0f) < 1e-4f);
+
+        // Explicit operators & whitespace handling
+        const auto ge = ParseGlobalTriggerExpr("  __formData|CSV_KarlaRaven.esp|0x066530 >= 1  ");
+        MARAS_REQUIRE(ge.has_value());
+        MARAS_CHECK_EQ(ge->formKey, std::string("__formData|CSV_KarlaRaven.esp|0x066530"));
+        MARAS_CHECK_EQ(ge->op, GlobalCompareOp::GreaterOrEqual);
+        MARAS_CHECK_EQ(GlobalCompareOpToString(ge->op), std::string_view{ ">=" });
+
+        const auto eq = ParseGlobalTriggerExpr("__formData|Mod.esp|0x123==2.5");
+        MARAS_REQUIRE(eq.has_value());
+        MARAS_CHECK_EQ(eq->op, GlobalCompareOp::Equal);
+        MARAS_CHECK(std::fabs(eq->threshold - 2.5f) < 1e-4f);
+
+        const auto ne = ParseGlobalTriggerExpr("__formData|Mod.esp|0x123!=0");
+        MARAS_REQUIRE(ne.has_value());
+        MARAS_CHECK_EQ(ne->op, GlobalCompareOp::NotEqual);
+
+        const auto gt = ParseGlobalTriggerExpr("__formData|Mod.esp|0x123>1");
+        MARAS_REQUIRE(gt.has_value());
+        MARAS_CHECK_EQ(gt->op, GlobalCompareOp::Greater);
+
+        const auto le = ParseGlobalTriggerExpr("__formData|Mod.esp|0x123<=-1");
+        MARAS_REQUIRE(le.has_value());
+        MARAS_CHECK_EQ(le->op, GlobalCompareOp::LessOrEqual);
+        MARAS_CHECK(std::fabs(le->threshold + 1.0f) < 1e-4f);
+
+        const auto lt = ParseGlobalTriggerExpr("__formData|Mod.esp|0x123<10");
+        MARAS_REQUIRE(lt.has_value());
+        MARAS_CHECK_EQ(lt->op, GlobalCompareOp::Less);
+
+        // Invalid expressions rejected
+        MARAS_CHECK(!ParseGlobalTriggerExpr("").has_value());
+        MARAS_CHECK(!ParseGlobalTriggerExpr("notAFormData|Mod.esp|0x1>=1").has_value());
+        MARAS_CHECK(!ParseGlobalTriggerExpr("__formData|Mod.esp|0x1>=").has_value());
+        MARAS_CHECK(!ParseGlobalTriggerExpr("__formData|Mod.esp|0x1>=abc").has_value());
+
+        // Global evaluation with epsilon tolerance
+        MARAS_CHECK(EvaluateGlobalCondition(1.0f, GlobalCompareOp::GreaterOrEqual, 1.0f));
+        MARAS_CHECK(EvaluateGlobalCondition(0.99999f, GlobalCompareOp::GreaterOrEqual, 1.0f));
+        MARAS_CHECK(!EvaluateGlobalCondition(0.0f, GlobalCompareOp::GreaterOrEqual, 1.0f));
+        MARAS_CHECK(EvaluateGlobalCondition(2.0f, GlobalCompareOp::Equal, 2.0f));
+        MARAS_CHECK(!EvaluateGlobalCondition(2.0f, GlobalCompareOp::NotEqual, 2.0f));
+        MARAS_CHECK(EvaluateGlobalCondition(1.5f, GlobalCompareOp::Greater, 1.0f));
+        MARAS_CHECK(!EvaluateGlobalCondition(1.0f, GlobalCompareOp::Greater, 1.0f));
+        MARAS_CHECK(EvaluateGlobalCondition(1.0f, GlobalCompareOp::LessOrEqual, 1.0f));
+        MARAS_CHECK(EvaluateGlobalCondition(0.5f, GlobalCompareOp::Less, 1.0f));
+        MARAS_CHECK(!EvaluateGlobalCondition(1.0f, GlobalCompareOp::Less, 1.0f));
+
+        // TopicInfo specs: default end, explicit :begin / :end (case-insensitive), invalid phase
+        const auto tiDefault = ParseTopicInfoTriggerSpec("__formData|CSV_KarlaRaven.esp|0x06633F");
+        MARAS_REQUIRE(tiDefault.has_value());
+        MARAS_CHECK_EQ(tiDefault->formKey, std::string("__formData|CSV_KarlaRaven.esp|0x06633F"));
+        MARAS_CHECK(!tiDefault->onBegin);
+
+        const auto tiBegin = ParseTopicInfoTriggerSpec("  __formData|ksws07_quest.esm|0x002481:BEGIN ");
+        MARAS_REQUIRE(tiBegin.has_value());
+        MARAS_CHECK_EQ(tiBegin->formKey, std::string("__formData|ksws07_quest.esm|0x002481"));
+        MARAS_CHECK(tiBegin->onBegin);
+
+        const auto tiEnd = ParseTopicInfoTriggerSpec("__formData|CSV_Vayne.esp|0x0008B3:end");
+        MARAS_REQUIRE(tiEnd.has_value());
+        MARAS_CHECK(!tiEnd->onBegin);
+
+        MARAS_CHECK(!ParseTopicInfoTriggerSpec("__formData|Mod.esp|0x123:middle").has_value());
+        MARAS_CHECK(!ParseTopicInfoTriggerSpec("bad|Mod.esp|0x123:end").has_value());
+    }
+
 }  // namespace MARAS::Tests

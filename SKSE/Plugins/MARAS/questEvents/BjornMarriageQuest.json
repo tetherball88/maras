@@ -1,0 +1,12 @@
+{
+  "__metaInfo": {
+    "description": "Integration with Bjorn custom marriage quest",
+    "author": "MiskatonicUniv"
+  },
+  "__formData|dg04bjornfollower.esp|0xCD21E6": {
+    "comment": "Bjorn Marriage",
+    "onStageChange:110": [
+      "promoteToStatus:__formData|dg04bjornfollower.esp|0x0893ED:Married"
+    ]
+  }
+}

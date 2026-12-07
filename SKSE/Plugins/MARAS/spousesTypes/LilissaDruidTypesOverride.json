@@ -1,0 +1,13 @@
+{
+  "__metaInfo": {
+    "description": "Spouse archetype and custom romance compatibility for Lilissa the Druid",
+    "author": "MiskatonicUniv"
+  },
+  "__formData|LilissaDruidFollower.esp|0x006914": {
+    "comment": "Lilissa",
+    "social": "religious",
+    "skill": "mage",
+    "ignoreProposal": true,
+    "useNpcVoiceInMisc": true
+  }
+}

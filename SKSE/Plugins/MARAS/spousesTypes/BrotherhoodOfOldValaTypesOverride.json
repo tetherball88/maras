@@ -1,0 +1,13 @@
+{
+  "__metaInfo": {
+    "description": "Spouse archetype and custom romance compatibility for Vala Amatius (The Brotherhood of Old)",
+    "author": "MiskatonicUniv"
+  },
+  "__formData|The Brotherhood of Old.esp|0x01CACC": {
+    "comment": "Vala Amatius",
+    "social": "wealthy",
+    "skill": "rogue",
+    "ignoreProposal": true,
+    "useNpcVoiceInMisc": true
+  }
+}

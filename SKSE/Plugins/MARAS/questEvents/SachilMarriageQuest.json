@@ -1,0 +1,12 @@
+{
+  "__metaInfo": {
+    "description": "Integration with Sa'chil custom marriage quest",
+    "author": "MiskatonicUniv"
+  },
+  "__formData|SU04SachilFollower.esp|0xB4F743": {
+    "comment": "Sa'chil Marriage",
+    "onStageChange:100": [
+      "promoteToStatus:__formData|SU04SachilFollower.esp|0x1EE316:Married"
+    ]
+  }
+}

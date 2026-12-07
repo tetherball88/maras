@@ -273,6 +273,7 @@ namespace MARAS::State {
         ActorId actorId,
         std::uint32_t factionFormId,
         std::int8_t targetRank,
-        bool isBlockedEngineFamily = false) noexcept;
+        bool isBlockedEngineFamily = false,
+        bool isCustomPolygamyBlockedPlayerFaction = false) noexcept;
 
 }  // namespace MARAS::State

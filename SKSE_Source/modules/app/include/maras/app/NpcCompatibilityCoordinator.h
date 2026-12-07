@@ -17,6 +17,8 @@ namespace MARAS::App {
     struct CompletedCustomMarriageCandidate {
         RE::FormID questFormID{ 0 };
         std::uint16_t stage{ 0 };
+        bool isGlobalTrigger{ false };
+        RE::FormID globalFormID{ 0 };
         RE::FormID npcRefID{ 0 };
         RE::FormID npcBaseID{ 0 };
         std::string npcName{};
@@ -68,8 +70,14 @@ namespace MARAS::App {
         /// Retroactively promotes already-completed custom marriage quests on mid-save load (never re-marries divorced NPCs).
         std::size_t SyncCompletedCustomMarriagesOnLoad();
 
+        /// Live evaluation of `onGlobal` custom marriage triggers (e.g. on dialogue close), without suppressing memories.
+        std::size_t SyncTriggeredGlobalMarriagesLive();
+
         /// Manually syncs a completed quest event stage from the Dashboard Patches tab.
         bool SyncQuestEventNow(RE::FormID questFormID, std::uint16_t stage);
+
+        /// Manually syncs satisfied `onGlobal` triggers for a quest from the Dashboard Patches tab.
+        bool SyncGlobalQuestEventNow(RE::FormID questFormID);
 
     private:
         NpcCompatibilityCoordinator() = default;

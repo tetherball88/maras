@@ -151,14 +151,17 @@ namespace MARAS {
                 return;
             }
 
+            const bool isPlayer = a_actor->IsPlayerRef();
             const RE::FormID factionId = a_faction->GetFormID();
-            const bool isTrackedFaction = State::IsInterceptedMarriageOrCourtshipFaction(factionId);
+            const bool isCustomBlockedPlayerFac =
+                isPlayer && FactionReconciler::GetSingleton().IsCustomPolygamyBlockedPlayerFaction(factionId);
+            const bool isTrackedFaction =
+                State::IsInterceptedMarriageOrCourtshipFaction(factionId) || isCustomBlockedPlayerFac;
             if (!isTrackedFaction) {
                 applyOriginalFn();
                 return;
             }
 
-            const bool isPlayer = a_actor->IsPlayerRef();
             const RE::FormID actorId = a_actor->GetFormID();
             const Foundation::ActorId domainActorId =
                 isPlayer ? Foundation::ActorId::Player() : Foundation::ActorId{ actorId };
@@ -166,20 +169,20 @@ namespace MARAS {
             if (isPlayer) {
                 const auto snap = State::WorldStore::GetSingleton().Snapshot();
                 const auto action = State::EvaluateExternalFactionWrite(
-                    *snap, domainActorId, factionId, a_preCheckRank, false);
+                    *snap, domainActorId, factionId, a_preCheckRank, false, isCustomBlockedPlayerFac);
                 if (action == State::ExternalFactionWriteAction::BlockPolygamyPlayerMarried) {
                     MARAS_LOG_INFO(
-                        "FactionReconciler: Blocked PlayerMarriedFaction (rank {}) from player (polygamy active)",
-                        a_preCheckRank);
+                        "FactionReconciler: Blocked faction {:08X} ({}) rank {} from player (polygamy active)",
+                        factionId, a_faction->GetName() ? a_faction->GetName() : "", a_preCheckRank);
                     return;
                 }
-                if (factionId == State::kVanillaPlayerMarriedFactionRawId &&
+                if ((factionId == State::kVanillaPlayerMarriedFactionRawId || isCustomBlockedPlayerFac) &&
                     a_preCheckRank < 0 &&
                     snap->settings &&
                     snap->settings->enablePlayerPolygamy) {
                     MARAS_LOG_INFO(
-                        "FactionReconciler: Allowing removal rank ({}) for PlayerMarriedFaction on player",
-                        a_preCheckRank);
+                        "FactionReconciler: Allowing removal rank ({}) for faction {:08X} on player",
+                        a_preCheckRank, factionId);
                 }
             }
 

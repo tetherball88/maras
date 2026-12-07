@@ -1,0 +1,12 @@
+{
+  "__metaInfo": {
+    "description": "Integration with Marvellous Mirabelle custom marriage quest",
+    "author": "MiskatonicUniv"
+  },
+  "__formData|nwsMirabelleFollower.esp|0x01C8B9": {
+    "comment": "Mirabelle Ervine Marriage",
+    "onStageChange:40": [
+      "promoteToStatus:__formData|Skyrim.esm|0x01C1B9:Married"
+    ]
+  }
+}

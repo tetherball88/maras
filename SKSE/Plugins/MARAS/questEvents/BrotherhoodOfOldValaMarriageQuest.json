@@ -1,0 +1,12 @@
+{
+  "__metaInfo": {
+    "description": "Integration with The Brotherhood of Old (Vala Amatius) custom marriage quest",
+    "author": "MiskatonicUniv"
+  },
+  "__formData|The Brotherhood of Old.esp|0x0DA361": {
+    "comment": "Vala Amatius Marriage",
+    "onStageChange:100": [
+      "promoteToStatus:__formData|The Brotherhood of Old.esp|0x01CACC:Married"
+    ]
+  }
+}

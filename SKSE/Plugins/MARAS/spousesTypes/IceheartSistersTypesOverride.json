@@ -1,0 +1,20 @@
+{
+  "__metaInfo": {
+    "description": "Spouse archetypes and custom romance compatibility for Anja & Kelsa (The Iceheart Sisters)",
+    "author": "TangyTweaks & MiskatonicUniv"
+  },
+  "__formData|CS_TheIceheartSisters.esp|0x000811": {
+    "comment": "Anja (The Iceheart Sisters)",
+    "social": "middle",
+    "skill": "mage",
+    "ignoreProposal": true,
+    "useNpcVoiceInMisc": true
+  },
+  "__formData|CS_TheIceheartSisters.esp|0x00101D": {
+    "comment": "Kelsa (The Iceheart Sisters)",
+    "social": "middle",
+    "skill": "warrior",
+    "ignoreProposal": true,
+    "useNpcVoiceInMisc": true
+  }
+}

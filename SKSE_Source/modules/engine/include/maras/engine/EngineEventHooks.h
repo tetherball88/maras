@@ -81,6 +81,7 @@ namespace MARAS::Engine {
         }
         virtual void OnExternalMarriageFactionRemoved(RE::FormID actorId) { (void)actorId; }
         virtual void OnDialogueOpened(RE::FormID npcId) { (void)npcId; }
+        virtual void OnDialogueClosed() {}
         virtual bool OnRecordIntimateCheating(RE::FormID cheaterId,
                                               RE::FormID victimId,
                                               RE::FormID affairPartnerId,

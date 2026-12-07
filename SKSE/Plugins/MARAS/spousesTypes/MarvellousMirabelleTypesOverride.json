@@ -1,0 +1,13 @@
+{
+  "__metaInfo": {
+    "description": "Custom romance proposal gating for Mirabelle Ervine (Marvellous Mirabelle)",
+    "author": "MiskatonicUniv"
+  },
+  "__formData|Skyrim.esm|0x01C1A0": {
+    "comment": "Mirabelle Ervine (Marvellous Mirabelle)",
+    "requiredPlugins": [
+      "nwsMirabelleFollower.esp"
+    ],
+    "ignoreProposal": true
+  }
+}

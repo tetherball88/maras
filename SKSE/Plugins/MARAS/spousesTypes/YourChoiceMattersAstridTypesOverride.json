@@ -1,0 +1,13 @@
+{
+  "__metaInfo": {
+    "description": "Custom romance proposal gating for Astrid (Your Choices Matter - Dark Brotherhood)",
+    "author": "MiskatonicUniv"
+  },
+  "__formData|Skyrim.esm|0x01BDB4": {
+    "comment": "Astrid (Your Choices Matter - Dark Brotherhood)",
+    "requiredPlugins": [
+      "ww_AlternateDBEnding.esp"
+    ],
+    "ignoreProposal": true
+  }
+}

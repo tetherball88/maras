@@ -4,6 +4,7 @@
 #include "maras/engine/EngineEventHooks.h"
 #include "maras/engine/EngineLogging.h"
 #include "maras/engine/FactionReconciler.h"
+#include "maras/engine/QuestEventHandler.h"
 #include "maras/engine/TaskDispatcher.h"
 
 #include <algorithm>
@@ -128,6 +129,17 @@ namespace MARAS {
         if (!a_event->opening) {
             waitingForSpeaker_.store(false, std::memory_order_release);
             FlushDeferredPackageEvals();
+            if (QuestEventManager::GetSingleton().HasAnyGlobalTriggers()) {
+                const SessionEpoch expectedEpoch = GetSessionEpoch();
+                AddEpochTask(expectedEpoch, "DialogueEventSink::OnDialogueClosed", [expectedEpoch]() {
+                    if (!IsSessionEpochCurrent(expectedEpoch)) {
+                        return;
+                    }
+                    if (auto* hooks = Engine::GetEngineEventHooks()) {
+                        hooks->OnDialogueClosed();
+                    }
+                });
+            }
             MARAS_LOG_DEBUG("DialogueEventSink: Dialogue Menu closed");
             return RE::BSEventNotifyControl::kContinue;
         }

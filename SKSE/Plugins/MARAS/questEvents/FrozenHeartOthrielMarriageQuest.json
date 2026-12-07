@@ -1,0 +1,15 @@
+{
+  "__metaInfo": {
+    "description": "Integration with The Frozen Heart (Othriel) custom marriage via native dialogue/global triggers",
+    "author": "TangyTweaks & MiskatonicUniv"
+  },
+  "__formData|ksws07_quest.esm|0x000E83": {
+    "comment": "The Frozen Heart - Othriel Marriage (ksws07UtilityQuest)",
+    "onTopicInfo:__formData|ksws07_quest.esm|0x002481:begin": [
+      "promoteToStatus:__formData|ksws07_quest.esm|0x0015F4:Married"
+    ],
+    "onGlobal:__formData|ksws07_quest.esm|0x002483>=1": [
+      "promoteToStatus:__formData|ksws07_quest.esm|0x0015F4:Married"
+    ]
+  }
+}

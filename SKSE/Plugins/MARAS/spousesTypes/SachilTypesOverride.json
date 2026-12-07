@@ -1,0 +1,13 @@
+{
+  "__metaInfo": {
+    "description": "Spouse archetype and custom romance compatibility for Sa'chil",
+    "author": "MiskatonicUniv"
+  },
+  "__formData|SU04SachilFollower.esp|0x1EE316": {
+    "comment": "Sa'chil",
+    "social": "working",
+    "skill": "rogue",
+    "ignoreProposal": true,
+    "useNpcVoiceInMisc": true
+  }
+}

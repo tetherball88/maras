@@ -1,0 +1,11 @@
+{
+  "__metaInfo": {
+    "description": "Spouse archetype override for Elenwen (MEI - Maven Elenwen Ingun)",
+    "author": "MiskatonicUniv"
+  },
+  "__formData|MEI - Maven Elenwen Ingun.esp|0x000998": {
+    "comment": "Elenwen (MEI)",
+    "social": "nobles",
+    "skill": "mage"
+  }
+}

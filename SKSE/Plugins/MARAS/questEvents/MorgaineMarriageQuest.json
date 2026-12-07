@@ -1,0 +1,12 @@
+{
+  "__metaInfo": {
+    "description": "Integration with Morgaine custom marriage quest",
+    "author": "MiskatonicUniv"
+  },
+  "__formData|Morgaine Custom voiced follower.esp|0x1C1D7C": {
+    "comment": "Morgaine Marriage",
+    "onStageChange:30": [
+      "promoteToStatus:__formData|Morgaine Custom voiced follower.esp|0x05CA0E:Married"
+    ]
+  }
+}

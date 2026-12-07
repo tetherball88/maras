@@ -791,6 +791,24 @@ MARAS_TEST(Reconcilers, ExternalFactionWrite_PapyrusMarriagePolygamyAndFamilyGua
     MARAS_CHECK_EQ(
         EvaluateExternalFactionWrite(*snap, bride, 0x00012345u, 0),
         ExternalFactionWriteAction::Passthrough);
+
+    // Custom data-driven polygamyBlockedPlayerFactions (e.g., SDA_MarriedToSeranaFaction)
+    constexpr std::uint32_t kCustomPolygamyFaction = 0x05BE5DB6u;
+    MARAS_CHECK_EQ(
+        EvaluateExternalFactionWrite(*snap, ActorId::Player(), kCustomPolygamyFaction, 0, false, /*isCustomPolygamyBlockedPlayerFaction=*/true),
+        ExternalFactionWriteAction::BlockPolygamyPlayerMarried);
+    MARAS_CHECK_EQ(
+        EvaluateExternalFactionWrite(*snap, ActorId::Player(), kCustomPolygamyFaction, -1, false, true),
+        ExternalFactionWriteAction::Passthrough);
+    MARAS_CHECK_EQ(
+        EvaluateExternalFactionWrite(*snap, bride, kCustomPolygamyFaction, 0, false, true),
+        ExternalFactionWriteAction::Passthrough);
+    store.Modify([&](WorldState& ws) {
+        ws.settings.Write().enablePlayerPolygamy = false;
+    });
+    MARAS_CHECK_EQ(
+        EvaluateExternalFactionWrite(*store.Snapshot(), ActorId::Player(), kCustomPolygamyFaction, 0, false, true),
+        ExternalFactionWriteAction::Passthrough);
 }
 
 MARAS_TEST(Reconcilers, AdultActorFactions_PotentialMarriageAndIgnoreProposalLifecycle) {
@@ -928,9 +946,10 @@ MARAS_TEST(Reconcilers, AdultActorFactions_IgnoreProposalSuppressesPotentialMarr
         AddRelationship(ws, customNpc, ActorId::Player(), RelationshipStatus::Dating);
     });
 
-    // While Dating with ignoreMarasProposal active -> suppress non-native PotentialMarriageFaction & keep keyword
+    // While Dating with ignoreMarasProposal active -> leave PotentialMarriageFaction untouched
+    // (don't inject it, and don't strip script-added vanilla PotentialMarriageFaction either) & keep keyword
     const auto blockedPlan = ComputeAdultActorFactionPlan(*store.Snapshot(), customNpc, {}, false, /*ignoreMarasProposal=*/true);
-    MARAS_CHECK_EQ(blockedPlan.marriagePotentialOp, FactionMembershipOp::EnsureAbsent);
+    MARAS_CHECK_EQ(blockedPlan.marriagePotentialOp, FactionMembershipOp::LeaveUntouched);
     MARAS_CHECK(!blockedPlan.forceStripMarriagePotential);
     MARAS_CHECK(!blockedPlan.clearIgnoreProposeKeyword);
 

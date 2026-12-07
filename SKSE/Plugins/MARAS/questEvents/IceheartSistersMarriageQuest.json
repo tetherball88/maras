@@ -1,0 +1,18 @@
+{
+  "__metaInfo": {
+    "description": "Integration with The Iceheart Sisters (Anja & Kelsa) custom marriage quests",
+    "author": "TangyTweaks & MiskatonicUniv"
+  },
+  "__formData|CS_TheIceheartSisters.esp|0x066528": {
+    "comment": "Anja Romance / Marriage",
+    "onStageChange:50": [
+      "promoteToStatus:__formData|CS_TheIceheartSisters.esp|0x00081D:Married"
+    ]
+  },
+  "__formData|CS_TheIceheartSisters.esp|0x084B2B": {
+    "comment": "Kelsa Romance / Marriage",
+    "onStageChange:50": [
+      "promoteToStatus:__formData|CS_TheIceheartSisters.esp|0x001018:Married"
+    ]
+  }
+}

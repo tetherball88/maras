@@ -685,8 +685,13 @@ namespace MARAS::Bridge::Ui {
             (void)MARAS::App::NpcCompatibilityCoordinator::GetSingleton().SetQuestRuleEnabled(ruleKey, enabled);
         } else if (type == "syncQuestEventNow") {
             const RE::FormID questFormId = StringToFormID(GetJsonString(payload, "questFormId"));
-            const auto stage = static_cast<std::uint16_t>(GetJsonInt(payload, "stage", 0));
-            (void)MARAS::App::NpcCompatibilityCoordinator::GetSingleton().SyncQuestEventNow(questFormId, stage);
+            const std::int32_t rawStage = GetJsonInt(payload, "stage", -1);
+            if (rawStage < 0) {
+                (void)MARAS::App::NpcCompatibilityCoordinator::GetSingleton().SyncGlobalQuestEventNow(questFormId);
+            } else {
+                (void)MARAS::App::NpcCompatibilityCoordinator::GetSingleton().SyncQuestEventNow(
+                    questFormId, static_cast<std::uint16_t>(rawStage));
+            }
         } else if (type == "fetchNPCList") {
             SendNPCList();
         } else if (type == "fetchAllSkyrimNpcs") {

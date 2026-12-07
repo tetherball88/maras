@@ -1,7 +1,11 @@
 {
   "__metaInfo": {
-    "description": "Integration with Serana Dialogue Add-On (SDA) custom marriage"
+    "description": "Integration with Serana Dialogue Add-On (SDA) custom marriage and polygamy faction compatibility",
+    "author": "TangyTweaks & MiskatonicUniv"
   },
+  "polygamyBlockedPlayerFactions": [
+    "__formData|SeranaDialogAddon.esp|0xBE5DB6"
+  ],
   "__formData|SeranaDialogAddon.esp|0xB2F967": {
     "comment": "A New Covenant (SDA Marriage)",
     "onStageChange:25": [

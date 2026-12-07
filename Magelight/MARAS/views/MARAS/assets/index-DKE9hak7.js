@@ -32072,7 +32072,7 @@ Defaulting to \`null\`.`;
     ] });
   };
   const PropertiesPage$2 = React$2.lazy(
-    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-BDGClYkd.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
+    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-DKE9hak7.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
   );
   const MyHouseholdPage = () => {
     const { t: t2 } = useTranslation();
@@ -40875,7 +40875,7 @@ Defaulting to \`null\`.`;
                   ] })
                 ] }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-[0.375rem] pt-[0.25rem] border-t border-border-divider", children: qe2.triggers.map((tr, tIdx) => {
-                  const triggerLabel = tr.triggerType === "stage" ? t2("settings.compatibility.triggerStage", { stage: tr.stage ?? 0 }) : tr.triggerType === "start" ? t2("settings.compatibility.triggerStart") : t2("settings.compatibility.triggerStop");
+                  const triggerLabel = tr.triggerType === "stage" ? t2("settings.compatibility.triggerStage", { stage: tr.stage ?? 0 }) : tr.triggerType === "start" ? t2("settings.compatibility.triggerStart") : tr.triggerType === "stop" ? t2("settings.compatibility.triggerStop") : tr.triggerLabel ?? tr.triggerType;
                   const anyCanSync = tr.commands.some((c) => c.canSyncNow);
                   const allSynced = tr.commands.length > 0 && tr.commands.every((c) => c.isSynced);
                   return /* @__PURE__ */ jsxRuntimeExports.jsxs(
@@ -42672,7 +42672,7 @@ Defaulting to \`null\`.`;
                         className: "flex flex-wrap items-center justify-between gap-[0.375rem] text-[0.6875rem]",
                         children: [
                           /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-foreground-muted", children: [
-                            tr.triggerType === "stage" ? t2("settings.compatibility.triggerStage", { stage: tr.stage ?? 0 }) : tr.triggerType === "start" ? t2("settings.compatibility.triggerStart") : t2("settings.compatibility.triggerStop"),
+                            tr.triggerType === "stage" ? t2("settings.compatibility.triggerStage", { stage: tr.stage ?? 0 }) : tr.triggerType === "start" ? t2("settings.compatibility.triggerStart") : tr.triggerType === "stop" ? t2("settings.compatibility.triggerStop") : tr.triggerLabel ?? tr.triggerType,
                             " ",
                             "-> ",
                             tr.commands.map((c) => c.argument).join(", ")

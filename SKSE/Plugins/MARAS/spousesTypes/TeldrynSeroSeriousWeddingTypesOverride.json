@@ -1,0 +1,13 @@
+{
+  "__metaInfo": {
+    "description": "Custom romance proposal gating for Teldryn Sero (Teldryn Serious Wedding)",
+    "author": "MiskatonicUniv"
+  },
+  "__formData|Dragonborn.esm|0x038560": {
+    "comment": "Teldryn Sero (Teldryn Serious Wedding)",
+    "requiredPlugins": [
+      "TSR_MarryTeldrynSero.esp"
+    ],
+    "ignoreProposal": true
+  }
+}
