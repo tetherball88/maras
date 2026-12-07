@@ -13,10 +13,10 @@
 namespace MARAS::App {
 
     /**
-     * Layer 4 application coordinator for SkyrimNet YAML actions (`TTM_Actions.psc`):
+     * Layer 4 application coordinator for SkyrimNet Actions v2 (`TTM_Actions.psc`):
      * relationship proposals, responses, breakups, open-relationship toggles,
-     * delayed NPC-to-NPC proposal narration, paternity reveals/discoveries,
-     * and affair confession/exposure/resolution.
+     * delayed NPC-to-NPC proposal narration, pregnancy announcements, paternity
+     * reveals/discoveries, and affair confession/exposure/resolution.
      */
     class SkyrimNetActionCoordinator {
     public:
@@ -38,61 +38,53 @@ namespace MARAS::App {
 
         void ProposeRelationshipChange(
             RE::Actor* akActor,
-            RE::Actor* partner,
+            std::string partnerKey,
             std::string suggestedStatus,
             std::function<void(bool)> onComplete);
 
         void ConsiderRelationshipChange(
             RE::Actor* akActor,
-            RE::Actor* partner,
+            std::string partnerKey,
             std::string decision,
             std::string status,
-            std::string reasoning,
             std::function<void(bool)> onComplete);
 
         void BreakupRelationship(
             RE::Actor* akActor,
-            std::string partnerName,
+            std::string partnerKey,
             std::string status,
-            std::string reasoning,
             std::function<void(bool)> onComplete);
 
         void SetOpenRelationshipChange(
             RE::Actor* akActor,
-            RE::Actor* partner,
+            std::string partnerKey,
             bool isOpen,
-            std::string reasoning,
             std::function<void(bool)> onComplete);
+
+        bool AnnouncePregnancy(
+            RE::Actor* akActor,
+            std::string_view pregnancyKey);
 
         bool RevealChildSecret(
             RE::Actor* akActor,
-            std::string_view targetFather,
-            std::string_view childName,
-            std::string_view revealMode);
+            std::string_view revealKey);
 
         bool DiscoverChildPaternity(
             RE::Actor* akActor,
-            std::string_view childName,
-            std::string_view motherName);
+            std::string_view discoveryKey);
 
         bool ConfessAffair(
             RE::Actor* akActor,
-            std::string_view victimName,
-            std::string_view affairPartnerName,
-            std::string_view reasoning);
+            std::string_view affairKey);
 
         bool ExposeAffair(
             RE::Actor* akActor,
-            std::string_view victimName,
-            std::string_view cheaterName,
-            std::string_view reasoning);
+            std::string_view affairKey);
 
         bool ResolveAffair(
             RE::Actor* akActor,
-            std::string_view partnerName,
-            std::string_view affairPartnerName,
-            std::string_view resolution,
-            std::string_view reasoning);
+            std::string_view affairKey,
+            std::string_view resolution);
 
     private:
         SkyrimNetActionCoordinator() = default;

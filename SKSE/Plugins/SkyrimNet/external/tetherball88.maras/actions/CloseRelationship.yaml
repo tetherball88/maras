@@ -1,28 +1,44 @@
-customCategory: TTM_CategoryRelationship
+version: 2
 name: CloseRelationship
-description: "{{render_template(\"maras_actions/maras_action_close_relationship\")}}"
+category: relationships
+label: close relationship
+summary: 'Close open relationship{% set e = ttm_get_lovers_becoming_ex(npc.UUID) %}{% if e != "" %}—will end lover ties ({{ e }}){% endif %}.'
+description: |-
+  {% set speakingNpc = decnpc(npc.UUID) %}
+  {% set openPartners = ttm_get_open_main_partners(npc.UUID) %}
+  {% set loversBecomingEx = ttm_get_lovers_becoming_ex(npc.UUID) %}
+  Closing a relationship converts an open relationship back into an exclusive, monogamous commitment.
+  {% if openPartners != "" %}
+  Current open main partner(s): {{ openPartners }}.
+  {% endif %}
+  {% if loversBecomingEx != "" %}
+  NOTE: Closing this relationship will end {{ speakingNpc.name }}'s current casual lover arrangement(s) ({{ loversBecomingEx }})—they will become ex-lovers.
+  {% endif %}
+  Fire ONLY when {{ speakingNpc.name }} clearly agrees or decides right now in this reply to close their open relationship and return to exclusive monogamy with the chosen partner.
+  Do NOT fire for passing jealousy without deciding to close the relationship, hypotheticals, future conditions, breakups, or divorce.
 questEditorId: TTM_MainController
 scriptName: TTM_Actions
 executionFunctionName: SetOpenRelationshipChange
 parameterMapping:
   - type: speaker
     name: akActor
-    description: Speaker Actor parameter (triggering entity)
   - type: dynamic
-    name: partner
-    description: Display name of the partner to close the relationship with.
-    useNearbyActors: false
+    name: partnerKey
+    slot: partner
+    kind: choice
+    choicesFrom: ttm_close_relationship_choices(npc.UUID)
+    description: Nearby open main-tier partner to close the relationship with.
   - type: static
     name: isOpen
     value: false
-  - type: dynamic
-    name: reasoning
-    description: Explain your decision in first person. 1 short sentence.
+risk: medium
+minConfidence: 0.75
+group: maras_open_policy
+exclusive: true
 enabled: true
 eligibilityRules:
   - conditions:
-      - decoratorName: ttm_get_close_relationship_candidates
+      - decoratorName: ttm_close_relationship_choices
         arguments:
           - currentActor
-        comparisonOperator: "!="
-        expectedValue: ""
+        comparisonOperator: is_not_empty

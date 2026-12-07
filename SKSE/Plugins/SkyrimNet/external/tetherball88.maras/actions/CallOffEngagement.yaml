@@ -1,28 +1,36 @@
-customCategory: TTM_CategoryRelationship
+version: 2
 name: CallOffEngagement
-description: "{{render_template(\"maras_actions/maras_action_breakup_engagement\")}}"
+category: relationships
+label: call off engagement
+summary: "Call off an engagement with a fiance permanently."
+description: |-
+  {% set speakingNpc = decnpc(npc.UUID) %}
+  Calling off an engagement is unilateral and irreversible.
+  Fire ONLY when {{ speakingNpc.name }} clearly declares or accepts right now in this reply that their engagement to the chosen partner is off and the wedding will not happen.
+  Do NOT fire for pre-wedding nerves, postponing the ceremony date, angry threats or ultimatums ("do that again and the wedding is off"), hypotheticals, or when ending a dating/lover relationship or divorcing a spouse.
 questEditorId: TTM_MainController
 scriptName: TTM_Actions
 executionFunctionName: BreakupRelationship
 parameterMapping:
   - type: speaker
     name: akActor
-    description: Speaker Actor parameter (triggering entity)
   - type: dynamic
-    name: partnerName
-    description: Display name of the partner to call off engagement with.
-    useNearbyActors: false
+    name: partnerKey
+    slot: partner
+    kind: choice
+    choicesFrom: ttm_breakup_engagement_choices(npc.UUID)
+    description: Current fiance to call off the engagement with.
   - type: static
     name: status
     value: "jilted"
-  - type: dynamic
-    name: reasoning
-    description: Explain your decision in first person. 1 short sentence.
+risk: high
+minConfidence: 0.80
+group: maras_relationship_end
+exclusive: true
 enabled: true
 eligibilityRules:
   - conditions:
-      - decoratorName: ttm_get_breakup_engagement_candidates
+      - decoratorName: ttm_breakup_engagement_choices
         arguments:
           - currentActor
-        comparisonOperator: "!="
-        expectedValue: ""
+        comparisonOperator: is_not_empty

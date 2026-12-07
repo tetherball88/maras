@@ -1,34 +1,42 @@
-customCategory: TTM_CategoryRelationship
+version: 2
 name: Divorce
-description: "{{render_template(\"maras_actions/maras_action_divorce\")}}"
+category: relationships
+label: divorce spouse
+summary: "Permanently divorce a current spouse."
+description: |-
+  {% set speakingNpc = decnpc(npc.UUID) %}
+  Divorce permanently and irreversibly ends a marriage.
+  Fire ONLY when {{ speakingNpc.name }} explicitly declares, initiates, or accepts a divorce from the chosen spouse right now in this reply.
+  Do NOT fire for marital arguments, expressing hurt or frustration, conditional ultimatums ("if you leave again I'll divorce you"), hypotheticals, jokes, quotes, or when ending dating, a lover arrangement, or an engagement.
 questEditorId: TTM_MainController
 scriptName: TTM_Actions
 executionFunctionName: BreakupRelationship
 parameterMapping:
   - type: speaker
     name: akActor
-    description: Speaker Actor parameter (triggering entity)
   - type: dynamic
-    name: partnerName
-    description: Display name of the partner to divorce with.
-    useNearbyActors: false
+    name: partnerKey
+    slot: partner
+    kind: choice
+    choicesFrom: ttm_divorce_choices(npc.UUID)
+    description: Current spouse to divorce.
   - type: static
     name: status
     value: "divorced"
-  - type: dynamic
-    name: reasoning
-    description: Explain your decision in first person. 1 short sentence.
+risk: high
+minConfidence: 0.85
+group: maras_relationship_end
+exclusive: true
 enabled: true
 eligibilityRules:
   - conditions:
-      - decoratorName: ttm_get_divorce_candidates
+      - decoratorName: ttm_divorce_choices
         arguments:
           - currentActor
-        comparisonOperator: "!="
-        expectedValue: ""
+        comparisonOperator: is_not_empty
       - decoratorName: actor_has_keyword
         arguments:
           - currentActor
           - TTM_EAD_CurrentTarget
-        comparisonOperator: ==
+        comparisonOperator: "=="
         expectedValue: false

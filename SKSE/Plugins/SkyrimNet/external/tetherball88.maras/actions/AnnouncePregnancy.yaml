@@ -1,0 +1,32 @@
+version: 2
+name: AnnouncePregnancy
+category: relationships
+label: announce hidden pregnancy
+summary: "Announce an unannounced pregnancy to your partner while letting them believe the baby is theirs."
+description: |-
+  {% set speakingNpc = decnpc(npc.UUID) %}
+  Fire ONLY when {{ speakingNpc.name }} (the mother) verbally announces out loud right now in this reply to her partner for the first time that she is pregnant, while letting her partner believe the baby is theirs (keeping the true biological father hidden).
+  Do NOT fire if {{ speakingNpc.name }} is confessing that another man is the true biological father (use RevealChildSecret instead), if she is only thinking privately or hinting without telling her partner she is pregnant, or if she denies being pregnant.
+questEditorId: TTM_MainController
+scriptName: TTM_Actions
+executionFunctionName: AnnouncePregnancy
+parameterMapping:
+  - type: speaker
+    name: akActor
+  - type: dynamic
+    name: pregnancyKey
+    slot: pregnancy
+    kind: choice
+    choicesFrom: ttm_announce_pregnancy_choices(npc.UUID)
+    description: Unannounced pregnancy being shared with the nearby partner.
+risk: medium
+minConfidence: 0.70
+group: maras_paternity_secret
+exclusive: true
+enabled: true
+eligibilityRules:
+  - conditions:
+      - decoratorName: ttm_announce_pregnancy_choices
+        arguments:
+          - currentActor
+        comparisonOperator: is_not_empty

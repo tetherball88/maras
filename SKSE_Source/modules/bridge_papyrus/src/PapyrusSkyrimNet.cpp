@@ -70,7 +70,7 @@ namespace MARAS::PapyrusInterface {
         RE::VMStackID stackID,
         RE::StaticFunctionTag*,
         RE::Actor* akActor,
-        RE::Actor* partner,
+        std::string partnerKey,
         std::string suggestedStatus) {
         if (!vm || !SKSE::GetTaskInterface()) {
             return RE::BSScript::LatentStatus::kFailed;
@@ -78,7 +78,7 @@ namespace MARAS::PapyrusInterface {
         const auto expectedEpoch = MARAS::GetSessionEpoch();
         App::SkyrimNetActionCoordinator::GetSingleton().ProposeRelationshipChange(
             akActor,
-            partner,
+            std::move(partnerKey),
             std::move(suggestedStatus),
             [expectedEpoch, vm, stackID](bool ok) {
                 MARAS::DispatchLatentResult<bool>(
@@ -92,20 +92,18 @@ namespace MARAS::PapyrusInterface {
         RE::VMStackID stackID,
         RE::StaticFunctionTag*,
         RE::Actor* akActor,
-        RE::Actor* partner,
+        std::string partnerKey,
         std::string decision,
-        std::string status,
-        std::string reasoning) {
+        std::string status) {
         if (!vm || !SKSE::GetTaskInterface()) {
             return RE::BSScript::LatentStatus::kFailed;
         }
         const auto expectedEpoch = MARAS::GetSessionEpoch();
         App::SkyrimNetActionCoordinator::GetSingleton().ConsiderRelationshipChange(
             akActor,
-            partner,
+            std::move(partnerKey),
             std::move(decision),
             std::move(status),
-            std::move(reasoning),
             [expectedEpoch, vm, stackID](bool ok) {
                 MARAS::DispatchLatentResult<bool>(
                     expectedEpoch, vm, stackID, ok, "ExecuteConsiderRelationshipAction");
@@ -118,18 +116,16 @@ namespace MARAS::PapyrusInterface {
         RE::VMStackID stackID,
         RE::StaticFunctionTag*,
         RE::Actor* akActor,
-        std::string partnerName,
-        std::string status,
-        std::string reasoning) {
+        std::string partnerKey,
+        std::string status) {
         if (!vm || !SKSE::GetTaskInterface()) {
             return RE::BSScript::LatentStatus::kFailed;
         }
         const auto expectedEpoch = MARAS::GetSessionEpoch();
         App::SkyrimNetActionCoordinator::GetSingleton().BreakupRelationship(
             akActor,
-            std::move(partnerName),
+            std::move(partnerKey),
             std::move(status),
-            std::move(reasoning),
             [expectedEpoch, vm, stackID](bool ok) {
                 MARAS::DispatchLatentResult<bool>(
                     expectedEpoch, vm, stackID, ok, "ExecuteBreakupRelationshipAction");
@@ -142,18 +138,16 @@ namespace MARAS::PapyrusInterface {
         RE::VMStackID stackID,
         RE::StaticFunctionTag*,
         RE::Actor* akActor,
-        RE::Actor* partner,
-        bool isOpen,
-        std::string reasoning) {
+        std::string partnerKey,
+        bool isOpen) {
         if (!vm || !SKSE::GetTaskInterface()) {
             return RE::BSScript::LatentStatus::kFailed;
         }
         const auto expectedEpoch = MARAS::GetSessionEpoch();
         App::SkyrimNetActionCoordinator::GetSingleton().SetOpenRelationshipChange(
             akActor,
-            partner,
+            std::move(partnerKey),
             isOpen,
-            std::move(reasoning),
             [expectedEpoch, vm, stackID](bool ok) {
                 MARAS::DispatchLatentResult<bool>(
                     expectedEpoch, vm, stackID, ok, "ExecuteSetOpenRelationshipAction");
@@ -161,54 +155,53 @@ namespace MARAS::PapyrusInterface {
         return RE::BSScript::LatentStatus::kStarted;
     }
 
+    bool ExecuteAnnouncePregnancyAction(
+        RE::StaticFunctionTag*,
+        RE::Actor* akActor,
+        std::string pregnancyKey) {
+        return App::SkyrimNetActionCoordinator::GetSingleton().AnnouncePregnancy(
+            akActor, pregnancyKey);
+    }
+
     bool ExecuteRevealChildSecretAction(
         RE::StaticFunctionTag*,
         RE::Actor* akActor,
-        std::string targetFather,
-        std::string childName,
-        std::string revealMode) {
+        std::string revealKey) {
         return App::SkyrimNetActionCoordinator::GetSingleton().RevealChildSecret(
-            akActor, targetFather, childName, revealMode);
+            akActor, revealKey);
     }
 
     bool ExecuteDiscoverChildPaternityAction(
         RE::StaticFunctionTag*,
         RE::Actor* akActor,
-        std::string childName,
-        std::string motherName) {
+        std::string discoveryKey) {
         return App::SkyrimNetActionCoordinator::GetSingleton().DiscoverChildPaternity(
-            akActor, childName, motherName);
+            akActor, discoveryKey);
     }
 
     bool ExecuteConfessAffairAction(
         RE::StaticFunctionTag*,
         RE::Actor* akActor,
-        std::string victimName,
-        std::string affairPartnerName,
-        std::string reasoning) {
+        std::string affairKey) {
         return App::SkyrimNetActionCoordinator::GetSingleton().ConfessAffair(
-            akActor, victimName, affairPartnerName, reasoning);
+            akActor, affairKey);
     }
 
     bool ExecuteExposeAffairAction(
         RE::StaticFunctionTag*,
         RE::Actor* akActor,
-        std::string victimName,
-        std::string cheaterName,
-        std::string reasoning) {
+        std::string affairKey) {
         return App::SkyrimNetActionCoordinator::GetSingleton().ExposeAffair(
-            akActor, victimName, cheaterName, reasoning);
+            akActor, affairKey);
     }
 
     bool ExecuteResolveAffairAction(
         RE::StaticFunctionTag*,
         RE::Actor* akActor,
-        std::string partnerName,
-        std::string affairPartnerName,
-        std::string resolution,
-        std::string reasoning) {
+        std::string affairKey,
+        std::string resolution) {
         return App::SkyrimNetActionCoordinator::GetSingleton().ResolveAffair(
-            akActor, partnerName, affairPartnerName, resolution, reasoning);
+            akActor, affairKey, resolution);
     }
 
     std::string PrepareBanterScene(
@@ -300,6 +293,7 @@ namespace MARAS::PapyrusInterface {
         RegisterLatentLocked<bool, ExecuteConsiderRelationshipAction>(vm, "ExecuteConsiderRelationshipAction");
         RegisterLatentLocked<bool, ExecuteBreakupRelationshipAction>(vm, "ExecuteBreakupRelationshipAction");
         RegisterLatentLocked<bool, ExecuteSetOpenRelationshipAction>(vm, "ExecuteSetOpenRelationshipAction");
+        RegisterSynced<ExecuteAnnouncePregnancyAction>(vm, "ExecuteAnnouncePregnancyAction");
         RegisterSynced<ExecuteRevealChildSecretAction>(vm, "ExecuteRevealChildSecretAction");
         RegisterSynced<ExecuteDiscoverChildPaternityAction>(vm, "ExecuteDiscoverChildPaternityAction");
         RegisterSynced<ExecuteConfessAffairAction>(vm, "ExecuteConfessAffairAction");

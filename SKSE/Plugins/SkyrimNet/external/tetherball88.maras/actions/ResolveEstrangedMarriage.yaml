@@ -1,0 +1,44 @@
+version: 2
+name: ResolveEstrangedMarriage
+category: relationships
+label: resolve marriage crisis
+summary: "Decide whether to reconcile or divorce during the estranged marriage crisis."
+description: |-
+  {% set speakingNpc = decnpc(npc.UUID) %}
+  {{ speakingNpc.name }} is in an active estranged-marriage crisis conversation with {{ player.name }} and must resolve the marriage in words right now.
+  Fire ONLY when {{ speakingNpc.name }} clearly delivers their final present-turn verdict in this reply—either forgiving/reconciling to stay married, or choosing to end the marriage in divorce.
+  Do NOT fire while {{ speakingNpc.name }} is still venting grievances, asking questions, weighing their feelings without deciding, or issuing conditional demands before reaching a final verdict.
+questEditorId: TTM_MainController
+scriptName: TTM_Actions
+executionFunctionName: QuestDivorceResolutionActionExecute
+parameterMapping:
+  - type: speaker
+    name: akActor
+  - type: dynamic
+    name: decision
+    slot: decision
+    kind: choice
+    choices:
+      reconcile: Speaker forgives or decides to stay married and rebuild the relationship with their spouse right now.
+      divorce: Speaker declares that the marriage is over and chooses to divorce their spouse right now.
+    description: Final resolution of the estranged marriage crisis.
+risk: high
+minConfidence: 0.80
+focusWhen: true
+group: maras_relationship_end
+exclusive: true
+enabled: true
+eligibilityRules:
+  - conditions:
+      - decoratorName: actor_has_keyword
+        arguments:
+          - currentActor
+          - TTM_EAD_CurrentTarget
+        comparisonOperator: "=="
+        expectedValue: true
+      - decoratorName: get_quest_stage
+        arguments:
+          - TTM_AffectionEstrangedDivorce
+          - true
+        comparisonOperator: "=="
+        expectedValue: 10

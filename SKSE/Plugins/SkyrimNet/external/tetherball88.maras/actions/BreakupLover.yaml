@@ -1,28 +1,36 @@
-customCategory: TTM_CategoryRelationship
+version: 2
 name: BreakupLover
-description: "{{render_template(\"maras_actions/maras_action_breakup_lover\")}}"
+category: relationships
+label: end lover arrangement
+summary: "End a casual lover arrangement with a partner permanently."
+description: |-
+  {% set speakingNpc = decnpc(npc.UUID) %}
+  Ending a casual lover arrangement is unilateral and irreversible.
+  Fire ONLY when {{ speakingNpc.name }} clearly declares or accepts right now in this reply that their ongoing casual lover arrangement with the chosen partner is over.
+  Do NOT fire for turning down sex tonight, playful teasing, temporary space, conditional threats, hypotheticals, or when breaking up a dating relationship, calling off an engagement, or divorcing a spouse.
 questEditorId: TTM_MainController
 scriptName: TTM_Actions
 executionFunctionName: BreakupRelationship
 parameterMapping:
   - type: speaker
     name: akActor
-    description: Speaker Actor parameter (triggering entity)
   - type: dynamic
-    name: partnerName
-    description: Display name of the partner to break up with.
-    useNearbyActors: false
+    name: partnerKey
+    slot: partner
+    kind: choice
+    choicesFrom: ttm_breakup_lover_choices(npc.UUID)
+    description: Current casual lover to break up with.
   - type: static
     name: status
     value: "exlover"
-  - type: dynamic
-    name: reasoning
-    description: Explain your decision in first person. 1 short sentence.
+risk: medium
+minConfidence: 0.75
+group: maras_relationship_end
+exclusive: true
 enabled: true
 eligibilityRules:
   - conditions:
-      - decoratorName: ttm_get_breakup_lover_candidates
+      - decoratorName: ttm_breakup_lover_choices
         arguments:
           - currentActor
-        comparisonOperator: "!="
-        expectedValue: ""
+        comparisonOperator: is_not_empty

@@ -1,32 +1,52 @@
-customCategory: TTM_CategoryRelationship
+version: 2
 name: ConsiderEngagementProposal
-description: "{{render_template(\"maras_actions/maras_action_consider_engagement\")}}"
+category: relationships
+label: answer engagement proposal
+summary: 'Accept or reject engagement{% set e = ttm_get_lovers_becoming_ex(npc.UUID) %}{% if e != "" %}—accept ends {{ e }}{% endif %}.'
+description: |-
+  {% set speakingNpc = decnpc(npc.UUID) %}
+  {% set loversBecomingEx = ttm_get_lovers_becoming_ex(npc.UUID) %}
+  {% set datingPartner = ttm_get_dating_partner(npc.UUID) %}
+  Engagement is a serious, binding commitment to marry.
+  {% if loversBecomingEx != "" %}
+  NOTE: {{ speakingNpc.name }} currently has casual lover(s) ({{ loversBecomingEx }}); accepting this engagement will end those lover arrangements (they become ex-lovers).
+  {% endif %}
+  {% if datingPartner != "" %}
+  NOTE: {{ speakingNpc.name }} is currently dating {{ datingPartner }} and may only answer an engagement proposal from {{ datingPartner }}.
+  {% endif %}
+  Fire ONLY when someone explicitly proposed marriage or engagement to {{ speakingNpc.name }} and {{ speakingNpc.name }} clearly accepts or declines right now in this reply.
+  Do NOT fire if {{ speakingNpc.name }} is making the proposal, deferring or setting prerequisites ("bring me a ring first, then ask"), or answering a dating or casual lover proposal.
 questEditorId: TTM_MainController
 scriptName: TTM_Actions
 executionFunctionName: ConsiderRelationshipChange
 parameterMapping:
   - type: speaker
     name: akActor
-    description: Speaker Actor parameter (triggering entity). Npc who is considering the proposal.
   - type: dynamic
-    name: partner
-    description: Display name of the actor who proposed to you.
-    useNearbyActors: false
+    name: partnerKey
+    slot: partner
+    kind: choice
+    choicesFrom: ttm_propose_engagement_choices(npc.UUID)
+    description: Nearby actor who proposed engagement.
   - type: dynamic
     name: decision
-    description: "'accept' or 'reject'"
+    slot: decision
+    kind: choice
+    choices:
+      accept: Speaker clearly accepts the engagement/marriage proposal right now.
+      reject: Speaker clearly declines or turns down the engagement/marriage proposal right now.
+    description: Whether the speaker accepts or rejects the engagement proposal.
   - type: static
-    name: targetStatus
+    name: status
     value: "engaged"
-  - type: dynamic
-    name: reasoning
-    description: Explain your decision in first person. 1 short sentence.
+risk: high
+minConfidence: 0.80
+group: maras_relationship_proposal
+exclusive: true
 enabled: true
 eligibilityRules:
   - conditions:
-      - decoratorName: ttm_get_propose_engagement_candidates
+      - decoratorName: ttm_propose_engagement_choices
         arguments:
           - currentActor
-        comparisonOperator: "!="
-        expectedValue: ""
-
+        comparisonOperator: is_not_empty
