@@ -20,7 +20,6 @@ parameterMapping:
     choicesFrom: ttm_confess_affair_choices(npc.UUID)
     description: Specific deceived partner and secret affair being confessed.
 risk: high
-minConfidence: 0.80
 group: maras_affair_drama
 exclusive: true
 enabled: true

@@ -24,7 +24,6 @@ parameterMapping:
     name: status
     value: "exlover"
 risk: medium
-minConfidence: 0.75
 group: maras_relationship_end
 exclusive: true
 enabled: true

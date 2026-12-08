@@ -28,7 +28,6 @@ parameterMapping:
     name: isOpen
     value: true
 risk: medium
-minConfidence: 0.75
 group: maras_open_policy
 exclusive: true
 enabled: true

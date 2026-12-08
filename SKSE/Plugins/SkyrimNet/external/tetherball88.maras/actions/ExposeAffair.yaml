@@ -20,7 +20,6 @@ parameterMapping:
     choicesFrom: ttm_expose_affair_choices(npc.UUID)
     description: Specific victim and secret affair being exposed.
 risk: high
-minConfidence: 0.85
 group: maras_affair_drama
 exclusive: true
 enabled: true
