@@ -52,6 +52,18 @@ namespace MARAS {
         [[nodiscard]] RE::TESFaction* GetIdeHearthfireCuriousFaction() const noexcept {
             return ideHearthfireCuriousFaction_;
         }
+        [[nodiscard]] std::vector<RE::TESFaction*> GetIdeHearthfirePersonalityFactions() const {
+            std::vector<RE::TESFaction*> out;
+            out.reserve(5);
+            for (auto* fac : { ideHearthfireBossyFaction_, ideHearthfireRowdyFaction_,
+                               ideHearthfireCharmingFaction_, ideHearthfirePensiveFaction_,
+                               ideHearthfireCuriousFaction_ }) {
+                if (fac) {
+                    out.push_back(fac);
+                }
+            }
+            return out;
+        }
         [[nodiscard]] RE::TESGlobal* GetIdeHearthfireQuestioningOverused() const noexcept {
             return ideHearthfireQuestioningOverused_;
         }
@@ -293,6 +305,9 @@ namespace MARAS {
         bool hasIdeHearthfire_{ false };
         RE::TESQuest* ideHearthfireChildrenQuest_{ nullptr };
         RE::TESQuest* ideHearthfireAdoptCritterQuest_{ nullptr };
+        RE::TESFaction* ideHearthfireBossyFaction_{ nullptr };
+        RE::TESFaction* ideHearthfireRowdyFaction_{ nullptr };
+        RE::TESFaction* ideHearthfireCharmingFaction_{ nullptr };
         RE::TESFaction* ideHearthfirePensiveFaction_{ nullptr };
         RE::TESFaction* ideHearthfireCuriousFaction_{ nullptr };
         RE::TESGlobal* ideHearthfireQuestioningOverused_{ nullptr };

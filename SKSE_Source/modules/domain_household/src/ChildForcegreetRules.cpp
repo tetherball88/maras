@@ -439,6 +439,93 @@ namespace MARAS::Domain::Household {
         return result;
     }
 
+    std::string RenderIdeChildPromptWithName(
+        std::string_view originalPrompt,
+        std::string_view childDisplayName) {
+        if (childDisplayName.empty()) {
+            return std::string{ originalPrompt };
+        }
+        std::string out;
+        out.reserve(originalPrompt.size() + childDisplayName.size());
+
+        auto asciiLower = [](char c) noexcept {
+            return static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        };
+        auto startsWithCI = [&](std::size_t pos, std::string_view prefix) noexcept -> bool {
+            if (pos + prefix.size() > originalPrompt.size()) {
+                return false;
+            }
+            for (std::size_t i = 0; i < prefix.size(); ++i) {
+                if (asciiLower(originalPrompt[pos + i]) != asciiLower(prefix[i])) {
+                    return false;
+                }
+            }
+            return true;
+        };
+
+        std::size_t i = 0;
+        while (i < originalPrompt.size()) {
+            if (originalPrompt[i] == '<') {
+                std::size_t eqPos = std::string_view::npos;
+                if (startsWithCI(i, "<alias.shortname=")) {
+                    eqPos = i + 17;
+                } else if (startsWithCI(i, "<alias=")) {
+                    eqPos = i + 7;
+                }
+                if (eqPos != std::string_view::npos && startsWithCI(eqPos, "child")) {
+                    const std::size_t numStart = eqPos + 5;
+                    std::size_t numEnd = numStart;
+                    while (numEnd < originalPrompt.size() &&
+                           std::isdigit(static_cast<unsigned char>(originalPrompt[numEnd])) != 0) {
+                        ++numEnd;
+                    }
+                    const std::size_t digitCount = numEnd - numStart;
+                    if (digitCount >= 1 && digitCount <= 3 &&
+                        numEnd < originalPrompt.size() && originalPrompt[numEnd] == '>') {
+                        out.append(childDisplayName);
+                        i = numEnd + 1;
+                        continue;
+                    }
+                }
+            }
+            out.push_back(originalPrompt[i]);
+            ++i;
+        }
+        return out;
+    }
+
+    std::vector<std::uint32_t> SelectRotatedChildSlots(
+        std::span<const std::uint32_t> occupiedSlots,
+        std::size_t branchSlotCount,
+        std::size_t rotationCursor) {
+        std::vector<std::uint32_t> assigned(branchSlotCount, 0u);
+        if (branchSlotCount == 0 || occupiedSlots.empty()) {
+            return assigned;
+        }
+        if (occupiedSlots.size() <= branchSlotCount) {
+            for (std::size_t i = 0; i < occupiedSlots.size(); ++i) {
+                assigned[i] = occupiedSlots[i];
+            }
+            return assigned;
+        }
+        const std::size_t count = occupiedSlots.size();
+        const std::size_t start = (rotationCursor * branchSlotCount) % count;
+        for (std::size_t i = 0; i < branchSlotCount; ++i) {
+            assigned[i] = occupiedSlots[(start + i) % count];
+        }
+        return assigned;
+    }
+
+    std::size_t SelectDeterministicIdePersonalityIndex(
+        std::uint32_t rawChildFormId,
+        std::size_t factionCount) noexcept {
+        if (factionCount == 0) {
+            return 0u;
+        }
+        const std::uint32_t mixed = (rawChildFormId * 2654435761u) >> 16u;
+        return static_cast<std::size_t>(mixed % factionCount);
+    }
+
     bool IsVanillaFiveCityLocationId(std::uint32_t rawFormId) noexcept {
         return rawFormId >= 0x00018A56u && rawFormId <= 0x00018A5Au;
     }

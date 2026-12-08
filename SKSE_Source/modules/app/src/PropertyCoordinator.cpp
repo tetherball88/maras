@@ -2,6 +2,7 @@
 
 #include "maras/app/AppContext.h"
 #include "maras/app/HouseholdUseCases.h"
+#include "maras/app/IdeHearthfireBridge.h"
 #include "maras/app/LineageUseCases.h"
 #include "maras/app/SpouseOutingCoordinator.h"
 #include "maras/domain/household/PropertyRules.h"
@@ -10,6 +11,7 @@
 #include "maras/engine/EngineLogging.h"
 #include "maras/engine/FactionReconciler.h"
 #include "maras/engine/FormCache.h"
+#include "maras/engine/IdeHearthfireRuntimePatch.h"
 #include "maras/engine/GlobalVarReconciler.h"
 #include "maras/engine/HouseholdEngineOps.h"
 #include "maras/engine/LocalizationService.h"
@@ -764,6 +766,10 @@ namespace MARAS::App {
             ForceAliasRefIfUnfilled(sandboxQuest, 17u, houseFallbackMarker);
         }
 
+        // Refresh IDE Hearthfire re-parented child prompts, personality factions, and house spouse alias.
+        Engine::IdeHearthfireRuntimePatch::GetSingleton().RefreshActiveHouseChildBindings(/*advanceRotation=*/false);
+        IdeHearthfireBridge::SyncHouseSpouseAlias(*snap, State::HouseId{ houseId });
+
         return true;
     }
 
@@ -787,6 +793,34 @@ namespace MARAS::App {
         }
     }
 
+    RE::FormID PropertyCoordinator::ResolveCellKeyedHouse(RE::TESObjectCELL* cell) const {
+        if (!cell) {
+            return 0;
+        }
+        const auto snap = State::WorldStore::GetSingleton().Snapshot();
+        if (!snap || !snap->household) {
+            return 0;
+        }
+
+        const RE::FormID matchedHouseId =
+            Engine::PropertyInspector::GetSingleton().FindRegisteredHouseForCellOrLocation(
+                cell, cell->GetLocation(), *snap);
+
+        if (matchedHouseId != 0) {
+            if (const auto* meta = snap->household->FindHouseMetadata(State::HouseId{ matchedHouseId });
+                meta && meta->isCellKeyed) {
+                return matchedHouseId;
+            }
+        }
+        return 0;
+    }
+
+    void PropertyCoordinator::SeedTrackedCellHouseOnLoad() {
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        auto* cell = player ? player->GetParentCell() : nullptr;
+        lastTrackedCellHouseId_ = ResolveCellKeyedHouse(cell);
+    }
+
     void PropertyCoordinator::OnPlayerCellChanged(RE::FormID newCellId) {
         auto* player = RE::PlayerCharacter::GetSingleton();
         auto* cell = (newCellId != 0) ? RE::TESForm::LookupByID<RE::TESObjectCELL>(newCellId)
@@ -794,24 +828,8 @@ namespace MARAS::App {
         if (!cell) {
             return;
         }
-        const auto snap = State::WorldStore::GetSingleton().Snapshot();
-        if (!snap || !snap->household) {
-            return;
-        }
 
-        const RE::FormID matchedHouseId =
-            Engine::PropertyInspector::GetSingleton().FindRegisteredHouseForCellOrLocation(
-                cell, cell->GetLocation(), *snap);
-
-        bool isCellKeyedHouse = false;
-        if (matchedHouseId != 0) {
-            if (const auto* meta = snap->household->FindHouseMetadata(State::HouseId{ matchedHouseId });
-                meta && meta->isCellKeyed) {
-                isCellKeyedHouse = true;
-            }
-        }
-
-        const RE::FormID currentCellHouseId = isCellKeyedHouse ? matchedHouseId : 0;
+        const RE::FormID currentCellHouseId = ResolveCellKeyedHouse(cell);
         if (currentCellHouseId != lastTrackedCellHouseId_) {
             const RE::FormID prev = lastTrackedCellHouseId_;
             lastTrackedCellHouseId_ = currentCellHouseId;

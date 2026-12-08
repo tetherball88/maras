@@ -575,7 +575,7 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse) {
                         if (const auto postLoadSnap = MARAS::State::WorldStore::GetSingleton().Snapshot()) {
                             MARAS::Engine::IdeHearthfireRuntimePatch::GetSingleton().SyncPlayerChildCount(*postLoadSnap);
                         }
-                        MARAS::Engine::IdeHearthfireRuntimePatch::GetSingleton().NotifyIfDegradedOnPostLoad();
+                        MARAS::Engine::IdeHearthfireRuntimePatch::GetSingleton().OnPostLoadGame();
 
                         MARAS::App::RelationshipUseCases::GetSingleton().LogStatistics();
                         MARAS::App::OnboardingCoordinator::GetSingleton().SchedulePostLoadCheck();
@@ -648,12 +648,17 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse) {
                             MARAS::Engine::DawnguardVampireSpousePatch::GetSingleton().InitializeAtDataLoaded();
 
                         // Patch IDE Hearthfire.esp in memory if loaded (update-safe soft-dependency)
-                        (void)MARAS::Engine::IdeHearthfireRuntimePatch::GetSingleton().InitializeAtDataLoaded();
+                        const bool ideHearthfirePatchActive =
+                            MARAS::Engine::IdeHearthfireRuntimePatch::GetSingleton().InitializeAtDataLoaded();
 
                         // Register quest & death event sinks
                         if (auto* scriptEventSourceHolder = RE::ScriptEventSourceHolder::GetSingleton()) {
                             scriptEventSourceHolder->AddEventSink<RE::TESQuestStartStopEvent>(
                                 MARAS::QuestStartStopEventSink::GetSingleton());
+                            if (ideHearthfirePatchActive) {
+                                scriptEventSourceHolder->AddEventSink<RE::TESQuestStartStopEvent>(
+                                    &MARAS::Engine::IdeHearthfireRuntimePatch::GetSingleton());
+                            }
                             scriptEventSourceHolder->AddEventSink<RE::TESQuestStageEvent>(
                                 MARAS::QuestStageEventSink::GetSingleton());
                             if (dawnguardVampirePatchActive) {

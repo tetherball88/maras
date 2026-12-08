@@ -4,6 +4,7 @@
 #include "maras/engine/EngineEventHooks.h"
 #include "maras/engine/EngineLogging.h"
 #include "maras/engine/FactionReconciler.h"
+#include "maras/engine/IdeHearthfireRuntimePatch.h"
 #include "maras/engine/QuestEventHandler.h"
 #include "maras/engine/TaskDispatcher.h"
 
@@ -129,6 +130,11 @@ namespace MARAS {
         if (!a_event->opening) {
             waitingForSpeaker_.store(false, std::memory_order_release);
             FlushDeferredPackageEvals();
+            if (Engine::IdeHearthfireRuntimePatch::GetSingleton().IsActive()) {
+                AddCurrentEpochTask("DialogueEventSink::IdeHearthfireRotatePrompts", []() {
+                    Engine::IdeHearthfireRuntimePatch::GetSingleton().OnDialogueClosed();
+                });
+            }
             if (QuestEventManager::GetSingleton().HasAnyGlobalTriggers()) {
                 const SessionEpoch expectedEpoch = GetSessionEpoch();
                 AddEpochTask(expectedEpoch, "DialogueEventSink::OnDialogueClosed", [expectedEpoch]() {

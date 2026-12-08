@@ -1783,6 +1783,47 @@ namespace MARAS::Tests {
             MARAS_CHECK(IsVanillaFiveCityLocationId(0x00018A5Au));
             MARAS_CHECK(!IsVanillaFiveCityLocationId(0x00018A55u));
             MARAS_CHECK(!IsVanillaFiveCityLocationId(0x00018A5Bu));
+
+            // RenderIdeChildPromptWithName replaces localized and vanilla alias tokens directly with live display name
+            MARAS_CHECK_EQ(
+                RenderIdeChildPromptWithName("How's <Alias.ShortName=Child1> doing?", "Lucia"),
+                std::string("How's Lucia doing?"));
+            MARAS_CHECK_EQ(
+                RenderIdeChildPromptWithName("Wie geht es <alias=Child002>?", "Sofie"),
+                std::string("Wie geht es Sofie?"));
+
+            // SelectRotatedChildSlots: <= 2 leaves extra slot 0 (hidden), 10 children cycle cleanly in pairs
+            const std::vector<std::uint32_t> oneChild{ 1u };
+            const auto rOne = SelectRotatedChildSlots(oneChild, 2u, 3u);
+            MARAS_CHECK_EQ(rOne.size(), 2u);
+            MARAS_CHECK_EQ(rOne[0], 1u);
+            MARAS_CHECK_EQ(rOne[1], 0u);
+
+            const std::vector<std::uint32_t> tenChildren{ 1u, 2u, 3u, 4u, 5u, 6u, 7u, 8u, 9u, 10u };
+            const auto rTen0 = SelectRotatedChildSlots(tenChildren, 2u, 0u);
+            const auto rTen1 = SelectRotatedChildSlots(tenChildren, 2u, 1u);
+            const auto rTen4 = SelectRotatedChildSlots(tenChildren, 2u, 4u);
+            const auto rTen5 = SelectRotatedChildSlots(tenChildren, 2u, 5u);
+            MARAS_CHECK_EQ(rTen0[0], 1u);
+            MARAS_CHECK_EQ(rTen0[1], 2u);
+            MARAS_CHECK_EQ(rTen1[0], 3u);
+            MARAS_CHECK_EQ(rTen1[1], 4u);
+            MARAS_CHECK_EQ(rTen4[0], 9u);
+            MARAS_CHECK_EQ(rTen4[1], 10u);
+            MARAS_CHECK_EQ(rTen5[0], 1u);
+            MARAS_CHECK_EQ(rTen5[1], 2u);
+
+            // Odd count (3 children) wraps without duplicating the same child on both branches
+            const std::vector<std::uint32_t> threeChildren{ 1u, 2u, 3u };
+            const auto rThree1 = SelectRotatedChildSlots(threeChildren, 2u, 1u);
+            MARAS_CHECK_EQ(rThree1[0], 3u);
+            MARAS_CHECK_EQ(rThree1[1], 1u);
+
+            // Deterministic personality faction selection stays within bounds and is repeatable
+            const auto pIdxA = SelectDeterministicIdePersonalityIndex(0x03003F5Eu, 5u);
+            MARAS_CHECK(pIdxA < 5u);
+            MARAS_CHECK_EQ(pIdxA, SelectDeterministicIdePersonalityIndex(0x03003F5Eu, 5u));
+            MARAS_CHECK_EQ(SelectDeterministicIdePersonalityIndex(0x03003F5Eu, 0u), 0u);
         }
 
         // 7. EvaluateIdeHearthfireHealth reports only real breakage, zero false alarms when healthy

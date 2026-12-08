@@ -3,7 +3,10 @@
 #include "RE/Skyrim.h"
 #include "maras/state/WorldState.h"
 
+#include <cstdint>
+#include <mutex>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace MARAS::Engine {
@@ -24,12 +27,15 @@ namespace MARAS::Engine {
      *    runtime TESGlobal synced to M.A.R.A.S's living household child count.
      * 2. Re-parents SharedInfo-backed IDE dialogue branches attached to BYOHRelationshipAdoption
      *    (e.g., Aela/Aranea/Rayya "How's <Child> doing?") onto TTM_ChildrenSandbox (0x2BC),
-     *    enabling kStoreName on Child001..Child020 and rewriting conditions & prompt tags while
-     *    verifying 100% ResponseData backing so .fuz voice paths never break.
+     *    enabling kStoreName on Child001..Child020 and rewriting prompt tags at kDataLoaded.
+     *    Because Skyrim lazy-loads CUST topicInfos from firstFileOffset when the owning quest
+     *    starts or loads, condition rewriting and ResponseData audio verification run dynamically
+     *    on post-load and whenever TTM_ChildrenSandbox starts (rolling back cleanly if a future
+     *    update ever adds non-SharedInfo direct audio).
      * 3. Splices `OR LocationHasKeyword(LocTypePlayerHouse)` into IDE banter quests gated on
      *    the 5 vanilla walled-city locations (e.g., Serana child banter in Hearthfire/custom homes).
      */
-    class IdeHearthfireRuntimePatch {
+    class IdeHearthfireRuntimePatch final : public RE::BSTEventSink<RE::TESQuestStartStopEvent> {
     public:
         static IdeHearthfireRuntimePatch& GetSingleton();
 
@@ -38,21 +44,66 @@ namespace MARAS::Engine {
 
         bool InitializeAtDataLoaded();
         void SyncPlayerChildCount(const State::WorldStateSnapshot& snap) noexcept;
+        void RefreshActiveHouseChildBindings(bool advanceRotation);
+        void OnDialogueClosed();
+        void OnPostLoadGame();
         void NotifyIfDegradedOnPostLoad();
         void Revert() noexcept;
 
+        RE::BSEventNotifyControl ProcessEvent(
+            const RE::TESQuestStartStopEvent* a_event,
+            RE::BSTEventSource<RE::TESQuestStartStopEvent>* a_eventSource) override;
+
         [[nodiscard]] bool IsActive() const noexcept { return active_; }
-        [[nodiscard]] bool HasWarnings() const noexcept { return !warnings_.empty(); }
-        [[nodiscard]] const std::vector<IntegrationWarning>& GetWarnings() const noexcept { return warnings_; }
+        [[nodiscard]] bool HasWarnings() const {
+            std::lock_guard lock(mutex_);
+            return !warnings_.empty();
+        }
+        [[nodiscard]] std::vector<IntegrationWarning> GetWarnings() const {
+            std::lock_guard lock(mutex_);
+            return warnings_;
+        }
 
     private:
-        IdeHearthfireRuntimePatch() = default;
-        ~IdeHearthfireRuntimePatch() = default;
+        struct ReparentedBranchRecord {
+            RE::BGSDialogueBranch* branch{ nullptr };
+            RE::BSTArray<RE::TESTopic*>* topicsArr{ nullptr };
+            std::uint32_t originalChildSlot{ 0 };
+            std::uint32_t defaultSandboxAliasId{ 0 };
+            std::uint32_t activeSandboxAliasId{ 0 };
+            std::string originalPrompt{};
+            std::string lastAppliedPrompt{};
+            bool audioVerified{ false };
+            bool rolledBack{ false };
+        };
 
+        IdeHearthfireRuntimePatch() = default;
+        ~IdeHearthfireRuntimePatch() override = default;
+
+        bool SyncReparentedBranchTopicInfos(const char* trigger);
+        void RollbackBranchToByoh(ReparentedBranchRecord& rec, const std::string& warningDetail);
+        void AppendWarningLocked(std::string detail);
+
+        mutable std::mutex mutex_{};
         bool initialized_{ false };
         bool active_{ false };
         bool notifiedThisSession_{ false };
+
+        const RE::TESFile* ideFile_{ nullptr };
         RE::TESGlobal* playerChildCountGlobal_{ nullptr };
+        RE::TESQuest* byohAdoptionQuest_{ nullptr };
+        RE::TESQuest* sandboxQuest_{ nullptr };
+        RE::TESFaction* playerMarriedFaction_{ nullptr };
+        RE::TESFaction* trackedFaction_{ nullptr };
+
+        std::uint32_t byohSpouseAliasId_{ 1u };
+        std::uint32_t byohHomeLocAliasId_{ 24u };
+        std::size_t childRotationCursor_{ 0 };
+        std::unordered_map<std::uint32_t, std::uint32_t> byohChildAliasToSlot_{};
+        std::unordered_map<std::uint32_t, std::uint32_t> sandboxSlotToAliasId_{};
+
+        std::vector<ReparentedBranchRecord> reparentedBranches_{};
+        std::unordered_map<const RE::TESTopicInfo*, const RE::TESConditionItem*> patchedInfoHeads_{};
         std::vector<IntegrationWarning> warnings_{};
     };
 

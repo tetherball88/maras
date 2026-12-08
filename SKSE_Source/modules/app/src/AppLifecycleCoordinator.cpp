@@ -153,6 +153,7 @@ namespace MARAS::App {
         ChildVisualReconciler::GetSingleton().FlushRetiredForms();
 
         if (hasCoSave) {
+            PropertyCoordinator::GetSingleton().SeedTrackedCellHouseOnLoad();
             HouseholdEngineOps::GetSingleton().ReconcileTenantsOnLoad();
             BedOwnershipReconciler::GetSingleton().ReapplyAllSharedCellsOnLoad();
             PlayerChildrenEngineOps::GetSingleton().ReassertChildPackagesOnLoad();

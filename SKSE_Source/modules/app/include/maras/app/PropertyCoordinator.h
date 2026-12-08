@@ -72,6 +72,9 @@ namespace MARAS::App {
         // Post-load lifecycle: re-injects runtime LocTypePlayerHouse keywords for custom location-keyed houses.
         void ReconcileCustomHousesOnLoad();
 
+        // Seeds lastTrackedCellHouseId_ from the player's loaded cell so post-load cell events don't fire a false house entry.
+        void SeedTrackedCellHouseOnLoad();
+
         // Tracks player cell transitions for cell-keyed custom houses so child sandbox starts/stops cleanly.
         void OnPlayerCellChanged(RE::FormID newCellId);
 
@@ -82,6 +85,8 @@ namespace MARAS::App {
         ~PropertyCoordinator() = default;
         PropertyCoordinator(const PropertyCoordinator&) = delete;
         PropertyCoordinator& operator=(const PropertyCoordinator&) = delete;
+
+        [[nodiscard]] RE::FormID ResolveCellKeyedHouse(RE::TESObjectCELL* cell) const;
 
         RE::FormID lastTrackedCellHouseId_{ 0 };
     };

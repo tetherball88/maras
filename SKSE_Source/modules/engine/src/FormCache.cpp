@@ -346,6 +346,12 @@ namespace MARAS {
                         dataHandler, ideFile, 0x000800, IDE_HEARTHFIRE_ESP, "aaHFChildren");
                     ideHearthfireAdoptCritterQuest_ = LookupOptionalPluginForm<RE::TESQuest>(
                         dataHandler, ideFile, 0x000004, IDE_HEARTHFIRE_ESP, "aaHFSceneAdoptCritter");
+                    ideHearthfireBossyFaction_ = LookupOptionalPluginForm<RE::TESFaction>(
+                        dataHandler, ideFile, 0x000802, IDE_HEARTHFIRE_ESP, "aaHFBossy");
+                    ideHearthfireRowdyFaction_ = LookupOptionalPluginForm<RE::TESFaction>(
+                        dataHandler, ideFile, 0x000803, IDE_HEARTHFIRE_ESP, "aaHFRowdy");
+                    ideHearthfireCharmingFaction_ = LookupOptionalPluginForm<RE::TESFaction>(
+                        dataHandler, ideFile, 0x000804, IDE_HEARTHFIRE_ESP, "aaHFCharming");
                     ideHearthfirePensiveFaction_ = LookupOptionalPluginForm<RE::TESFaction>(
                         dataHandler, ideFile, 0x000805, IDE_HEARTHFIRE_ESP, "aaHFPensive");
                     ideHearthfireCuriousFaction_ = LookupOptionalPluginForm<RE::TESFaction>(

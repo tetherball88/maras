@@ -118,6 +118,36 @@ namespace MARAS::Domain::Household {
     [[nodiscard]] IdeChildPromptRewriteResult RewriteIdeChildPromptAliasTags(std::string_view prompt);
 
     /**
+     * Substitutes any `<Alias.ShortName=ChildN>` / `<Alias=ChildN>` token in an IDE Hearthfire
+     * prompt template directly with a child's live display name (e.g., `"How's <Alias.ShortName=Child1> doing?"`
+     * -> `"How's Lucia doing?"`), preserving localized surrounding copy and working for aliases filled
+     * via ForceRefTo after quest start or custom-named / Fertility-born children.
+     */
+    [[nodiscard]] std::string RenderIdeChildPromptWithName(
+        std::string_view originalPrompt,
+        std::string_view childDisplayName);
+
+    /**
+     * Selects up to `branchSlotCount` distinct 1-based child alias slots from `occupiedSlots`
+     * using round-robin rotation (`rotationCursor`) so households with 3-20 children cycle fairly
+     * across all living children without duplicating prompts when `occupiedSlots.size() < branchSlotCount`.
+     * Unassigned trailing entries are 0.
+     */
+    [[nodiscard]] std::vector<std::uint32_t> SelectRotatedChildSlots(
+        std::span<const std::uint32_t> occupiedSlots,
+        std::size_t branchSlotCount,
+        std::size_t rotationCursor);
+
+    /**
+     * Deterministically maps a child's FormID into `[0, factionCount)` for assigning an IDE
+     * Hearthfire personality faction (`aaHFBossy`/`aaHFRowdy`/`aaHFCharming`/`aaHFPensive`/`aaHFCurious`)
+     * to children who do not already belong to any IDE-owned faction.
+     */
+    [[nodiscard]] std::size_t SelectDeterministicIdePersonalityIndex(
+        std::uint32_t rawChildFormId,
+        std::size_t factionCount) noexcept;
+
+    /**
      * Returns true for Skyrim's 5 major walled-city Location FormIDs (0x018A56..0x018A5A:
      * Whiterun, Markarth, Riften, Solitude, Windhelm) checked by IDE Hearthfire spouse-child banter quests.
      */

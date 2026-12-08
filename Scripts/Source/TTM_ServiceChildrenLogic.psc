@@ -871,7 +871,9 @@ Function SyncHouseSandbox(int currentHouseId, Location newLoc, bool enteredPlaye
                     i += 1
                 endwhile
                 MARAS.FillCustomHouseSandboxAliases(TTM_ChildreSandboxQst, currentHouseId)
-                ReadyForcegreetEvent(newLoc)
+                if (!onGameLoad)
+                    ReadyForcegreetEvent(newLoc)
+                endif
             endif
         endif
     endif
