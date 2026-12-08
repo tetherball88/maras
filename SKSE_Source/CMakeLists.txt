@@ -153,6 +153,7 @@ add_library(maras_domain_household STATIC
     modules/domain_household/src/DeceasedQueries.cpp
     modules/domain_household/src/TravelRules.cpp
     modules/domain_household/src/SpouseBuffRules.cpp
+    modules/domain_household/src/TemporaryActorPersistenceRules.cpp
 )
 target_compile_features(maras_domain_household PUBLIC cxx_std_23)
 target_include_directories(maras_domain_household
@@ -251,6 +252,7 @@ add_library(maras_engine OBJECT
     modules/engine/src/SleepEventSink.cpp
     modules/engine/src/SpatialWorldIndex.cpp
     modules/engine/src/TaskDispatcher.cpp
+    modules/engine/src/TemporaryActorPersistence.cpp
     modules/engine/src/TrainingCatalogLoader.cpp
     modules/engine/src/PromptStringsLoader.cpp
 )
@@ -481,6 +483,7 @@ if(MARAS_BUILD_TESTS)
         tests/test_domain_relationships.cpp
         tests/test_domain_lineage.cpp
         tests/test_domain_household.cpp
+        tests/test_domain_temporary_persistence.cpp
         tests/test_domain_agency.cpp
         tests/test_localization.cpp
         tests/test_ui_modal_settings.cpp

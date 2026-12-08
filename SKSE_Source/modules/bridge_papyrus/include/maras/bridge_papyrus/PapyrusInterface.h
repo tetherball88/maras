@@ -476,6 +476,7 @@ namespace MARAS::PapyrusInterface {
     RE::TESObjectREFR* GetTrackedNpcHomeMarker(RE::StaticFunctionTag*, RE::Actor* npc);
     bool SetTrackedNpcHomeMarker(RE::StaticFunctionTag*, RE::Actor* npc, RE::TESObjectREFR* marker);
     RE::TESObjectREFR* GetChildHomeMarker(RE::StaticFunctionTag*, RE::Actor* child);
+    std::vector<RE::Actor*> GetTrackedTemporaryActors(RE::StaticFunctionTag*, std::vector<RE::Actor*> currentPersisted);
 
     // ========================================
     // Keyword Management

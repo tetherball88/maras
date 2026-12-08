@@ -74,6 +74,10 @@ Event OnQuestStart(Quest akQuest)
         akQuest.Reset()
         akQuest.Stop()
     elseif(akQuest == TTM_Data.GetOriginalChildrenNewAdoptionQuest())
+        ; Allow vanilla BYOHRelationshipAdoptionScript.AdoptChild()'s While(!IsRunning()) loop
+        ; to observe the quest running, exit cleanly, and run childToAdopt.BlockActivation(False)
+        ; before stopping/resetting the vanilla handler.
+        Utility.Wait(1.0)
         akQuest.Reset()
         akQuest.Stop()
     elseif(akQuest == TTM_Data.GetTurnSpouseToVampireQuest())

@@ -18,6 +18,7 @@
 #include "maras/app/SkyrimNetActionCoordinator.h"
 #include "maras/app/SpouseOutingCoordinator.h"
 #include "maras/domain/household/HouseholdRules.h"
+#include "maras/domain/household/TemporaryActorPersistenceRules.h"
 #include "maras/engine/ActorEngineUtils.h"
 #include "maras/engine/AwwwIntegrationService.h"
 #include "maras/engine/BedOwnershipReconciler.h"
@@ -33,6 +34,7 @@
 #include "maras/engine/PlayerChildrenEngineOps.h"
 #include "maras/engine/RelationshipEngineReconciler.h"
 #include "maras/engine/SpatialWorldIndex.h"
+#include "maras/engine/TemporaryActorPersistence.h"
 #include "maras/engine/TaskDispatcher.h"
 #include "maras/foundation/DomainEnums.h"
 #include "maras/state/WorldStore.h"
@@ -383,6 +385,15 @@ namespace MARAS::App {
             relUseCases.OnActorLoaded(item.actorId, item.fromInitScript);
             if (item.actor->Is3DLoaded()) {
                 lineageUseCases.ApplyChildVisualsOn3DLoad(item.actor);
+            }
+        }
+
+        const auto snap = State::WorldStore::GetSingleton().Snapshot();
+        for (const auto& item : resolvedBatch) {
+            if (Domain::Household::IsTrackedPhysicalActorInSnapshot(*snap, item.actorId) &&
+                Engine::NeedsTemporaryPersistence(item.actor, /*alreadyPersisted=*/false)) {
+                Engine::NotifyActorTrackedForPersistence(item.actorId);
+                break;
             }
         }
     }

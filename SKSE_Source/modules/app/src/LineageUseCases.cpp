@@ -32,6 +32,7 @@
 #include "maras/engine/PlayerChildrenEngineOps.h"
 #include "maras/engine/SpatialWorldIndex.h"
 #include "maras/engine/TaskDispatcher.h"
+#include "maras/engine/TemporaryActorPersistence.h"
 #include "maras/engine/TrainingCatalogLoader.h"
 #include "maras/foundation/EnumUtils.h"
 #include "maras/foundation/StringUtils.h"
@@ -795,6 +796,9 @@ namespace MARAS::App {
         }
 
         SyncChildHouseholdState(childID, rec.guardians.slotA.raw(), rec.guardians.slotB.raw(), houseLocationID, moveParents);
+        if (!IsSyntheticId(childID)) {
+            Engine::NotifyActorTrackedForPersistence(childID);
+        }
 
         // Trigger SkyrimNet profile generation strictly when a placed Stage 2 or Stage 4 actor is newly spawned/promoted
         if (sendEvent && !IsSyntheticId(childID) && !wasAlreadyAtStage &&
@@ -874,6 +878,7 @@ namespace MARAS::App {
             }
         }
         UpdateAllSpousesChildrenFaction();
+        Engine::NotifyTrackedActorSetShrank();
 
         GetUiBridgeGateway().OnChildRemoved(childID);
         GetUiBridgeGateway().SendOverviewData();
@@ -3246,6 +3251,7 @@ namespace MARAS::App {
                     childID, rec.trainingSourceBaseNpcId.raw(), rec.isMorwhaManaged);
             } else {
                 (void)ChildSpawnService::GetSingleton().DisableAndDeleteActor(childID);
+                Engine::NotifyTrackedActorSetShrank();
             }
 
             State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) {
@@ -3614,6 +3620,7 @@ namespace MARAS::App {
             if (newlyArchived) {
                 EmitModCallbackEvent("maras_child_died", "", isPlayerKiller ? 1.0f : 0.0f, victimId);
             }
+            Engine::NotifyTrackedActorSetShrank();
             GetUiBridgeGateway().OnChildRemoved(victimId);
             GetUiBridgeGateway().SendOverviewData();
             return true;

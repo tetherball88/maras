@@ -223,6 +223,8 @@ Function AdoptChild(Actor child, Actor spouseToAdopWith = none, Location houseTo
     ; Register child with MARAS using the single authoritative ingestion pipeline
     ; C++ RegisterChildActor snapshots native factions, clears external factions, and assigns household factions
     MARAS.RegisterChildActor(child, player, spouseToAdopWith, houseToMove, bioMother, bioFather, syntheticChildID, childStage, sendEvent = !isMigrating, moveParents = moveParents)
+    ; Ensure vanilla BYOHRelationshipAdoptionScript's BlockActivation(True) cannot leave the child un-talkable
+    child.BlockActivation(false)
 
     if (!isMigrating)
         lastChildAdoptedTimestamp = Utility.GetCurrentGameTime() + 3

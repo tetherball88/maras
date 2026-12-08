@@ -8,6 +8,7 @@
 #include "maras/engine/ChildVisualReconciler.h"
 #include "maras/engine/EngineLogging.h"
 #include "maras/engine/MorwhaIntegrationService.h"
+#include "maras/engine/TemporaryActorPersistence.h"
 #include "maras/foundation/StrongIds.h"
 #include "maras/state/WorldStore.h"
 
@@ -313,6 +314,9 @@ namespace MARAS {
             }
         });
 
+        if (!liveParkedRef.IsNull()) {
+            Engine::NotifyTrackedActorSetShrank();
+        }
         MARAS_LOG_INFO(
             "[ChildSpawn] Spawned MORWHA adult child {:08X} ('{}', slot='{}', mode={}, lv={}) for synthetic {:08X}",
             outcome.actorFormId, rec.name, outcome.slotKey,
@@ -450,11 +454,14 @@ namespace MARAS {
             }
         });
 
-        if (parkedRefId != 0u && Foundation::IsDynamicRuntimeActorRawId(parkedRefId)) {
-            (void)ChildSpawnService::GetSingleton().DisableAndDeleteActor(parkedRefId);
-            MARAS_LOG_INFO(
-                "[ChildSpawn] Cleaned up dynamic parked training source {:08X} for fallback-spawned child {:08X}",
-                parkedRefId, syntheticId);
+        if (parkedRefId != 0u) {
+            if (Foundation::IsDynamicRuntimeActorRawId(parkedRefId)) {
+                (void)ChildSpawnService::GetSingleton().DisableAndDeleteActor(parkedRefId);
+                MARAS_LOG_INFO(
+                    "[ChildSpawn] Cleaned up dynamic parked training source {:08X} for fallback-spawned child {:08X}",
+                    parkedRefId, syntheticId);
+            }
+            Engine::NotifyTrackedActorSetShrank();
         }
     }
 

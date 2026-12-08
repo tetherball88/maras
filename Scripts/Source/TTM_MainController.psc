@@ -16,6 +16,10 @@ Quest Property BYOHRelationshipAdoption  Auto
 ReferenceAlias Property AdoptionSpouse  Auto
 ReferenceAlias Property AdoptionCWSpouse  Auto
 
+; Holds tracked non-persistent (Temporary) actors so SkyrimVM's PersistHandle keeps them
+; loaded across cell unloads and save/load cycles; rebuilt declaratively from C++ WorldStore.
+Actor[] persistedTempActors
+
 ;/
   OnInit event: Called when the quest initializes. Triggers maintenance.
 /;
@@ -75,6 +79,7 @@ Function Maintenance()
     RegisterForModEvent("maras_rearm_vanilla_marriage", "OnRearmVanillaMarriage")
     RegisterForModEvent("maras_track_shared_home", "OnMarasTrackSharedHome")
     RegisterForModEvent("maras_player_house_cell_changed", "OnMarasPlayerHouseCellChanged")
+    RegisterForModEvent("maras_sync_persisted_actors", "OnSyncPersistedActors")
 
     TTM_NpcsScenes npcScenesOnLoad = TTM_Data.GetMarasNpcsScenesQuest() as TTM_NpcsScenes
     if (npcScenesOnLoad)
@@ -148,6 +153,7 @@ Function Maintenance()
     endif
 
     MigrateLegacyRuntimeStorage(childrenLogicQst)
+    SyncPersistedTempActors()
 
     ; clean outdated StorageUtil data which was moved to SKSE plugin
     StorageUtil.ClearAllPrefix("TTM_Household_")
@@ -601,7 +607,16 @@ Event OnActorDied(string eventName, string strArg, float isPlayerKillerNum, Form
         TTM_ServiceMarriageQuest.ResetMarriageQuests(victim)
         TTM_ServiceMarriageQuest.CheckNextFiance()
     endif
+    SyncPersistedTempActors()
 EndEvent
+
+Event OnSyncPersistedActors(string eventName, string strArg, float numArg, Form sender)
+    SyncPersistedTempActors()
+EndEvent
+
+Function SyncPersistedTempActors()
+    persistedTempActors = MARAS.GetTrackedTemporaryActors(persistedTempActors)
+EndFunction
 
 Event OnSpouseAffectionChanged(String EventName, String level, Float affectionDiff, Form spouse)
     if (TTM_Data.IsMigrating())

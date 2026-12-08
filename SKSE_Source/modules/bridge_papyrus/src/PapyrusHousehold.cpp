@@ -7,6 +7,7 @@
 #include "maras/engine/EngineLogging.h"
 #include "maras/engine/PropertyInspector.h"
 #include "maras/engine/SpatialWorldIndex.h"
+#include "maras/engine/TemporaryActorPersistence.h"
 #include "maras/state/WorldStore.h"
 
 namespace MARAS::PapyrusInterface {
@@ -296,6 +297,14 @@ namespace MARAS::PapyrusInterface {
             return marker;
         }
         return nullptr;
+    }
+
+    std::vector<RE::Actor*> GetTrackedTemporaryActors(
+        RE::StaticFunctionTag*,
+        std::vector<RE::Actor*> currentPersisted) {
+        std::lock_guard<MARAS::PapyrusDomainMutex> lock(GetPapyrusMutex());
+        const auto snap = State::WorldStore::GetSingleton().Snapshot();
+        return Engine::CollectTrackedTemporaryActors(*snap, currentPersisted);
     }
 
 }  // namespace MARAS::PapyrusInterface

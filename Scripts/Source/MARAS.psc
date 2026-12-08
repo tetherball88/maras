@@ -677,6 +677,12 @@ bool Function SetTrackedNpcHomeMarker(Actor npc, ObjectReference marker) global 
 ;/ Get the home sandbox marker for a child /;
 ObjectReference Function GetChildHomeMarker(Actor child) global native
 
+;/ Returns the exact set of tracked, living, non-persistent physical actors (NPCs, tenants, children)
+   that require Papyrus array persistence so Skyrim does not unload them across cell transitions.
+   Pass the currently held array so already-persisted actors remain retained while still tracked and
+   unregistered/removed/dead actors are automatically dropped. /;
+Actor[] Function GetTrackedTemporaryActors(Actor[] akCurrentPersisted) global native
+
 
 ;/ =====================================================================
 ;   ███████ ███████ ██████  ████████ ██ ██      ██ ████████ ██    ██

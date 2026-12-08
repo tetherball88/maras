@@ -1201,6 +1201,7 @@ namespace MARAS::PapyrusInterface {
         RegisterSynced<GetTrackedNpcHomeMarker>(vm, "GetTrackedNpcHomeMarker");
         RegisterSynced<SetTrackedNpcHomeMarker>(vm, "SetTrackedNpcHomeMarker");
         RegisterSynced<GetChildHomeMarker>(vm, "GetChildHomeMarker");
+        RegisterSynced<GetTrackedTemporaryActors>(vm, "GetTrackedTemporaryActors");
 
         // Spouse buff/service bindings
         RegisterSynced<GetSpouseMultiplier>(vm, "GetSpouseMultiplier");

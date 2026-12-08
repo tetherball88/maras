@@ -17,6 +17,7 @@
 #include "maras/engine/PackageReconciler.h"
 #include "maras/engine/PlayerChildrenEngineOps.h"
 #include "maras/engine/SpatialWorldIndex.h"
+#include "maras/engine/TemporaryActorPersistence.h"
 #include "maras/foundation/IRng.h"
 #include "maras/foundation/StrongIds.h"
 #include "maras/projection/PerspectiveView.h"
@@ -476,6 +477,7 @@ namespace MARAS::App {
         }
         ReconcileTenantEngineAdded(tenantFormID, playerHouseFormID, isChild);
         GlobalVarReconciler::GetSingleton().ReconcileGlobals();
+        Engine::NotifyActorTrackedForPersistence(tenantFormID);
 
         MARAS_LOG_INFO(
             "HouseholdUseCases::RegisterTenantInPlayerHouse: assigned tenant {:08X} (child={}) to house {:08X} (stayAtHome={})",

@@ -32,6 +32,7 @@
 #include "maras/engine/RelationshipEngineReconciler.h"
 #include "maras/engine/SpatialWorldIndex.h"
 #include "maras/engine/TaskDispatcher.h"
+#include "maras/engine/TemporaryActorPersistence.h"
 #include "maras/engine/TrainingCatalogLoader.h"
 #include "maras/foundation/IRng.h"
 #include "maras/foundation/StringUtils.h"
@@ -342,6 +343,12 @@ namespace MARAS::App {
             EmitModCallbackEvent("maras_status_changed_full", fullJsonStr, static_cast<float>(statusEnum), senderID);
             if (GetSkyrimNetGateway().IsAvailable()) {
                 GetSkyrimNetGateway().EmitMaritalStatusChange(npcFormID, targetFormID, statusString);
+            }
+            if (status == Foundation::RelationshipStatus::Candidate) {
+                Engine::NotifyTrackedActorSetShrank();
+            } else if (status != Foundation::RelationshipStatus::Unknown) {
+                Engine::NotifyActorTrackedForPersistence(npcFormID);
+                Engine::NotifyActorTrackedForPersistence(targetFormID);
             }
         }
 
@@ -1111,6 +1118,7 @@ namespace MARAS::App {
         if (wasMarriedToPlayer) {
             BuffReconciler::GetSingleton().ReconcilePlayerBuffs();
         }
+        Engine::NotifyTrackedActorSetShrank();
         GetUiBridgeGateway().SendOverviewData();
 
         MARAS_LOG_INFO("Unregistered candidate NPC {:08X} ({})", npcFormID, ActorSvc::GetName(npcFormID));
