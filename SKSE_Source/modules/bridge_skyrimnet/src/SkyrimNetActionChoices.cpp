@@ -17,7 +17,11 @@
 #include <fmt/format.h>
 #include <nlohmann/json.hpp>
 
+#include <chrono>
+#include <filesystem>
+#include <fstream>
 #include <functional>
+#include <mutex>
 #include <set>
 #include <string>
 #include <utility>
@@ -80,9 +84,80 @@ namespace MARAS::Bridge::SkyrimNet {
             return name;
         }
 
+        // Reads SkyrimNet's core `perception.respectStealth` setting directly from
+        // `Data/SKSE/Plugins/SkyrimNet/config/game.yaml` (cached by mtime) instead of calling
+        // `PublicGetPluginConfigValue("game", ...)`, which unconditionally prepends "Plugin_"
+        // and spams `Configuration 'Plugin_game' not found`.
         bool ShouldRespectSkyrimNetStealth() {
-            const std::string val = GetPluginConfigValueExport("game", "stealth.respectStealth", "true");
-            return !MARAS::Foundation::StringUtils::CaseInsensitiveEquals(val, "false") && val != "0";
+            static std::mutex s_mutex;
+            static bool s_cachedValue = true;
+            static std::chrono::steady_clock::time_point s_lastCheck{};
+            static std::filesystem::file_time_type s_lastWriteTime{};
+            static bool s_hasWriteTime = false;
+
+            std::lock_guard<std::mutex> lock(s_mutex);
+            const auto now = std::chrono::steady_clock::now();
+            if (s_lastCheck.time_since_epoch().count() != 0 &&
+                (now - s_lastCheck) < std::chrono::seconds(2)) {
+                return s_cachedValue;
+            }
+            s_lastCheck = now;
+
+            const std::filesystem::path cfgPath = "Data/SKSE/Plugins/SkyrimNet/config/game.yaml";
+            std::error_code ec;
+            if (!std::filesystem::exists(cfgPath, ec)) {
+                s_hasWriteTime = false;
+                s_cachedValue = true;
+                return s_cachedValue;
+            }
+            const auto writeTime = std::filesystem::last_write_time(cfgPath, ec);
+            if (!ec && s_hasWriteTime && writeTime == s_lastWriteTime) {
+                return s_cachedValue;
+            }
+
+            std::ifstream in(cfgPath);
+            if (!in.is_open()) {
+                return s_cachedValue;
+            }
+
+            bool inPerception = false;
+            bool parsedValue = true;
+            std::string line;
+            while (std::getline(in, line)) {
+                const std::size_t commentPos = line.find('#');
+                if (commentPos != std::string::npos) {
+                    line.resize(commentPos);
+                }
+                const std::size_t firstNonWs = line.find_first_not_of(" \t\r\n");
+                if (firstNonWs == std::string::npos) {
+                    continue;
+                }
+                const std::size_t lastNonWs = line.find_last_not_of(" \t\r\n");
+                const std::string trimmed = line.substr(firstNonWs, lastNonWs - firstNonWs + 1);
+
+                if (firstNonWs == 0) {
+                    inPerception = (trimmed == "perception:");
+                    continue;
+                }
+                if (inPerception && trimmed.starts_with("respectStealth:")) {
+                    std::string val = trimmed.substr(std::string_view("respectStealth:").size());
+                    const std::size_t vStart = val.find_first_not_of(" \t\"'");
+                    if (vStart != std::string::npos) {
+                        const std::size_t vEnd = val.find_last_not_of(" \t\"'");
+                        val = val.substr(vStart, vEnd - vStart + 1);
+                        parsedValue =
+                            !MARAS::Foundation::StringUtils::CaseInsensitiveEquals(val, "false") && val != "0";
+                    }
+                    break;
+                }
+            }
+
+            if (!ec) {
+                s_lastWriteTime = writeTime;
+                s_hasWriteTime = true;
+            }
+            s_cachedValue = parsedValue;
+            return s_cachedValue;
         }
 
         template <typename Fn>
