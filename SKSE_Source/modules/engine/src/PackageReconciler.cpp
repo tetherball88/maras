@@ -268,6 +268,12 @@ namespace MARAS {
                 if (!desiredRef) {
                     return false;
                 }
+                if (!desiredRef->IsPersistent()) {
+                    MARAS_LOG_WARN(
+                        "PackageReconciler::ConvergeActorLinkedRef: refusing non-persistent target {:08X} for actor {:08X} (keyword {:08X}); clearing stale LinkedRef",
+                        desiredTargetId, actor->GetFormID(), keyword->GetFormID());
+                    desiredRef = nullptr;
+                }
             }
             auto* existingRef = actor->extraList.GetLinkedRef(keyword);
             if (existingRef == desiredRef) {
@@ -900,26 +906,6 @@ namespace MARAS {
         if (packageID == 0) {
             MARAS_LOG_WARN(
                 "PackageReconciler::RegisterPetCritter: pet/critter sandbox package (0xC0) not resolved, skipping {:08X}",
-                actorID);
-            return;
-        }
-        RegisterActorWithPackage(actorID, packageID);
-    }
-
-    void PackageReconciler::RegisterNonPlayerChild(RE::FormID actorID) {
-        if (actorID == 0 || IsSyntheticChildID(actorID)) {
-            return;
-        }
-        auto snap = snapshot_.load(std::memory_order_acquire);
-        RE::FormID packageID = snap->nonPlayerChildFollowPkgID;
-        if (packageID == 0) {
-            if (auto* childPkg = FormCache::GetSingleton().GetChildrenNonPlayerFollowParentPackage()) {
-                packageID = childPkg->GetFormID();
-            }
-        }
-        if (packageID == 0) {
-            MARAS_LOG_WARN(
-                "PackageReconciler::RegisterNonPlayerChild: non-player child follow package (0x376) not resolved, skipping {:08X}",
                 actorID);
             return;
         }

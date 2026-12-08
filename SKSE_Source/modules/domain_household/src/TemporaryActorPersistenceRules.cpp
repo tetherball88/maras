@@ -13,6 +13,7 @@ namespace MARAS::Domain::Household {
         constexpr std::uint8_t kTierChildrenAndTraining = 0u;
         constexpr std::uint8_t kTierPlayerPartnersAndTenants = 1u;
         constexpr std::uint8_t kTierPlayerExPartners = 2u;
+        constexpr std::uint8_t kTierDynamicChildFollowParents = 3u;
 
         [[nodiscard]] constexpr bool IsActiveRomanticStatus(Foundation::RelationshipStatus status) noexcept {
             switch (status) {
@@ -80,6 +81,30 @@ namespace MARAS::Domain::Household {
             return false;
         }
 
+        [[nodiscard]] bool IsDynamicNonPlayerFollowChild(
+            const State::WorldStateSnapshot& snap,
+            Foundation::ChildId childId,
+            const State::ChildRecord& rec) noexcept {
+            if (!childId.IsDynamicRuntimeActor() || !IsEligiblePhysicalRawId(snap, childId.raw())) {
+                return false;
+            }
+            if (rec.stage != Foundation::ChildStage::Child && rec.stage != Foundation::ChildStage::Infant) {
+                return false;
+            }
+            return !IsPlayerHouseholdChild(snap, childId, rec);
+        }
+
+        [[nodiscard]] bool IsFollowParentOfChild(
+            const State::ChildRecord& rec,
+            std::uint32_t rawId) noexcept {
+            if (rec.guardians.slotA.raw() == rawId ||
+                rec.guardians.slotB.raw() == rawId ||
+                rec.bioMother.raw() == rawId) {
+                return true;
+            }
+            return !rec.bioFather.IsUnknownFather() && rec.bioFather.raw() == rawId;
+        }
+
         void AssignTier(
             const State::WorldStateSnapshot& snap,
             std::unordered_map<std::uint32_t, std::uint8_t>& tiersById,
@@ -100,12 +125,18 @@ namespace MARAS::Domain::Household {
 
             if (snap.lineage) {
                 for (const auto& [childId, rec] : snap.lineage->AllChildren()) {
-                    if (!IsPlayerHouseholdChild(snap, childId, rec)) {
-                        continue;
-                    }
-                    AssignTier(snap, tiersById, childId.raw(), kTierChildrenAndTraining);
-                    if (!rec.trainingSourceChildId.IsNull()) {
-                        AssignTier(snap, tiersById, rec.trainingSourceChildId.raw(), kTierChildrenAndTraining);
+                    if (IsPlayerHouseholdChild(snap, childId, rec)) {
+                        AssignTier(snap, tiersById, childId.raw(), kTierChildrenAndTraining);
+                        if (!rec.trainingSourceChildId.IsNull()) {
+                            AssignTier(snap, tiersById, rec.trainingSourceChildId.raw(), kTierChildrenAndTraining);
+                        }
+                    } else if (IsDynamicNonPlayerFollowChild(snap, childId, rec)) {
+                        AssignTier(snap, tiersById, rec.guardians.slotA.raw(), kTierDynamicChildFollowParents);
+                        AssignTier(snap, tiersById, rec.guardians.slotB.raw(), kTierDynamicChildFollowParents);
+                        AssignTier(snap, tiersById, rec.bioMother.raw(), kTierDynamicChildFollowParents);
+                        if (!rec.bioFather.IsUnknownFather()) {
+                            AssignTier(snap, tiersById, rec.bioFather.raw(), kTierDynamicChildFollowParents);
+                        }
                     }
                 }
             }
@@ -182,6 +213,9 @@ namespace MARAS::Domain::Household {
             }
             for (const auto& [cid, rec] : snap.lineage->AllChildren()) {
                 if (rec.trainingSourceChildId.raw() == rawId && IsPlayerHouseholdChild(snap, cid, rec)) {
+                    return true;
+                }
+                if (IsDynamicNonPlayerFollowChild(snap, cid, rec) && IsFollowParentOfChild(rec, rawId)) {
                     return true;
                 }
             }

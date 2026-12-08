@@ -190,4 +190,72 @@ namespace MARAS::Tests {
         MARAS_CHECK_EQ(ids.size(), kMaxPapyrusPersistedActors);
     }
 
+    MARAS_TEST(DomainHousehold, DynamicNonPlayerChildFollowParentsPersistedAtTier3BelowPlayerTiers) {
+        WorldState ws{};
+
+        const std::uint32_t playerExId = 0xFE013001u;
+        const std::uint32_t dynNpcChildId = 0xFF001001u;
+        const std::uint32_t dynMomId = 0x0001A68Bu;
+        const std::uint32_t dynBioDadId = 0x0001A689u;
+        const std::uint32_t vanillaChildId = 0x0001A68Cu;
+        const std::uint32_t vanillaParentId = 0x0001A68Du;
+        const std::uint32_t adultDynChildId = 0xFF001002u;
+        const std::uint32_t adultDynParentId = 0x0001A68Eu;
+        const std::uint32_t deadDynChildId = 0xFF001003u;
+        const std::uint32_t deadDynParentId = 0x0001A68Fu;
+
+        AddEdge(ws, kPlayerRefRawId, playerExId, RelationshipStatus::Divorced);
+
+        // Active Stage 2 dynamic 0xFF non-player child -> guardians & bio parents persisted at Tier 3
+        ChildRecord dynChild{};
+        dynChild.childId = ChildId{ dynNpcChildId };
+        dynChild.guardians.Assign(ActorId{ dynMomId }, ActorId{});
+        dynChild.bioMother = ActorId{ dynMomId };
+        dynChild.bioFather = ActorId{ dynBioDadId };
+        dynChild.stage = ChildStage::Child;
+        ws.lineage.Write().UpsertChild(dynChild);
+
+        // Vanilla non-0xFF non-player child -> parent NOT persisted
+        ChildRecord vanillaChild{};
+        vanillaChild.childId = ChildId{ vanillaChildId };
+        vanillaChild.guardians.Assign(ActorId{ vanillaParentId }, ActorId{});
+        vanillaChild.stage = ChildStage::Child;
+        ws.lineage.Write().UpsertChild(vanillaChild);
+
+        // Stage 4 adult dynamic child -> parent NOT persisted
+        ChildRecord adultChild{};
+        adultChild.childId = ChildId{ adultDynChildId };
+        adultChild.guardians.Assign(ActorId{ adultDynParentId }, ActorId{});
+        adultChild.stage = ChildStage::Adult;
+        ws.lineage.Write().UpsertChild(adultChild);
+
+        // Deceased dynamic child -> parent NOT persisted
+        ChildRecord deadChild{};
+        deadChild.childId = ChildId{ deadDynChildId };
+        deadChild.guardians.Assign(ActorId{ deadDynParentId }, ActorId{});
+        deadChild.stage = ChildStage::Child;
+        ws.lineage.Write().UpsertChild(deadChild);
+        DeceasedActorRecord deadRec{};
+        deadRec.refId = RefId{ deadDynChildId };
+        deadRec.baseId = BaseId{ 0x00013BB1u };
+        ws.deceased.Write().UpsertRecord(std::move(deadRec));
+
+        const WorldStateSnapshot snap = ws.Snapshot();
+        const auto ids = CollectTrackedPhysicalActorIds(snap);
+        const std::vector<std::uint32_t> expected{
+            // Tier 2: player ex
+            playerExId,
+            // Tier 3: dynamic 0xFF non-player child follow parents (sorted by ID)
+            dynBioDadId,
+            dynMomId
+        };
+        MARAS_CHECK(ids == expected);
+
+        MARAS_CHECK(IsTrackedPhysicalActorInSnapshot(snap, dynMomId));
+        MARAS_CHECK(IsTrackedPhysicalActorInSnapshot(snap, dynBioDadId));
+        MARAS_CHECK(!IsTrackedPhysicalActorInSnapshot(snap, vanillaParentId));
+        MARAS_CHECK(!IsTrackedPhysicalActorInSnapshot(snap, adultDynParentId));
+        MARAS_CHECK(!IsTrackedPhysicalActorInSnapshot(snap, deadDynParentId));
+    }
+
 }  // namespace MARAS::Tests

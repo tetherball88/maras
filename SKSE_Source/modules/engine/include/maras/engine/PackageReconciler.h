@@ -87,7 +87,6 @@ namespace MARAS {
         // Explicit package override registry helpers
         void RegisterActor(RE::FormID actorID);
         void RegisterPetCritter(RE::FormID actorID);
-        void RegisterNonPlayerChild(RE::FormID actorID);
         void RegisterActorWithPackage(RE::FormID actorID, RE::FormID packageID);
         void UnregisterActor(RE::FormID actorID);
 

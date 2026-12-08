@@ -1,6 +1,7 @@
 #include "maras/engine/ActorEngineUtils.h"
 
 #include "maras/engine/ActorService.h"
+#include "maras/engine/EngineLogging.h"
 #include "maras/engine/FactionReconciler.h"
 #include "maras/engine/FormCache.h"
 #include "maras/engine/FormUtils.h"
@@ -151,6 +152,12 @@ namespace MARAS::Utils {
         auto* srcRef = RE::TESForm::LookupByID<RE::TESObjectREFR>(a_sourceID);
         auto* tgtRef = RE::TESForm::LookupByID<RE::TESObjectREFR>(a_targetID);
         if (!srcRef || srcRef->IsDeleted() || !tgtRef || tgtRef->IsDeleted()) {
+            return false;
+        }
+        if (!tgtRef->IsPersistent()) {
+            MARAS_LOG_WARN(
+                "Utils::SetLinkedRef: refusing non-persistent target {:08X} for source {:08X} (keyword {:08X}) to prevent dangling ExtraLinkedRef pointer",
+                a_targetID, a_sourceID, a_keyword->GetFormID());
             return false;
         }
 

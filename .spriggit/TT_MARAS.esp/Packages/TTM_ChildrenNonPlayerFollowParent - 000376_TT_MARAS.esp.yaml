@@ -94,7 +94,7 @@ Data:
     Location:
       Target:
         MutagenObjectType: LocationKeyword
-        Link: 00006B:TT_MARAS.esp
+        Link: 000377:TT_MARAS.esp
       Radius: 512
 - Key: 38
   Value:

@@ -798,6 +798,16 @@ namespace MARAS::App {
         SyncChildHouseholdState(childID, rec.guardians.slotA.raw(), rec.guardians.slotB.raw(), houseLocationID, moveParents);
         if (!IsSyntheticId(childID)) {
             Engine::NotifyActorTrackedForPersistence(childID);
+            if (Foundation::IsDynamicRuntimeActorRawId(childID) &&
+                !rec.guardians.HasGuardian(State::ActorId::Player()) &&
+                (rec.stage == Foundation::ChildStage::Child || rec.stage == Foundation::ChildStage::Infant)) {
+                Engine::NotifyActorTrackedForPersistence(rec.guardians.slotA.raw());
+                Engine::NotifyActorTrackedForPersistence(rec.guardians.slotB.raw());
+                Engine::NotifyActorTrackedForPersistence(rec.bioMother.raw());
+                if (!rec.bioFather.IsUnknownFather()) {
+                    Engine::NotifyActorTrackedForPersistence(rec.bioFather.raw());
+                }
+            }
         }
 
         // Trigger SkyrimNet profile generation strictly when a placed Stage 2 or Stage 4 actor is newly spawned/promoted
@@ -1798,20 +1808,10 @@ namespace MARAS::App {
             return;
         }
         HouseholdUseCases::GetSingleton().UnregisterAdultChild(childID);
-        if (rec->guardians.HasGuardian(State::ActorId::Player())) {
-            ChildSpawnService::GetSingleton().RemoveChildSandboxAroundParentLinkedRef(childID);
-            PackageReconciler::GetSingleton().ReconcileActor(childID);
-            return;
-        }
-
-        const RE::FormID targetRefID = ResolveNonPlayerChildTarget(*rec);
-        if (targetRefID != 0) {
-            SetChildSandboxAroundParentLinkedRef(childID, targetRefID);
-            PackageReconciler::GetSingleton().RegisterNonPlayerChild(childID);
-        } else {
-            RemoveChildSandboxAroundParentLinkedRef(childID);
-            PackageReconciler::GetSingleton().ReconcileActor(childID);
-        }
+        // Delegate Stage 1/2/3 child LinkedRef (0x377/0x6B) and package (0x376/0x6A)
+        // convergence to PackageReconciler so EngineSyncPlan stays the single authority
+        // (vanilla non-0xFF non-player children keep their native schedules).
+        PackageReconciler::GetSingleton().ReconcileActor(childID);
     }
 
     void LineageUseCases::SetChildSandboxAroundParentLinkedRef(RE::FormID childID, RE::FormID targetRefID) {

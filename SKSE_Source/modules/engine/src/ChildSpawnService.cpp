@@ -32,6 +32,19 @@ namespace MARAS {
             return true;
         }
 
+        [[nodiscard]] bool IsCandidateActorSafeLinkTarget(const State::WorldStateSnapshot& snap, RE::FormID actorId) {
+            if (!IsCandidateActorAlive(snap, actorId)) {
+                return false;
+            }
+            if (actorId == kPlayerFormID) {
+                return true;
+            }
+            // ExtraLinkedRef stores a raw TESObjectREFR* pointer; linking to a non-persistent
+            // actor causes a dangling-pointer CTD in BGSAIWorldLocationRefRadius once its cell unloads.
+            auto* ref = RE::TESForm::LookupByID<RE::TESObjectREFR>(actorId);
+            return ref && !ref->IsDeleted() && ref->IsPersistent();
+        }
+
     }  // namespace
 
     ChildSpawnService& ChildSpawnService::GetSingleton() {
@@ -47,10 +60,10 @@ namespace MARAS {
         const RE::FormID bioF =
             (!child.bioFather.IsNull() && !child.bioFather.IsUnknownFather()) ? child.bioFather.raw() : 0;
 
-        const bool gAAlive = IsCandidateActorAlive(*worldSnap, gA);
-        const bool gBAlive = IsCandidateActorAlive(*worldSnap, gB);
-        const bool bioMAlive = IsCandidateActorAlive(*worldSnap, bioM);
-        const bool bioFAlive = IsCandidateActorAlive(*worldSnap, bioF);
+        const bool gAAlive = IsCandidateActorSafeLinkTarget(*worldSnap, gA);
+        const bool gBAlive = IsCandidateActorSafeLinkTarget(*worldSnap, gB);
+        const bool bioMAlive = IsCandidateActorSafeLinkTarget(*worldSnap, bioM);
+        const bool bioFAlive = IsCandidateActorSafeLinkTarget(*worldSnap, bioF);
 
         const Foundation::ActorId playerId = Foundation::ActorId::Player();
 
@@ -58,7 +71,7 @@ namespace MARAS {
         if (child.guardians.HasGuardian(playerId)) {
             const RE::FormID npcCoGuardian = child.guardians.OtherGuardian(playerId).raw();
             if (npcCoGuardian != 0 && !Utils::MatchesActor(npcCoGuardian, kPlayerFormID) &&
-                IsCandidateActorAlive(*worldSnap, npcCoGuardian)) {
+                IsCandidateActorSafeLinkTarget(*worldSnap, npcCoGuardian)) {
                 return npcCoGuardian;
             }
             return kPlayerFormID;

@@ -346,6 +346,13 @@ MARAS_TEST(Reconcilers, PhysicalInfant_MutedFactionPlanAndHomeSandboxOrFollowPac
         c2.stage = ChildStage::Infant;
         c2.guardians.Assign(ActorId{ npcMom.raw() }, ActorId{});
         ws.lineage.Write().UpsertChild(c2);
+
+        // Vanilla non-0xFF non-player child (e.g., Lars Battle-Born) must NOT receive FollowParentChild
+        ChildRecord c3{};
+        c3.childId = ChildId{ 0x0001A68Cu };
+        c3.stage = ChildStage::Child;
+        c3.guardians.Assign(ActorId{ npcMom.raw() }, ActorId{});
+        ws.lineage.Write().UpsertChild(c3);
     });
 
     const auto snap = store.Snapshot();
@@ -366,6 +373,10 @@ MARAS_TEST(Reconcilers, PhysicalInfant_MutedFactionPlanAndHomeSandboxOrFollowPac
     const auto pp2 = ComputeActorPackagePlan(*snap, RefId{ npcInfant.raw() }, npcMom);
     MARAS_CHECK_EQ(pp2.role, PackageRole::FollowParentChild);
     MARAS_CHECK_EQ(pp2.childFollowTargetId, npcMom);
+
+    const auto pp3 = ComputeActorPackagePlan(*snap, RefId{ 0x0001A68Cu }, npcMom);
+    MARAS_CHECK_EQ(pp3.role, PackageRole::None);
+    MARAS_CHECK(pp3.childFollowTargetId.IsNull());
 }
 
 MARAS_TEST(Reconcilers, CompanionFactions_AssignedAndRemovedPetCritter) {
