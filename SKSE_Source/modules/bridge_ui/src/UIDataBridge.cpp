@@ -27,6 +27,7 @@
 #include "maras/engine/DeferredActorResolver.h"
 #include "maras/engine/EngineLogging.h"
 #include "maras/engine/FormCache.h"
+#include "maras/engine/IdeHearthfireRuntimePatch.h"
 #include "maras/engine/FormUtils.h"
 #include "maras/engine/LocalizationService.h"
 #include "maras/engine/SpatialWorldIndex.h"
@@ -1389,6 +1390,16 @@ namespace MARAS::Bridge::Ui {
             }
         }
         data["playerHomes"] = std::move(homesArray);
+
+        nlohmann::json warningsArray = nlohmann::json::array();
+        for (const auto& warn : MARAS::Engine::IdeHearthfireRuntimePatch::GetSingleton().GetWarnings()) {
+            nlohmann::json wObj;
+            wObj["id"] = warn.id;
+            wObj["modName"] = warn.modName;
+            wObj["details"] = warn.details;
+            warningsArray.push_back(std::move(wObj));
+        }
+        data["integrationWarnings"] = std::move(warningsArray);
         return data;
     }
 

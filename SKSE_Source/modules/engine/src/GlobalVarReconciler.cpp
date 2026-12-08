@@ -2,6 +2,7 @@
 
 #include "maras/engine/DeferredActorResolver.h"
 #include "maras/engine/FormCache.h"
+#include "maras/engine/IdeHearthfireRuntimePatch.h"
 #include "maras/engine/TaskDispatcher.h"
 #include "maras/state/EngineSyncPlan.h"
 #include "maras/state/WorldStore.h"
@@ -83,6 +84,7 @@ namespace MARAS {
         SyncGlobalIfChanged(fc.GetPlayerHousesCount(), static_cast<float>(plan.playerHousesCount), "PlayerHousesCount");
         SyncGlobalIfChanged(fc.GetEnablePolygamyGlobal(), plan.enablePolygamy ? 1.0f : 0.0f, "EnablePolygamy");
         SyncGlobalIfChanged(fc.GetSkyrimNetInstalledGlobal(), plan.hasSkyrimNet ? 1.0f : 0.0f, "SkyrimNetInstalled");
+        Engine::IdeHearthfireRuntimePatch::GetSingleton().SyncPlayerChildCount(*snap);
     }
 
     std::int32_t GlobalVarReconciler::GetStartDialGender() const {

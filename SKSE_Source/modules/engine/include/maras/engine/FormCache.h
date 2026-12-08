@@ -40,6 +40,32 @@ namespace MARAS {
         [[nodiscard]] RE::TESFaction* GetAwwwRelationshipFaction();
         [[nodiscard]] bool HasAwww() const noexcept { return hasAwww_; }
 
+        // Optional soft-dependency: IDE Hearthfire.esp (Immersive Dialogue Expansion - Hearthfire)
+        [[nodiscard]] bool HasIdeHearthfire() const noexcept { return hasIdeHearthfire_; }
+        [[nodiscard]] RE::TESQuest* GetIdeHearthfireChildrenQuest() const noexcept { return ideHearthfireChildrenQuest_; }
+        [[nodiscard]] RE::TESQuest* GetIdeHearthfireAdoptCritterQuest() const noexcept {
+            return ideHearthfireAdoptCritterQuest_;
+        }
+        [[nodiscard]] RE::TESFaction* GetIdeHearthfirePensiveFaction() const noexcept {
+            return ideHearthfirePensiveFaction_;
+        }
+        [[nodiscard]] RE::TESFaction* GetIdeHearthfireCuriousFaction() const noexcept {
+            return ideHearthfireCuriousFaction_;
+        }
+        [[nodiscard]] RE::TESGlobal* GetIdeHearthfireQuestioningOverused() const noexcept {
+            return ideHearthfireQuestioningOverused_;
+        }
+        [[nodiscard]] RE::BGSScene* GetIdeHearthfireStarterScene() const noexcept {
+            return ideHearthfireStarterScene_;
+        }
+        [[nodiscard]] RE::BGSVoiceType* GetMaleChildVoiceType() const noexcept { return maleChildVoiceType_; }
+        [[nodiscard]] RE::BGSVoiceType* GetFemaleChildVoiceType() const noexcept { return femaleChildVoiceType_; }
+        [[nodiscard]] RE::Actor* GetDawnguardSeranaRef() const noexcept { return dawnguardSeranaRef_; }
+        [[nodiscard]] RE::TESQuest* GetBYOHRelationshipAdoptionQuest() const noexcept { return byohAdoptionQuest_; }
+        [[nodiscard]] RE::TESQuest* GetRelationshipMarriageFinQuest() const noexcept {
+            return relationshipMarriageFinQuest_;
+        }
+
         // Marriage-related faction getters
         RE::TESFaction* GetMarriagePotentialFaction();
         RE::TESFaction* GetMarriageAskedFaction();
@@ -262,6 +288,20 @@ namespace MARAS {
         RE::TESFaction* skyrimNetFilterFaction_{ nullptr };
         RE::TESFaction* awwwRelationshipFaction_{ nullptr };
         bool hasAwww_{ false };
+
+        // Optional IDE Hearthfire.esp cached forms
+        bool hasIdeHearthfire_{ false };
+        RE::TESQuest* ideHearthfireChildrenQuest_{ nullptr };
+        RE::TESQuest* ideHearthfireAdoptCritterQuest_{ nullptr };
+        RE::TESFaction* ideHearthfirePensiveFaction_{ nullptr };
+        RE::TESFaction* ideHearthfireCuriousFaction_{ nullptr };
+        RE::TESGlobal* ideHearthfireQuestioningOverused_{ nullptr };
+        RE::BGSScene* ideHearthfireStarterScene_{ nullptr };
+        RE::BGSVoiceType* maleChildVoiceType_{ nullptr };
+        RE::BGSVoiceType* femaleChildVoiceType_{ nullptr };
+        RE::Actor* dawnguardSeranaRef_{ nullptr };
+        RE::TESQuest* byohAdoptionQuest_{ nullptr };
+        RE::TESQuest* relationshipMarriageFinQuest_{ nullptr };
 
         // Marriage-related factions (Skyrim.esm)
         RE::TESFaction* marriagePotentialFaction_{ nullptr };

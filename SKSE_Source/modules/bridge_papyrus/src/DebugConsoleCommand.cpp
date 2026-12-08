@@ -10,6 +10,7 @@
 #include "maras/engine/DebugBundleWriter.h"
 #include "maras/engine/EngineLogging.h"
 #include "maras/engine/FormCache.h"
+#include "maras/engine/IdeHearthfireRuntimePatch.h"
 #include "maras/engine/LocalizationService.h"
 #include "maras/engine/MorwhaIntegrationService.h"
 #include "maras/engine/NpcCompatibilityService.h"
@@ -348,11 +349,24 @@ namespace MARAS::PapyrusInterface {
                 "Adult Frameworks:     OStim={} | SexLab={}\n",
                 fc.HasOStim() ? "true" : "false",
                 fc.HasSexLab() ? "true" : "false");
+            const auto& idePatch = Engine::IdeHearthfireRuntimePatch::GetSingleton();
+            const std::string ideState =
+                !fc.HasIdeHearthfire()
+                    ? "false"
+                    : (idePatch.HasWarnings()
+                           ? std::format("degraded ({} warning(s))", idePatch.GetWarnings()[0].details.size())
+                           : "ok");
             os << std::format(
-                "Other Integrations:   MORWHA={} | AwwwApi={} | AwwwEsp={}\n",
+                "Other Integrations:   MORWHA={} | AwwwApi={} | AwwwEsp={} | IDEHearthfire={}\n",
                 MorwhaIntegrationService::GetSingleton().IsAvailable() ? "true" : "false",
                 AwwwIntegrationService::GetSingleton().HasApi() ? "true" : "false",
-                fc.HasAwww() ? "true" : "false");
+                fc.HasAwww() ? "true" : "false",
+                ideState);
+            for (const auto& warn : idePatch.GetWarnings()) {
+                for (const auto& detail : warn.details) {
+                    os << "  [WARN] " << warn.modName << ": " << detail << "\n";
+                }
+            }
 
             // Check SkyrimNet external content root & legacy prompt shadowing
             {
@@ -521,10 +535,14 @@ namespace MARAS::PapyrusInterface {
                << " | MORWHA=" << (MorwhaIntegrationService::GetSingleton().IsAvailable() ? "OK" : "OFF")
                << " | Awww=" << (AwwwIntegrationService::GetSingleton().HasApi() ? "OK" : (fc.HasAwww() ? "ESP-only" : "OFF")) << "\n";
 
+            const auto& idePatchStatus = Engine::IdeHearthfireRuntimePatch::GetSingleton();
             os << "  Mods:    FMR=" << (hasFmr ? "YES" : "no")
                << " | BeeingFemale=" << (hasBf ? "YES" : "no")
                << " | OStim=" << (fc.HasOStim() ? "YES" : "no")
                << " | SexLab=" << (fc.HasSexLab() ? "YES" : "no")
+               << " | IDEHearthfire=" << (!fc.HasIdeHearthfire()
+                                              ? "no"
+                                              : (idePatchStatus.HasWarnings() ? "DEGRADED" : "OK"))
                << " | ActiveModal=" << (App::GetModalGateway().HasActiveModal() ? "YES" : "no") << "\n";
 
             if (sessionLoaded) {

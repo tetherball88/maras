@@ -1,5 +1,6 @@
 #include "maras/app/ChildInteractionCoordinator.h"
 
+#include "maras/app/IdeHearthfireBridge.h"
 #include "maras/app/LineageUseCases.h"
 #include "maras/domain/household/ChildForcegreetRules.h"
 #include "maras/engine/ActorEngineUtils.h"
@@ -201,10 +202,12 @@ namespace MARAS::App {
                 hasAnimalCompanion,
                 GetCurrentGameDays(),
                 critterChance,
-                nameCallingChance
+                nameCallingChance,
+                IdeHearthfireBridge::BuildForcegreetInput(*snap, houseId)
             };
             auto rng = LineageUseCases::MakeEngineRng();
             plan = Domain::Household::PlanReadyForcegreetEvent(*snap, input, rng);
+            IdeHearthfireBridge::ApplyForcegreetPlan(*snap, houseId, plan);
         }
 
         if (plan.markChestIntroduced || plan.clearNameCallingUsedLast) {
@@ -231,6 +234,11 @@ namespace MARAS::App {
         result["eventChild"] = FormatHexChildId(plan.eventChild);
         result["sceneChild1"] = FormatHexChildId(plan.sceneChild1);
         result["sceneChild2"] = FormatHexChildId(plan.sceneChild2);
+        if (plan.eventNumber == 17) {
+            if (auto* starterScene = FormCache::GetSingleton().GetIdeHearthfireStarterScene()) {
+                result["ideStarterSceneId"] = static_cast<std::int32_t>(starterScene->GetFormID());
+            }
+        }
         return result.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
     }
 
@@ -382,6 +390,9 @@ namespace MARAS::App {
         }
         critterAk->EvaluatePackage();
         LineageUseCases::GetSingleton().RecordChildInteraction(child->GetFormID());
+        if (const auto snap = State::WorldStore::GetSingleton().Snapshot()) {
+            IdeHearthfireBridge::TryStartAdoptCritterScene(*snap, child);
+        }
         return true;
     }
 

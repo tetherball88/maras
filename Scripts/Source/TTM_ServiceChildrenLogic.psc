@@ -603,9 +603,38 @@ Function ReadyForcegreetEvent(Location currentLoc)
 				eventNumber = MARAS.GetJsonInt(fbJson, "eventNumber", 0)
 				eventChild = MARAS.GetJsonActor(fbJson, "eventChild")
 			endif
+		elseif (eventNumber == 17)
+			Actor ideChild1 = MARAS.GetJsonActor(planJson, "sceneChild1")
+			Actor ideChild2 = MARAS.GetJsonActor(planJson, "sceneChild2")
+			int ideSceneId = MARAS.GetJsonInt(planJson, "ideStarterSceneId", 0)
+			Scene ideStarterScene = None
+			if (ideSceneId != 0)
+				ideStarterScene = Game.GetForm(ideSceneId) as Scene
+			endif
+			if (ideStarterScene == None)
+				ideStarterScene = Game.GetFormFromFile(0x00090E, "IDE Hearthfire.esp") as Scene
+			endif
+			if (ideChild1 != None && ideChild2 != None && ideStarterScene != None)
+				BlockGames(ideChild1)
+				BlockGames(ideChild2)
+				ideChild1.SetActorValue("Variable07", eventNumber)
+				ideChild1.EvaluatePackage()
+				ideChild2.EvaluatePackage()
+				ideStarterScene.Start()
+				return
+			else
+				string fbIdeJson = MARAS.SelectGenericChildForcegreetFallback(currentLoc)
+				eventNumber = MARAS.GetJsonInt(fbIdeJson, "eventNumber", 0)
+				eventChild = MARAS.GetJsonActor(fbIdeJson, "eventChild")
+			endif
+		elseif (eventNumber == 16)
+			Actor ideChild2 = MARAS.GetJsonActor(planJson, "sceneChild2")
+			if (ideChild2 != None)
+				BlockGames(ideChild2)
+			endif
 		endif
 
-		if (eventNumber > 0 && eventNumber < 10 && eventChild)
+		if (eventNumber > 0 && (eventNumber < 10 || eventNumber > 13) && eventChild)
 			BlockGames(eventChild)
 		endif
 

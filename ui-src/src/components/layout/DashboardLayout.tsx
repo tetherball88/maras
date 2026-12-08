@@ -5,6 +5,7 @@ import { DashboardGuideModal } from '../onboarding/DashboardGuideModal'
 import { DashboardTourOverlay } from '../onboarding/DashboardTourOverlay'
 import { WindowFrame } from './WindowFrame'
 import { TopMenuHeader } from './TopMenuHeader'
+import { IntegrationWarningsBanner } from './IntegrationWarningsBanner'
 import { subNavConfig } from './navConfig'
 import { AmberRule } from '../shared/AmberRule'
 import { useTranslation } from '../../i18n'
@@ -81,6 +82,8 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, styl
                 </div>
               </div>
             )}
+
+            <IntegrationWarningsBanner />
 
             <main
               data-tour="main-content"

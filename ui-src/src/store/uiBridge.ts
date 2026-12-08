@@ -187,6 +187,7 @@ export function initializeUIBridge() {
       affectionData: data.affectionData,
       hierarchyRanks: data.hierarchyRanks,
       playerHomes: data.playerHomes,
+      integrationWarnings: data.integrationWarnings,
       settings: data.settings,
       isGamePaused: data.isGamePaused,
     })

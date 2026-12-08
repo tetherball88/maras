@@ -38,7 +38,8 @@
     "awww_refuse_estranged": "They are estranged from you right now.",
     "awww_refuse_troubled": "Things are strained between you right now.",
     "awww_refuse_family": "They are family.",
-    "awww_interrupt_caught": "{witness} caught you!"
+    "awww_interrupt_caught": "{witness} caught you!",
+    "integration_degraded": "M.A.R.A.S: {mod} integration partially degraded after a mod update. Open Dashboard or check MARAS.log for details."
   },
   "pet": {
     "possessive_name": "{child}'s {critter}"

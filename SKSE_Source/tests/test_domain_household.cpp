@@ -1604,4 +1604,210 @@ namespace MARAS::Tests {
         MARAS_CHECK(IsTravelDestinationStillValid(familyRec, selected));
     }
 
+    MARAS_TEST(DomainHousehold, IdeHearthfireForcegreetAndHouseSpouseSelection) {
+        struct ScriptedRng final : public IRng {
+            explicit ScriptedRng(std::vector<std::int32_t> seq) : ints(std::move(seq)) {}
+            std::vector<std::int32_t> ints{};
+            std::size_t idx{ 0 };
+            float NextFloat(float minVal = 0.0f, float = 1.0f) override { return minVal; }
+            std::int32_t NextInt(std::int32_t minVal, std::int32_t maxVal) override {
+                if (idx < ints.size()) {
+                    const std::int32_t v = ints[idx++];
+                    return std::clamp(v, minVal, maxVal);
+                }
+                return minVal;
+            }
+        };
+
+        WorldState ws{};
+        DefaultActorMetadataProvider meta{};
+        const HouseId breezehome{ 0x0003E001u };
+        const HouseId proudspire{ 0x0003E002u };
+        const ChildId childA{ 0x0003E101u };
+        const ChildId childB{ 0x0003E102u };
+        const ActorId spouseLead{ 0x0003E201u };
+        const ActorId spouseLocal{ 0x0003E202u };
+
+        ws.settings.Write().enablePlayerPolygamy = true;
+        ws.settings.Write().bGlobalBanCritter = true;
+        ws.household.Write().SetChildChestIntroduced(true);
+        (void)ApplyRegisterHouse(ws, breezehome, RefId{ 0x0003E010u }, true);
+        (void)ApplyRegisterHouse(ws, proudspire, RefId{ 0x0003E020u }, true);
+
+        auto addChild = [&](ChildId cid) {
+            ChildRecord rec{};
+            rec.childId = cid;
+            rec.stage = ChildStage::Child;
+            rec.guardians.Assign(ActorId::Player(), ActorId{});
+            ws.lineage.Write().UpsertChild(rec);
+            ChildHouseholdRecord hh{};
+            hh.childId = cid;
+            hh.currentHouseId = breezehome;
+            hh.playedScene1 = true;
+            hh.playedScene2 = true;
+            ws.household.Write().UpsertChildState(hh);
+        };
+        addChild(childA);
+
+        ForcegreetSelectionInput fgIn{};
+        fgIn.houseId = breezehome;
+        fgIn.currentGameDays = 30.0f;
+        fgIn.critterChance = 0;
+        fgIn.nameCallingChance = 0;
+        fgIn.ideHearthfire.enabled = true;
+
+        // 1. Custom-voiced child (hasVanillaChildVoice=false) falls back to vanilla 10..13
+        {
+            fgIn.ideHearthfire.childMeta = { { childA, false, false, false } };
+            ScriptedRng rng{ { 11 } };
+            const auto plan = PlanReadyForcegreetEvent(ws.Snapshot(), fgIn, rng);
+            MARAS_CHECK_EQ(plan.eventNumber, 11);
+            MARAS_CHECK_EQ(plan.eventChild, childA);
+            MARAS_CHECK(plan.sceneChild1.IsNull());
+            MARAS_CHECK(plan.sceneChild2.IsNull());
+        }
+
+        // 2. Single vanilla-voiced child: Questioning (15) with cooldown > 1 decrements & downgrades; == 1 resets to 3
+        {
+            fgIn.ideHearthfire.childMeta = { { childA, true, false, false } };
+            fgIn.ideHearthfire.questioningOverused = 3;
+            ScriptedRng rngDec{ { 5, 15, 14 } };  // vanillaOrIde=5 (>=3), rolled=15, downgrade=14 (Storytelling)
+            const auto planDec = PlanReadyForcegreetEvent(ws.Snapshot(), fgIn, rngDec);
+            MARAS_CHECK_EQ(planDec.eventNumber, 14);
+            MARAS_CHECK_EQ(planDec.sceneChild1, childA);
+            MARAS_CHECK(planDec.sceneChild2.IsNull());
+            MARAS_REQUIRE(planDec.nextIdeQuestioningOverused.has_value());
+            MARAS_CHECK_EQ(*planDec.nextIdeQuestioningOverused, 2);
+
+            fgIn.ideHearthfire.questioningOverused = 1;
+            ScriptedRng rngReset{ { 5, 15 } };
+            const auto planReset = PlanReadyForcegreetEvent(ws.Snapshot(), fgIn, rngReset);
+            MARAS_CHECK_EQ(planReset.eventNumber, 15);
+            MARAS_CHECK_EQ(planReset.sceneChild1, childA);
+            MARAS_REQUIRE(planReset.nextIdeQuestioningOverused.has_value());
+            MARAS_CHECK_EQ(*planReset.nextIdeQuestioningOverused, 3);
+        }
+
+        // 3. Two vanilla-voiced children: Tattling (16) allowed for distinct factions, remapped 14->17 if both Pensive
+        addChild(childB);
+        {
+            fgIn.ideHearthfire.questioningOverused = 0;
+            fgIn.ideHearthfire.childMeta = {
+                { childA, true, true, false },
+                { childB, true, false, true }
+            };
+            ScriptedRng rngTattle{ { 6, 16 } };  // vanillaOrIde=6, PickWeightedChild uses NextFloat (minVal -> childA, childB), rolled=16
+            const auto planTattle = PlanReadyForcegreetEvent(ws.Snapshot(), fgIn, rngTattle);
+            MARAS_CHECK_EQ(planTattle.eventNumber, 16);
+            MARAS_CHECK_EQ(planTattle.sceneChild1, childA);
+            MARAS_CHECK_EQ(planTattle.sceneChild2, childB);
+
+            // Both Pensive: rolled=16 -> reroll 10..14 -> 14 remaps to 17 (Banter)
+            fgIn.ideHearthfire.childMeta = {
+                { childA, true, true, false },
+                { childB, true, true, false }
+            };
+            ScriptedRng rngRemap{ { 6, 16, 14 } };
+            const auto planRemap = PlanReadyForcegreetEvent(ws.Snapshot(), fgIn, rngRemap);
+            MARAS_CHECK_EQ(planRemap.eventNumber, 17);
+            MARAS_CHECK_EQ(planRemap.sceneChild1, childA);
+            MARAS_CHECK_EQ(planRemap.sceneChild2, childB);
+
+            // 20% vanilla roll (vanillaOrIde <= 2) keeps vanilla 10..13 with empty sceneChild1/2
+            ScriptedRng rngVanilla{ { 2, 12 } };
+            const auto planVanilla = PlanReadyForcegreetEvent(ws.Snapshot(), fgIn, rngVanilla);
+            MARAS_CHECK_EQ(planVanilla.eventNumber, 12);
+            MARAS_CHECK(planVanilla.sceneChild1.IsNull());
+            MARAS_CHECK(planVanilla.sceneChild2.IsNull());
+        }
+
+        // 4. SelectIdeHearthfireHouseSpouse: prefers living married spouse housed in houseId, else Rank 0 lead spouse
+        {
+            MARAS_CHECK(SelectIdeHearthfireHouseSpouse(ws.Snapshot(), breezehome).IsNull());
+            (void)ws.PromoteToMarried(ActorId::Player(), spouseLead, 1.0f, ActorId::Player(), meta);
+            (void)ws.PromoteToMarried(ActorId::Player(), spouseLocal, 2.0f, ActorId::Player(), meta);
+            (void)ApplyRegisterTenant(ws, spouseLead.raw(), proudspire, true, false);
+            (void)ApplyRegisterTenant(ws, spouseLocal.raw(), breezehome, true, false);
+
+            MARAS_CHECK_EQ(SelectIdeHearthfireHouseSpouse(ws.Snapshot(), breezehome), spouseLocal);
+            MARAS_CHECK_EQ(SelectIdeHearthfireHouseSpouse(ws.Snapshot(), proudspire), spouseLead);
+            MARAS_CHECK_EQ(SelectIdeHearthfireHouseSpouse(ws.Snapshot(), HouseId{ 0x0003E999u }), spouseLead);
+
+            // Deceased local spouse falls back to living lead spouse
+            (void)ws.RecordActorDeath(spouseLocal, 5.0f, false, ActorId{}, meta);
+            MARAS_CHECK_EQ(SelectIdeHearthfireHouseSpouse(ws.Snapshot(), breezehome), spouseLead);
+        }
+
+        // 5. CountLivingPlayerHouseholdChildren excludes synthetic, infant/adult, unhoused, and deceased children
+        {
+            const ChildId adultChild{ 0x0003E103u };
+            const ChildId synthChild{ 0xFF700010u };
+            ChildRecord adultRec{};
+            adultRec.childId = adultChild;
+            adultRec.stage = ChildStage::Adult;
+            ws.lineage.Write().UpsertChild(adultRec);
+            ChildHouseholdRecord adultHh{};
+            adultHh.childId = adultChild;
+            adultHh.currentHouseId = breezehome;
+            ws.household.Write().UpsertChildState(adultHh);
+
+            ChildHouseholdRecord synthHh{};
+            synthHh.childId = synthChild;
+            synthHh.currentHouseId = breezehome;
+            ws.household.Write().UpsertChildState(synthHh);
+
+            MARAS_CHECK_EQ(CountLivingPlayerHouseholdChildren(ws.Snapshot()), 2);
+            (void)ws.RecordActorDeath(ActorId{ childB.raw() }, 6.0f, true, ActorId{}, meta);
+            MARAS_CHECK_EQ(CountLivingPlayerHouseholdChildren(ws.Snapshot()), 1);
+        }
+
+        // 6. RewriteIdeChildPromptAliasTags & IsVanillaFiveCityLocationId
+        {
+            const auto r1 = RewriteIdeChildPromptAliasTags("How's <Alias.ShortName=Child1> doing?");
+            MARAS_CHECK(r1.changed);
+            MARAS_CHECK_EQ(r1.matchedChildSlot, 1u);
+            MARAS_CHECK_EQ(r1.text, std::string("How's <Alias.ShortName=Child001> doing?"));
+
+            const auto r2 = RewriteIdeChildPromptAliasTags("How's <alias.shortname=child12> doing?");
+            MARAS_CHECK(r2.changed);
+            MARAS_CHECK_EQ(r2.matchedChildSlot, 12u);
+            MARAS_CHECK_EQ(r2.text, std::string("How's <alias.shortname=Child012> doing?"));
+
+            // Already-rewritten or unrelated tags remain untouched
+            const auto rSame = RewriteIdeChildPromptAliasTags("How's <Alias.ShortName=Child001> doing?");
+            MARAS_CHECK(!rSame.changed);
+            MARAS_CHECK_EQ(rSame.matchedChildSlot, 0u);
+            MARAS_CHECK_EQ(rSame.text, std::string("How's <Alias.ShortName=Child001> doing?"));
+
+            MARAS_CHECK(IsVanillaFiveCityLocationId(0x00018A56u));
+            MARAS_CHECK(IsVanillaFiveCityLocationId(0x00018A5Au));
+            MARAS_CHECK(!IsVanillaFiveCityLocationId(0x00018A55u));
+            MARAS_CHECK(!IsVanillaFiveCityLocationId(0x00018A5Bu));
+        }
+
+        // 7. EvaluateIdeHearthfireHealth reports only real breakage, zero false alarms when healthy
+        {
+            IdeHearthfireHealthProbe healthy{
+                .hasChildrenQuest = true,
+                .hasStarterScene = true,
+                .hasPensiveFaction = true,
+                .hasCuriousFaction = true,
+                .hasQuestioningOverusedGlobal = true,
+                .hasAdoptCritterQuest = true,
+                .hasSpouseAlias = true,
+                .hasEventChild1Alias = true,
+                .hasEventChild2Alias = true,
+                .skippedBranchDetails = {}
+            };
+            MARAS_CHECK(EvaluateIdeHearthfireHealth(healthy).empty());
+
+            IdeHearthfireHealthProbe degraded = healthy;
+            degraded.hasStarterScene = false;
+            degraded.hasEventChild2Alias = false;
+            degraded.skippedBranchDetails.push_back("Skipped branch 0x00081B (direct audio)");
+            const auto issues = EvaluateIdeHearthfireHealth(degraded);
+            MARAS_CHECK_EQ(issues.size(), std::size_t{ 3 });
+        }
+    }
+
 }  // namespace MARAS::Tests

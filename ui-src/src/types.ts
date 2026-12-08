@@ -77,6 +77,12 @@ export interface TrainingDiscountEntry {
   reason: string
 }
 
+export interface IntegrationWarning {
+  id: string
+  modName: string
+  details: string[]
+}
+
 export interface ChildRecord {
   childId: string
   name: string

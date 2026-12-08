@@ -1498,5 +1498,14 @@
         "notSharedYet": "Not shared",
         "noPrivateHome": "No personal home in Skyrim"
       }
+  },
+  "integrationWarnings": {
+    "title": "{mod} integration needs an update",
+    "subtitle_one": "1 integration point could not be matched (the rest remain active).",
+    "subtitle_other": "{count} integration points could not be matched (the rest remain active).",
+    "showDetails": "Details",
+    "hideDetails": "Hide",
+    "dismissTooltip": "Dismiss for this session",
+    "logHint": "Check MARAS.log or report this mod version so M.A.R.A.S can be updated."
   }
 }

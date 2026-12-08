@@ -4,6 +4,8 @@
 #include "maras/state/WorldTables.h"
 
 #include <algorithm>
+#include <cctype>
+#include <format>
 
 namespace MARAS::Domain::Household {
 
@@ -43,6 +45,17 @@ namespace MARAS::Domain::Household {
                     rng.NextInt(0, static_cast<std::int32_t>(i - 1)));
                 std::swap(candidates[i - 1], candidates[j]);
             }
+        }
+
+        [[nodiscard]] const IdeHearthfireChildMeta* FindIdeChildMeta(
+            const IdeHearthfireInput& ide,
+            ChildId childId) noexcept {
+            for (const auto& entry : ide.childMeta) {
+                if (entry.childId == childId) {
+                    return &entry;
+                }
+            }
+            return nullptr;
         }
 
     }  // namespace
@@ -187,11 +200,287 @@ namespace MARAS::Domain::Household {
             }
         }
 
+        // EVENTS 10-13 (Vanilla Generic) / 14-17 (IDE Hearthfire Storytelling, Questioning, Tattling, Banter)
+        if (input.ideHearthfire.enabled) {
+            std::vector<ChildId> ideEligible;
+            ideEligible.reserve(houseChildren.size());
+            for (const ChildId cid : houseChildren) {
+                if (const auto* meta = FindIdeChildMeta(input.ideHearthfire, cid);
+                    meta != nullptr && meta->hasVanillaChildVoice) {
+                    ideEligible.push_back(cid);
+                }
+            }
+
+            if (!ideEligible.empty()) {
+                const std::int32_t vanillaOrIde = rng.NextInt(1, 10);
+                if (vanillaOrIde >= 3) {
+                    const ChildId firstChild =
+                        Lineage::PickWeightedChild(snap, ideEligible, input.currentGameDays, rng);
+                    if (!firstChild.IsNull()) {
+                        std::vector<ChildId> secondCandidates;
+                        secondCandidates.reserve(ideEligible.size() - 1);
+                        for (const ChildId cid : ideEligible) {
+                            if (cid != firstChild) {
+                                secondCandidates.push_back(cid);
+                            }
+                        }
+
+                        ChildId secondChild{};
+                        std::int32_t rolledEvent = 0;
+                        if (!secondCandidates.empty()) {
+                            secondChild =
+                                Lineage::PickWeightedChild(snap, secondCandidates, input.currentGameDays, rng);
+                            rolledEvent = rng.NextInt(14, 17);
+                        } else {
+                            rolledEvent = rng.NextInt(14, 15);
+                        }
+
+                        if (rolledEvent == 15 && input.ideHearthfire.questioningOverused > 1) {
+                            plan.nextIdeQuestioningOverused = input.ideHearthfire.questioningOverused - 1;
+                            rolledEvent = rng.NextInt(10, 14);
+                        } else if (rolledEvent == 15 && input.ideHearthfire.questioningOverused == 1) {
+                            plan.nextIdeQuestioningOverused = 3;
+                        }
+
+                        if (rolledEvent == 16) {
+                            const auto* meta1 = FindIdeChildMeta(input.ideHearthfire, firstChild);
+                            const auto* meta2 = FindIdeChildMeta(input.ideHearthfire, secondChild);
+                            const bool bothPensive = meta1 && meta2 && meta1->isPensive && meta2->isPensive;
+                            const bool bothCurious = meta1 && meta2 && meta1->isCurious && meta2->isCurious;
+                            if (bothPensive || bothCurious) {
+                                rolledEvent = rng.NextInt(10, 14);
+                                if (rolledEvent == 14) {
+                                    rolledEvent = 17;
+                                }
+                            }
+                        }
+
+                        plan.eventNumber = rolledEvent;
+                        plan.eventChild = firstChild;
+                        if (rolledEvent >= 14 && rolledEvent <= 17) {
+                            plan.sceneChild1 = firstChild;
+                            if (rolledEvent == 16 || rolledEvent == 17) {
+                                plan.sceneChild2 = secondChild;
+                            }
+                        }
+                        plan.clearNameCallingUsedLast = nameCallingWasLast;
+                        return plan;
+                    }
+                }
+            }
+        }
+
         // EVENTS 10-13: Generic weighted fallback
         plan.eventNumber = rng.NextInt(10, 13);
         plan.eventChild = Lineage::PickWeightedChild(snap, houseChildren, input.currentGameDays, rng);
         plan.clearNameCallingUsedLast = nameCallingWasLast;
         return plan;
+    }
+
+    ActorId SelectIdeHearthfireHouseSpouse(
+        const State::WorldStateSnapshot& snap,
+        HouseId houseId) {
+        if (!snap.relationships) {
+            return ActorId{};
+        }
+
+        auto isLivingMarriedToPlayer = [&snap](ActorId actorId) -> bool {
+            if (actorId.IsNull() || actorId == ActorId::Player()) {
+                return false;
+            }
+            if (snap.deceased && snap.deceased->IsDeceased(actorId)) {
+                return false;
+            }
+            return snap.relationships->GetStatus(actorId, ActorId::Player()) ==
+                   Foundation::RelationshipStatus::Married;
+        };
+
+        auto isHousedIn = [&snap, houseId](ActorId actorId) -> bool {
+            if (houseId.IsNull() || !snap.household) {
+                return false;
+            }
+            return snap.household->GetTenantHouse(actorId.raw()) == houseId;
+        };
+
+        ActorId housedMatch{};
+        ActorId fallbackLead{};
+
+        if (snap.hierarchy) {
+            for (const ActorId spouseId : snap.hierarchy->Slots()) {
+                if (!isLivingMarriedToPlayer(spouseId)) {
+                    continue;
+                }
+                if (fallbackLead.IsNull()) {
+                    fallbackLead = spouseId;
+                }
+                if (housedMatch.IsNull() && isHousedIn(spouseId)) {
+                    housedMatch = spouseId;
+                    break;
+                }
+            }
+        }
+
+        if (!housedMatch.IsNull()) {
+            return housedMatch;
+        }
+
+        // Scan relationship table in deterministic ActorId order for any married spouse not in hierarchy
+        std::vector<ActorId> extraMarried;
+        for (const auto& [pairKey, edge] : snap.relationships->AllEdges()) {
+            if (edge.status != Foundation::RelationshipStatus::Married ||
+                !pairKey.Contains(ActorId::Player())) {
+                continue;
+            }
+            const ActorId other = pairKey.Other(ActorId::Player());
+            if (isLivingMarriedToPlayer(other)) {
+                extraMarried.push_back(other);
+            }
+        }
+        std::sort(extraMarried.begin(), extraMarried.end());
+        for (const ActorId spouseId : extraMarried) {
+            if (fallbackLead.IsNull()) {
+                fallbackLead = spouseId;
+            }
+            if (isHousedIn(spouseId)) {
+                return spouseId;
+            }
+        }
+
+        return fallbackLead;
+    }
+
+    std::int32_t CountLivingPlayerHouseholdChildren(
+        const State::WorldStateSnapshot& snap) noexcept {
+        if (!snap.household) {
+            return 0;
+        }
+        std::int32_t count = 0;
+        for (const auto& [cid, st] : snap.household->AllChildStates()) {
+            if (cid.IsNull() || cid.IsSynthetic()) {
+                continue;
+            }
+            if (snap.deceased && snap.deceased->IsDeceased(ActorId{ cid.raw() })) {
+                continue;
+            }
+            if (snap.lineage) {
+                if (const auto* rec = snap.lineage->FindChild(cid);
+                    rec != nullptr && rec->stage != Foundation::ChildStage::Child) {
+                    continue;
+                }
+            }
+            const HouseId effectiveHouse = !st.currentHouseId.IsNull()
+                                               ? st.currentHouseId
+                                               : snap.household->GetTenantHouse(cid.raw());
+            if (!effectiveHouse.IsNull()) {
+                ++count;
+            }
+        }
+        return count;
+    }
+
+    IdeChildPromptRewriteResult RewriteIdeChildPromptAliasTags(std::string_view prompt) {
+        IdeChildPromptRewriteResult result{};
+        result.text.reserve(prompt.size() + 4);
+
+        auto asciiLower = [](char c) noexcept {
+            return static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        };
+        auto startsWithCI = [&](std::size_t pos, std::string_view prefix) noexcept -> bool {
+            if (pos + prefix.size() > prompt.size()) {
+                return false;
+            }
+            for (std::size_t i = 0; i < prefix.size(); ++i) {
+                if (asciiLower(prompt[pos + i]) != asciiLower(prefix[i])) {
+                    return false;
+                }
+            }
+            return true;
+        };
+
+        std::size_t i = 0;
+        while (i < prompt.size()) {
+            if (prompt[i] == '<') {
+                std::size_t eqPos = std::string_view::npos;
+                if (startsWithCI(i, "<alias.shortname=")) {
+                    eqPos = i + 17;
+                } else if (startsWithCI(i, "<alias=")) {
+                    eqPos = i + 7;
+                }
+                if (eqPos != std::string_view::npos && startsWithCI(eqPos, "child")) {
+                    const std::size_t numStart = eqPos + 5;
+                    std::size_t numEnd = numStart;
+                    while (numEnd < prompt.size() &&
+                           std::isdigit(static_cast<unsigned char>(prompt[numEnd])) != 0) {
+                        ++numEnd;
+                    }
+                    const std::size_t digitCount = numEnd - numStart;
+                    if (digitCount >= 1 && digitCount <= 2 && numEnd < prompt.size() && prompt[numEnd] == '>') {
+                        std::uint32_t slot = 0;
+                        for (std::size_t d = numStart; d < numEnd; ++d) {
+                            slot = slot * 10u + static_cast<std::uint32_t>(prompt[d] - '0');
+                        }
+                        if (slot >= 1u && slot <= 20u) {
+                            result.text.append(prompt.substr(i, eqPos - i));
+                            result.text.append(std::format("Child{:03}", slot));
+                            result.text.push_back('>');
+                            result.changed = true;
+                            if (result.matchedChildSlot == 0) {
+                                result.matchedChildSlot = slot;
+                            }
+                            i = numEnd + 1;
+                            continue;
+                        }
+                    }
+                }
+            }
+            result.text.push_back(prompt[i]);
+            ++i;
+        }
+        return result;
+    }
+
+    bool IsVanillaFiveCityLocationId(std::uint32_t rawFormId) noexcept {
+        return rawFormId >= 0x00018A56u && rawFormId <= 0x00018A5Au;
+    }
+
+    std::vector<std::string> EvaluateIdeHearthfireHealth(
+        const IdeHearthfireHealthProbe& probe) {
+        std::vector<std::string> issues;
+        if (!probe.hasChildrenQuest) {
+            issues.emplace_back(
+                "Missing quest aaHFChildren (0x000800) - child welcome-home events & spouse alias sync disabled");
+        } else {
+            if (!probe.hasSpouseAlias) {
+                issues.emplace_back(
+                    "Missing Spouse alias on aaHFChildren - house spouse dialogue sync disabled");
+            }
+            if (!probe.hasEventChild1Alias || !probe.hasEventChild2Alias) {
+                issues.emplace_back(
+                    "Missing EventChild1/EventChild2 alias(es) on aaHFChildren - child welcome-home events degraded");
+            }
+        }
+        if (!probe.hasStarterScene) {
+            issues.emplace_back(
+                "Missing scene ChildStarterScene (0x00090E) - two-child banter scenes disabled");
+        }
+        if (!probe.hasPensiveFaction || !probe.hasCuriousFaction) {
+            issues.emplace_back(
+                "Missing personality faction(s) aaHFPensive/aaHFCurious - Tattling faction guard degraded");
+        }
+        if (!probe.hasQuestioningOverusedGlobal) {
+            issues.emplace_back(
+                "Missing global aaHFQuestioningOverused (0x000B3F) - Questioning cooldown inactive");
+        }
+        if (!probe.hasAdoptCritterQuest) {
+            issues.emplace_back(
+                "Missing quest aaHFSceneAdoptCritter (0x000004) - Serana critter reaction disabled");
+        }
+        for (const auto& detail : probe.skippedBranchDetails) {
+            if (!detail.empty()) {
+                issues.push_back(detail);
+            }
+        }
+        return issues;
     }
 
     ForcegreetSelectionPlan PlanGenericForcegreetFallback(

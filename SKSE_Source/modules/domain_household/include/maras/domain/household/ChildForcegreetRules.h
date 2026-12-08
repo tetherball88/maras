@@ -5,15 +5,32 @@
 #include "maras/state/WorldState.h"
 
 #include <cstdint>
+#include <optional>
 #include <span>
+#include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
 namespace MARAS::Domain::Household {
 
+    using Foundation::ActorId;
     using Foundation::ChildId;
     using Foundation::FormRawId;
     using Foundation::HouseId;
+
+    struct IdeHearthfireChildMeta {
+        ChildId childId{};
+        bool hasVanillaChildVoice{ false };  // MaleChild (0x013AE8) or FemaleChild (0x013AE9)
+        bool isPensive{ false };             // aaHFPensive (0x000805:IDE Hearthfire.esp)
+        bool isCurious{ false };             // aaHFCurious (0x000806:IDE Hearthfire.esp)
+    };
+
+    struct IdeHearthfireInput {
+        bool enabled{ false };
+        std::int32_t questioningOverused{ 0 };  // aaHFQuestioningOverused (0x000B3F)
+        std::vector<IdeHearthfireChildMeta> childMeta{};
+    };
 
     struct ForcegreetSelectionInput {
         HouseId houseId{};
@@ -21,6 +38,7 @@ namespace MARAS::Domain::Household {
         float currentGameDays{ 0.0f };
         std::int32_t critterChance{ 10 };
         std::int32_t nameCallingChance{ 10 };
+        IdeHearthfireInput ideHearthfire{};
     };
 
     struct ForcegreetSelectionPlan {
@@ -31,6 +49,7 @@ namespace MARAS::Domain::Household {
         bool markChestIntroduced{ false };
         bool clearNewlyAdoptedForHouse{ false };
         bool clearNameCallingUsedLast{ false };
+        std::optional<std::int32_t> nextIdeQuestioningOverused{};
     };
 
     struct PetSuitabilityDecision {
@@ -59,14 +78,71 @@ namespace MARAS::Domain::Household {
     };
 
     /**
-     * Plans the welcome-home child forcegreet event (Events 1-7, 10-13) deterministically.
+     * Plans the welcome-home child forcegreet event (Events 1-7, 10-13, plus optional IDE Hearthfire 14-17)
+     * deterministically.
      * Priority: newly adopted (1/2) -> chest intro (3) -> pet (4) -> critter (5) ->
-     * name-calling (6/7) -> weighted generic event (10-13).
+     * name-calling (6/7) -> IDE Hearthfire (14-17, 80% when enabled & voice-eligible) or weighted generic (10-13).
      */
     [[nodiscard]] ForcegreetSelectionPlan PlanReadyForcegreetEvent(
         const State::WorldStateSnapshot& snap,
         const ForcegreetSelectionInput& input,
         Foundation::IRng& rng);
+
+    /**
+     * Selects the best living married player spouse to fill IDE Hearthfire's aaHFChildren Spouse alias
+     * for the given player house: prefers the highest-ranked living married spouse housed in houseId,
+     * falling back to the player's highest-ranked living married spouse overall.
+     */
+    [[nodiscard]] ActorId SelectIdeHearthfireHouseSpouse(
+        const State::WorldStateSnapshot& snap,
+        HouseId houseId);
+
+    /**
+     * Counts living physical Stage 2 (Child) children belonging to player households.
+     * Used to drive IDE Hearthfire runtime-patched `::numChildrenAdopted_var` dialogue conditions.
+     */
+    [[nodiscard]] std::int32_t CountLivingPlayerHouseholdChildren(
+        const State::WorldStateSnapshot& snap) noexcept;
+
+    struct IdeChildPromptRewriteResult {
+        std::string text{};
+        bool changed{ false };
+        std::uint32_t matchedChildSlot{ 0 };  // 1-based slot (1..20) if a ChildN tag was matched
+    };
+
+    /**
+     * Rewrites Hearthfire alias substitution tags `<Alias.ShortName=ChildN>` / `<Alias=ChildN>`
+     * (1 <= N <= 20) to M.A.R.A.S's `TTM_ChildrenSandbox` alias names (`Child001`..`Child020`),
+     * case-insensitively and without altering unrelated text.
+     */
+    [[nodiscard]] IdeChildPromptRewriteResult RewriteIdeChildPromptAliasTags(std::string_view prompt);
+
+    /**
+     * Returns true for Skyrim's 5 major walled-city Location FormIDs (0x018A56..0x018A5A:
+     * Whiterun, Markarth, Riften, Solitude, Windhelm) checked by IDE Hearthfire spouse-child banter quests.
+     */
+    [[nodiscard]] bool IsVanillaFiveCityLocationId(std::uint32_t rawFormId) noexcept;
+
+    struct IdeHearthfireHealthProbe {
+        bool hasChildrenQuest{ false };
+        bool hasStarterScene{ false };
+        bool hasPensiveFaction{ false };
+        bool hasCuriousFaction{ false };
+        bool hasQuestioningOverusedGlobal{ false };
+        bool hasAdoptCritterQuest{ false };
+        bool hasSpouseAlias{ false };
+        bool hasEventChild1Alias{ false };
+        bool hasEventChild2Alias{ false };
+        std::vector<std::string> skippedBranchDetails{};
+    };
+
+    /**
+     * Evaluates an IDE Hearthfire runtime health probe and returns human-readable diagnostic
+     * warning strings ONLY for genuinely broken/missing integration points (never false-alarming
+     * when a future IDE update already fixed upstream conditions or moved branches on its own).
+     */
+    [[nodiscard]] std::vector<std::string> EvaluateIdeHearthfireHealth(
+        const IdeHearthfireHealthProbe& probe);
 
     /**
      * Plans a fallback generic forcegreet event (10-13) with weighted child selection.

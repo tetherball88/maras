@@ -35,6 +35,7 @@
 #include "maras/engine/ChildrenFleeService.h"
 #include "maras/engine/CityPoiIndex.h"
 #include "maras/engine/DawnguardVampireSpousePatch.h"
+#include "maras/engine/IdeHearthfireRuntimePatch.h"
 #include "maras/engine/DeathEventHandler.h"
 #include "maras/engine/DebugBundleWriter.h"
 #include "maras/engine/DeferredActorResolver.h"
@@ -491,6 +492,7 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse) {
                         MARAS::ResetPluginEventSinks();
                         MARAS::DialogueEventSink::GetSingleton()->Revert();
                         MARAS::Engine::DawnguardVampireSpousePatch::GetSingleton().Revert();
+                        MARAS::Engine::IdeHearthfireRuntimePatch::GetSingleton().Revert();
                         MARAS::GiftMenuEventSink::GetSingleton()->Revert();
                         MARAS::FertilityNamingMenuSink::GetSingleton()->Revert();
                         MARAS::PlayerMiscStatsTracker::GetSingleton()->Revert();
@@ -570,6 +572,10 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse) {
                         }
 
                         MARAS::Engine::DawnguardVampireSpousePatch::GetSingleton().OnPostLoadGame(isNewGame);
+                        if (const auto postLoadSnap = MARAS::State::WorldStore::GetSingleton().Snapshot()) {
+                            MARAS::Engine::IdeHearthfireRuntimePatch::GetSingleton().SyncPlayerChildCount(*postLoadSnap);
+                        }
+                        MARAS::Engine::IdeHearthfireRuntimePatch::GetSingleton().NotifyIfDegradedOnPostLoad();
 
                         MARAS::App::RelationshipUseCases::GetSingleton().LogStatistics();
                         MARAS::App::OnboardingCoordinator::GetSingleton().SchedulePostLoadCheck();
@@ -640,6 +646,9 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse) {
                         // Patch Dawnguard's "The Gift" (DLC1RV06) in memory for polygamy / M.A.R.A.S spouses
                         const bool dawnguardVampirePatchActive =
                             MARAS::Engine::DawnguardVampireSpousePatch::GetSingleton().InitializeAtDataLoaded();
+
+                        // Patch IDE Hearthfire.esp in memory if loaded (update-safe soft-dependency)
+                        (void)MARAS::Engine::IdeHearthfireRuntimePatch::GetSingleton().InitializeAtDataLoaded();
 
                         // Register quest & death event sinks
                         if (auto* scriptEventSourceHolder = RE::ScriptEventSourceHolder::GetSingleton()) {

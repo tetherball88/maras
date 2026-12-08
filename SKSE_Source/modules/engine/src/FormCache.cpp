@@ -2,6 +2,7 @@
 
 #include "maras/engine/EngineLogging.h"
 #include "maras/engine/FormUtils.h"
+#include "maras/foundation/StringUtils.h"
 
 namespace MARAS {
 
@@ -9,6 +10,7 @@ namespace MARAS {
         constexpr std::string_view PLUGIN_NAME = "TT_MARAS.esp";
         constexpr std::string_view SKYRIMNET_ESP = "SkyrimNet.esp";
         constexpr std::string_view AWWW_ESP = "Awww.esp";
+        constexpr std::string_view IDE_HEARTHFIRE_ESP = "IDE Hearthfire.esp";
         constexpr std::string_view SKYUI_SE_ESP = "SkyUI_SE.esp";
         constexpr std::string_view SKYUI_ESP = "SkyUI.esp";
         constexpr std::string_view UIEXTENSIONS_ESP = "UIExtensions.esp";
@@ -54,6 +56,40 @@ namespace MARAS {
                 }
             }
             return cache;
+        }
+
+        // Looks up an optional third-party plugin form by local FormID, verifying EditorID when
+        // available (e.g., po3 Tweaks) and falling back to plugin-scoped EditorID lookup if a
+        // future mod update recompacts or shifts ESL FormIDs.
+        template <typename T>
+        T* LookupOptionalPluginForm(
+            RE::TESDataHandler* dataHandler,
+            const RE::TESFile* expectedFile,
+            RE::FormID localId,
+            std::string_view pluginName,
+            std::string_view editorId) {
+            if (!dataHandler || !expectedFile) {
+                return nullptr;
+            }
+            auto* byId = dataHandler->LookupForm<T>(localId, pluginName);
+            if (byId && byId->GetFile(0) == expectedFile) {
+                const char* rawEdid = byId->GetFormEditorID();
+                if (!rawEdid || rawEdid[0] == '\0' ||
+                    Foundation::StringUtils::CaseInsensitiveEquals(rawEdid, editorId)) {
+                    return byId;
+                }
+                MARAS_LOG_WARN(
+                    "FormCache: {} ({:06X}:{}) resolved to unexpected EditorID '{}'; trying EditorID fallback",
+                    editorId, localId, pluginName, rawEdid);
+            }
+            if (auto* byEdid = RE::TESForm::LookupByEditorID<T>(editorId);
+                byEdid && byEdid->GetFile(0) == expectedFile) {
+                MARAS_LOG_INFO(
+                    "FormCache: resolved {} from {} via EditorID fallback ({:08X})",
+                    editorId, pluginName, byEdid->GetFormID());
+                return byEdid;
+            }
+            return nullptr;
         }
     }  // namespace
 
@@ -288,6 +324,44 @@ namespace MARAS {
                         MARAS_LOG_INFO(
                             "FormCache: detected Awww.esp without 0x807 AwwwRelationship faction (pre-2.2.2)");
                     }
+                }
+                maleChildVoiceType_ = Utils::LookupForm<RE::BGSVoiceType>(0x013AE8, SKYRIM_ESM, "MaleChild voice type");
+                femaleChildVoiceType_ =
+                    Utils::LookupForm<RE::BGSVoiceType>(0x013AE9, SKYRIM_ESM, "FemaleChild voice type");
+                (void)GetChildrenSandboxQuest();
+                byohAdoptionQuest_ =
+                    dataHandler->LookupForm<RE::TESQuest>(0x0042B4, HEARTHFIRES_ESM);
+                relationshipMarriageFinQuest_ =
+                    dataHandler->LookupForm<RE::TESQuest>(0x021382, SKYRIM_ESM);
+                if (dataHandler->LookupModByName(DAWNGUARD_ESM) != nullptr) {
+                    dawnguardSeranaRef_ = Utils::LookupForm<RE::Actor>(0x002B74, DAWNGUARD_ESM, "DLC1SeranaRef");
+                }
+                const auto* ideFile = dataHandler->LookupLoadedModByName(IDE_HEARTHFIRE_ESP);
+                if (!ideFile) {
+                    ideFile = dataHandler->LookupLoadedLightModByName(IDE_HEARTHFIRE_ESP);
+                }
+                if (ideFile != nullptr) {
+                    hasIdeHearthfire_ = true;
+                    ideHearthfireChildrenQuest_ = LookupOptionalPluginForm<RE::TESQuest>(
+                        dataHandler, ideFile, 0x000800, IDE_HEARTHFIRE_ESP, "aaHFChildren");
+                    ideHearthfireAdoptCritterQuest_ = LookupOptionalPluginForm<RE::TESQuest>(
+                        dataHandler, ideFile, 0x000004, IDE_HEARTHFIRE_ESP, "aaHFSceneAdoptCritter");
+                    ideHearthfirePensiveFaction_ = LookupOptionalPluginForm<RE::TESFaction>(
+                        dataHandler, ideFile, 0x000805, IDE_HEARTHFIRE_ESP, "aaHFPensive");
+                    ideHearthfireCuriousFaction_ = LookupOptionalPluginForm<RE::TESFaction>(
+                        dataHandler, ideFile, 0x000806, IDE_HEARTHFIRE_ESP, "aaHFCurious");
+                    ideHearthfireQuestioningOverused_ = LookupOptionalPluginForm<RE::TESGlobal>(
+                        dataHandler, ideFile, 0x000B3F, IDE_HEARTHFIRE_ESP, "aaHFQuestioningOverused");
+                    ideHearthfireStarterScene_ = LookupOptionalPluginForm<RE::BGSScene>(
+                        dataHandler, ideFile, 0x00090E, IDE_HEARTHFIRE_ESP, "ChildStarterScene");
+                    MARAS_LOG_INFO(
+                        "FormCache: detected IDE Hearthfire.esp (aaHFChildren={:08X}, adoptCritter={:08X}, starterScene={:08X}, pensive={:08X}, curious={:08X}, questioningCD={:08X})",
+                        ideHearthfireChildrenQuest_ ? ideHearthfireChildrenQuest_->GetFormID() : 0u,
+                        ideHearthfireAdoptCritterQuest_ ? ideHearthfireAdoptCritterQuest_->GetFormID() : 0u,
+                        ideHearthfireStarterScene_ ? ideHearthfireStarterScene_->GetFormID() : 0u,
+                        ideHearthfirePensiveFaction_ ? ideHearthfirePensiveFaction_->GetFormID() : 0u,
+                        ideHearthfireCuriousFaction_ ? ideHearthfireCuriousFaction_->GetFormID() : 0u,
+                        ideHearthfireQuestioningOverused_ ? ideHearthfireQuestioningOverused_->GetFormID() : 0u);
                 }
             }
         }

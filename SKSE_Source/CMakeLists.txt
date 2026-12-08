@@ -231,6 +231,7 @@ add_library(maras_engine OBJECT
     modules/engine/src/GiftMenuEventSink.cpp
     modules/engine/src/GlobalVarReconciler.cpp
     modules/engine/src/HouseholdEngineOps.cpp
+    modules/engine/src/IdeHearthfireRuntimePatch.cpp
     modules/engine/src/IntimateThreadService.cpp
     modules/engine/src/JsonOverrideLoader.cpp
     modules/engine/src/LocalizationService.cpp
@@ -292,6 +293,7 @@ add_library(maras_app OBJECT
     modules/app/src/ChildSkyrimNetSuccession.cpp
     modules/app/src/ChildSpawnCoordinator.cpp
     modules/app/src/DialogueOutcomeCoordinator.cpp
+    modules/app/src/IdeHearthfireBridge.cpp
     modules/app/src/FertilityChildNamingCoordinator.cpp
     modules/app/src/FertilityLifecycleCoordinator.cpp
     modules/app/src/HouseholdUseCases.cpp

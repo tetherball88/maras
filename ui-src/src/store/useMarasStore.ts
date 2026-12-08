@@ -19,6 +19,7 @@ import {
   HouseholdBuffsData,
   ChildRecord,
   CheatingRecord,
+  IntegrationWarning,
 } from '../types'
 import {
   mockNpcProfiles,
@@ -148,6 +149,9 @@ interface MarasState {
   setMatchmakingNpcB: (id: string | null) => void
   detailPanelOpen: boolean
   setDetailPanelOpen: (open: boolean) => void
+  integrationWarnings: IntegrationWarning[]
+  dismissedIntegrationWarningIds: string[]
+  dismissIntegrationWarning: (id: string) => void
   setPlayerHomes: (homes: PlayerHouse[]) => void
   setSearchQuery: (side: 'a' | 'b' | 'modal', query: string) => void
   setSearchResults: (side: 'a' | 'b' | 'modal', results: any[]) => void
@@ -162,6 +166,7 @@ interface MarasState {
     affectionData?: AffectionData[]
     hierarchyRanks?: [string, string, string]
     playerHomes?: PlayerHouse[]
+    integrationWarnings?: IntegrationWarning[]
     settings?: Partial<MarasSettings>
     isGamePaused?: boolean
   }) => void
@@ -352,6 +357,8 @@ export const useMarasStore = create<MarasState>((set, get) => ({
   statusMsg: isGameBuild ? t('store.status.coreActive') : t('store.status.devMode'),
   activeTab: 'overview',
   activeSubSection: 'dashboard',
+  integrationWarnings: [],
+  dismissedIntegrationWarningIds: [],
 
   // NPC Detail Screen State
   npcDetailId: null,
@@ -1283,6 +1290,12 @@ export const useMarasStore = create<MarasState>((set, get) => ({
   setMatchmakingNpcA: (id: string | null) => set({ matchmakingNpcA: id }),
   setMatchmakingNpcB: (id: string | null) => set({ matchmakingNpcB: id }),
   setDetailPanelOpen: (detailPanelOpen: boolean) => set({ detailPanelOpen }),
+  dismissIntegrationWarning: (id: string) =>
+    set((state) => ({
+      dismissedIntegrationWarningIds: state.dismissedIntegrationWarningIds.includes(id)
+        ? state.dismissedIntegrationWarningIds
+        : [...state.dismissedIntegrationWarningIds, id],
+    })),
 
   setLiveGameData: (data) => {
     set((state) => {
@@ -1290,6 +1303,9 @@ export const useMarasStore = create<MarasState>((set, get) => ({
 
       if (data.currentGameDay != null) {
         updates.currentGameDay = data.currentGameDay
+      }
+      if (data.integrationWarnings && Array.isArray(data.integrationWarnings)) {
+        updates.integrationWarnings = data.integrationWarnings
       }
 
       let nextProfiles = state.npcProfiles

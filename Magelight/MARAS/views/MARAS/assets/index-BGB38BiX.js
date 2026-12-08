@@ -8697,6 +8697,15 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       noPrivateHome: "No personal home in Skyrim"
     }
   };
+  const integrationWarnings = {
+    title: "{mod} integration needs an update",
+    subtitle_one: "1 integration point could not be matched (the rest remain active).",
+    subtitle_other: "{count} integration points could not be matched (the rest remain active).",
+    showDetails: "Details",
+    hideDetails: "Hide",
+    dismissTooltip: "Dismiss for this session",
+    logHint: "Check MARAS.log or report this mod version so M.A.R.A.S can be updated."
+  };
   const enDashboard = {
     bridge,
     enums,
@@ -8713,7 +8722,8 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
     statusAvailability,
     store,
     onboarding,
-    properties
+    properties,
+    integrationWarnings
   };
   const settings = {
     searchPlaceholder: "Search all settings (e.g. paternity, wedding, pause, SkyrimNet)...",
@@ -13501,6 +13511,7 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
         affectionData: data.affectionData,
         hierarchyRanks: data.hierarchyRanks,
         playerHomes: data.playerHomes,
+        integrationWarnings: data.integrationWarnings,
         settings: data.settings,
         isGamePaused: data.isGamePaused
       });
@@ -18490,6 +18501,8 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
     statusMsg: t("store.status.coreActive"),
     activeTab: "overview",
     activeSubSection: "dashboard",
+    integrationWarnings: [],
+    dismissedIntegrationWarningIds: [],
     // NPC Detail Screen State
     npcDetailId: null,
     npcDetailPreviousContext: null,
@@ -19307,12 +19320,18 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
     setMatchmakingNpcA: (id2) => set({ matchmakingNpcA: id2 }),
     setMatchmakingNpcB: (id2) => set({ matchmakingNpcB: id2 }),
     setDetailPanelOpen: (detailPanelOpen) => set({ detailPanelOpen }),
+    dismissIntegrationWarning: (id2) => set((state) => ({
+      dismissedIntegrationWarningIds: state.dismissedIntegrationWarningIds.includes(id2) ? state.dismissedIntegrationWarningIds : [...state.dismissedIntegrationWarningIds, id2]
+    })),
     setLiveGameData: (data) => {
       set((state) => {
         var _a2;
         const updates = {};
         if (data.currentGameDay != null) {
           updates.currentGameDay = data.currentGameDay;
+        }
+        if (data.integrationWarnings && Array.isArray(data.integrationWarnings)) {
+          updates.integrationWarnings = data.integrationWarnings;
         }
         let nextProfiles = state.npcProfiles;
         if (data.npcProfiles && Array.isArray(data.npcProfiles)) {
@@ -23891,6 +23910,70 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       }
     );
   };
+  const IntegrationWarningsBanner = () => {
+    const { t: t2, tp: tp2 } = useTranslation();
+    const integrationWarnings2 = useMarasStore((s) => s.integrationWarnings);
+    const dismissedIds = useMarasStore((s) => s.dismissedIntegrationWarningIds);
+    const dismissWarning = useMarasStore((s) => s.dismissIntegrationWarning);
+    const [expandedId, setExpandedId] = reactExports.useState(null);
+    const visibleWarnings = integrationWarnings2.filter(
+      (w2) => w2.details.length > 0 && !dismissedIds.includes(w2.id)
+    );
+    if (visibleWarnings.length === 0) {
+      return null;
+    }
+    return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "shrink-0 px-[1.25rem] pt-[0.5rem] flex flex-col gap-[0.375rem]", children: visibleWarnings.map((warn) => {
+      const isExpanded = expandedId === warn.id;
+      const issueCount = warn.details.length;
+      return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "div",
+        {
+          className: "rounded-sm border border-accent-amber/55 bg-accent-amber/10 px-[0.75rem] py-[0.5rem] text-text-primary",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-[0.75rem]", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.5rem] min-w-0", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "h-[1em] w-[1em] shrink-0 text-accent-amber" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 text-[0.8125rem] leading-snug", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-accent-amber", children: t2("integrationWarnings.title", { mod: warn.modName }) }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-text-secondary", children: " — " }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-text-secondary", children: tp2("integrationWarnings.subtitle", issueCount, { count: issueCount }) })
+                ] })
+              ] }),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.375rem] shrink-0", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                  "button",
+                  {
+                    type: "button",
+                    onClick: () => setExpandedId(isExpanded ? null : warn.id),
+                    className: "inline-flex items-center gap-[0.25rem] rounded-sm border border-accent-amber/40 bg-panel/60 px-[0.5rem] py-[0.1875rem] text-[0.75rem] text-text-primary hover:border-accent-amber/80 transition-opacity",
+                    children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isExpanded ? t2("integrationWarnings.hideDetails") : t2("integrationWarnings.showDetails") }),
+                      isExpanded ? /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronUp, { className: "h-[0.875em] w-[0.875em]" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronDown, { className: "h-[0.875em] w-[0.875em]" })
+                    ]
+                  }
+                ),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("integrationWarnings.dismissTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  "button",
+                  {
+                    type: "button",
+                    "aria-label": t2("integrationWarnings.dismissTooltip"),
+                    onClick: () => dismissWarning(warn.id),
+                    className: "inline-flex items-center justify-center rounded-sm p-[0.25rem] text-text-secondary hover:text-text-primary transition-opacity",
+                    children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-[0.95em] w-[0.95em]" })
+                  }
+                ) })
+              ] })
+            ] }),
+            isExpanded && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-[0.5rem] border-t border-accent-amber/25 pt-[0.5rem] text-[0.75rem] text-text-secondary space-y-[0.25rem]", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "list-disc pl-[1.125rem] space-y-[0.1875rem]", children: warn.details.map((detail, idx) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { className: "text-text-primary/90", children: detail }, `${warn.id}-${idx}`)) }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "pt-[0.25rem] text-text-muted", children: t2("integrationWarnings.logHint") })
+            ] })
+          ]
+        },
+        warn.id
+      );
+    }) });
+  };
   const DashboardLayout = ({ children, style }) => {
     const { t: t2 } = useTranslation();
     const isInGame2 = useMarasStore((s) => s.isInGame);
@@ -23949,6 +24032,7 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
                     sub.id
                   );
                 }) }) }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(IntegrationWarningsBanner, {}),
                 /* @__PURE__ */ jsxRuntimeExports.jsx(
                   "main",
                   {
@@ -32072,7 +32156,7 @@ Defaulting to \`null\`.`;
     ] });
   };
   const PropertiesPage$2 = React$2.lazy(
-    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-Dq16oecl.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
+    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-BGB38BiX.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
   );
   const MyHouseholdPage = () => {
     const { t: t2 } = useTranslation();
