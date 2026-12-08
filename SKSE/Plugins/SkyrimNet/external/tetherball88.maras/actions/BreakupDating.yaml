@@ -24,7 +24,6 @@ parameterMapping:
     name: status
     value: "exdating"
 risk: high
-minConfidence: 0.80
 group: maras_relationship_end
 exclusive: true
 enabled: true

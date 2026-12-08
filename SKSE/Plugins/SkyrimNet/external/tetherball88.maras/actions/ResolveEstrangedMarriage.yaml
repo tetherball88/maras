@@ -23,7 +23,6 @@ parameterMapping:
       divorce: Speaker declares that the marriage is over and chooses to divorce their spouse right now.
     description: Final resolution of the estranged marriage crisis.
 risk: high
-minConfidence: 0.80
 focusWhen: true
 group: maras_relationship_end
 exclusive: true

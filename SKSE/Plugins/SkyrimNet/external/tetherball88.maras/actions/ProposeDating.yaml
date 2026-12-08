@@ -28,7 +28,6 @@ parameterMapping:
     name: suggestedStatus
     value: "dating"
 risk: medium
-minConfidence: 0.75
 group: maras_relationship_proposal
 exclusive: true
 enabled: true

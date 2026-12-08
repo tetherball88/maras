@@ -40,7 +40,6 @@ parameterMapping:
     name: status
     value: "engaged"
 risk: high
-minConfidence: 0.80
 group: maras_relationship_proposal
 exclusive: true
 enabled: true

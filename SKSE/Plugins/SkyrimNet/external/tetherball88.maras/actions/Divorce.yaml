@@ -24,7 +24,6 @@ parameterMapping:
     name: status
     value: "divorced"
 risk: high
-minConfidence: 0.85
 group: maras_relationship_end
 exclusive: true
 enabled: true

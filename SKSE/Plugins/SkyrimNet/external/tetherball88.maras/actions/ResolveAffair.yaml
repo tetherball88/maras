@@ -29,7 +29,6 @@ parameterMapping:
       breakup: Either party declares the betrayal unforgivable and ends the primary relationship (breakup or divorce).
     description: Concrete outcome chosen to settle the exposed affair.
 risk: high
-minConfidence: 0.80
 focusWhen: true
 group: maras_affair_drama
 exclusive: true
