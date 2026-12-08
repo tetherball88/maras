@@ -20,7 +20,6 @@ parameterMapping:
     choicesFrom: ttm_announce_pregnancy_choices(npc.UUID)
     description: Unannounced pregnancy being shared with the nearby partner.
 risk: medium
-minConfidence: 0.70
 group: maras_paternity_secret
 exclusive: true
 enabled: true
