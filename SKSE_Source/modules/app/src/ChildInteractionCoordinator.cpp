@@ -196,11 +196,12 @@ namespace MARAS::App {
             snap ? ResolveEffectiveHouseId(*snap, currentLoc) : Foundation::HouseId{ currentLoc ? currentLoc->GetFormID() : 0 };
         Domain::Household::ForcegreetSelectionPlan plan{};
 
+        const float currentGameDays = GetCurrentGameDays();
         if (snap && snap->household) {
             const Domain::Household::ForcegreetSelectionInput input{
                 houseId,
                 hasAnimalCompanion,
-                GetCurrentGameDays(),
+                currentGameDays,
                 critterChance,
                 nameCallingChance,
                 IdeHearthfireBridge::BuildForcegreetInput(*snap, houseId)
@@ -210,8 +211,10 @@ namespace MARAS::App {
             IdeHearthfireBridge::ApplyForcegreetPlan(*snap, houseId, plan);
         }
 
-        if (plan.markChestIntroduced || plan.clearNameCallingUsedLast) {
-            State::WorldStore::GetSingleton().Modify([&plan](State::WorldState& ws) {
+        const bool recordWelcomeHome = (plan.eventNumber > 0 && !houseId.IsNull());
+        const bool recordGenericEvent = (plan.eventNumber >= 10 && plan.eventNumber <= 17);
+        if (plan.markChestIntroduced || plan.clearNameCallingUsedLast || recordWelcomeHome || recordGenericEvent) {
+            State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) {
                 auto& hh = ws.household.Write();
                 if (plan.markChestIntroduced) {
                     hh.SetChildChestIntroduced(true);
@@ -219,8 +222,18 @@ namespace MARAS::App {
                 if (plan.clearNameCallingUsedLast) {
                     hh.SetNameCallingUsedLast(false);
                 }
+                if (recordWelcomeHome) {
+                    hh.SetLastWelcomeHomeDay(houseId, currentGameDays);
+                }
+                if (recordGenericEvent) {
+                    hh.SetLastGenericForcegreetEvent(plan.eventNumber);
+                }
             });
         }
+
+        MARAS_LOG_DEBUG(
+            "[ChildInteractionCoordinator] SelectChildForcegreetEvent(house={:08X}, day={:.2f}) -> event={}, child={:08X}",
+            houseId.raw(), currentGameDays, plan.eventNumber, plan.eventChild.raw());
 
         if (plan.markChestIntroduced && !houseId.IsNull()) {
             MARAS::PlayerChildrenEngineOps::GetSingleton().SendChildChestEvent(houseId.raw(), true);

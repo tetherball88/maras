@@ -1656,10 +1656,10 @@ namespace MARAS::Tests {
         fgIn.nameCallingChance = 0;
         fgIn.ideHearthfire.enabled = true;
 
-        // 1. Custom-voiced child (hasVanillaChildVoice=false) falls back to vanilla 10..13
+        // 1. Custom-voiced child (hasVanillaChildVoice=false) falls back to vanilla 10..13 (weighted 25 each)
         {
             fgIn.ideHearthfire.childMeta = { { childA, false, false, false } };
-            ScriptedRng rng{ { 11 } };
+            ScriptedRng rng{ { 30 } };  // 1..25=10, 26..50=11
             const auto plan = PlanReadyForcegreetEvent(ws.Snapshot(), fgIn, rng);
             MARAS_CHECK_EQ(plan.eventNumber, 11);
             MARAS_CHECK_EQ(plan.eventChild, childA);
@@ -1667,11 +1667,13 @@ namespace MARAS::Tests {
             MARAS_CHECK(plan.sceneChild2.IsNull());
         }
 
-        // 2. Single vanilla-voiced child: Questioning (15) with cooldown > 1 decrements & downgrades; == 1 resets to 3
+        // 2. Single vanilla-voiced child: Questioning (15) excluded & decremented when cooldown > 1;
+        //    eligible when <= 1 (resets to 3), and anti-repetition excludes lastGenericEvent & halves IDE after IDE
         {
             fgIn.ideHearthfire.childMeta = { { childA, true, false, false } };
             fgIn.ideHearthfire.questioningOverused = 3;
-            ScriptedRng rngDec{ { 5, 15, 14 } };  // vanillaOrIde=5 (>=3), rolled=15, downgrade=14 (Storytelling)
+            // Pool: 10(25), 11(25), 12(25), 13(25), 14(35) -> total 135; roll=110 selects 14 (Storytelling)
+            ScriptedRng rngDec{ { 110 } };
             const auto planDec = PlanReadyForcegreetEvent(ws.Snapshot(), fgIn, rngDec);
             MARAS_CHECK_EQ(planDec.eventNumber, 14);
             MARAS_CHECK_EQ(planDec.sceneChild1, childA);
@@ -1679,16 +1681,26 @@ namespace MARAS::Tests {
             MARAS_REQUIRE(planDec.nextIdeQuestioningOverused.has_value());
             MARAS_CHECK_EQ(*planDec.nextIdeQuestioningOverused, 2);
 
+            // With questioningOverused=1: pool is 10..13(100), 14(35), 15(35) -> total 170; roll=150 selects 15
             fgIn.ideHearthfire.questioningOverused = 1;
-            ScriptedRng rngReset{ { 5, 15 } };
+            ScriptedRng rngReset{ { 150 } };
             const auto planReset = PlanReadyForcegreetEvent(ws.Snapshot(), fgIn, rngReset);
             MARAS_CHECK_EQ(planReset.eventNumber, 15);
             MARAS_CHECK_EQ(planReset.sceneChild1, childA);
             MARAS_REQUIRE(planReset.nextIdeQuestioningOverused.has_value());
             MARAS_CHECK_EQ(*planReset.nextIdeQuestioningOverused, 3);
+
+            // Anti-repetition: after event 14, 14 is excluded and remaining IDE (15) weight halves to 17 (100+17=117)
+            ws.household.Write().SetLastGenericForcegreetEvent(14);
+            fgIn.ideHearthfire.questioningOverused = 1;
+            ScriptedRng rngAfterIde{ { 110 } };  // 1..100=vanilla, 101..117=15 (14 is excluded!)
+            const auto planAfterIde = PlanReadyForcegreetEvent(ws.Snapshot(), fgIn, rngAfterIde);
+            MARAS_CHECK_EQ(planAfterIde.eventNumber, 15);
+            ws.household.Write().SetLastGenericForcegreetEvent(0);
         }
 
-        // 3. Two vanilla-voiced children: Tattling (16) allowed for distinct factions, remapped 14->17 if both Pensive
+        // 3. Two vanilla-voiced children: balanced 50/50 pool (10..13=100, 14..17=100),
+        //    Tattling (16) excluded when both children share Pensive/Curious faction
         addChild(childB);
         {
             fgIn.ideHearthfire.questioningOverused = 0;
@@ -1696,29 +1708,47 @@ namespace MARAS::Tests {
                 { childA, true, true, false },
                 { childB, true, false, true }
             };
-            ScriptedRng rngTattle{ { 6, 16 } };  // vanillaOrIde=6, PickWeightedChild uses NextFloat (minVal -> childA, childB), rolled=16
+            // Pool: 10(25),11(25),12(25),13(25),14(25),15(25),16(25),17(25) -> 151..175 = 16 (Tattling)
+            ScriptedRng rngTattle{ { 160 } };
             const auto planTattle = PlanReadyForcegreetEvent(ws.Snapshot(), fgIn, rngTattle);
             MARAS_CHECK_EQ(planTattle.eventNumber, 16);
             MARAS_CHECK_EQ(planTattle.sceneChild1, childA);
             MARAS_CHECK_EQ(planTattle.sceneChild2, childB);
 
-            // Both Pensive: rolled=16 -> reroll 10..14 -> 14 remaps to 17 (Banter)
+            // Both Pensive: 16 omitted from pool -> 10..13(100), 14(25), 15(25), 17(25); roll=160 selects 17 (Banter)
             fgIn.ideHearthfire.childMeta = {
                 { childA, true, true, false },
                 { childB, true, true, false }
             };
-            ScriptedRng rngRemap{ { 6, 16, 14 } };
-            const auto planRemap = PlanReadyForcegreetEvent(ws.Snapshot(), fgIn, rngRemap);
-            MARAS_CHECK_EQ(planRemap.eventNumber, 17);
-            MARAS_CHECK_EQ(planRemap.sceneChild1, childA);
-            MARAS_CHECK_EQ(planRemap.sceneChild2, childB);
+            ScriptedRng rngBanter{ { 160 } };
+            const auto planBanter = PlanReadyForcegreetEvent(ws.Snapshot(), fgIn, rngBanter);
+            MARAS_CHECK_EQ(planBanter.eventNumber, 17);
+            MARAS_CHECK_EQ(planBanter.sceneChild1, childA);
+            MARAS_CHECK_EQ(planBanter.sceneChild2, childB);
 
-            // 20% vanilla roll (vanillaOrIde <= 2) keeps vanilla 10..13 with empty sceneChild1/2
-            ScriptedRng rngVanilla{ { 2, 12 } };
+            // Vanilla roll (51..75 = 12) keeps empty sceneChild1/2
+            ScriptedRng rngVanilla{ { 60 } };
             const auto planVanilla = PlanReadyForcegreetEvent(ws.Snapshot(), fgIn, rngVanilla);
             MARAS_CHECK_EQ(planVanilla.eventNumber, 12);
             MARAS_CHECK(planVanilla.sceneChild1.IsNull());
             MARAS_CHECK(planVanilla.sceneChild2.IsNull());
+
+            // 1-day per-house Welcome Home cooldown suppresses repeat entry, while newly-adopted bypasses it
+            ws.household.Write().SetLastWelcomeHomeDay(breezehome, 29.5f);  // 0.5 days ago < 1.0d
+            ScriptedRng rngCd{ { 10 } };
+            const auto planBlocked = PlanReadyForcegreetEvent(ws.Snapshot(), fgIn, rngCd);
+            MARAS_CHECK_EQ(planBlocked.eventNumber, 0);
+
+            ws.household.Write().FindChildStateMutable(childA)->isNewlyAdopted = true;
+            const auto planBypass = PlanReadyForcegreetEvent(ws.Snapshot(), fgIn, rngCd);
+            MARAS_CHECK_EQ(planBypass.eventNumber, 1);
+            ws.household.Write().FindChildStateMutable(childA)->isNewlyAdopted = false;
+
+            // After >= 1.0 day, Welcome Home fires again normally
+            ws.household.Write().SetLastWelcomeHomeDay(breezehome, 28.9f);
+            ScriptedRng rngReady{ { 10 } };
+            const auto planReady = PlanReadyForcegreetEvent(ws.Snapshot(), fgIn, rngReady);
+            MARAS_CHECK_EQ(planReady.eventNumber, 10);
         }
 
         // 4. SelectIdeHearthfireHouseSpouse: prefers living married spouse housed in houseId, else Rank 0 lead spouse

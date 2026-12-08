@@ -953,6 +953,13 @@ namespace MARAS::Engine {
                         actor->GetFormID(), personalityFactions.size());
                     if (auto* chosen = personalityFactions[idx]) {
                         actor->AddToFaction(chosen, 0);
+                        // Mirror IDE Hearthfire's patchless cross-mod signal: aaHFPensive children also receive
+                        // IvarsteadKlimmekHouseFaction (0x00084410:Skyrim.esm) so standalone FDE mods detect them.
+                        if (chosen == fc.GetIdeHearthfirePensiveFaction()) {
+                            if (auto* klimmekFac = RE::TESForm::LookupByID<RE::TESFaction>(0x00084410u)) {
+                                actor->AddToFaction(klimmekFac, 0);
+                            }
+                        }
                         MARAS_LOG_DEBUG(
                             "[IdeHearthfireRuntimePatch] Assigned IDE personality faction '{}' ({:08X}) to child {:08X} ('{}')",
                             chosen->GetFormEditorID() ? chosen->GetFormEditorID() : "",

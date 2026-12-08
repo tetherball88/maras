@@ -799,6 +799,26 @@ namespace MARAS::State {
         [[nodiscard]] bool IsNameCallingUsedLast() const noexcept { return nameCallingUsedLast_; }
         void SetNameCallingUsedLast(bool used) noexcept { nameCallingUsedLast_ = used; }
 
+        // Transient Welcome Home forcegreet pacing (1 in-game day per house + anti-repetition)
+        [[nodiscard]] std::optional<float> GetLastWelcomeHomeDay(HouseId houseId) const noexcept {
+            const auto it = lastWelcomeHomeDayByHouse_.find(houseId);
+            if (it == lastWelcomeHomeDayByHouse_.end()) {
+                return std::nullopt;
+            }
+            return it->second;
+        }
+        void SetLastWelcomeHomeDay(HouseId houseId, float gameDay) {
+            if (!houseId.IsNull()) {
+                lastWelcomeHomeDayByHouse_[houseId] = gameDay;
+            }
+        }
+        [[nodiscard]] std::int32_t GetLastGenericForcegreetEvent() const noexcept {
+            return lastGenericForcegreetEvent_;
+        }
+        void SetLastGenericForcegreetEvent(std::int32_t eventNumber) noexcept {
+            lastGenericForcegreetEvent_ = eventNumber;
+        }
+
         [[nodiscard]] bool HasAnyPlc1State() const noexcept;
 
         [[nodiscard]] const ChildHouseholdRecord* FindChildState(ChildId childId) const noexcept;
@@ -840,6 +860,8 @@ namespace MARAS::State {
         bool childChestIntroduced_{ false };
         std::int32_t poorCounter_{ 0 };
         bool nameCallingUsedLast_{ false };
+        std::unordered_map<HouseId, float> lastWelcomeHomeDayByHouse_;
+        std::int32_t lastGenericForcegreetEvent_{ 0 };
         std::unordered_map<ChildId, ChildHouseholdRecord> childStates_;
         std::unordered_map<ChildId, ChildFactionSnapshotRecord> childFactionSnapshots_;
         std::unordered_map<ChildId, AdultChildTravelRecord> adultChildTravel_;

@@ -117,6 +117,17 @@ namespace MARAS::Domain::Household {
             }
         }
 
+        // Welcome Home 1-day per-house cooldown (matching vanilla Hearthfire's WelcomeHomeDelay = 1).
+        // Events 1-3 above (newly adopted welcome & first chest tutorial) intentionally bypass it.
+        if (!input.houseId.IsNull()) {
+            if (const auto lastDay = snap.household->GetLastWelcomeHomeDay(input.houseId);
+                lastDay.has_value() &&
+                input.currentGameDays >= *lastDay &&
+                (input.currentGameDays - *lastDay) < kWelcomeHomeCooldownDays) {
+                return plan;
+            }
+        }
+
         // EVENT 4: Adopt animal companion pet
         const bool globalPetBanned = snap.settings && snap.settings->bGlobalBanPet;
         if (input.hasAnimalCompanion && !globalPetBanned) {
@@ -200,9 +211,17 @@ namespace MARAS::Domain::Household {
             }
         }
 
-        // EVENTS 10-13 (Vanilla Generic) / 14-17 (IDE Hearthfire Storytelling, Questioning, Tattling, Banter)
+        // EVENTS 10-13 (Vanilla Generic) + 14-17 (IDE Hearthfire Storytelling, Questioning, Tattling, Banter)
+        // Balanced weighted pool (~50/50 with 2+ eligible kids, ~41/59 with 1 kid) with anti-repetition:
+        // - The exact last generic/IDE event (10-17) is excluded so nothing repeats back-to-back.
+        // - After any IDE event (14-17), remaining IDE weights are halved so vanilla greetings weave back in.
+        // - IDE Questioning (15) also honors aaHFQuestioningOverused (2-visit cooldown after firing).
+        // - IDE Tattling (16) requires a non-same-faction (not both Pensive, not both Curious) child pair.
+        const std::int32_t lastGenericEvent = snap.household->GetLastGenericForcegreetEvent();
+        const bool lastWasIde = (lastGenericEvent >= 14 && lastGenericEvent <= 17);
+
+        std::vector<ChildId> ideEligible;
         if (input.ideHearthfire.enabled) {
-            std::vector<ChildId> ideEligible;
             ideEligible.reserve(houseChildren.size());
             for (const ChildId cid : houseChildren) {
                 if (const auto* meta = FindIdeChildMeta(input.ideHearthfire, cid);
@@ -210,68 +229,143 @@ namespace MARAS::Domain::Household {
                     ideEligible.push_back(cid);
                 }
             }
+        }
 
-            if (!ideEligible.empty()) {
-                const std::int32_t vanillaOrIde = rng.NextInt(1, 10);
-                if (vanillaOrIde >= 3) {
-                    const ChildId firstChild =
-                        Lineage::PickWeightedChild(snap, ideEligible, input.currentGameDays, rng);
-                    if (!firstChild.IsNull()) {
-                        std::vector<ChildId> secondCandidates;
-                        secondCandidates.reserve(ideEligible.size() - 1);
-                        for (const ChildId cid : ideEligible) {
-                            if (cid != firstChild) {
-                                secondCandidates.push_back(cid);
-                            }
-                        }
+        auto isValidTattlingPair = [&](ChildId a, ChildId b) noexcept -> bool {
+            if (a.IsNull() || b.IsNull() || a == b) {
+                return false;
+            }
+            const auto* meta1 = FindIdeChildMeta(input.ideHearthfire, a);
+            const auto* meta2 = FindIdeChildMeta(input.ideHearthfire, b);
+            const bool bothPensive = meta1 && meta2 && meta1->isPensive && meta2->isPensive;
+            const bool bothCurious = meta1 && meta2 && meta1->isCurious && meta2->isCurious;
+            return !bothPensive && !bothCurious;
+        };
 
-                        ChildId secondChild{};
-                        std::int32_t rolledEvent = 0;
-                        if (!secondCandidates.empty()) {
-                            secondChild =
-                                Lineage::PickWeightedChild(snap, secondCandidates, input.currentGameDays, rng);
-                            rolledEvent = rng.NextInt(14, 17);
-                        } else {
-                            rolledEvent = rng.NextInt(14, 15);
-                        }
-
-                        if (rolledEvent == 15 && input.ideHearthfire.questioningOverused > 1) {
-                            plan.nextIdeQuestioningOverused = input.ideHearthfire.questioningOverused - 1;
-                            rolledEvent = rng.NextInt(10, 14);
-                        } else if (rolledEvent == 15 && input.ideHearthfire.questioningOverused == 1) {
-                            plan.nextIdeQuestioningOverused = 3;
-                        }
-
-                        if (rolledEvent == 16) {
-                            const auto* meta1 = FindIdeChildMeta(input.ideHearthfire, firstChild);
-                            const auto* meta2 = FindIdeChildMeta(input.ideHearthfire, secondChild);
-                            const bool bothPensive = meta1 && meta2 && meta1->isPensive && meta2->isPensive;
-                            const bool bothCurious = meta1 && meta2 && meta1->isCurious && meta2->isCurious;
-                            if (bothPensive || bothCurious) {
-                                rolledEvent = rng.NextInt(10, 14);
-                                if (rolledEvent == 14) {
-                                    rolledEvent = 17;
-                                }
-                            }
-                        }
-
-                        plan.eventNumber = rolledEvent;
-                        plan.eventChild = firstChild;
-                        if (rolledEvent >= 14 && rolledEvent <= 17) {
-                            plan.sceneChild1 = firstChild;
-                            if (rolledEvent == 16 || rolledEvent == 17) {
-                                plan.sceneChild2 = secondChild;
-                            }
-                        }
-                        plan.clearNameCallingUsedLast = nameCallingWasLast;
-                        return plan;
+        bool hasValidTattlingPair = false;
+        if (ideEligible.size() >= 2) {
+            for (std::size_t i = 0; i < ideEligible.size() && !hasValidTattlingPair; ++i) {
+                for (std::size_t j = i + 1; j < ideEligible.size(); ++j) {
+                    if (isValidTattlingPair(ideEligible[i], ideEligible[j])) {
+                        hasValidTattlingPair = true;
+                        break;
                     }
                 }
             }
         }
 
-        // EVENTS 10-13: Generic weighted fallback
-        plan.eventNumber = rng.NextInt(10, 13);
+        struct WeightedEvent {
+            std::int32_t eventNumber{ 0 };
+            std::int32_t weight{ 0 };
+        };
+        std::vector<WeightedEvent> pool;
+        pool.reserve(8);
+
+        for (std::int32_t ev = 10; ev <= 13; ++ev) {
+            if (ev != lastGenericEvent) {
+                pool.push_back(WeightedEvent{ ev, 25 });
+            }
+        }
+
+        if (!ideEligible.empty()) {
+            const std::int32_t baseIdeWeight = (ideEligible.size() >= 2) ? 25 : 35;
+            const std::int32_t ideWeight = lastWasIde ? std::max(1, baseIdeWeight / 2) : baseIdeWeight;
+
+            if (lastGenericEvent != 14) {
+                pool.push_back(WeightedEvent{ 14, ideWeight });
+            }
+            if (input.ideHearthfire.questioningOverused > 1) {
+                plan.nextIdeQuestioningOverused = input.ideHearthfire.questioningOverused - 1;
+            } else if (lastGenericEvent != 15) {
+                pool.push_back(WeightedEvent{ 15, ideWeight });
+            }
+            if (ideEligible.size() >= 2) {
+                if (lastGenericEvent != 16 && hasValidTattlingPair) {
+                    pool.push_back(WeightedEvent{ 16, ideWeight });
+                }
+                if (lastGenericEvent != 17) {
+                    pool.push_back(WeightedEvent{ 17, ideWeight });
+                }
+            }
+        }
+
+        std::int32_t totalWeight = 0;
+        for (const auto& entry : pool) {
+            totalWeight += entry.weight;
+        }
+
+        std::int32_t chosenEvent = 10;
+        if (totalWeight > 0) {
+            std::int32_t roll = rng.NextInt(1, totalWeight);
+            for (const auto& entry : pool) {
+                if (roll <= entry.weight) {
+                    chosenEvent = entry.eventNumber;
+                    break;
+                }
+                roll -= entry.weight;
+            }
+        } else {
+            chosenEvent = rng.NextInt(10, 13);
+        }
+
+        if (chosenEvent >= 14 && chosenEvent <= 17 && !ideEligible.empty()) {
+            if (chosenEvent == 15) {
+                plan.nextIdeQuestioningOverused = 3;
+            }
+
+            ChildId firstChild{};
+            ChildId secondChild{};
+            if (chosenEvent == 16) {
+                // Collect children that have at least one valid non-same-faction tattling partner
+                std::vector<ChildId> validFirsts;
+                for (const ChildId cid : ideEligible) {
+                    for (const ChildId other : ideEligible) {
+                        if (isValidTattlingPair(cid, other)) {
+                            validFirsts.push_back(cid);
+                            break;
+                        }
+                    }
+                }
+                firstChild = Lineage::PickWeightedChild(snap, validFirsts, input.currentGameDays, rng);
+                std::vector<ChildId> validPartners;
+                for (const ChildId other : ideEligible) {
+                    if (isValidTattlingPair(firstChild, other)) {
+                        validPartners.push_back(other);
+                    }
+                }
+                if (!validPartners.empty()) {
+                    secondChild = Lineage::PickWeightedChild(snap, validPartners, input.currentGameDays, rng);
+                }
+            } else {
+                firstChild = Lineage::PickWeightedChild(snap, ideEligible, input.currentGameDays, rng);
+                if (chosenEvent == 17) {
+                    std::vector<ChildId> partners;
+                    partners.reserve(ideEligible.size() - 1);
+                    for (const ChildId other : ideEligible) {
+                        if (other != firstChild) {
+                            partners.push_back(other);
+                        }
+                    }
+                    if (!partners.empty()) {
+                        secondChild = Lineage::PickWeightedChild(snap, partners, input.currentGameDays, rng);
+                    }
+                }
+            }
+
+            if (!firstChild.IsNull()) {
+                plan.eventNumber = chosenEvent;
+                plan.eventChild = firstChild;
+                plan.sceneChild1 = firstChild;
+                if (chosenEvent == 16 || chosenEvent == 17) {
+                    plan.sceneChild2 = secondChild;
+                }
+                plan.clearNameCallingUsedLast = nameCallingWasLast;
+                return plan;
+            }
+        }
+
+        // EVENTS 10-13: Vanilla generic
+        plan.eventNumber = (chosenEvent >= 10 && chosenEvent <= 13) ? chosenEvent : rng.NextInt(10, 13);
         plan.eventChild = Lineage::PickWeightedChild(snap, houseChildren, input.currentGameDays, rng);
         plan.clearNameCallingUsedLast = nameCallingWasLast;
         return plan;

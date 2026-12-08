@@ -19,6 +19,10 @@ namespace MARAS::Domain::Household {
     using Foundation::FormRawId;
     using Foundation::HouseId;
 
+    // Minimum in-game days between normal Welcome Home forcegreets per house (matches vanilla Hearthfire's 1-day delay).
+    // Newly adopted child welcomes (events 1-2) and first chest intro (event 3) bypass this cooldown.
+    inline constexpr float kWelcomeHomeCooldownDays = 1.0f;
+
     struct IdeHearthfireChildMeta {
         ChildId childId{};
         bool hasVanillaChildVoice{ false };  // MaleChild (0x013AE8) or FemaleChild (0x013AE9)

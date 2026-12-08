@@ -1485,6 +1485,8 @@ namespace MARAS::State {
         childChestIntroduced_ = false;
         poorCounter_ = 0;
         nameCallingUsedLast_ = false;
+        lastWelcomeHomeDayByHouse_.clear();
+        lastGenericForcegreetEvent_ = 0;
         childStates_.clear();
     }
 
@@ -1522,6 +1524,8 @@ namespace MARAS::State {
         childChestIntroduced_ = false;
         poorCounter_ = 0;
         nameCallingUsedLast_ = false;
+        lastWelcomeHomeDayByHouse_.clear();
+        lastGenericForcegreetEvent_ = 0;
         childStates_.clear();
         childFactionSnapshots_.clear();
         adultChildTravel_.clear();
