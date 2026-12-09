@@ -38,8 +38,8 @@ namespace MARAS::PapyrusInterface {
         // Deterministic vanilla Skyrim.esm records for S8 checks
         constexpr RE::FormID kBreezehomeLocId = 0x0001F86Fu;     // WhiterunBreezehomeLocation
         constexpr RE::FormID kBreezehomeMarkerId = 0x0001F88Eu;  // WhiterunBreezehomeCenterMarker
-        constexpr RE::FormID kCarlottaRefId = 0x0001A675u;       // CarlottaValentinaREF (Tier 1 married spouse)
-        constexpr RE::FormID kMilaRefId = 0x0001A676u;           // MilaValentinaREF (unhoused vanilla step-child)
+        constexpr RE::FormID kCarlottaRefId = 0x0001A675u;       // CarlottaValentinaREF (Tier 1 married housed spouse)
+        constexpr RE::FormID kMilaRefId = 0x0001A676u;           // MilaValentinaREF (unhoused vanilla non-0xFF child)
         constexpr RE::FormID kYsoldaRefId = 0x0001A69Au;         // YsoldaREF (Tier 2 divorced ex-partner)
         constexpr RE::FormID kMikaelRefId = 0x0001A671u;         // MikaelREF (pure Candidate -> excluded)
         constexpr RE::FormID kAmrenRefId = 0x0001A66Au;          // AmrenREF (persistent NPC parent -> Tier 3)
@@ -199,7 +199,7 @@ namespace MARAS::PapyrusInterface {
 
     }  // namespace
 
-    Scenario8Result RunScenario8ChildrenAndIdeChecks() {
+    Scenario8Result RunScenario8ChildrenAndIdeChecks(bool stopSandboxOnCleanup) {
         Scenario8Result result{};
         std::lock_guard<MARAS::PapyrusDomainMutex> lock(MARAS::GetPapyrusMutex());
         ScopedMemoryMute muteMemories;
@@ -207,6 +207,7 @@ namespace MARAS::PapyrusInterface {
         auto& fc = FormCache::GetSingleton();
         const auto initSnap = State::WorldStore::GetSingleton().Snapshot();
         SavedS8State saved{};
+        saved.startedSandboxQuest = stopSandboxOnCleanup;
         if (initSnap && initSnap->settings) {
             saved.enablePlayerPolygamy = initSnap->settings->enablePlayerPolygamy;
             saved.simulateNoSkyrimNet = initSnap->settings->simulateNoSkyrimNet;
@@ -308,14 +309,14 @@ namespace MARAS::PapyrusInterface {
             /*sendEvent=*/false,
             /*moveParents=*/false);
 
-        // C. Unhoused vanilla non-0xFF step-child: Mila Valentia (0001A676) -> keeps native schedule (no 0x377 LinkedRef)
+        // C. Unhoused vanilla non-0xFF child: Mila Valentia (0001A676) under town couple Amren/Saffir -> keeps native schedule (no 0x377 LinkedRef)
         (void)lineage.RegisterChildActor(
             kMilaRefId,
-            kCarlottaRefId,
-            Foundation::kPlayerRefRawId,
+            kAmrenRefId,
+            kSaffirRefId,
             /*houseLocationID=*/0,
-            /*bioMotherID=*/kCarlottaRefId,
-            /*bioFatherID=*/0,
+            /*bioMotherID=*/kSaffirRefId,
+            /*bioFatherID=*/kAmrenRefId,
             /*syntheticID=*/0,
             static_cast<std::uint8_t>(Foundation::ChildStage::Child),
             /*explicitIsAdopted=*/std::nullopt,

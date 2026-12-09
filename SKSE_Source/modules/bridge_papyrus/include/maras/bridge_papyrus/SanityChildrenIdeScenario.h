@@ -22,6 +22,6 @@ namespace MARAS::PapyrusInterface {
     //     Patch 2 3-child prompt rotation without primary/sibling alias merging, Revert()/PostLoad idempotency,
     //     deterministic personality + Klimmek faction assignment, and aaHFChildren Spouse alias sync.
     // Restores pre-test settings and cleans up temporary dynamic test actors before returning.
-    Scenario8Result RunScenario8ChildrenAndIdeChecks();
+    Scenario8Result RunScenario8ChildrenAndIdeChecks(bool stopSandboxOnCleanup = false);
 
 }  // namespace MARAS::PapyrusInterface

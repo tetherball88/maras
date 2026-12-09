@@ -10,6 +10,7 @@
 #include "maras/app/MigrationDiagnosticsCoordinator.h"
 #include "maras/engine/ChildSpawnService.h"
 #include "maras/engine/EngineLogging.h"
+#include "maras/engine/FormCache.h"
 #include "maras/engine/TaskDispatcher.h"
 #include "maras/foundation/StrongIds.h"
 #include "maras/foundation/StringUtils.h"
@@ -19,6 +20,7 @@
 #include <array>
 #include <cstdint>
 #include <format>
+#include <functional>
 #include <mutex>
 #include <string>
 #include <string_view>
@@ -169,6 +171,102 @@ namespace MARAS::PapyrusInterface {
                 "Usage: maras_sanity <prep | s1 | s2 | s3 | s4_pre | s4_post | s5 | s6 | s7 | s8 | all_pre | dump [tag] | migration_test>");
         }
 
+        bool DispatchPapyrusSanityFunction(SessionEpoch expectedEpoch, std::string_view fnName, std::string_view step) {
+            auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+            if (!vm) {
+                MARAS_LOG_ERROR("[SanityConsoleCommand] VirtualMachine singleton unavailable for {}.{}()",
+                                kSanityScriptName,
+                                fnName);
+                PrintConsoleLine("MARAS Sanity ERROR: Papyrus VirtualMachine unavailable.");
+                return false;
+            }
+
+            auto* args = RE::MakeFunctionArguments();
+            RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> callback(
+                new SanityCallCallback(expectedEpoch, std::string(fnName)));
+
+            if (!vm->DispatchStaticCall(
+                    RE::BSFixedString(kSanityScriptName),
+                    RE::BSFixedString(fnName),
+                    args,
+                    callback)) {
+                MARAS_LOG_ERROR(
+                    "[SanityConsoleCommand] DispatchStaticCall({}.{}) failed — ensure Scripts/TTM_SanitySuite.pex is deployed",
+                    kSanityScriptName,
+                    fnName);
+                PrintConsoleLine(std::format(
+                    "MARAS Sanity ERROR: failed to dispatch {}.{}() (ensure Scripts/TTM_SanitySuite.pex is deployed).",
+                    kSanityScriptName,
+                    fnName));
+                return false;
+            }
+
+            MARAS_LOG_INFO("[SanityConsoleCommand] Dispatched {}.{}() via console step '{}'",
+                           kSanityScriptName,
+                           fnName,
+                           step);
+            return true;
+        }
+
+        class SanitySandboxStartSink final : public RE::BSTEventSink<RE::TESQuestStartStopEvent> {
+        public:
+            static SanitySandboxStartSink& GetSingleton() {
+                static SanitySandboxStartSink instance;
+                return instance;
+            }
+
+            void Arm(SessionEpoch epoch, RE::FormID questId, std::function<void()> action) {
+                std::lock_guard<std::mutex> lock(mutex_);
+                expectedEpoch_ = epoch;
+                targetQuestId_ = questId;
+                pendingAction_ = std::move(action);
+            }
+
+            std::function<void()> Disarm() {
+                std::lock_guard<std::mutex> lock(mutex_);
+                auto fn = std::move(pendingAction_);
+                pendingAction_ = nullptr;
+                targetQuestId_ = 0;
+                return fn;
+            }
+
+            RE::BSEventNotifyControl ProcessEvent(
+                const RE::TESQuestStartStopEvent* a_event,
+                RE::BSTEventSource<RE::TESQuestStartStopEvent>* /*a_eventSource*/) override {
+                if (!a_event || !a_event->started) {
+                    return RE::BSEventNotifyControl::kContinue;
+                }
+                std::function<void()> fn;
+                SessionEpoch epoch{ 0 };
+                {
+                    std::lock_guard<std::mutex> lock(mutex_);
+                    if (!pendingAction_ || a_event->formID != targetQuestId_) {
+                        return RE::BSEventNotifyControl::kContinue;
+                    }
+                    fn = std::move(pendingAction_);
+                    pendingAction_ = nullptr;
+                    targetQuestId_ = 0;
+                    epoch = expectedEpoch_;
+                }
+                if (!IsSessionEpochCurrent(epoch)) {
+                    return RE::BSEventNotifyControl::kContinue;
+                }
+                // NOTE: SKSE::TaskInterface drains while (!queue.empty()) on a single frame;
+                // enqueue at most ONE one-shot task here and NEVER re-queue from inside a task.
+                (void)AddEpochTask(epoch, "SanityConsoleCommand::OnSandboxQuestStarted", std::move(fn));
+                return RE::BSEventNotifyControl::kContinue;
+            }
+
+        private:
+            SanitySandboxStartSink() = default;
+            ~SanitySandboxStartSink() override = default;
+
+            std::mutex mutex_;
+            SessionEpoch expectedEpoch_{ 0 };
+            RE::FormID targetQuestId_{ 0 };
+            std::function<void()> pendingAction_{};
+        };
+
         bool ExecuteSanityConsoleCommand(
             const RE::SCRIPT_PARAMETER* a_paramInfo,
             RE::SCRIPT_FUNCTION::ScriptData* a_scriptData,
@@ -274,14 +372,40 @@ namespace MARAS::PapyrusInterface {
 
             if (Foundation::StringUtils::CaseInsensitiveEquals(step, "s8") ||
                 Foundation::StringUtils::CaseInsensitiveEquals(step, "scenario8")) {
-                const auto s8 = RunScenario8ChildrenAndIdeChecks();
-                if (s8.ok) {
-                    PrintConsoleLine(std::format(
-                        "MARAS Sanity: S8 children/persistence/IDE checks complete -> {}, {}, {}",
-                        s8.preGreetDumpPath, s8.activeDumpPath, s8.cleanupDumpPath));
-                } else {
-                    PrintConsoleLine("MARAS Sanity ERROR: S8 children/persistence/IDE checks failed to write dumps (check MARAS.log).");
+                auto* sandboxQ = FormCache::GetSingleton().GetChildrenSandboxQuest();
+                if (!sandboxQ || (sandboxQ->IsEnabled() && sandboxQ->IsRunning())) {
+                    const auto s8 = RunScenario8ChildrenAndIdeChecks(/*stopSandboxOnCleanup=*/false);
+                    if (s8.ok) {
+                        PrintConsoleLine(std::format(
+                            "MARAS Sanity: S8 children/persistence/IDE checks complete -> {}, {}, {}",
+                            s8.preGreetDumpPath, s8.activeDumpPath, s8.cleanupDumpPath));
+                    } else {
+                        PrintConsoleLine("MARAS Sanity ERROR: S8 children/persistence/IDE checks failed to write dumps (check MARAS.log).");
+                    }
+                    return true;
                 }
+
+                const SessionEpoch expectedEpoch = GetSessionEpoch();
+                SanitySandboxStartSink::GetSingleton().Arm(expectedEpoch, sandboxQ->GetFormID(), []() {
+                    const auto s8 = RunScenario8ChildrenAndIdeChecks(/*stopSandboxOnCleanup=*/true);
+                    if (s8.ok) {
+                        PrintConsoleLine(std::format(
+                            "MARAS Sanity: S8 children/persistence/IDE checks complete -> {}, {}, {}",
+                            s8.preGreetDumpPath, s8.activeDumpPath, s8.cleanupDumpPath));
+                        QueueHUDMessage("[MARAS Sanity] S8 children/persistence/IDE checks complete!");
+                    } else {
+                        PrintConsoleLine("MARAS Sanity ERROR: S8 children/persistence/IDE checks failed to write dumps (check MARAS.log).");
+                        QueueHUDMessage("[MARAS Sanity] S8 checks FAILED - check MARAS.log");
+                    }
+                });
+                if (!sandboxQ->Start()) {
+                    if (auto fallbackFn = SanitySandboxStartSink::GetSingleton().Disarm()) {
+                        fallbackFn();
+                    }
+                    return true;
+                }
+                PrintConsoleLine(
+                    "MARAS Sanity: starting TTM_ChildrenSandbox - close console (~) for 1s to complete S8 checks.");
                 return true;
             }
 
@@ -290,6 +414,39 @@ namespace MARAS::PapyrusInterface {
                 PrintConsoleLine(std::format("MARAS Sanity: unknown step '{}'.", step));
                 PrintUsage();
                 return true;
+            }
+
+            const SessionEpoch expectedEpoch = GetSessionEpoch();
+            if (fnName == "RunAllPreSave") {
+                auto* sandboxQ = FormCache::GetSingleton().GetChildrenSandboxQuest();
+                if (sandboxQ && (!sandboxQ->IsEnabled() || !sandboxQ->IsRunning())) {
+                    const std::string stepOwned(step);
+                    SanitySandboxStartSink::GetSingleton().Arm(
+                        expectedEpoch,
+                        sandboxQ->GetFormID(),
+                        [expectedEpoch, stepOwned]() {
+                            CleanupPreviousDynamicSanityChildren();
+                            const auto s6 = RunScenario6LifecycleChecks();
+                            if (!s6.ok) {
+                                PrintConsoleLine("MARAS Sanity ERROR: S6 lifecycle checks failed before RunAllPreSave (check MARAS.log).");
+                            }
+                            const auto s7 = RunScenario7PropertyChecks();
+                            if (!s7.ok) {
+                                PrintConsoleLine("MARAS Sanity ERROR: S7 property checks failed before RunAllPreSave (check MARAS.log).");
+                            }
+                            const auto s8 = RunScenario8ChildrenAndIdeChecks(/*stopSandboxOnCleanup=*/false);
+                            if (!s8.ok) {
+                                PrintConsoleLine("MARAS Sanity ERROR: S8 children/persistence/IDE checks failed before RunAllPreSave (check MARAS.log).");
+                            }
+                            (void)DispatchPapyrusSanityFunction(expectedEpoch, "RunAllPreSave", stepOwned);
+                        });
+                    if (sandboxQ->Start()) {
+                        PrintConsoleLine(
+                            "MARAS Sanity: starting TTM_ChildrenSandbox & queued S6-S8 + TTM_SanitySuite.RunAllPreSave() - close console (~) to execute.");
+                        return true;
+                    }
+                    (void)SanitySandboxStartSink::GetSingleton().Disarm();
+                }
             }
 
             if (fnName == "PrepEnvironment" || fnName == "RunAllPreSave") {
@@ -304,50 +461,18 @@ namespace MARAS::PapyrusInterface {
                 if (!s7.ok) {
                     PrintConsoleLine("MARAS Sanity ERROR: S7 property checks failed before RunAllPreSave (check MARAS.log).");
                 }
-                const auto s8 = RunScenario8ChildrenAndIdeChecks();
+                const auto s8 = RunScenario8ChildrenAndIdeChecks(/*stopSandboxOnCleanup=*/false);
                 if (!s8.ok) {
                     PrintConsoleLine("MARAS Sanity ERROR: S8 children/persistence/IDE checks failed before RunAllPreSave (check MARAS.log).");
                 }
             }
 
-            auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
-            if (!vm) {
-                MARAS_LOG_ERROR("[SanityConsoleCommand] VirtualMachine singleton unavailable for {}.{}()",
-                                kSanityScriptName,
-                                fnName);
-                PrintConsoleLine("MARAS Sanity ERROR: Papyrus VirtualMachine unavailable.");
-                return true;
-            }
-
-            const SessionEpoch expectedEpoch = GetSessionEpoch();
-            auto* args = RE::MakeFunctionArguments();
-            RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> callback(
-                new SanityCallCallback(expectedEpoch, std::string(fnName)));
-
-            if (!vm->DispatchStaticCall(
-                    RE::BSFixedString(kSanityScriptName),
-                    RE::BSFixedString(fnName),
-                    args,
-                    callback)) {
-                MARAS_LOG_ERROR(
-                    "[SanityConsoleCommand] DispatchStaticCall({}.{}) failed — ensure Scripts/TTM_SanitySuite.pex is deployed",
-                    kSanityScriptName,
-                    fnName);
+            if (DispatchPapyrusSanityFunction(expectedEpoch, fnName, step)) {
                 PrintConsoleLine(std::format(
-                    "MARAS Sanity ERROR: failed to dispatch {}.{}() (ensure Scripts/TTM_SanitySuite.pex is deployed).",
+                    "MARAS Sanity: queued {}.{}() - close console (~) to let Papyrus execute.",
                     kSanityScriptName,
                     fnName));
-                return true;
             }
-
-            MARAS_LOG_INFO("[SanityConsoleCommand] Dispatched {}.{}() via console step '{}'",
-                           kSanityScriptName,
-                           fnName,
-                           step);
-            PrintConsoleLine(std::format(
-                "MARAS Sanity: queued {}.{}() - close console (~) to let Papyrus execute.",
-                kSanityScriptName,
-                fnName));
             return true;
         }
 
@@ -389,6 +514,10 @@ namespace MARAS::PapyrusInterface {
         cmd->conditionFunction = nullptr;
         cmd->editorFilter = false;
         cmd->invalidatesCellList = false;
+
+        if (auto* eventHolder = RE::ScriptEventSourceHolder::GetSingleton()) {
+            eventHolder->AddEventSink<RE::TESQuestStartStopEvent>(&SanitySandboxStartSink::GetSingleton());
+        }
 
         s_registered = true;
         MARAS_LOG_INFO("[SanityConsoleCommand] Registered console command 'maras_sanity' ('msanity') on slot '{}'",

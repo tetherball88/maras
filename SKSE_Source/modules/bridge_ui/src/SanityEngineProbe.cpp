@@ -188,17 +188,31 @@ namespace MARAS::Bridge::Ui {
             };
         }
 
-        [[nodiscard]] bool IsPlayerHouseholdChildFaction(RE::TESFaction* faction) {
+        [[nodiscard]] bool IsPlayerHouseholdChildFaction(const RE::Actor* actor, RE::TESFaction* faction) {
             if (!faction) {
                 return false;
             }
             auto& fc = MARAS::FormCache::GetSingleton();
-            return faction == fc.GetPlayerChildFaction() ||
-                   faction == fc.GetBYOHRelationshipAdoptionChildOwnedFaction() ||
-                   faction == fc.GetBYOHRelationshipAdoptionFaction() ||
-                   faction == fc.GetPlayerFaction() ||
-                   faction == fc.GetBYOHRelationshipAdoptableFaction() ||
-                   faction == fc.GetPlayerChildBothParentsFaction();
+            if (faction == fc.GetPlayerChildFaction() ||
+                faction == fc.GetBYOHRelationshipAdoptionChildOwnedFaction() ||
+                faction == fc.GetBYOHRelationshipAdoptionFaction() ||
+                faction == fc.GetPlayerFaction() ||
+                faction == fc.GetBYOHRelationshipAdoptableFaction() ||
+                faction == fc.GetPlayerChildBothParentsFaction()) {
+                return true;
+            }
+            for (auto* ideFac : fc.GetIdeHearthfirePersonalityFactions()) {
+                if (ideFac && faction == ideFac) {
+                    return true;
+                }
+            }
+            if (faction == fc.GetIvarsteadKlimmekHouseFaction() &&
+                actor != nullptr &&
+                fc.GetIdeHearthfirePensiveFaction() != nullptr &&
+                actor->IsInFaction(fc.GetIdeHearthfirePensiveFaction())) {
+                return true;
+            }
+            return false;
         }
 
         [[nodiscard]] std::size_t CountNonHouseholdFactions(RE::Actor* actor) {
@@ -208,14 +222,14 @@ namespace MARAS::Bridge::Ui {
             std::unordered_map<RE::TESFaction*, std::int8_t> effectiveFactions;
             if (auto* base = actor->GetActorBase()) {
                 for (const auto& fData : base->factions) {
-                    if (fData.faction && !IsPlayerHouseholdChildFaction(fData.faction)) {
+                    if (fData.faction && !IsPlayerHouseholdChildFaction(actor, fData.faction)) {
                         effectiveFactions[fData.faction] = fData.rank;
                     }
                 }
             }
             if (auto* extra = actor->extraList.GetByType<RE::ExtraFactionChanges>()) {
                 for (const auto& fData : extra->factionChanges) {
-                    if (fData.faction && !IsPlayerHouseholdChildFaction(fData.faction)) {
+                    if (fData.faction && !IsPlayerHouseholdChildFaction(actor, fData.faction)) {
                         if (fData.rank < 0) {
                             effectiveFactions.erase(fData.faction);
                         } else {
