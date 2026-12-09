@@ -1,3 +1,4 @@
+#include "maras/bridge_papyrus/SanityChildrenIdeScenario.h"
 #include "maras/bridge_papyrus/SanityConsoleCommand.h"
 #include "maras/bridge_papyrus/SanityLifecycleScenario.h"
 #include "maras/bridge_papyrus/SanityPropertyScenario.h"
@@ -102,7 +103,9 @@ namespace MARAS::PapyrusInterface {
             }
             std::vector<RE::FormID> toRemove;
             for (const auto& [cid, rec] : snap->lineage->AllChildren()) {
-                if (rec.name == "SanityAdultFF" || rec.name == "SanityOrphanFF" || rec.name == "SanityTrainee") {
+                if (rec.name == "SanityAdultFF" || rec.name == "SanityOrphanFF" || rec.name == "SanityTrainee" ||
+                    rec.name == "SanityBornFF" || rec.name == "SanityFollowFF" ||
+                    rec.name == "SanityUnpersistedFollowFF" || rec.name == "SanityThirdKidFF") {
                     toRemove.push_back(cid.raw());
                 }
             }
@@ -163,7 +166,7 @@ namespace MARAS::PapyrusInterface {
 
         void PrintUsage() {
             PrintConsoleLine(
-                "Usage: maras_sanity <prep | s1 | s2 | s3 | s4_pre | s4_post | s5 | s6 | s7 | all_pre | dump [tag] | migration_test>");
+                "Usage: maras_sanity <prep | s1 | s2 | s3 | s4_pre | s4_post | s5 | s6 | s7 | s8 | all_pre | dump [tag] | migration_test>");
         }
 
         bool ExecuteSanityConsoleCommand(
@@ -269,6 +272,19 @@ namespace MARAS::PapyrusInterface {
                 return true;
             }
 
+            if (Foundation::StringUtils::CaseInsensitiveEquals(step, "s8") ||
+                Foundation::StringUtils::CaseInsensitiveEquals(step, "scenario8")) {
+                const auto s8 = RunScenario8ChildrenAndIdeChecks();
+                if (s8.ok) {
+                    PrintConsoleLine(std::format(
+                        "MARAS Sanity: S8 children/persistence/IDE checks complete -> {}, {}, {}",
+                        s8.preGreetDumpPath, s8.activeDumpPath, s8.cleanupDumpPath));
+                } else {
+                    PrintConsoleLine("MARAS Sanity ERROR: S8 children/persistence/IDE checks failed to write dumps (check MARAS.log).");
+                }
+                return true;
+            }
+
             const std::string_view fnName = ResolveSanityFunctionName(step);
             if (fnName.empty()) {
                 PrintConsoleLine(std::format("MARAS Sanity: unknown step '{}'.", step));
@@ -287,6 +303,10 @@ namespace MARAS::PapyrusInterface {
                 const auto s7 = RunScenario7PropertyChecks();
                 if (!s7.ok) {
                     PrintConsoleLine("MARAS Sanity ERROR: S7 property checks failed before RunAllPreSave (check MARAS.log).");
+                }
+                const auto s8 = RunScenario8ChildrenAndIdeChecks();
+                if (!s8.ok) {
+                    PrintConsoleLine("MARAS Sanity ERROR: S8 children/persistence/IDE checks failed before RunAllPreSave (check MARAS.log).");
                 }
             }
 
@@ -356,13 +376,13 @@ namespace MARAS::PapyrusInterface {
         }
 
         static RE::SCRIPT_PARAMETER s_params[] = {
-            { "Step (prep|s1|s2|s3|s4_pre|s4_post|s5|s6|s7|all_pre|dump)", RE::SCRIPT_PARAM_TYPE::kChar, true },
+            { "Step (prep|s1|s2|s3|s4_pre|s4_post|s5|s6|s7|s8|all_pre|dump)", RE::SCRIPT_PARAM_TYPE::kChar, true },
             { "Tag (optional, for dump)", RE::SCRIPT_PARAM_TYPE::kChar, true },
         };
 
         cmd->functionName = "maras_sanity";
         cmd->shortName = "msanity";
-        cmd->helpString = "maras_sanity <prep|s1|s2|s3|s4_pre|s4_post|s5|s6|s7|all_pre|dump> [tag]";
+        cmd->helpString = "maras_sanity <prep|s1|s2|s3|s4_pre|s4_post|s5|s6|s7|s8|all_pre|dump> [tag]";
         cmd->referenceFunction = false;
         cmd->SetParameters(s_params);
         cmd->executeFunction = &ExecuteSanityConsoleCommand;

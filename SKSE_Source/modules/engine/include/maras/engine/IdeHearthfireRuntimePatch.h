@@ -18,6 +18,31 @@ namespace MARAS::Engine {
         std::vector<std::string> details{};
     };
 
+    struct IdeHearthfireBranchProbe {
+        std::uint32_t originalChildSlot{ 0 };
+        std::uint32_t activeSandboxAliasId{ 0 };
+        std::string lastAppliedPrompt{};
+        std::size_t slotBindingCount{ 0 };
+        std::size_t distinctSlotCount{ 0 };
+        std::size_t distinctBoundAliasCount{ 0 };
+        bool audioVerified{ false };
+        bool rolledBack{ false };
+    };
+
+    struct IdeHearthfireSanityProbe {
+        bool modLoaded{ false };
+        bool patchActive{ false };
+        std::size_t warningCount{ 0 };
+        float playerChildCountGlobalValue{ -1.0f };
+        std::size_t ideQuestCount{ 0 };
+        std::size_t ideOwnedTopicCount{ 0 };
+        std::size_t patch1ScannedInfoCount{ 0 };
+        std::size_t reparentedBranchCount{ 0 };
+        std::size_t patchedBranchInfoCount{ 0 };
+        std::size_t rotationCursor{ 0 };
+        std::vector<IdeHearthfireBranchProbe> branches{};
+    };
+
     /**
      * Future-update-safe in-memory runtime patcher for IDE Hearthfire.esp.
      *
@@ -64,6 +89,7 @@ namespace MARAS::Engine {
             std::lock_guard lock(mutex_);
             return warnings_;
         }
+        [[nodiscard]] IdeHearthfireSanityProbe GetSanityProbe() const;
 
     private:
         struct ChildSlotConditionBinding {

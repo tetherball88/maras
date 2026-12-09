@@ -1,5 +1,6 @@
 #include "maras/bridge_ui/SanityEngineProbe.h"
 
+#include "maras/domain/household/TemporaryActorPersistenceRules.h"
 #include "maras/engine/BedOwnershipReconciler.h"
 #include "maras/engine/BonusesConfigLoader.h"
 #include "maras/engine/ChildVisualReconciler.h"
@@ -7,8 +8,11 @@
 #include "maras/engine/DeferredActorResolver.h"
 #include "maras/engine/FormCache.h"
 #include "maras/engine/FormUtils.h"
+#include "maras/engine/IdeHearthfireRuntimePatch.h"
 #include "maras/engine/PackageReconciler.h"
 #include "maras/engine/SpatialWorldIndex.h"
+#include "maras/engine/TemporaryActorPersistence.h"
+#include "maras/foundation/StringUtils.h"
 #include "maras/foundation/StrongIds.h"
 #include "maras/state/WorldStore.h"
 
@@ -69,11 +73,15 @@ namespace MARAS::Bridge::Ui {
             return 4 - static_cast<std::int32_t>(rel->level.underlying());
         }
 
+        [[nodiscard]] bool IsQuestEnabledAndRunning(const RE::TESQuest* quest) noexcept {
+            return quest != nullptr && quest->IsEnabled() && quest->IsRunning();
+        }
+
         [[nodiscard]] nlohmann::json BuildMarriageQuestProbe(RE::FormID questId) {
             nlohmann::json q = nlohmann::json::object();
             auto* quest = RE::TESForm::LookupByID<RE::TESQuest>(questId);
             q["formPresent"] = (quest != nullptr);
-            q["isRunning"] = quest ? quest->IsRunning() : false;
+            q["isRunning"] = IsQuestEnabledAndRunning(quest);
             q["stage"] = quest ? static_cast<std::int32_t>(quest->GetCurrentStageID()) : -1;
 
             std::string loveInterestHex;
@@ -135,8 +143,9 @@ namespace MARAS::Bridge::Ui {
             nlohmann::json sandboxQ = nlohmann::json::object();
             auto* quest = fc.GetChildrenSandboxQuest();
             sandboxQ["formPresent"] = (quest != nullptr);
-            sandboxQ["isRunning"] = (quest != nullptr && quest->IsRunning());
+            sandboxQ["isRunning"] = IsQuestEnabledAndRunning(quest);
             nlohmann::json filledAliases = nlohmann::json::array();
+            nlohmann::json filledChildSlots = nlohmann::json::array();
             if (quest) {
                 constexpr std::array<std::pair<std::uint32_t, const char*>, 7> kCustomAliasIds{{
                     { 12u, "DollMarker" },
@@ -153,8 +162,21 @@ namespace MARAS::Bridge::Ui {
                         filledAliases.push_back(aliasName);
                     }
                 }
+                for (std::uint32_t slot = 1u; slot <= 20u; ++slot) {
+                    const std::string slotName = std::format("Child{:03}", slot);
+                    for (const auto* alias : quest->aliases) {
+                        if (alias && alias->aliasName.c_str() &&
+                            MARAS::Foundation::StringUtils::CaseInsensitiveEquals(alias->aliasName.c_str(), slotName)) {
+                            if (const auto refPtr = quest->GetAliasedRef(alias->aliasID); refPtr.get() != nullptr) {
+                                filledChildSlots.push_back(FormatHex(refPtr.get()->GetFormID()));
+                            }
+                            break;
+                        }
+                    }
+                }
             }
             sandboxQ["filledCustomAliases"] = std::move(filledAliases);
+            sandboxQ["filledChildSlotActors"] = std::move(filledChildSlots);
 
             return {
                 { "cityOutingKeywordPresent", fc.GetCityOutingKeyword() != nullptr },
@@ -338,6 +360,9 @@ namespace MARAS::Bridge::Ui {
             auto* linkedSandboxRef = (actor && fc.GetHomeSandboxKeyword())
                 ? actor->extraList.GetLinkedRef(fc.GetHomeSandboxKeyword())
                 : nullptr;
+            auto* linkedChildFollowRef = (actor && fc.GetChildSandboxAroundParentKeyword())
+                ? actor->extraList.GetLinkedRef(fc.GetChildSandboxAroundParentKeyword())
+                : nullptr;
             auto* linkedCityOutingRef = (actor && fc.GetCityOutingKeyword())
                 ? actor->extraList.GetLinkedRef(fc.GetCityOutingKeyword())
                 : nullptr;
@@ -441,14 +466,40 @@ namespace MARAS::Bridge::Ui {
             j["variable07"] = avOwner ? RoundProbeFloat(avOwner->GetActorValue(RE::ActorValue::kVariable07)) : 0.0;
             j["scale"] = actor ? RoundProbeFloat(actor->GetScale()) : 1.0;
 
+            bool hasIdePersonalityFac = false;
+            if (actor) {
+                for (auto* fac : fc.GetIdeHearthfirePersonalityFactions()) {
+                    if (fac && actor->IsInFaction(fac)) {
+                        hasIdePersonalityFac = true;
+                        break;
+                    }
+                }
+            }
+            const bool inIdePensive =
+                (actor != nullptr && fc.GetIdeHearthfirePensiveFaction() != nullptr &&
+                 actor->IsInFaction(fc.GetIdeHearthfirePensiveFaction()));
+            const bool inKlimmek =
+                (actor != nullptr && fc.GetIvarsteadKlimmekHouseFaction() != nullptr &&
+                 actor->IsInFaction(fc.GetIvarsteadKlimmekHouseFaction()));
+
+            j["isPersistent"] = actor ? actor->IsPersistent() : false;
+            j["hasPromotedRefExtra"] = actor ? actor->extraList.HasType(RE::ExtraDataType::kPromotedRef) : false;
+            j["needsTemporaryPersistence"] = actor ? MARAS::Engine::NeedsTemporaryPersistence(actor, false) : false;
+            j["currentPackageHex"] =
+                (actor && actor->GetCurrentPackage()) ? FormatHex(actor->GetCurrentPackage()->GetFormID()) : "";
+
             j["homeMarkerHex"] = FormatHex(storedMarkerId);
             j["homeMarkerResolved"] = (markerRef != nullptr && !markerRef->IsDeleted());
             j["homeMarkerIsDynamic"] = ((storedMarkerId >> 24) == 0xFFu);
             j["linkedHomeSandboxRefHex"] = linkedSandboxRef ? FormatHex(linkedSandboxRef->GetFormID()) : "";
+            j["linkedChildFollowRefHex"] = linkedChildFollowRef ? FormatHex(linkedChildFollowRef->GetFormID()) : "";
             j["commuteRegistered"] = pkgReconciler.IsCommuteRegistered(rawId);
             j["cityOutingMarkerHex"] = FormatHex(cityOutingMarkerId);
             j["linkedCityOutingRefHex"] = linkedCityOutingRef ? FormatHex(linkedCityOutingRef->GetFormID()) : "";
             j["housedMerchantFactionCount"] = CountActiveHousedMerchantFactions(actor);
+            j["hasIdePersonalityFaction"] = hasIdePersonalityFac;
+            j["inIdePensiveFaction"] = inIdePensive;
+            j["inKlimmekHouseFaction"] = inKlimmek;
 
             j["actorBaseHex"] = base ? FormatHex(base->GetFormID()) : "";
             j["originalAdultBaseHex"] = origAdultBase ? FormatHex(origAdultBase->GetFormID()) : "";
@@ -557,7 +608,10 @@ namespace MARAS::Bridge::Ui {
             0x0001B11C,  // Niranye
             0x0001A675,  // Carlotta Valentia
             0x0001A671,  // Mikael
-            0x0001A66D   // Arcadia (native Whiterun merchant for S7 CommuteOffWork check)
+            0x0001A66D,  // Arcadia (native Whiterun merchant for S7 CommuteOffWork check)
+            0x0001A676,  // Mila Valentia (S8 vanilla step-child native schedule check)
+            0x0001A66A,  // Amren (S8 persistent NPC parent / vanilla NPC couple check)
+            0x0001A66C   // Saffir (S8 vanilla NPC couple exclusion check)
         };
         if (snap && snap->actors) {
             for (const auto& [refId, prof] : snap->actors->AllProfiles()) {
@@ -620,6 +674,98 @@ namespace MARAS::Bridge::Ui {
 
         // 7. Property System, City POIs & Custom Child Sandbox Quest Probes
         root["propertySystem"] = BuildPropertySystemProbe();
+
+        // 8. Temporary Actor Persistence, Children Welcome-Home Pacing & IDE Hearthfire Runtime Patch Probes
+        {
+            nlohmann::json tempPersist = nlohmann::json::object();
+            nlohmann::json eligibleHexes = nlohmann::json::array();
+            if (snap) {
+                for (const std::uint32_t id : MARAS::Domain::Household::CollectTrackedPhysicalActorIds(*snap)) {
+                    if (view.IsOmniscient() || IsActorVisibleInProbe(id, view, *snap, visibleChildren)) {
+                        eligibleHexes.push_back(FormatHex(id));
+                    }
+                }
+            }
+            tempPersist["eligibleTrackedIds"] = std::move(eligibleHexes);
+            tempPersist["nonPlayerFollowPackagePresent"] = (fc.GetChildrenNonPlayerFollowParentPackage() != nullptr);
+            tempPersist["nonPlayerFollowKeywordPresent"] = (fc.GetChildSandboxAroundParentKeyword() != nullptr);
+            root["temporaryPersistence"] = std::move(tempPersist);
+
+            nlohmann::json childrenSys = nlohmann::json::object();
+            nlohmann::json newlyAdoptedHexes = nlohmann::json::array();
+            nlohmann::json welcomeCooldowns = nlohmann::json::object();
+            if (snap && snap->household) {
+                childrenSys["childChestIntroduced"] = snap->household->IsChildChestIntroduced();
+                childrenSys["poorCounter"] = snap->household->GetPoorCounter();
+                childrenSys["nameCallingUsedLast"] = snap->household->IsNameCallingUsedLast();
+                childrenSys["lastGenericForcegreetEvent"] = snap->household->GetLastGenericForcegreetEvent();
+
+                std::vector<RE::FormID> newlyAdoptedIds;
+                for (const auto& [cid, st] : snap->household->AllChildStates()) {
+                    if (st.isNewlyAdopted && !cid.IsNull() && !cid.IsSynthetic() &&
+                        (view.IsOmniscient() || view.IsChildVisible(cid))) {
+                        newlyAdoptedIds.push_back(cid.raw());
+                    }
+                }
+                std::sort(newlyAdoptedIds.begin(), newlyAdoptedIds.end());
+                for (const RE::FormID id : newlyAdoptedIds) {
+                    newlyAdoptedHexes.push_back(FormatHex(id));
+                }
+                for (const auto& house : snap->household->AllHouses()) {
+                    if (const auto lastDay = snap->household->GetLastWelcomeHomeDay(house.houseId); lastDay.has_value()) {
+                        welcomeCooldowns[FormatHex(house.houseId.raw())] = RoundProbeFloat(*lastDay);
+                    }
+                }
+            }
+            childrenSys["newlyAdoptedChildren"] = std::move(newlyAdoptedHexes);
+            childrenSys["welcomeHomeLastDayByHouse"] = std::move(welcomeCooldowns);
+            root["childrenSystem"] = std::move(childrenSys);
+
+            const auto ideProbe = MARAS::Engine::IdeHearthfireRuntimePatch::GetSingleton().GetSanityProbe();
+            nlohmann::json ideJson = nlohmann::json::object();
+            ideJson["modLoaded"] = ideProbe.modLoaded;
+            ideJson["patchActive"] = ideProbe.patchActive;
+            ideJson["warningCount"] = ideProbe.warningCount;
+            ideJson["playerChildCountGlobalValue"] = RoundProbeFloat(ideProbe.playerChildCountGlobalValue);
+            ideJson["ideQuestCount"] = ideProbe.ideQuestCount;
+            ideJson["ideOwnedTopicCount"] = ideProbe.ideOwnedTopicCount;
+            ideJson["patch1ScannedInfoCount"] = ideProbe.patch1ScannedInfoCount;
+            ideJson["reparentedBranchCount"] = ideProbe.reparentedBranchCount;
+            ideJson["patchedBranchInfoCount"] = ideProbe.patchedBranchInfoCount;
+            ideJson["rotationCursor"] = ideProbe.rotationCursor;
+
+            nlohmann::json branchArr = nlohmann::json::array();
+            for (const auto& br : ideProbe.branches) {
+                branchArr.push_back({
+                    { "originalChildSlot", br.originalChildSlot },
+                    { "activeSandboxAliasId", br.activeSandboxAliasId },
+                    { "lastAppliedPrompt", br.lastAppliedPrompt },
+                    { "slotBindingCount", br.slotBindingCount },
+                    { "distinctSlotCount", br.distinctSlotCount },
+                    { "distinctBoundAliasCount", br.distinctBoundAliasCount },
+                    { "audioVerified", br.audioVerified },
+                    { "rolledBack", br.rolledBack }
+                });
+            }
+            ideJson["branches"] = std::move(branchArr);
+
+            auto* ideChildrenQ = fc.GetIdeHearthfireChildrenQuest();
+            std::string ideSpouseHex;
+            if (ideChildrenQ) {
+                for (const auto* alias : ideChildrenQ->aliases) {
+                    if (alias && alias->aliasName.c_str() &&
+                        MARAS::Foundation::StringUtils::CaseInsensitiveEquals(alias->aliasName.c_str(), "Spouse")) {
+                        if (const auto refPtr = ideChildrenQ->GetAliasedRef(alias->aliasID); refPtr.get() != nullptr) {
+                            ideSpouseHex = FormatHex(refPtr.get()->GetFormID());
+                        }
+                        break;
+                    }
+                }
+            }
+            ideJson["childrenQuestRunning"] = IsQuestEnabledAndRunning(ideChildrenQ);
+            ideJson["childrenQuestSpouseHex"] = std::move(ideSpouseHex);
+            root["ideHearthfire"] = std::move(ideJson);
+        }
 
         return root;
     }

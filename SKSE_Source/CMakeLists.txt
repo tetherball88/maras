@@ -329,6 +329,7 @@ add_library(maras_bridge_papyrus OBJECT
     modules/bridge_papyrus/src/PapyrusRelationship.cpp
     modules/bridge_papyrus/src/PapyrusSettings.cpp
     modules/bridge_papyrus/src/PapyrusSkyrimNet.cpp
+    modules/bridge_papyrus/src/SanityChildrenIdeScenario.cpp
     modules/bridge_papyrus/src/SanityConsoleCommand.cpp
     modules/bridge_papyrus/src/SanityLifecycleScenario.cpp
     modules/bridge_papyrus/src/SanityPropertyScenario.cpp

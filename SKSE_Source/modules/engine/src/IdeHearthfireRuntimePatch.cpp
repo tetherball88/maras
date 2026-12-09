@@ -1261,4 +1261,54 @@ namespace MARAS::Engine {
         // remapping onto already-patched MARAS alias IDs.
     }
 
+    IdeHearthfireSanityProbe IdeHearthfireRuntimePatch::GetSanityProbe() const {
+        IdeHearthfireSanityProbe probe{};
+        probe.modLoaded = FormCache::GetSingleton().HasIdeHearthfire();
+        probe.patchActive = active_;
+        {
+            std::lock_guard lock(mutex_);
+            for (const auto& w : warnings_) {
+                probe.warningCount += w.details.size();
+            }
+        }
+        if (!active_) {
+            return probe;
+        }
+
+        probe.playerChildCountGlobalValue = playerChildCountGlobal_ ? playerChildCountGlobal_->value : -1.0f;
+        probe.ideQuestCount = ideQuestIds_.size();
+        probe.ideOwnedTopicCount = ideOwnedTopics_.size();
+        probe.patch1ScannedInfoCount = patch1ScannedInfoHeads_.size();
+        probe.patchedBranchInfoCount = patchedInfoHeads_.size();
+        probe.rotationCursor = childRotationCursor_;
+
+        for (const auto& rec : reparentedBranches_) {
+            if (!rec.rolledBack) {
+                ++probe.reparentedBranchCount;
+            }
+            std::unordered_set<std::uint32_t> distinctSlots;
+            std::unordered_set<std::uint32_t> distinctAliases;
+            std::size_t validBindings = 0;
+            for (const auto& b : rec.slotConditionBindings) {
+                if (!b.item) {
+                    continue;
+                }
+                ++validBindings;
+                distinctSlots.insert(b.originalByohSlot);
+                distinctAliases.insert(b.item->data.dataID);
+            }
+            probe.branches.push_back(IdeHearthfireBranchProbe{
+                .originalChildSlot = rec.originalChildSlot,
+                .activeSandboxAliasId = rec.activeSandboxAliasId,
+                .lastAppliedPrompt = rec.lastAppliedPrompt,
+                .slotBindingCount = validBindings,
+                .distinctSlotCount = distinctSlots.size(),
+                .distinctBoundAliasCount = distinctAliases.size(),
+                .audioVerified = rec.audioVerified,
+                .rolledBack = rec.rolledBack
+            });
+        }
+        return probe;
+    }
+
 }  // namespace MARAS::Engine
