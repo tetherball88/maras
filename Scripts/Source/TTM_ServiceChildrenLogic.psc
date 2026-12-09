@@ -606,11 +606,7 @@ Function ReadyForcegreetEvent(Location currentLoc)
 		elseif (eventNumber == 17)
 			Actor ideChild1 = MARAS.GetJsonActor(planJson, "sceneChild1")
 			Actor ideChild2 = MARAS.GetJsonActor(planJson, "sceneChild2")
-			int ideSceneId = MARAS.GetJsonInt(planJson, "ideStarterSceneId", 0)
-			Scene ideStarterScene = None
-			if (ideSceneId != 0)
-				ideStarterScene = Game.GetForm(ideSceneId) as Scene
-			endif
+			Scene ideStarterScene = MARAS.GetJsonForm(planJson, "ideStarterSceneId") as Scene
 			if (ideStarterScene == None)
 				ideStarterScene = Game.GetFormFromFile(0x00090E, "IDE Hearthfire.esp") as Scene
 			endif

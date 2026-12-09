@@ -523,6 +523,7 @@ namespace MARAS::App {
             AssignOrUpdateDestination(tenantFormID, false);
         }
         GlobalVarReconciler::GetSingleton().ReconcileGlobals();
+        Engine::NotifyTrackedActorSetShrank();
 
         MARAS_LOG_INFO(
             "HouseholdUseCases::RemoveTenantFromPlayerHouse: removed tenant {:08X} from house {:08X}",

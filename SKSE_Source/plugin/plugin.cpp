@@ -65,6 +65,7 @@
 #include "maras/engine/SleepEventSink.h"
 #include "maras/engine/SpatialWorldIndex.h"
 #include "maras/engine/TaskDispatcher.h"
+#include "maras/engine/TemporaryActorPersistence.h"
 #include "maras/engine/TrainingCatalogLoader.h"
 #include "maras/state/SessionEpoch.h"
 #include "maras/state/WorldStore.h"
@@ -493,6 +494,7 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse) {
                         MARAS::DialogueEventSink::GetSingleton()->Revert();
                         MARAS::Engine::DawnguardVampireSpousePatch::GetSingleton().Revert();
                         MARAS::Engine::IdeHearthfireRuntimePatch::GetSingleton().Revert();
+                        MARAS::Engine::RevertTemporaryActorPersistence();
                         MARAS::GiftMenuEventSink::GetSingleton()->Revert();
                         MARAS::FertilityNamingMenuSink::GetSingleton()->Revert();
                         MARAS::PlayerMiscStatsTracker::GetSingleton()->Revert();

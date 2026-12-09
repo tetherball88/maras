@@ -3,6 +3,7 @@
 #include "maras/domain/household/TemporaryActorPersistenceRules.h"
 #include "maras/engine/EngineLogging.h"
 #include "maras/engine/FormCache.h"
+#include "maras/engine/PackageReconciler.h"
 #include "maras/engine/TaskDispatcher.h"
 #include "maras/foundation/StringUtils.h"
 #include "maras/foundation/StrongIds.h"
@@ -11,6 +12,7 @@
 
 #include <algorithm>
 #include <format>
+#include <mutex>
 #include <string>
 #include <unordered_set>
 
@@ -21,6 +23,14 @@ namespace MARAS::Engine {
         constexpr const char* kSyncPersistedActorsEvent = "maras_sync_persisted_actors";
 
         constexpr RE::FormID kPapyrusPersistenceFormId = 0x0000028Au;
+
+        std::mutex g_syncedIdsMutex;
+        std::unordered_set<RE::FormID> g_lastSyncedPersistedIds;
+
+        [[nodiscard]] bool IsAlreadyInLastSyncedSet(RE::FormID actorId) noexcept {
+            std::lock_guard lock(g_syncedIdsMutex);
+            return g_lastSyncedPersistedIds.contains(actorId);
+        }
 
         [[nodiscard]] bool IsTransientMarasOrVanillaLifecycleOwner(const RE::TESForm* owner) noexcept {
             if (!owner) {
@@ -119,6 +129,9 @@ namespace MARAS::Engine {
         const auto trackedIds = Domain::Household::CollectTrackedPhysicalActorIds(snap);
         std::vector<RE::Actor*> result;
         result.reserve((std::min)(currentIds.size() + 4u, Domain::Household::kMaxPapyrusPersistedActors));
+        std::unordered_set<RE::FormID> nextSyncedIds;
+        nextSyncedIds.reserve(result.capacity());
+        std::vector<std::uint32_t> newlyPromotedIds;
         std::size_t truncatedCount = 0u;
 
         for (const RE::FormID id : trackedIds) {
@@ -133,7 +146,16 @@ namespace MARAS::Engine {
                     continue;
                 }
                 result.push_back(actor);
+                nextSyncedIds.insert(id);
+                if (!alreadyPersisted) {
+                    newlyPromotedIds.push_back(id);
+                }
             }
+        }
+
+        {
+            std::lock_guard lock(g_syncedIdsMutex);
+            g_lastSyncedPersistedIds = std::move(nextSyncedIds);
         }
 
         if (truncatedCount > 0u) {
@@ -146,6 +168,21 @@ namespace MARAS::Engine {
             MARAS_LOG_DEBUG(
                 "[TempPersist] Synced Papyrus temporary-actor persistence list: {} -> {} actor(s)",
                 currentIds.size(), result.size());
+        }
+
+        if (!newlyPromotedIds.empty()) {
+            auto dependentChildren =
+                Domain::Household::CollectDependentDynamicFollowChildren(snap, newlyPromotedIds);
+            if (!dependentChildren.empty()) {
+                MARAS::AddCurrentEpochTask(
+                    "TempPersist::ReconcilePromotedParentChildren",
+                    [children = std::move(dependentChildren)]() {
+                        std::lock_guard lock(MARAS::GetPapyrusMutex());
+                        for (const RE::FormID cid : children) {
+                            PackageReconciler::GetSingleton().ReconcileActor(cid);
+                        }
+                    });
+            }
         }
         return result;
     }
@@ -161,6 +198,9 @@ namespace MARAS::Engine {
             return;
         }
         const bool isPersistent = actor->IsPersistent();
+        if (isPersistent && IsAlreadyInLastSyncedSet(actorId)) {
+            return;
+        }
         const bool hasPromotedExtra = actor->extraList.HasType(RE::ExtraDataType::kPromotedRef);
         const char* actorName = actor->GetDisplayFullName() ? actor->GetDisplayFullName() : "";
         if (!NeedsTemporaryPersistence(actor, /*alreadyPersisted=*/false)) {
@@ -179,6 +219,11 @@ namespace MARAS::Engine {
 
     void NotifyTrackedActorSetShrank() {
         EmitModCallbackEvent(kSyncPersistedActorsEvent, "", 0.0f, nullptr);
+    }
+
+    void RevertTemporaryActorPersistence() noexcept {
+        std::lock_guard lock(g_syncedIdsMutex);
+        g_lastSyncedPersistedIds.clear();
     }
 
 }  // namespace MARAS::Engine

@@ -249,7 +249,7 @@ namespace MARAS::App {
         result["sceneChild2"] = FormatHexChildId(plan.sceneChild2);
         if (plan.eventNumber == 17) {
             if (auto* starterScene = FormCache::GetSingleton().GetIdeHearthfireStarterScene()) {
-                result["ideStarterSceneId"] = static_cast<std::int32_t>(starterScene->GetFormID());
+                result["ideStarterSceneId"] = std::format("0x{:08X}", starterScene->GetFormID());
             }
         }
         return result.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);

@@ -40,4 +40,9 @@ namespace MARAS::Engine {
      */
     void NotifyTrackedActorSetShrank();
 
+    /**
+     * Clears session-cached synced temporary-actor IDs on save load / revert.
+     */
+    void RevertTemporaryActorPersistence() noexcept;
+
 }  // namespace MARAS::Engine

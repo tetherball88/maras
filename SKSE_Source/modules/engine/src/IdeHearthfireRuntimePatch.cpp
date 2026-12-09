@@ -1,6 +1,8 @@
 #include "maras/engine/IdeHearthfireRuntimePatch.h"
 
 #include "maras/domain/household/ChildForcegreetRules.h"
+#include "maras/engine/ActorEngineUtils.h"
+#include "maras/engine/DeferredActorResolver.h"
 #include "maras/engine/EngineLogging.h"
 #include "maras/engine/FormCache.h"
 #include "maras/engine/LocalizationService.h"
@@ -269,6 +271,7 @@ namespace MARAS::Engine {
             return 0u;
         }
 
+        template <typename RecordBindingFn>
         void RewriteReparentedTopicInfoConditions(
             RE::TESTopicInfo* info,
             const RE::TESQuest* byohAdoptionQuest,
@@ -280,7 +283,8 @@ namespace MARAS::Engine {
             const std::unordered_map<std::uint32_t, std::uint32_t>& sandboxSlotToAliasId,
             RE::TESFaction* playerMarriedFaction,
             RE::TESFaction* trackedFaction,
-            ReparentRewriteStats& stats) {
+            ReparentRewriteStats& stats,
+            RecordBindingFn&& recordSlotBinding) {
             if (!info) {
                 return;
             }
@@ -358,6 +362,7 @@ namespace MARAS::Engine {
                         data.flags.usesAliases = false;
                         data.flags.opCode = RE::CONDITION_ITEM_DATA::OpCode::kEqualTo;
                         data.comparisonValue.f = 0.0f;
+                        recordSlotBinding(cur, originalChildSlot);
                         ++stats.numChildrenVarRewrites;
                     } else if (byohAdoptionQuest &&
                                (data.functionData.params[0] == byohAdoptionQuest ||
@@ -373,16 +378,20 @@ namespace MARAS::Engine {
                     }
                 }
                 // 4. Remap QuestAlias conditions targeting BYOH Child1..Child20 -> TTM_ChildrenSandbox Child001..Child020
-                //    (routing this branch's primary child slot to its currently rotated targetSandboxChildAliasId).
+                //    and record the exact TESConditionItem* pointers so subsequent child-slot rotations never merge
+                //    primary and sibling conditions.
                 else if (data.object.get() == RE::CONDITIONITEMOBJECT::kQuestAlias) {
                     if (const auto slotIt = byohChildAliasToSlot.find(data.dataID);
                         slotIt != byohChildAliasToSlot.end()) {
-                        if (slotIt->second == originalChildSlot) {
+                        const std::uint32_t byohSlot = slotIt->second;
+                        if (byohSlot == originalChildSlot) {
                             data.dataID = targetSandboxChildAliasId;
+                            recordSlotBinding(cur, byohSlot);
                             ++stats.childAliasRemaps;
-                        } else if (const auto sbIt = sandboxSlotToAliasId.find(slotIt->second);
+                        } else if (const auto sbIt = sandboxSlotToAliasId.find(byohSlot);
                             sbIt != sandboxSlotToAliasId.end()) {
                             data.dataID = sbIt->second;
+                            recordSlotBinding(cur, byohSlot);
                             ++stats.childAliasRemaps;
                         }
                     }
@@ -481,19 +490,33 @@ namespace MARAS::Engine {
         }
 
         // --- Patch 1: Rewrite `::numChildrenAdopted_var` on all IDE-owned quests & topics ---
+        // Note: Like Patch 2, most IDE-owned quest CUST topicInfos are lazy-loaded when their
+        // quest starts or loads from a save, so we retain ideQuestIds_ + ideOwnedTopics_ and
+        // re-scan newly loaded topicInfos in SyncIdeOwnedTopicInfos() on PostLoadGame & QuestStarted.
+        ideFile_ = ideFile;
+        byohAdoptionQuest_ = byohAdoptionQuest;
+        sandboxQuest_ = sandboxQuest;
+        playerMarriedFaction_ = playerMarriedFaction;
+        trackedFaction_ = trackedFaction;
+        ideQuestIds_.clear();
+        ideOwnedTopics_.clear();
+        patch1ScannedInfoHeads_.clear();
+        reparentedBranches_.clear();
+        patchedInfoHeads_.clear();
+        byohChildAliasToSlot_.clear();
+        sandboxSlotToAliasId_.clear();
+
         std::size_t rewrittenVarConditions = 0;
         std::size_t scannedIdeTopics = 0;
         std::size_t seenIdeTopicsTotal = 0;
         if (byohAdoptionQuest && playerChildCountGlobal_) {
             std::unordered_set<RE::TESTopic*> allSeenIdeTopics;
-            std::unordered_set<RE::TESTopic*> ideTopics;
-            auto collectTopic = [&allSeenIdeTopics, &ideTopics](RE::TESTopic* topic) {
+            auto collectTopic = [this, &allSeenIdeTopics](RE::TESTopic* topic) {
                 if (!topic || topic->IsDeleted()) {
                     return;
                 }
-                allSeenIdeTopics.insert(topic);
-                if (topic->topicInfos && topic->numTopicInfos > 0) {
-                    ideTopics.insert(topic);
+                if (allSeenIdeTopics.insert(topic).second) {
+                    ideOwnedTopics_.push_back(topic);
                 }
             };
 
@@ -503,6 +526,7 @@ namespace MARAS::Engine {
                 if (!quest || quest->IsDeleted() || quest->GetFile(0) != ideFile) {
                     continue;
                 }
+                ideQuestIds_.insert(quest->GetFormID());
                 rewrittenVarConditions += RewriteNumChildrenAdoptedConditions(
                     quest->storyManagerConditions, byohAdoptionQuest, playerChildCountGlobal_, quest->GetFormID());
                 rewrittenVarConditions += RewriteNumChildrenAdoptedConditions(
@@ -534,9 +558,12 @@ namespace MARAS::Engine {
                 collectTopic(topic);
             }
 
-            seenIdeTopicsTotal = allSeenIdeTopics.size();
-            scannedIdeTopics = ideTopics.size();
-            for (auto* topic : ideTopics) {
+            seenIdeTopicsTotal = ideOwnedTopics_.size();
+            for (auto* topic : ideOwnedTopics_) {
+                if (!topic || topic->IsDeleted() || !topic->topicInfos || topic->numTopicInfos == 0) {
+                    continue;
+                }
+                ++scannedIdeTopics;
                 for (std::uint32_t i = 0; i < topic->numTopicInfos; ++i) {
                     auto* info = topic->topicInfos[i];
                     if (!info || info->IsDeleted() || info->IsIgnored()) {
@@ -544,6 +571,7 @@ namespace MARAS::Engine {
                     }
                     rewrittenVarConditions += RewriteNumChildrenAdoptedConditions(
                         info->objConditions, byohAdoptionQuest, playerChildCountGlobal_, info->GetFormID());
+                    patch1ScannedInfoHeads_[info] = info->objConditions.head;
                 }
             }
         }
@@ -553,14 +581,6 @@ namespace MARAS::Engine {
         // or loads from a save. We transfer the branches, rewrite prompts, and enable kStoreName here;
         // ResponseData audio verification and condition rewriting run in SyncReparentedBranchTopicInfos()
         // as soon as topicInfos load (with automatic rollback if any info uses direct non-SharedInfo audio).
-        ideFile_ = ideFile;
-        byohAdoptionQuest_ = byohAdoptionQuest;
-        sandboxQuest_ = sandboxQuest;
-        playerMarriedFaction_ = playerMarriedFaction;
-        trackedFaction_ = trackedFaction;
-        reparentedBranches_.clear();
-        byohChildAliasToSlot_.clear();
-        sandboxSlotToAliasId_.clear();
 
         std::size_t reparentedBranches = 0;
         std::size_t reparentedTopics = 0;
@@ -853,13 +873,13 @@ namespace MARAS::Engine {
                     if (!info || info->IsDeleted() || info->IsIgnored()) {
                         continue;
                     }
-                    {
-                        std::lock_guard lock(mutex_);
-                        if (const auto it = patchedInfoHeads_.find(info);
-                            it != patchedInfoHeads_.end() && it->second == info->objConditions.head) {
-                            continue;
-                        }
+                    if (const auto it = patchedInfoHeads_.find(info);
+                        it != patchedInfoHeads_.end() && it->second == info->objConditions.head) {
+                        continue;
                     }
+                    std::erase_if(rec.slotConditionBindings, [info](const ChildSlotConditionBinding& b) noexcept {
+                        return b.ownerInfo == info;
+                    });
                     RewriteReparentedTopicInfoConditions(
                         info,
                         byohAdoptionQuest_,
@@ -871,11 +891,15 @@ namespace MARAS::Engine {
                         sandboxSlotToAliasId_,
                         playerMarriedFaction_,
                         trackedFaction_,
-                        stats);
-                    {
-                        std::lock_guard lock(mutex_);
-                        patchedInfoHeads_[info] = info->objConditions.head;
-                    }
+                        stats,
+                        [&rec, info](RE::TESConditionItem* item, std::uint32_t byohSlot) {
+                            rec.slotConditionBindings.push_back(ChildSlotConditionBinding{
+                                .ownerInfo = info,
+                                .item = item,
+                                .originalByohSlot = byohSlot
+                            });
+                        });
+                    patchedInfoHeads_[info] = info->objConditions.head;
                     ++infosPatched;
                 }
             }
@@ -891,7 +915,9 @@ namespace MARAS::Engine {
                 stats.spouseRewrites,
                 stats.homeLocRemoved,
                 stats.childAliasRemaps);
-            RefreshActiveHouseChildBindings(/*advanceRotation=*/false);
+            if (!trigger || std::string_view{ trigger } != "RefreshBindings") {
+                RefreshActiveHouseChildBindingsOnMainThread(/*advanceRotation=*/false);
+            }
         } else if (sandboxQuest_->IsEnabled() && sandboxQuest_->IsRunning() &&
                    topicsTotal > 0 && topicsWithInfos < topicsTotal) {
             MARAS_LOG_DEBUG(
@@ -903,7 +929,74 @@ namespace MARAS::Engine {
         return topicsWithInfos == topicsTotal && topicsTotal > 0;
     }
 
+    bool IdeHearthfireRuntimePatch::SyncIdeOwnedTopicInfos(const char* trigger) {
+        if (!active_ || !byohAdoptionQuest_ || !playerChildCountGlobal_ || ideOwnedTopics_.empty()) {
+            return false;
+        }
+        std::size_t topicsTotal = 0;
+        std::size_t topicsWithInfos = 0;
+        std::size_t infosScanned = 0;
+        std::size_t rewrittenVarConditions = 0;
+
+        for (auto* topic : ideOwnedTopics_) {
+            if (!topic || topic->IsDeleted()) {
+                continue;
+            }
+            ++topicsTotal;
+            if (!topic->topicInfos || topic->numTopicInfos == 0) {
+                continue;
+            }
+            ++topicsWithInfos;
+            for (std::uint32_t i = 0; i < topic->numTopicInfos; ++i) {
+                auto* info = topic->topicInfos[i];
+                if (!info || info->IsDeleted() || info->IsIgnored()) {
+                    continue;
+                }
+                if (const auto it = patch1ScannedInfoHeads_.find(info);
+                    it != patch1ScannedInfoHeads_.end() && it->second == info->objConditions.head) {
+                    continue;
+                }
+                rewrittenVarConditions += RewriteNumChildrenAdoptedConditions(
+                    info->objConditions, byohAdoptionQuest_, playerChildCountGlobal_, info->GetFormID());
+                patch1ScannedInfoHeads_[info] = info->objConditions.head;
+                ++infosScanned;
+            }
+        }
+
+        if (rewrittenVarConditions > 0) {
+            MARAS_LOG_INFO(
+                "[IdeHearthfireRuntimePatch] Patched lazy-loaded IDE topicInfos ({}): varRewrites={}, infosScanned={}, topicsWithInfos={}/{}",
+                trigger ? trigger : "unknown",
+                rewrittenVarConditions,
+                infosScanned,
+                topicsWithInfos,
+                topicsTotal);
+        } else if (infosScanned > 0) {
+            MARAS_LOG_DEBUG(
+                "[IdeHearthfireRuntimePatch] Scanned {} lazy-loaded IDE topicInfo(s) ({}): varRewrites=0, topicsWithInfos={}/{}",
+                infosScanned,
+                trigger ? trigger : "unknown",
+                topicsWithInfos,
+                topicsTotal);
+        }
+        return topicsWithInfos == topicsTotal && topicsTotal > 0;
+    }
+
     void IdeHearthfireRuntimePatch::RefreshActiveHouseChildBindings(bool advanceRotation) {
+        if (!active_ || !sandboxQuest_ || reparentedBranches_.empty()) {
+            return;
+        }
+        if (!DeferredActorResolver::GetSingleton().IsOnMainThread()) {
+            MARAS::AddCurrentEpochTask("IdeHearthfire::RefreshActiveHouseChildBindings", [advanceRotation]() {
+                IdeHearthfireRuntimePatch::GetSingleton().RefreshActiveHouseChildBindings(advanceRotation);
+            });
+            return;
+        }
+        (void)SyncReparentedBranchTopicInfos("RefreshBindings");
+        RefreshActiveHouseChildBindingsOnMainThread(advanceRotation);
+    }
+
+    void IdeHearthfireRuntimePatch::RefreshActiveHouseChildBindingsOnMainThread(bool advanceRotation) {
         if (!active_ || !sandboxQuest_ || reparentedBranches_.empty()) {
             return;
         }
@@ -953,12 +1046,12 @@ namespace MARAS::Engine {
                     const std::size_t idx = Domain::Household::SelectDeterministicIdePersonalityIndex(
                         actor->GetFormID(), personalityFactions.size());
                     if (auto* chosen = personalityFactions[idx]) {
-                        actor->AddToFaction(chosen, 0);
+                        Utils::AddToFaction(actor, chosen, 0);
                         // Mirror IDE Hearthfire's patchless cross-mod signal: aaHFPensive children also receive
                         // IvarsteadKlimmekHouseFaction (0x00084410:Skyrim.esm) so standalone FDE mods detect them.
                         if (chosen == fc.GetIdeHearthfirePensiveFaction()) {
-                            if (auto* klimmekFac = RE::TESForm::LookupByID<RE::TESFaction>(0x00084410u)) {
-                                actor->AddToFaction(klimmekFac, 0);
+                            if (auto* klimmekFac = fc.GetIvarsteadKlimmekHouseFaction()) {
+                                Utils::AddToFaction(actor, klimmekFac, 0);
                             }
                         }
                         MARAS_LOG_DEBUG(
@@ -998,6 +1091,22 @@ namespace MARAS::Engine {
             slotLookup[entry.slot] = &entry;
         }
 
+        auto resolveRotatedAliasIdForSlot = [&](std::uint32_t byohSlot, std::uint32_t fallbackAliasId) noexcept {
+            if (byohSlot >= 1u && byohSlot <= rotatedSlots.size()) {
+                const std::uint32_t rotatedSlot = rotatedSlots[byohSlot - 1u];
+                if (rotatedSlot != 0u) {
+                    if (const auto occIt = slotLookup.find(rotatedSlot);
+                        occIt != slotLookup.end() && occIt->second != nullptr) {
+                        return occIt->second->aliasId;
+                    }
+                }
+            }
+            if (const auto sbIt = sandboxSlotToAliasId_.find(byohSlot); sbIt != sandboxSlotToAliasId_.end()) {
+                return sbIt->second;
+            }
+            return fallbackAliasId;
+        };
+
         std::string debugBindings;
         bool anyPromptOrAliasChanged = false;
 
@@ -1010,12 +1119,12 @@ namespace MARAS::Engine {
                 (rec.originalChildSlot - 1u < rotatedSlots.size()) ? rotatedSlots[rec.originalChildSlot - 1u] : 0u;
             const auto occIt = (targetSlot != 0u) ? slotLookup.find(targetSlot) : slotLookup.end();
 
-            std::uint32_t newAliasId = rec.defaultSandboxAliasId;
+            const std::uint32_t newAliasId =
+                resolveRotatedAliasIdForSlot(rec.originalChildSlot, rec.defaultSandboxAliasId);
             std::string renderedPrompt;
             std::string childNameForLog;
 
             if (occIt != slotLookup.end() && occIt->second && occIt->second->actor) {
-                newAliasId = occIt->second->aliasId;
                 const char* rawName = occIt->second->actor->GetDisplayFullName();
                 if (!rawName || rawName[0] == '\0') {
                     rawName = occIt->second->actor->GetName();
@@ -1027,25 +1136,18 @@ namespace MARAS::Engine {
                 renderedPrompt = Domain::Household::RewriteIdeChildPromptAliasTags(rec.originalPrompt).text;
             }
 
-            if (newAliasId != rec.activeSandboxAliasId) {
-                const std::uint32_t oldAliasId = rec.activeSandboxAliasId;
-                for (auto* topic : *rec.topicsArr) {
-                    if (!topic || topic->IsDeleted() || !topic->topicInfos) {
-                        continue;
-                    }
-                    for (std::uint32_t i = 0; i < topic->numTopicInfos; ++i) {
-                        auto* info = topic->topicInfos[i];
-                        if (!info || info->IsDeleted() || info->IsIgnored()) {
-                            continue;
-                        }
-                        for (auto* item = info->objConditions.head; item != nullptr; item = item->next) {
-                            if (item->data.object.get() == RE::CONDITIONITEMOBJECT::kQuestAlias &&
-                                item->data.dataID == oldAliasId) {
-                                item->data.dataID = newAliasId;
-                            }
-                        }
-                    }
+            for (auto& binding : rec.slotConditionBindings) {
+                if (!binding.item) {
+                    continue;
                 }
+                const std::uint32_t desiredAliasId =
+                    resolveRotatedAliasIdForSlot(binding.originalByohSlot, rec.defaultSandboxAliasId);
+                if (binding.item->data.dataID != desiredAliasId) {
+                    binding.item->data.dataID = desiredAliasId;
+                    anyPromptOrAliasChanged = true;
+                }
+            }
+            if (rec.activeSandboxAliasId != newAliasId) {
                 rec.activeSandboxAliasId = newAliasId;
                 anyPromptOrAliasChanged = true;
             }
@@ -1094,6 +1196,13 @@ namespace MARAS::Engine {
         if (!active_) {
             return;
         }
+        if (!DeferredActorResolver::GetSingleton().IsOnMainThread()) {
+            MARAS::AddCurrentEpochTask("IdeHearthfire::OnPostLoadGame", []() {
+                IdeHearthfireRuntimePatch::GetSingleton().OnPostLoadGame();
+            });
+            return;
+        }
+        (void)SyncIdeOwnedTopicInfos("PostLoadGame");
         (void)SyncReparentedBranchTopicInfos("PostLoadGame");
         NotifyIfDegradedOnPostLoad();
     }
@@ -1115,15 +1224,30 @@ namespace MARAS::Engine {
     RE::BSEventNotifyControl IdeHearthfireRuntimePatch::ProcessEvent(
         const RE::TESQuestStartStopEvent* a_event,
         RE::BSTEventSource<RE::TESQuestStartStopEvent>*) {
-        if (!active_ || !a_event || !a_event->started || !sandboxQuest_ ||
-            a_event->formID != sandboxQuest_->GetFormID()) {
+        if (!active_ || !a_event || !a_event->started) {
             return RE::BSEventNotifyControl::kContinue;
         }
-        if (!SyncReparentedBranchTopicInfos("QuestStarted")) {
-            MARAS::AddCurrentEpochTask("IdeHearthfire::SyncTopicInfosPostStart", []() {
-                (void)IdeHearthfireRuntimePatch::GetSingleton().SyncReparentedBranchTopicInfos("QuestStartedDeferred");
-            });
+        const bool isSandboxQuest = (sandboxQuest_ && a_event->formID == sandboxQuest_->GetFormID());
+        const bool isIdeQuest = ideQuestIds_.contains(a_event->formID);
+        if (!isSandboxQuest && !isIdeQuest) {
+            return RE::BSEventNotifyControl::kContinue;
         }
+
+        // TESQuestStartStopEvent often fires synchronously on a Papyrus VM worker thread during Quest.Start();
+        // always marshal condition/topic/faction mutations onto the SKSE main thread.
+        MARAS::AddCurrentEpochTask("IdeHearthfire::OnQuestStarted", [isSandboxQuest, isIdeQuest]() {
+            auto& self = IdeHearthfireRuntimePatch::GetSingleton();
+            if (isIdeQuest && !self.SyncIdeOwnedTopicInfos("IdeQuestStarted")) {
+                MARAS::AddCurrentEpochTask("IdeHearthfire::SyncIdeTopicsPostStart", []() {
+                    (void)IdeHearthfireRuntimePatch::GetSingleton().SyncIdeOwnedTopicInfos("IdeQuestStartedDeferred");
+                });
+            }
+            if (isSandboxQuest && !self.SyncReparentedBranchTopicInfos("QuestStarted")) {
+                MARAS::AddCurrentEpochTask("IdeHearthfire::SyncTopicInfosPostStart", []() {
+                    (void)IdeHearthfireRuntimePatch::GetSingleton().SyncReparentedBranchTopicInfos("QuestStartedDeferred");
+                });
+            }
+        });
         return RE::BSEventNotifyControl::kContinue;
     }
 
@@ -1132,8 +1256,9 @@ namespace MARAS::Engine {
             playerChildCountGlobal_->value = 0.0f;
         }
         childRotationCursor_ = 0;
-        std::lock_guard lock(mutex_);
-        patchedInfoHeads_.clear();
+        // Intentionally preserve patchedInfoHeads_ and patch1ScannedInfoHeads_: TESTopicInfo::objConditions
+        // stay patched in process memory across save loads, so clearing them would re-run BYOH->MARAS alias
+        // remapping onto already-patched MARAS alias IDs.
     }
 
 }  // namespace MARAS::Engine

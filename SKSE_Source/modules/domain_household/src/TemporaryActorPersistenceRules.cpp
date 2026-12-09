@@ -241,4 +241,34 @@ namespace MARAS::Domain::Household {
         return truncated;
     }
 
+    std::vector<std::uint32_t> CollectDependentDynamicFollowChildren(
+        const State::WorldStateSnapshot& snap,
+        std::span<const std::uint32_t> newlyPersistedParentIds) {
+        std::vector<std::uint32_t> out;
+        if (!snap.lineage || newlyPersistedParentIds.empty()) {
+            return out;
+        }
+
+        for (const auto& [cid, rec] : snap.lineage->AllChildren()) {
+            if (!cid.IsDynamicRuntimeActor() || !IsEligiblePhysicalRawId(snap, cid.raw())) {
+                continue;
+            }
+            if (rec.stage != Foundation::ChildStage::Child && rec.stage != Foundation::ChildStage::Infant) {
+                continue;
+            }
+            if (snap.household && snap.household->AllTenants().contains(cid.raw())) {
+                continue;
+            }
+            for (const std::uint32_t parentId : newlyPersistedParentIds) {
+                if (parentId != 0u && IsFollowParentOfChild(rec, parentId)) {
+                    out.push_back(cid.raw());
+                    break;
+                }
+            }
+        }
+
+        std::sort(out.begin(), out.end());
+        return out;
+    }
+
 }  // namespace MARAS::Domain::Household

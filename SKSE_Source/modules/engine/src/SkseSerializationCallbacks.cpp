@@ -15,11 +15,13 @@
 #include "maras/engine/FactionReconciler.h"
 #include "maras/engine/FormCache.h"
 #include "maras/engine/GlobalVarReconciler.h"
+#include "maras/engine/IdeHearthfireRuntimePatch.h"
 #include "maras/engine/IntimateThreadService.h"
 #include "maras/engine/PackageReconciler.h"
 #include "maras/engine/PollingService.h"
 #include "maras/engine/SpatialWorldIndex.h"
 #include "maras/engine/TaskDispatcher.h"
+#include "maras/engine/TemporaryActorPersistence.h"
 #include "maras/foundation/IRng.h"
 #include "maras/state/WorldStore.h"
 
@@ -245,6 +247,8 @@ namespace MARAS::Serialization {
         IntimateThreadService::GetSingleton().ClearAll();
         ChildrenFleeService::GetSingleton().Reset();
         Engine::DawnguardVampireSpousePatch::GetSingleton().Revert();
+        Engine::IdeHearthfireRuntimePatch::GetSingleton().Revert();
+        Engine::RevertTemporaryActorPersistence();
         if (auto* dialogueSink = DialogueEventSink::GetSingleton()) {
             dialogueSink->Revert();
         }

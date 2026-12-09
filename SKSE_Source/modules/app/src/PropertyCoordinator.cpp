@@ -725,7 +725,7 @@ namespace MARAS::App {
     }
 
     bool PropertyCoordinator::FillCustomHouseSandboxAliases(RE::TESQuest* sandboxQuest, RE::FormID houseId) {
-        if (!sandboxQuest || !sandboxQuest->IsRunning() || houseId == 0) {
+        if (!sandboxQuest || !sandboxQuest->IsEnabled() || !sandboxQuest->IsRunning() || houseId == 0) {
             return false;
         }
         const auto snap = State::WorldStore::GetSingleton().Snapshot();

@@ -263,7 +263,7 @@ Function MigrateLegacyRuntimeStorage(TTM_ServiceChildrenLogic childrenLogicQst)
 
     float legacyDivorceFeeDay = StorageUtil.GetFloatValue(none, "TTM_LastTimePayedDivorceFee", -1.0)
     int legacyPoor = 0
-    if(childrenLogicQst)
+    if(childrenLogicQst && MARAS.GetChildPoorCounter() == 0)
         legacyPoor = childrenLogicQst.PoorCounter
     endif
 

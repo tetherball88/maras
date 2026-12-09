@@ -4,6 +4,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <vector>
 
 namespace MARAS::Domain::Household {
@@ -67,5 +68,15 @@ namespace MARAS::Domain::Household {
     [[nodiscard]] std::size_t ClampPersistedActorList(
         std::vector<std::uint32_t>& prioritizedIds,
         std::size_t maxCount = kMaxPapyrusPersistedActors) noexcept;
+
+    /**
+     * Pure lookup: given newly persisted physical parent/guardian FormIDs, returns sorted FormIDs
+     * of living unhoused Stage 1/2 dynamic `0xFF` children whose follow-parent set references any
+     * of those newly persisted parents (so PackageReconciler can bind their `0x377` LinkedRefs once
+     * Papyrus persistence promotes the parent).
+     */
+    [[nodiscard]] std::vector<std::uint32_t> CollectDependentDynamicFollowChildren(
+        const State::WorldStateSnapshot& snap,
+        std::span<const std::uint32_t> newlyPersistedParentIds);
 
 }  // namespace MARAS::Domain::Household

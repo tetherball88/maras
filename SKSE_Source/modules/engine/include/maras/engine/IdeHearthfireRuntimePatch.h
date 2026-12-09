@@ -7,6 +7,7 @@
 #include <mutex>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace MARAS::Engine {
@@ -65,6 +66,12 @@ namespace MARAS::Engine {
         }
 
     private:
+        struct ChildSlotConditionBinding {
+            const RE::TESTopicInfo* ownerInfo{ nullptr };
+            RE::TESConditionItem* item{ nullptr };
+            std::uint32_t originalByohSlot{ 0 };
+        };
+
         struct ReparentedBranchRecord {
             RE::BGSDialogueBranch* branch{ nullptr };
             RE::BSTArray<RE::TESTopic*>* topicsArr{ nullptr };
@@ -73,6 +80,7 @@ namespace MARAS::Engine {
             std::uint32_t activeSandboxAliasId{ 0 };
             std::string originalPrompt{};
             std::string lastAppliedPrompt{};
+            std::vector<ChildSlotConditionBinding> slotConditionBindings{};
             bool audioVerified{ false };
             bool rolledBack{ false };
         };
@@ -80,7 +88,9 @@ namespace MARAS::Engine {
         IdeHearthfireRuntimePatch() = default;
         ~IdeHearthfireRuntimePatch() override = default;
 
+        bool SyncIdeOwnedTopicInfos(const char* trigger);
         bool SyncReparentedBranchTopicInfos(const char* trigger);
+        void RefreshActiveHouseChildBindingsOnMainThread(bool advanceRotation);
         void RollbackBranchToByoh(ReparentedBranchRecord& rec, const std::string& warningDetail);
         void AppendWarningLocked(std::string detail);
 
@@ -101,6 +111,10 @@ namespace MARAS::Engine {
         std::size_t childRotationCursor_{ 0 };
         std::unordered_map<std::uint32_t, std::uint32_t> byohChildAliasToSlot_{};
         std::unordered_map<std::uint32_t, std::uint32_t> sandboxSlotToAliasId_{};
+
+        std::unordered_set<RE::FormID> ideQuestIds_{};
+        std::vector<RE::TESTopic*> ideOwnedTopics_{};
+        std::unordered_map<const RE::TESTopicInfo*, const RE::TESConditionItem*> patch1ScannedInfoHeads_{};
 
         std::vector<ReparentedBranchRecord> reparentedBranches_{};
         std::unordered_map<const RE::TESTopicInfo*, const RE::TESConditionItem*> patchedInfoHeads_{};

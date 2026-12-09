@@ -77,6 +77,9 @@ namespace MARAS {
         [[nodiscard]] RE::TESQuest* GetRelationshipMarriageFinQuest() const noexcept {
             return relationshipMarriageFinQuest_;
         }
+        [[nodiscard]] RE::TESFaction* GetIvarsteadKlimmekHouseFaction() const noexcept {
+            return ivarsteadKlimmekHouseFaction_;
+        }
 
         // Marriage-related faction getters
         RE::TESFaction* GetMarriagePotentialFaction();
@@ -317,6 +320,7 @@ namespace MARAS {
         RE::Actor* dawnguardSeranaRef_{ nullptr };
         RE::TESQuest* byohAdoptionQuest_{ nullptr };
         RE::TESQuest* relationshipMarriageFinQuest_{ nullptr };
+        RE::TESFaction* ivarsteadKlimmekHouseFaction_{ nullptr };
 
         // Marriage-related factions (Skyrim.esm)
         RE::TESFaction* marriagePotentialFaction_{ nullptr };

@@ -256,6 +256,32 @@ namespace MARAS::Tests {
         MARAS_CHECK(!IsTrackedPhysicalActorInSnapshot(snap, vanillaParentId));
         MARAS_CHECK(!IsTrackedPhysicalActorInSnapshot(snap, adultDynParentId));
         MARAS_CHECK(!IsTrackedPhysicalActorInSnapshot(snap, deadDynParentId));
+
+        // Dependent dynamic follow-children lookup for newly promoted temporary parents:
+        const std::uint32_t unhousedPlayerCoParent = 0xFE013010u;
+        const std::uint32_t unhousedDynInfantId = 0xFF001004u;
+        const std::uint32_t housedDynChildId = 0xFF001005u;
+
+        ChildRecord unhousedInfant{};
+        unhousedInfant.childId = ChildId{ unhousedDynInfantId };
+        unhousedInfant.guardians.Assign(ActorId::Player(), ActorId{ unhousedPlayerCoParent });
+        unhousedInfant.stage = ChildStage::Infant;
+        ws.lineage.Write().UpsertChild(unhousedInfant);
+
+        ws.household.Write().RegisterHouse(HouseId{ 0x000165A8u }, RefId{ 0x000165A9u });
+        ChildRecord housedDyn{};
+        housedDyn.childId = ChildId{ housedDynChildId };
+        housedDyn.guardians.Assign(ActorId::Player(), ActorId{ unhousedPlayerCoParent });
+        housedDyn.stage = ChildStage::Child;
+        ws.lineage.Write().UpsertChild(housedDyn);
+        ws.household.Write().AssignTenant(housedDynChildId, HouseId{ 0x000165A8u }, true, true);
+
+        const std::vector<std::uint32_t> newlyPromoted{
+            dynBioDadId, unhousedPlayerCoParent, vanillaParentId, adultDynParentId, deadDynParentId
+        };
+        const auto dependent = CollectDependentDynamicFollowChildren(ws.Snapshot(), newlyPromoted);
+        const std::vector<std::uint32_t> expectedDependent{ dynNpcChildId, unhousedDynInfantId };
+        MARAS_CHECK(dependent == expectedDependent);
     }
 
 }  // namespace MARAS::Tests

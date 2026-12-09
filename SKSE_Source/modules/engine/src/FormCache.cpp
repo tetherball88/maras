@@ -333,6 +333,8 @@ namespace MARAS {
                     dataHandler->LookupForm<RE::TESQuest>(0x0042B4, HEARTHFIRES_ESM);
                 relationshipMarriageFinQuest_ =
                     dataHandler->LookupForm<RE::TESQuest>(0x021382, SKYRIM_ESM);
+                ivarsteadKlimmekHouseFaction_ =
+                    dataHandler->LookupForm<RE::TESFaction>(0x084410, SKYRIM_ESM);
                 if (dataHandler->LookupModByName(DAWNGUARD_ESM) != nullptr) {
                     dawnguardSeranaRef_ = Utils::LookupForm<RE::Actor>(0x002B74, DAWNGUARD_ESM, "DLC1SeranaRef");
                 }

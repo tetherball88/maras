@@ -919,6 +919,16 @@ namespace MARAS::App {
                 }
             }
             self.UpdateAllSpousesChildrenFaction();
+            if (!IsSyntheticId(childID)) {
+                Engine::NotifyActorTrackedForPersistence(childID);
+                if (Foundation::IsDynamicRuntimeActorRawId(childID) &&
+                    (updatedRec.stage == Foundation::ChildStage::Child ||
+                     updatedRec.stage == Foundation::ChildStage::Infant)) {
+                    Engine::NotifyActorTrackedForPersistence(gA);
+                    Engine::NotifyActorTrackedForPersistence(gB);
+                }
+            }
+            Engine::NotifyTrackedActorSetShrank();
 
             self.SendChildEvent(eventType, childID, gA, gB, otherID, reason);
 
@@ -943,6 +953,16 @@ namespace MARAS::App {
             }
             if (!IsSyntheticId(childID)) {
                 FactionReconciler::GetSingleton().ReconcileActor(childID);
+                if (Foundation::IsDynamicRuntimeActorRawId(childID) &&
+                    (updatedRec.stage == Foundation::ChildStage::Child ||
+                     updatedRec.stage == Foundation::ChildStage::Infant)) {
+                    Engine::NotifyActorTrackedForPersistence(updatedRec.bioMother.raw());
+                    if (!updatedRec.bioFather.IsUnknownFather()) {
+                        Engine::NotifyActorTrackedForPersistence(updatedRec.bioFather.raw());
+                    }
+                    PackageReconciler::GetSingleton().ReconcileActor(childID);
+                }
+                Engine::NotifyTrackedActorSetShrank();
             }
             GetUiBridgeGateway().OnChildUpdated(updatedRec);
             GetUiBridgeGateway().SendNPCDetail(childID);
