@@ -25,12 +25,12 @@ namespace MARAS {
             RE::FormID childId,
             const State::ChildFactionSnapshotRecord* fallbackSnapshot = nullptr);
 
-        // Mirrors Variable06 (order) and Variable07 (forcegreetPending) onto the loaded child actor & re-evaluates AI.
-        void ApplyOrderAndForcegreetOnActor(RE::FormID childId, float currentOrder, bool forcegreetPending) const;
+        // Mirrors Variable06 (order) onto the loaded child actor & re-evaluates AI without touching Variable07.
+        void ApplyOrderOnActor(RE::FormID childId, float currentOrder) const;
         void ApplyOrderOnActorFromWorld(RE::FormID childId) const;
         void ResetForceGreetingOnActor(RE::FormID childId) const;
 
-        // Re-applies Variable06/07, factions, and package overrides for all household children on save load.
+        // Re-applies Variable06 orders and clears stale Variable07 forcegreet state for all household children on save load.
         void ReassertChildPackagesOnLoad();
 
         // Clears BYOHRelationshipAdoptableFaction for dynamic 0xFFxxxxxx child refs (dispatches to main thread if needed).

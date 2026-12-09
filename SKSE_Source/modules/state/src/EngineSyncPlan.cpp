@@ -567,14 +567,16 @@ namespace MARAS::State {
             return plan;
         }
 
-        // 3. Precedence Tier 3: Unhoused Stage 1/2 player child or dynamic 0xFF non-player child
+        // 3. Precedence Tier 3: Unhoused Stage 1/2 dynamic 0xFF child (player or non-player).
+        // Vanilla non-0xFF children (including unhoused step-children of a married NPC) already
+        // have native home/town schedules and keep them until moved into a player house.
         if (childRec != nullptr &&
+            childId.IsDynamicRuntimeActor() &&
             (childRec->stage == ChildStage::Child || childRec->stage == ChildStage::Infant)) {
             const bool hasPlayerGuardian = childRec->guardians.HasGuardian(ActorId::Player());
             const bool isUnhousedPlayerChild =
                 hasPlayerGuardian && (hhChildRec == nullptr || hhChildRec->currentHouseId.IsNull());
-            const bool isDynamicNonPlayerChild =
-                !hasPlayerGuardian && childId.IsDynamicRuntimeActor();
+            const bool isDynamicNonPlayerChild = !hasPlayerGuardian;
             if (isUnhousedPlayerChild || isDynamicNonPlayerChild) {
                 if (!resolvedChildFollowTargetId.IsNull()) {
                     plan.role = PackageRole::FollowParentChild;

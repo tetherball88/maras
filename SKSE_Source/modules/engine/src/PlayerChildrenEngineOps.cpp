@@ -272,10 +272,9 @@ namespace MARAS {
         actor->EvaluatePackage();
     }
 
-    void PlayerChildrenEngineOps::ApplyOrderAndForcegreetOnActor(
+    void PlayerChildrenEngineOps::ApplyOrderOnActor(
         RE::FormID childId,
-        float currentOrder,
-        bool forcegreetPending) const {
+        float currentOrder) const {
         if (!HasPhysicalActor(childId)) {
             return;
         }
@@ -286,11 +285,10 @@ namespace MARAS {
 
         if (auto* avOwner = actor->AsActorValueOwner()) {
             avOwner->SetActorValue(RE::ActorValue::kVariable06, currentOrder);
-            avOwner->SetActorValue(RE::ActorValue::kVariable07, forcegreetPending ? 1.0f : 0.0f);
         }
         actor->EvaluatePackage();
-        MARAS_LOG_DEBUG("PlayerChildrenEngineOps::ApplyOrderAndForcegreetOnActor: updated child {:08X} (order={}, forcegreet={})",
-                        childId, currentOrder, forcegreetPending);
+        MARAS_LOG_DEBUG("PlayerChildrenEngineOps::ApplyOrderOnActor: updated child {:08X} (order={})",
+                        childId, currentOrder);
     }
 
     void PlayerChildrenEngineOps::ApplyOrderOnActorFromWorld(RE::FormID childId) const {
@@ -302,7 +300,7 @@ namespace MARAS {
         if (!st) {
             return;
         }
-        ApplyOrderAndForcegreetOnActor(childId, st->currentOrder, st->forcegreetPending);
+        ApplyOrderOnActor(childId, st->currentOrder);
     }
 
     void PlayerChildrenEngineOps::ResetForceGreetingOnActor(RE::FormID childId) const {
@@ -352,7 +350,17 @@ namespace MARAS {
                 continue;
             }
 
-            ApplyOrderAndForcegreetOnActor(childId, rec.currentOrder, rec.forcegreetPending);
+            auto* actor = RE::TESForm::LookupByID<RE::Actor>(childId);
+            if (!actor) {
+                continue;
+            }
+            if (auto* avOwner = actor->AsActorValueOwner()) {
+                avOwner->SetActorValue(RE::ActorValue::kVariable06, rec.currentOrder);
+                avOwner->SetActorValue(RE::ActorValue::kVariable07, 0.0f);
+            }
+            actor->EvaluatePackage();
+            MARAS_LOG_DEBUG("PlayerChildrenEngineOps::ReassertChildPackagesOnLoad: updated child {:08X} (order={}, var07=0)",
+                            childId, rec.currentOrder);
         }
 
         MARAS_LOG_INFO("PlayerChildrenEngineOps::ReassertChildPackagesOnLoad: reasserted state for {} children",

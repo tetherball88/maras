@@ -161,7 +161,6 @@ namespace MARAS::App {
         void ApplyPackageForCurrentState(RE::FormID childID);
         [[nodiscard]] bool IsForcegreetPending(RE::FormID childID) const;
         void ClearForcegreet(RE::FormID childID);
-        void RollForcegreetForHousehold();
 
         bool AssignPet(RE::FormID childID, RE::FormID petActorOrBaseID);
         bool RemovePet(RE::FormID childID);

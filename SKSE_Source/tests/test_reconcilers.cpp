@@ -353,6 +353,13 @@ MARAS_TEST(Reconcilers, PhysicalInfant_MutedFactionPlanAndHomeSandboxOrFollowPac
         c3.stage = ChildStage::Child;
         c3.guardians.Assign(ActorId{ npcMom.raw() }, ActorId{});
         ws.lineage.Write().UpsertChild(c3);
+
+        // Unhoused vanilla non-0xFF step-child of a married NPC (e.g., Mila Valentia) must keep vanilla packages
+        ChildRecord c4{};
+        c4.childId = ChildId{ 0x0001A686u };
+        c4.stage = ChildStage::Child;
+        c4.guardians.Assign(ActorId::Player(), ActorId{ npcMom.raw() });
+        ws.lineage.Write().UpsertChild(c4);
     });
 
     const auto snap = store.Snapshot();
@@ -377,6 +384,10 @@ MARAS_TEST(Reconcilers, PhysicalInfant_MutedFactionPlanAndHomeSandboxOrFollowPac
     const auto pp3 = ComputeActorPackagePlan(*snap, RefId{ 0x0001A68Cu }, npcMom);
     MARAS_CHECK_EQ(pp3.role, PackageRole::None);
     MARAS_CHECK(pp3.childFollowTargetId.IsNull());
+
+    const auto pp4 = ComputeActorPackagePlan(*snap, RefId{ 0x0001A686u }, npcMom);
+    MARAS_CHECK_EQ(pp4.role, PackageRole::None);
+    MARAS_CHECK(pp4.childFollowTargetId.IsNull());
 }
 
 MARAS_TEST(Reconcilers, CompanionFactions_AssignedAndRemovedPetCritter) {

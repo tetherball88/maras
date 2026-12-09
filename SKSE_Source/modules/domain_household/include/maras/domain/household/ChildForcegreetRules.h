@@ -82,10 +82,19 @@ namespace MARAS::Domain::Household {
     };
 
     /**
+     * Returns true when a child is eligible for the one-time newly-adopted welcome greeting
+     * (Events 1 & 2, where the child thanks the player for adopting them and giving them a home).
+     * Excludes children born to the player (bioMother/bioFather == Player) or presumed born to
+     * the player (presumedFather == Player, e.g. paternity secret).
+     */
+    [[nodiscard]] bool IsChildEligibleForAdoptionIntroGreeting(
+        const State::ChildRecord* record) noexcept;
+
+    /**
      * Plans the welcome-home child forcegreet event (Events 1-7, 10-13, plus optional IDE Hearthfire 14-17)
      * deterministically.
      * Priority: newly adopted (1/2) -> chest intro (3) -> pet (4) -> critter (5) ->
-     * name-calling (6/7) -> IDE Hearthfire (14-17, 80% when enabled & voice-eligible) or weighted generic (10-13).
+     * name-calling (6/7) -> balanced weighted vanilla (10-13) / IDE Hearthfire (14-17).
      */
     [[nodiscard]] ForcegreetSelectionPlan PlanReadyForcegreetEvent(
         const State::WorldStateSnapshot& snap,

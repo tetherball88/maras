@@ -131,12 +131,6 @@ namespace MARAS::PapyrusInterface {
             }
         }
 
-        void RunPostRestoreForcegreetAndDump() {
-            std::lock_guard<MARAS::PapyrusDomainMutex> lock(MARAS::GetPapyrusMutex());
-            App::LineageUseCases::GetSingleton().RollForcegreetForHousehold();
-            (void)App::GetUiBridgeGateway().DumpStoredData("s4_post_forcegreet");
-        }
-
         class SanityCallCallback final : public RE::BSScript::IStackCallbackFunctor {
         public:
             SanityCallCallback(SessionEpoch expectedEpoch, std::string functionName) noexcept
@@ -156,14 +150,6 @@ namespace MARAS::PapyrusInterface {
                             return;
                         }
                         MarkSanityOrphanDynamicChildrenDeleted();
-                    });
-                } else if (functionName_ == "RunScenario4PostLoad") {
-                    const SessionEpoch ep = expectedEpoch_;
-                    (void)AddEpochTask(ep, "SanityConsoleCommand::RollForcegreetAndDump", [ep]() {
-                        if (!IsSessionEpochCurrent(ep)) {
-                            return;
-                        }
-                        RunPostRestoreForcegreetAndDump();
                     });
                 }
             }

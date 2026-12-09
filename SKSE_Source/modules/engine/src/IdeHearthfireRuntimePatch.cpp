@@ -892,7 +892,8 @@ namespace MARAS::Engine {
                 stats.homeLocRemoved,
                 stats.childAliasRemaps);
             RefreshActiveHouseChildBindings(/*advanceRotation=*/false);
-        } else if (sandboxQuest_->IsRunning() && topicsTotal > 0 && topicsWithInfos < topicsTotal) {
+        } else if (sandboxQuest_->IsEnabled() && sandboxQuest_->IsRunning() &&
+                   topicsTotal > 0 && topicsWithInfos < topicsTotal) {
             MARAS_LOG_DEBUG(
                 "[IdeHearthfireRuntimePatch] SyncReparentedBranchTopicInfos ({}): sandboxRunning=true, topicsWithInfos={}/{}",
                 trigger ? trigger : "unknown",
@@ -1074,7 +1075,8 @@ namespace MARAS::Engine {
     }
 
     void IdeHearthfireRuntimePatch::OnDialogueClosed() {
-        if (!active_ || !sandboxQuest_ || !sandboxQuest_->IsRunning() || reparentedBranches_.empty()) {
+        if (!active_ || !sandboxQuest_ || !sandboxQuest_->IsEnabled() || !sandboxQuest_->IsRunning() ||
+            reparentedBranches_.empty()) {
             return;
         }
         RefreshActiveHouseChildBindings(/*advanceRotation=*/true);

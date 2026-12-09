@@ -810,6 +810,73 @@ namespace MARAS::Tests {
             MARAS_CHECK(infFb.eventChild.IsNull());
         }
 
+        // Children born to or presumed born to the Player are excluded from newly-adopted Events 1 & 2
+        {
+            const ChildId bioByMom{ 0x0003B1A1u };
+            const ChildId bioByDad{ 0x0003B1A2u };
+            const ChildId presumedChild{ 0x0003B1A3u };
+            const ChildId adoptedOrphan{ 0x0003B1A4u };
+            const ActorId spouseNpc{ 0x0003B1F0u };
+            const ActorId paramourNpc{ 0x0003B1F1u };
+
+            WorldState bioWs{};
+            (void)ApplyRegisterHouse(bioWs, breezehome, RefId{ 0x0003B002u }, true);
+            bioWs.relationships.Write().GetOrCreateEdge(spouseNpc, ActorId::Player()).status =
+                RelationshipStatus::Married;
+
+            auto addChild = [&](ChildId cid, ActorId bioM, ActorId bioF, ActorId presumedF, bool adopted, bool houseNow) {
+                ChildRecord lr{};
+                lr.childId = cid;
+                lr.stage = ChildStage::Child;
+                lr.bioMother = bioM;
+                lr.bioFather = bioF;
+                lr.presumedFather = presumedF;
+                lr.isAdopted = adopted;
+                lr.guardians.Assign(ActorId::Player(), spouseNpc);
+                bioWs.lineage.Write().UpsertChild(lr);
+                if (houseNow) {
+                    ChildHouseholdRecord hr{};
+                    hr.childId = cid;
+                    hr.currentHouseId = breezehome;
+                    hr.isNewlyAdopted = true;
+                    bioWs.household.Write().UpsertChildState(hr);
+                }
+            };
+
+            addChild(bioByMom, ActorId::Player(), spouseNpc, {}, false, true);
+            addChild(bioByDad, spouseNpc, ActorId::Player(), {}, false, true);
+            addChild(presumedChild, spouseNpc, paramourNpc, ActorId::Player(), false, true);
+
+            // Even if legacy saves had isNewlyAdopted=true, none of these 3 get Events 1 or 2
+            ForcegreetSelectionInput bioIn{};
+            bioIn.houseId = breezehome;
+            bioIn.currentGameDays = 50.0f;
+            bioIn.critterChance = 0;
+            bioIn.nameCallingChance = 0;
+
+            const auto chestOnly = PlanReadyForcegreetEvent(bioWs.Snapshot(), bioIn, rng);
+            MARAS_CHECK_EQ(chestOnly.eventNumber, 3);
+            MARAS_CHECK(!chestOnly.clearNewlyAdoptedForHouse);
+
+            bioWs.household.Write().SetChildChestIntroduced(true);
+            const auto normalOnly = PlanReadyForcegreetEvent(bioWs.Snapshot(), bioIn, rng);
+            MARAS_CHECK(normalOnly.eventNumber >= 10 && normalOnly.eventNumber <= 13);
+
+            // Adding a genuinely adopted orphan in the same house picks ONLY that orphan for Event 1
+            addChild(adoptedOrphan, {}, {}, {}, true, true);
+            const auto orphanEv = PlanReadyForcegreetEvent(bioWs.Snapshot(), bioIn, rng);
+            MARAS_CHECK_EQ(orphanEv.eventNumber, 1);
+            MARAS_CHECK_EQ(orphanEv.eventChild, adoptedOrphan);
+
+            // Relocating an unhoused bio/presumed child into a house does NOT stamp isNewlyAdopted=true
+            const ChildId unhousedPresumed{ 0x0003B1A5u };
+            addChild(unhousedPresumed, spouseNpc, paramourNpc, ActorId::Player(), false, false);
+            const auto reloc = ApplyRelocateFamilyUnit(bioWs, spouseNpc.raw(), breezehome, true);
+            MARAS_CHECK(reloc.targetHouseExists);
+            MARAS_REQUIRE(bioWs.household.Read().FindChildState(unhousedPresumed) != nullptr);
+            MARAS_CHECK(!bioWs.household.Read().FindChildState(unhousedPresumed)->isNewlyAdopted);
+        }
+
         // Pet race suitability
         const std::vector<FormRawId> dogs{ FormRawId{ 0x000131F5u } };
         const std::vector<FormRawId> allowed{ FormRawId{ 0x000131F5u }, FormRawId{ 0x00013205u } };

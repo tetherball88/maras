@@ -7,6 +7,7 @@
 #include "maras/app/HouseholdUseCases.h"
 #include "maras/app/PaternityWorkflowCoordinator.h"
 #include "maras/app/RelationshipUseCases.h"
+#include "maras/domain/household/ChildForcegreetRules.h"
 #include "maras/domain/household/DeceasedQueries.h"
 #include "maras/domain/lineage/ChildGrowthRules.h"
 #include "maras/domain/lineage/LineageRules.h"
@@ -457,10 +458,6 @@ namespace MARAS::App {
 
         for (const State::ChildId cid : expiredChildren) {
             PlayerChildrenEngineOps::GetSingleton().ApplyOrderOnActorFromWorld(cid.raw());
-        }
-
-        if (!State::IsLegacyMigrationActive()) {
-            RollForcegreetForHousehold();
         }
 
         CheckChildrenTrainingProgress(currentGameDay);
@@ -2168,9 +2165,11 @@ namespace MARAS::App {
             const State::ChildId cid{ childID };
             if (!hh.FindChildState(cid)) {
                 isNewToHousehold = true;
+                const auto* lineageRec = ws.lineage.Read().FindChild(cid);
                 State::ChildHouseholdRecord initRec{};
                 initRec.childId = cid;
-                initRec.isNewlyAdopted = true;
+                initRec.isNewlyAdopted =
+                    Domain::Household::IsChildEligibleForAdoptionIntroGreeting(lineageRec);
                 hh.UpsertChildState(std::move(initRec));
             }
         });
@@ -2367,74 +2366,6 @@ namespace MARAS::App {
             }
         });
         PlayerChildrenEngineOps::GetSingleton().ResetForceGreetingOnActor(childID);
-    }
-
-    void LineageUseCases::RollForcegreetForHousehold() {
-        const auto snap = State::WorldStore::GetSingleton().Snapshot();
-        if (!snap || !snap->household || snap->household->AllChildStates().empty()) {
-            return;
-        }
-
-        // Track houses that already have an active forcegreet slot (ONE shared per-household slot)
-        std::unordered_set<RE::FormID> housesWithActiveForcegreet;
-        for (const auto& [cid, st] : snap->household->AllChildStates()) {
-            if (IsSyntheticId(cid.raw()) || !st.forcegreetPending) {
-                continue;
-            }
-            if (snap->lineage) {
-                if (const auto* rec = snap->lineage->FindChild(cid);
-                    rec != nullptr && rec->stage != Foundation::ChildStage::Child) {
-                    continue;
-                }
-            }
-            const State::HouseId resolvedHouse = !st.currentHouseId.IsNull()
-                                                     ? st.currentHouseId
-                                                     : snap->household->GetTenantHouse(cid.raw());
-            if (!resolvedHouse.IsNull()) {
-                housesWithActiveForcegreet.insert(resolvedHouse.raw());
-            }
-        }
-
-        const float nowDay = GetCurrentGameDays();
-        auto rng = MakeEngineRng();
-        std::vector<std::pair<RE::FormID, RE::FormID>> chosenByHouse;
-
-        for (const auto& house : snap->household->AllHouses()) {
-            if (house.houseId.IsNull() || housesWithActiveForcegreet.contains(house.houseId.raw())) {
-                continue;
-            }
-            const auto candidates = Domain::Lineage::SelectForcegreetChildrenByHouse(
-                *snap, house.houseId, /*onlyPhysicalActors=*/true);
-            if (candidates.empty()) {
-                continue;
-            }
-            const RE::FormID chosenID =
-                Domain::Lineage::PickWeightedChild(*snap, candidates, nowDay, rng).raw();
-            if (chosenID != 0) {
-                chosenByHouse.emplace_back(house.houseId.raw(), chosenID);
-            }
-        }
-
-        if (chosenByHouse.empty()) {
-            return;
-        }
-
-        State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) {
-            auto& hh = ws.household.Write();
-            for (const auto& [houseID, chosenID] : chosenByHouse) {
-                (void)houseID;
-                if (auto* st = hh.FindChildStateMutable(State::ChildId{ chosenID })) {
-                    st->forcegreetPending = true;
-                }
-            }
-        });
-
-        for (const auto& [houseID, chosenID] : chosenByHouse) {
-            ApplyPackageForCurrentState(chosenID);
-            PackageReconciler::GetSingleton().ReconcileActor(chosenID);
-            MARAS_LOG_INFO("RollForcegreetForHousehold: Picked child {:08X} for forcegreet in house {:08X}",
-                           chosenID, houseID);
-        }
     }
 
     bool LineageUseCases::AssignPet(RE::FormID childID, RE::FormID petActorOrBaseID) {

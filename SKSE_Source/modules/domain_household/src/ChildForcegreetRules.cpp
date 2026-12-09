@@ -60,6 +60,16 @@ namespace MARAS::Domain::Household {
 
     }  // namespace
 
+    bool IsChildEligibleForAdoptionIntroGreeting(
+        const State::ChildRecord* record) noexcept {
+        if (!record) {
+            return true;
+        }
+        return !record->bioMother.IsPlayer() &&
+               !record->bioFather.IsPlayer() &&
+               !record->presumedFather.IsPlayer();
+    }
+
     ForcegreetSelectionPlan PlanReadyForcegreetEvent(
         const State::WorldStateSnapshot& snap,
         const ForcegreetSelectionInput& input,
@@ -78,11 +88,13 @@ namespace MARAS::Domain::Household {
         const bool chestIntroduced = snap.household->IsChildChestIntroduced();
 
         // EVENTS 1 & 2: Newly adopted child welcomes player home (with/without chest intro)
+        // Excludes children born to or presumed born to the player.
         {
             std::vector<ChildId> newlyAdopted;
             for (const ChildId cid : houseChildren) {
                 const auto* st = snap.household->FindChildState(cid);
-                if (st && st->isNewlyAdopted) {
+                const auto* lineageRec = snap.lineage ? snap.lineage->FindChild(cid) : nullptr;
+                if (st && st->isNewlyAdopted && IsChildEligibleForAdoptionIntroGreeting(lineageRec)) {
                     newlyAdopted.push_back(cid);
                 }
             }

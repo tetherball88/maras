@@ -1,5 +1,7 @@
 #include "maras/domain/household/HouseholdRules.h"
 
+#include "maras/domain/household/ChildForcegreetRules.h"
+
 #include "maras/domain/household/DeceasedQueries.h"
 #include "maras/foundation/Logging.h"
 
@@ -286,8 +288,10 @@ namespace MARAS::Domain::Household {
             if (ws.household.Write().AssignTenant(cid.raw(), targetHouseId, /*stayAtHome=*/true, /*isChildTenant=*/true)) {
                 out.movedChildren.push_back(cid);
                 if (wasUnhoused) {
-                    if (auto* st = ws.household.Write().FindChildStateMutable(cid)) {
-                        st->isNewlyAdopted = true;
+                    if (IsChildEligibleForAdoptionIntroGreeting(rec)) {
+                        if (auto* st = ws.household.Write().FindChildStateMutable(cid)) {
+                            st->isNewlyAdopted = true;
+                        }
                     }
                     out.newlyHousedChildren.push_back(cid);
                 }

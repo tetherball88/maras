@@ -26,6 +26,11 @@ namespace MARAS::App {
         // Max exterior distance between child and Serana for aaHFSceneAdoptCritter
         constexpr float kIdeAdoptCritterMaxExteriorDistSq = 2500.0f * 2500.0f;
 
+        [[nodiscard]] bool IsQuestActuallyRunning(const RE::TESQuest* quest) noexcept {
+            // CommonLibVR's TESQuest::IsRunning() omits IsEnabled() and returns true for stopped quests.
+            return quest != nullptr && quest->IsEnabled() && quest->IsRunning();
+        }
+
         [[nodiscard]] bool HasVanillaChildVoice(RE::Actor* actor) noexcept {
             if (!actor) {
                 return false;
@@ -97,7 +102,7 @@ namespace MARAS::App {
         }
 
         auto* childrenQuest = fc.GetIdeHearthfireChildrenQuest();
-        if (!childrenQuest || !childrenQuest->IsRunning()) {
+        if (!IsQuestActuallyRunning(childrenQuest)) {
             return input;
         }
 
@@ -150,7 +155,7 @@ namespace MARAS::App {
             return;
         }
         auto* childrenQuest = fc.GetIdeHearthfireChildrenQuest();
-        if (!childrenQuest || !childrenQuest->IsRunning()) {
+        if (!IsQuestActuallyRunning(childrenQuest)) {
             return;
         }
 
@@ -185,7 +190,7 @@ namespace MARAS::App {
         Engine::IdeHearthfireRuntimePatch::GetSingleton().SyncPlayerChildCount(snap);
 
         auto* childrenQuest = fc.GetIdeHearthfireChildrenQuest();
-        if (!childrenQuest || !childrenQuest->IsRunning()) {
+        if (!IsQuestActuallyRunning(childrenQuest)) {
             return;
         }
 
@@ -237,7 +242,7 @@ namespace MARAS::App {
 
         auto* critterQuest = fc.GetIdeHearthfireAdoptCritterQuest();
         auto* serana = fc.GetDawnguardSeranaRef();
-        if (!critterQuest || critterQuest->IsRunning() || !serana ||
+        if (!critterQuest || IsQuestActuallyRunning(critterQuest) || !serana ||
             serana->IsDeleted() || serana->IsDead() || serana->IsDisabled()) {
             return;
         }
