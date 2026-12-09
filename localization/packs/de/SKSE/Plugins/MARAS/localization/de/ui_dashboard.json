@@ -1498,5 +1498,14 @@
       "notSharedYet": "Nicht geteilt",
       "noPrivateHome": "Kein eigenes Haus in Himmelsrand"
     }
+  },
+  "integrationWarnings": {
+    "title": "Integration mit {mod} benötigt ein Update",
+    "subtitle_one": "1 Integrationspunkt konnte nicht zugeordnet werden (der Rest bleibt aktiv).",
+    "subtitle_other": "{count} Integrationspunkte konnten nicht zugeordnet werden (der Rest bleibt aktiv).",
+    "showDetails": "Details",
+    "hideDetails": "Ausblenden",
+    "dismissTooltip": "Für diese Sitzung ausblenden",
+    "logHint": "Prüft MARAS.log oder meldet diese Mod-Version, damit M.A.R.A.S aktualisiert werden kann."
   }
 }

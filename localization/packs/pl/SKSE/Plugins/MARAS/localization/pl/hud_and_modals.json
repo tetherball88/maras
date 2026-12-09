@@ -40,7 +40,8 @@
     "awww_refuse_estranged": "Wasze relacje są obecnie zbyt chłodne.",
     "awww_refuse_troubled": "Między wami panuje teraz napięcie.",
     "awww_refuse_family": "To rodzina.",
-    "awww_interrupt_caught": "{witness} przyłapuje cię na gorącym uczynku!"
+    "awww_interrupt_caught": "{witness} przyłapuje cię na gorącym uczynku!",
+    "integration_degraded": "M.A.R.A.S: Integracja z modem {mod} została częściowo ograniczona po aktualizacji moda. Otwórz panel lub sprawdź MARAS.log, aby poznać szczegóły."
   },
   "pet": {
     "possessive_name": "{critter} ({child})"

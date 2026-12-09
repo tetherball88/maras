@@ -1,5 +1,26 @@
 # Changelog
 
+## 2.9.0 - 2026-12-08
+
+> **Native Patch-ESP-Free Integration with *FAMILY LIFE - Immersive Dialogue Expansion - Hearthfire*:** Brings full, zero-patch-ESP support for **IDE Hearthfire** directly into M.A.R.A.S's C++ runtime—extending child personalities, welcome-home storytelling/questioning/tattling/banter events, spouse child-check-in dialogue across 3+ children, and Serana's Hearthfire scenes to all adopted, biological, and custom-home children—alongside major stability fixes for temporary household actors, child follow packages, and welcome-home pacing.
+
+### Added
+- **Full Native, Patch-ESP-Free *FAMILY LIFE - Immersive Dialogue Expansion - Hearthfire* Integration**:
+  - **Automatic In-Memory Runtime Patcher (Zero Compatibility `.esp` Required)**: Automatically detects `IDE Hearthfire.esp` at startup and bridges it directly onto M.A.R.A.S's unlimited-child household engine without modifying either plugin or requiring a separate compatibility patch:
+    - Syncs IDE's child-count dialogue conditions (including Serana's child dialogue) directly to your live M.A.R.A.S household child count across all homes.
+    - Re-parents spouse/follower *"How's `<Child>` doing?"* dialogue branches (Aela, Aranea, Rayya, etc.) onto M.A.R.A.S's 20-slot household sandbox while preserving all voice paths, rendering real child display names directly in dialogue prompts (no raw `<Alias...>` tags), and automatically rotating across **3+ children** after each conversation—even across quickloads and save reloads.
+    - Extends walled-city IDE child/spouse banter quests to fire in Hearthfire manors and custom modded player homes too.
+    - Deterministically assigns IDE personality archetypes (*Rowdy, Pensive, Curious, Bossy, Charming*) to every household child—including **Fertility Mode Reloaded**, **Beeing Female NG**, **M.O.R.W.H.A**, and custom children—and mirrors the cross-mod *Pensive* signal (`IvarsteadKlimmekHouseFaction`) so standalone FDE modules detect them cleanly.
+  - **Balanced Child Greetings & Serana Critter Scene**: Integrates IDE's 4 child welcome-home events (*Storytelling, Questioning, Tattling,* and *Two-Child Banter*) alongside classic Hearthfire greetings with balanced weights, Questioning cooldowns, and same-personality Tattling guards, syncs IDE's `Spouse` alias to your active house spouse, and triggers Serana's critter adoption scene when married to her.
+  - **Future-Update Health Audit & Dashboard Warning Banner**: Continuously verifies IDE integration points (rolling back any individual branch cleanly if a future IDE update changes its audio layout) and displays a dismissible Dashboard warning banner + HUD notice (and `maras debug` report entry) if an upstream mod update ever degrades an integration point.
+- **Per-House Welcome-Home Greeting Cooldown**: Added a 1 in-game day per-house cooldown on normal child Welcome-Home forcegreets (matching vanilla Hearthfire's `WelcomeHomeDelay`) plus back-to-back anti-repetition across vanilla and IDE greetings so stepping out and back through your front door no longer spams greetings.
+- **Temporary Household Actor Persistence**: Automatically persists non-persistent (`0xFF` / dynamically spawned) player-household children, partners/tenants, ex-partners, and dynamic non-player child follow-parents through a prioritized Papyrus persistence list (excluding ordinary town NPCs and pure Candidates) so dynamically spawned family members stay valid and never lose AI/package tracking when cells unload.
+
+### Fixed
+- **Dangling `ExtraLinkedRef` CTD on Non-Player Child Follow Packages**: Hardened non-player child follow-parent linking (`0x377`) so M.A.R.A.S never attaches a raw `ExtraLinkedRef` to a non-persistent actor (preventing crashes in `BGSAIWorldLocationRefRadius` when a temporary parent's cell unloads), automatically re-converging dynamic children once their parent is persisted and keeping unhoused vanilla town/step-children on their native schedules.
+- **Player-Born Children & Adoption Greeting Repeats**: Excluded children born or presumed born to the player from one-time *"thank you for adopting me"* welcome-home greetings, prevented newly adopted greetings from repeating on subsequent visits, and fixed the vanilla adoption activation lock on adopted children.
+- **Post-Load Sandbox & IDE Convergence**: Fixed IDE dialogue condition patching and child prompt bindings after save loads and quickloads so primary and sibling alias conditions stay cleanly separated across all household children, and removed obsolete `SkyMessage` script remnants.
+
 ## 2.8.0 - 2026-12-06
 
 > **First Stable v2 Release:** Graduates the `2.x` alpha series into a full stable release, uniting the C++23 SKSE relationship & family engine, the **Hearthlight Obsidian** **Magelight UI** Dashboard (`Alt + B`), deep **SkyrimNet**, **Fertility Mode Reloaded / Beeing Female NG**, **AWWW!**, **OStim / SexLab**, and **M.O.R.W.H.A** integrations, built-in custom follower compatibility, and full localization support.

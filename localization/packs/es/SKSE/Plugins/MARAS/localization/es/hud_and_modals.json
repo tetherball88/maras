@@ -38,7 +38,8 @@
     "awww_refuse_estranged": "Se mantiene distante contigo ahora mismo.",
     "awww_refuse_troubled": "Las cosas están tensas entre vosotros ahora mismo.",
     "awww_refuse_family": "Es de tu familia.",
-    "awww_interrupt_caught": "¡{witness} te ha sorprendido!"
+    "awww_interrupt_caught": "¡{witness} te ha sorprendido!",
+    "integration_degraded": "M.A.R.A.S: La integración con {mod} se ha visto parcialmente afectada tras una actualización del mod. Abre el panel o revisa MARAS.log para más detalles."
   },
   "pet": {
     "possessive_name": "{critter} de {child}"

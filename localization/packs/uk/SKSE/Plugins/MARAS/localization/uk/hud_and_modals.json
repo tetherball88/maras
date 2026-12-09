@@ -40,7 +40,8 @@
     "awww_refuse_estranged": "Зараз між вами панує відчуження.",
     "awww_refuse_troubled": "Зараз між вами напружені стосунки.",
     "awww_refuse_family": "Це ваша родина.",
-    "awww_interrupt_caught": "{witness} застає вас на гарячому!"
+    "awww_interrupt_caught": "{witness} застає вас на гарячому!",
+    "integration_degraded": "M.A.R.A.S: Інтеграція з модом {mod} частково обмежена після оновлення мода. Відкрийте Панель керування або перевірте MARAS.log для подробиць."
   },
   "pet": {
     "possessive_name": "{critter} ({child})"

@@ -11,12 +11,12 @@ Use this workflow whenever preparing a new M.A.R.A.S release (`vX.Y.Z` or pre-re
 ## How M.A.R.A.S Releases Work
 
 - **Main Release (`.github/workflows/main-release.yml`)**:
-  - Pushing a `v*` tag (`.\tag-push.bat vX.Y.Z` or `.\tag-push.bat vX.Y.Z.alpha`) triggers [.github/workflows/main-release.yml](../../../.github/workflows/main-release.yml) on `ubuntu-latest`.
+  - Pushing a `v*` tag (`.\tag-push.bat vX.Y.Z` or `.\tag-push.bat vX.Y.Z.alpha`) or running `workflow_dispatch` triggers [.github/workflows/main-release.yml](../../../.github/workflows/main-release.yml) on `ubuntu-latest`.
   - The workflow **does not compile code in CI**; it directly packages committed `Magelight/`, `Scripts/`, `SKSE/`, `Seq/`, `sound/`, `TT_MARAS.esp`, and `*.ini` (plus `interface/` and `Strings/` if present) into `out/MARAS_${TAG}.zip`, writing `${TAG}` into `SKSE/Plugins/MARAS/version.txt` and shipping **only** `SKSE/Plugins/MARAS/localization/en/` (excluding `*.pdb` and `DynamicStringDistributor*`).
-  - It also runs `python3 localization/scripts/package_translations_fomod.py` to build `out/MARAS_Translations_${TAG}.zip` and publishes both archives to the GitHub Release for `${TAG}`.
+  - It also runs `python3 localization/scripts/package_translations_fomod.py` to build `out/MARAS_Translations_${TAG}.zip`, extracts the matching `CHANGELOG.md` section, publishes both archives to the GitHub Release for `${TAG}`, and (when `environment: nexusmods` secrets/vars are configured and `dry_run` is false) uploads both **Main** (`X.Y.Z`, `category: main`, `NEXUSMODS_FILE_ID`) and **Translations** (`X.Y.Z.Translations`, `category: optional`, `NEXUSMODS_TRANSLATIONS_FILE_ID`) to Nexus Mods via `Nexus-Mods/upload-action@v1.0.0-beta.11`.
   - Every compiled artifact (`SKSE/Plugins/MARAS.dll`, `Magelight/MARAS/views/MARAS/*`, and `Scripts/*.pex`) **must** be up to date and committed before tagging.
 - **Standalone Translations Release (`.github/workflows/translations-release.yml`)**:
-  - Pushing a `translations-*` tag (or running `workflow_dispatch`) builds and publishes `MARAS_Translations_<version>.zip` independently of a main release.
+  - Pushing a `translations-*` tag (or running `workflow_dispatch`) builds and publishes `MARAS_Translations_<version>.zip` to GitHub Releases and uploads `X.Y.Z.Translations` (`NEXUSMODS_TRANSLATIONS_FILE_ID`) to Nexus Mods independently of a main release.
 
 ---
 

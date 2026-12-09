@@ -38,7 +38,8 @@
     "awww_refuse_estranged": "Cette personne s'est éloignée de vous pour le moment.",
     "awww_refuse_troubled": "La situation est tendue entre vous pour le moment.",
     "awww_refuse_family": "C'est un membre de votre famille.",
-    "awww_interrupt_caught": "{witness} vient de vous surprendre !"
+    "awww_interrupt_caught": "{witness} vient de vous surprendre !",
+    "integration_degraded": "M.A.R.A.S : L'intégration avec {mod} est partiellement dégradée après une mise à jour du mod. Ouvrez le tableau de bord ou consultez MARAS.log pour plus de détails."
   },
   "pet": {
     "possessive_name": "{critter} de {child}"

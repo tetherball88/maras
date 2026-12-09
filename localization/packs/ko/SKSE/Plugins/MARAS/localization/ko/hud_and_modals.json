@@ -37,7 +37,8 @@
     "awww_refuse_estranged": "지금은 사이가 소원해진 상태입니다.",
     "awww_refuse_troubled": "지금은 서로 사이가 냉랭한 상태입니다.",
     "awww_refuse_family": "가족 사이입니다.",
-    "awww_interrupt_caught": "{witness}에게 들켰습니다!"
+    "awww_interrupt_caught": "{witness}에게 들켰습니다!",
+    "integration_degraded": "M.A.R.A.S: 모드 업데이트 후 {mod} 연동 기능이 일부 저하되었습니다. 자세한 내용은 대시보드를 열거나 MARAS.log를 확인하세요."
   },
   "pet": {
     "possessive_name": "{child}의 {critter}"

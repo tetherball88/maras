@@ -31,6 +31,7 @@ Whether you want a wholesome monogamous life with a doubled spouse buff, a caref
 - 💋 **OStim Standalone / SexLab** — Automatically rewards affection for intimate moments with partners—and triggers secret affairs or bedroom walk-in confrontations if you stray!
 - 🤗 **AWWW!** — Hooks affectionate touches, hugs, and kisses into partner affection, estrangement/family refusals, and caught-in-the-act affair interruptions.
 - 🧬 **[M.O.R.W.H.A](https://www.nexusmods.com/skyrimspecialedition/mods/200726)** — Optional native child/adult mortal spawning pipeline with inherited parental genetics and reactive level scaling for grown biological children.
+- 👨‍👩‍👧‍👦 **[FAMILY LIFE - Immersive Dialogue Expansion - Hearthfire](https://www.nexusmods.com/skyrimspecialedition/mods/179647)** — **Full native, patch-ESP-free integration**: automatically bridges IDE Hearthfire in memory to M.A.R.A.S's unlimited-child household system—assigning child personality archetypes to adopted and biological kids, rotating spouse *"How's `<Child>` doing?"* prompts across 3+ children with real display names, unlocking Hearthfire/custom-home child banter and Serana's critter scene, and weaving IDE's storytelling/questioning/tattling/banter greetings alongside classic Hearthfire greetings.
 - 🌐 **[Dynamic String Distributor (DSD)](https://www.nexusmods.com/skyrimspecialedition/mods/107676)** — Optional *(required only if installing a non-English Translations Pack)* so `TT_MARAS.esp` dialogue, quests, courier letters, perks, and spells translate cleanly without touching the main plugin.
 
 > [!WARNING]
@@ -102,7 +103,7 @@ Why stop at one spouse when Mara herself can bless your ambition?
 ### 👶 Unlimited Adoptions, Pregnancies & Secret Paternity
 Build a true Skyrim dynasty—or a daytime talk-show scandal:
 - **Unlimited Child Adoptions**: Bypass the vanilla 2-child cap! Adopt orphans into your household—or assign orphans to **NPC couples** across Skyrim via the Dashboard.
-- **Kids, Critters & Pets**: Manage your children's allowances, chores, pets, and wild critters right from the Dashboard.
+- **Kids, Critters, Pets & Native IDE Hearthfire Support**: Manage your children's allowances, chores, pets, and wild critters right from the Dashboard—and if you install **[FAMILY LIFE - Immersive Dialogue Expansion - Hearthfire](https://www.nexusmods.com/skyrimspecialedition/mods/179647)**, M.A.R.A.S integrates it **natively in memory with zero compatibility patch `.esp`**, bringing child personality archetypes, rotating 3+ child spouse dialogue, custom-home banter, and balanced welcome-home events to all adopted and biological kids!
 - **Fertility Mode Reloaded (FMR) & Beeing Female Integration**: Track pregnancies from conception to birth, watch children grow from **Infant $\rightarrow$ Child $\rightarrow$ Youth Training $\rightarrow$ Adult Follower**, and navigate **Secret Paternity** drama! If a baby is born from an affair with a noticeably different racial phenotype (like an Orc baby born to two Nord spouses 😬), the presumed father might start asking very uncomfortable questions!
 - 📖 **Read more:** **[Kids, Adoption & Fertility Guide](docs/player/FERTILITY_MODE_RELOADED_INTEGRATION_USER_GUIDE.md)**
 

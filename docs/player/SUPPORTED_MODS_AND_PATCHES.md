@@ -106,5 +106,15 @@ All 16 supported FDE modules live in `FollowerDialogueExpansionTypesOverride.jso
 
 ---
 
+## 4. Native Zero-ESP Runtime Integrations
+
+In addition to JSON follower/NPC patches, M.A.R.A.S includes native C++ in-memory integrations that activate automatically whenever the target plugin is present in your load order—requiring **zero compatibility `.esp` plugins**:
+
+| Mod (`requiredPlugins`) | What M.A.R.A.S Bridges Automatically |
+| :--- | :--- |
+| **[FAMILY LIFE - Immersive Dialogue Expansion - Hearthfire](https://www.nexusmods.com/skyrimspecialedition/mods/179647)** (`IDE Hearthfire.esp`) | Syncs IDE's child-count conditions (including Serana's dialogue) to M.A.R.A.S's live household child count; re-parents spouse/follower *"How's `<Child>` doing?"* branches onto `TTM_ChildrenSandbox` with real child display names and round-robin rotation across 3+ children (preserving all voice paths and quickload safety); extends walled-city child banter to Hearthfire manors and custom homes; deterministically assigns IDE personality factions (+ `IvarsteadKlimmekHouseFaction` when *Pensive*) to adopted, biological, and custom children; balances IDE welcome-home events (`Storytelling`, `Questioning`, `Tattling`, `Banter`) + `Spouse` alias sync + Serana's `aaHFSceneAdoptCritter` scene; and runs a future-update health audit with Dashboard warning banners. |
+
+---
+
 > [!TIP]
 > **Want to add a patch for another follower?** See [Advanced Configuration & Modding](../modder/ADVANCED_CONFIGURATION_AND_MODDING.md) and [Quest Event Tracker](../modder/QUEST_TRACKER.md) for JSON schemas (`spousesTypes/*.json` and `questEvents/*.json`).

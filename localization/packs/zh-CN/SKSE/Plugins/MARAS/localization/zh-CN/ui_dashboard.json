@@ -1473,5 +1473,13 @@
       "notSharedYet": "尚未共享",
       "noPrivateHome": "在天际无私人住所"
     }
+  },
+  "integrationWarnings": {
+    "title": "{mod} 联动需要更新",
+    "subtitle_other": "{count} 处联动项未能匹配（其余功能仍正常运行）。",
+    "showDetails": "详情",
+    "hideDetails": "隐藏",
+    "dismissTooltip": "本次会话不再提示",
+    "logHint": "请查看 MARAS.log 或反馈该模组版本，以便更新 M.A.R.A.S。"
   }
 }

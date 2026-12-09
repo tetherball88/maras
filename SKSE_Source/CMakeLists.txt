@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 
-project(MARAS VERSION 2.8.0 LANGUAGES CXX)
+project(MARAS VERSION 2.9.0 LANGUAGES CXX)
 
 set(MOD_FOLDER_NAME "M.A.R.A.S Dev")
 set(SKYRIM_MODS_FOLDER "E:\\Skyrim\\development\\mods")

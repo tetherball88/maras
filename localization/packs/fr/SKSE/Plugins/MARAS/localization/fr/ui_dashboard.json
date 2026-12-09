@@ -1498,5 +1498,14 @@
       "notSharedYet": "Non partagé",
       "noPrivateHome": "Aucun logement personnel en Bordeciel"
     }
+  },
+  "integrationWarnings": {
+    "title": "L'intégration avec {mod} nécessite une mise à jour",
+    "subtitle_one": "1 point d'intégration n'a pas pu être associé (le reste demeure actif).",
+    "subtitle_other": "{count} points d'intégration n'ont pas pu être associés (le reste demeure actif).",
+    "showDetails": "Détails",
+    "hideDetails": "Masquer",
+    "dismissTooltip": "Ignorer pour cette session",
+    "logHint": "Consultez MARAS.log ou signalez cette version du mod afin que M.A.R.A.S puisse être mis à jour."
   }
 }

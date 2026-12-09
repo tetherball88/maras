@@ -1473,5 +1473,13 @@
       "notSharedYet": "Paylaşılmıyor",
       "noPrivateHome": "Skyrim'de kişisel evi yok"
     }
+  },
+  "integrationWarnings": {
+    "title": "{mod} entegrasyonu güncelleme gerektiriyor",
+    "subtitle_other": "{count} entegrasyon noktası eşleştirilemedi (diğerleri etkin kalmaya devam eder).",
+    "showDetails": "Ayrıntılar",
+    "hideDetails": "Gizle",
+    "dismissTooltip": "Bu oturum için gizle",
+    "logHint": "M.A.R.A.S'ın güncellenebilmesi için MARAS.log dosyasını kontrol edin veya bu mod sürümünü bildirin."
   }
 }

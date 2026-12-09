@@ -1473,5 +1473,13 @@
       "notSharedYet": "미공유",
       "noPrivateHome": "스카이림에 개인 집 없음"
     }
+  },
+  "integrationWarnings": {
+    "title": "{mod} 연동 업데이트 필요",
+    "subtitle_other": "연동 항목 {count}개를 일치시키지 못했습니다 (나머지는 정상 작동합니다).",
+    "showDetails": "상세 정보",
+    "hideDetails": "숨기기",
+    "dismissTooltip": "이번 세션 동안 숨기기",
+    "logHint": "MARAS.log를 확인하거나 M.A.R.A.S가 업데이트될 수 있도록 해당 모드 버전을 제보해 주세요."
   }
 }

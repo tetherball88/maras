@@ -37,7 +37,8 @@
     "awww_refuse_estranged": "对方此刻与你关系疏离。",
     "awww_refuse_troubled": "你们此刻关系紧张。",
     "awww_refuse_family": "对方是你的家人。",
-    "awww_interrupt_caught": "你被{witness}撞见了！"
+    "awww_interrupt_caught": "你被{witness}撞见了！",
+    "integration_degraded": "M.A.R.A.S：模组更新后，与 {mod} 的联动功能部分受限。请打开仪表盘或查看 MARAS.log 了解详情。"
   },
   "pet": {
     "possessive_name": "{child}的{critter}"

@@ -1473,5 +1473,13 @@
       "notSharedYet": "未共有",
       "noPrivateHome": "スカイリムに個人宅なし"
     }
+  },
+  "integrationWarnings": {
+    "title": "{mod}との連携はアップデートが必要です",
+    "subtitle_other": "{count}件の連携ポイントを一致させられませんでした（その他は有効なままです）。",
+    "showDetails": "詳細",
+    "hideDetails": "閉じる",
+    "dismissTooltip": "このセッション中は非表示にする",
+    "logHint": "MARAS.logを確認するか、M.A.R.A.Sを更新できるようこのModのバージョンを報告してください。"
   }
 }

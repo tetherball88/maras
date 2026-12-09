@@ -1548,5 +1548,16 @@
       "notSharedYet": "Niewspółdzielony",
       "noPrivateHome": "Brak własnego domu w Skyrim"
     }
+  },
+  "integrationWarnings": {
+    "title": "Integracja z modem {mod} wymaga aktualizacji",
+    "subtitle_one": "Nie udało się dopasować 1 punktu integracji (pozostałe działają normalnie).",
+    "subtitle_other": "Nie udało się dopasować {count} punktu integracji (pozostałe działają normalnie).",
+    "subtitle_few": "Nie udało się dopasować {count} punktów integracji (pozostałe działają normalnie).",
+    "subtitle_many": "Nie udało się dopasować {count} punktów integracji (pozostałe działają normalnie).",
+    "showDetails": "Szczegóły",
+    "hideDetails": "Ukryj",
+    "dismissTooltip": "Ukryj na czas tej sesji",
+    "logHint": "Sprawdź MARAS.log lub zgłoś tę wersję moda, aby można było zaktualizować M.A.R.A.S."
   }
 }

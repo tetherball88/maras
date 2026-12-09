@@ -37,7 +37,8 @@
     "awww_refuse_estranged": "Şu an senden uzaklaşmış durumda.",
     "awww_refuse_troubled": "Şu an aranız gergin.",
     "awww_refuse_family": "Aileden biri.",
-    "awww_interrupt_caught": "{witness} seni yakaladı!"
+    "awww_interrupt_caught": "{witness} seni yakaladı!",
+    "integration_degraded": "M.A.R.A.S: Mod güncellemesinden sonra {mod} entegrasyonu kısmen devre dışı kaldı. Ayrıntılar için Paneli açın veya MARAS.log dosyasını kontrol edin."
   },
   "pet": {
     "possessive_name": "{critter} ({child})"

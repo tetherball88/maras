@@ -255,6 +255,8 @@ Whether you want to adopt every orphan in Skyrim or raise a biological family, M
 ![Household Children and Gestation Status](../images/player%20children%20list.jpg)
 - 🐕 **1 Pet Dog + 1 Wild Critter *Per Child***:
   - Every child can have their own dog and their own woodland critter—and you can **Dismiss** or **Ban** pets/critters per-child right from their Dashboard profile.
+- 👨‍👩‍👧‍👦 **Native *FAMILY LIFE - Immersive Dialogue Expansion - Hearthfire* Integration (Zero Patch `.esp`)**:
+  - Simply install **[FAMILY LIFE - Immersive Dialogue Expansion - Hearthfire](https://www.nexusmods.com/skyrimspecialedition/mods/179647)** (`IDE Hearthfire.esp`) with no extra compatibility patch required! M.A.R.A.S automatically bridges it in memory to your unlimited-child household—assigning personality archetypes to all adopted and biological kids, rotating spouse *"How's `<Child>` doing?"* prompts across 3+ children with real display names, extending child banter to Hearthfire manors and custom modded homes, triggering Serana's critter scene, and balancing IDE's storytelling/questioning/tattling/banter greetings alongside classic greetings with a 1-day per-house Welcome-Home cooldown.
 - 🏃 **Kids Run Away From Intimate Scenes**:
   - **Automatic**: whenever an **OStim or SexLab** scene is running in a cell with children (even an NPC-to-NPC scene), every awake child in that cell runs away. They are released as soon as the scene ends. Sleeping children are left alone.
   - **Manual**: click the **`Send Kids` button** (`👶`) in the top-left header toolbar of the Dashboard (next to `Reload`, available on every page) to make all children in your current cell run away right now. Hover it for a reminder. It is greyed out if you have no children.

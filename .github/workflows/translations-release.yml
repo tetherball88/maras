@@ -7,9 +7,20 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Translations release version (e.g. v2.6.0.1)"
+        description: "Translations release version (e.g. v2.8.0 or 2.8.0)"
         required: true
+        default: "v2.8.0"
         type: string
+      nexus_description:
+        description: "Custom Nexus Mods file description (leave empty for default)"
+        required: false
+        default: ""
+        type: string
+      dry_run:
+        description: "Dry run (skip GitHub Release and Nexus Mods upload)"
+        required: false
+        default: true
+        type: boolean
 
 permissions:
   contents: write
@@ -17,6 +28,11 @@ permissions:
 jobs:
   make-translations-release:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      clean_version: ${{ steps.meta.outputs.clean_version }}
+      nexus_version: ${{ steps.meta.outputs.nexus_version }}
+      release_tag: ${{ steps.meta.outputs.release_tag }}
     steps:
       - name: Check out
         uses: actions/checkout@v4
@@ -36,14 +52,25 @@ jobs:
             RAW="${REF_NAME}"
           fi
           RAW="$(printf '%s' "${RAW}" | tr -d '\r\n' | tr -d ' ')"
-          VERSION="${RAW#translations-}"
-          if [ -z "${VERSION}" ] || ! printf '%s' "${VERSION}" | grep -Eq '^[A-Za-z0-9._-]+$'; then
+          RAW_NO_PREFIX="${RAW#translations-}"
+          BASE_VER="$(printf '%s' "${RAW_NO_PREFIX}" | sed -E 's/\.[Tt]ranslations$//')"
+          CLEAN_VERSION="${BASE_VER#v}"
+          if [ -z "${CLEAN_VERSION}" ] || ! printf '%s' "${CLEAN_VERSION}" | grep -Eq '^[A-Za-z0-9._-]+$'; then
             echo "Invalid translations version: '${RAW}'" >&2
             exit 1
           fi
+          VERSION="v${CLEAN_VERSION}"
+          NEXUS_VERSION="${CLEAN_VERSION}.Translations"
+          if [ "${EVENT_NAME}" != "workflow_dispatch" ]; then
+            RELEASE_TAG="${REF_NAME}"
+          else
+            RELEASE_TAG="translations-${VERSION}"
+          fi
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
-          echo "release_tag=translations-${VERSION}" >> "$GITHUB_OUTPUT"
-          echo "Resolved translations version=${VERSION}, tag=translations-${VERSION}"
+          echo "clean_version=${CLEAN_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "nexus_version=${NEXUS_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "release_tag=${RELEASE_TAG}" >> "$GITHUB_OUTPUT"
+          echo "Resolved version=${VERSION}, clean=${CLEAN_VERSION}, nexus=${NEXUS_VERSION}, tag=${RELEASE_TAG}"
 
       - name: Build Translations FOMOD zip
         env:
@@ -54,7 +81,39 @@ jobs:
             --version "${VERSION}" \
             --output "out/MARAS_Translations_${VERSION}.zip"
 
+      - name: Upload translations artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: translations-zip
+          path: out/MARAS_Translations_${{ steps.meta.outputs.version }}.zip
+
+      - name: Clean up existing releases or orphan drafts for tag
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.meta.outputs.release_tag }}
+          RELEASE_NAME: Translations ${{ steps.meta.outputs.version }}
+        run: |
+          gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/releases" > /tmp/releases.json
+          python3 - <<'PY'
+          import json, os, subprocess
+
+          rtag = os.environ["RELEASE_TAG"]
+          rname = os.environ["RELEASE_NAME"]
+          repo = os.environ["GITHUB_REPOSITORY"]
+          with open("/tmp/releases.json", "r", encoding="utf-8") as f:
+              pages = json.load(f)
+
+          for page in pages:
+              for rel in page:
+                  if rel.get("tag_name") == rtag or rel.get("name") == rname:
+                      rid = rel["id"]
+                      print(f"Deleting existing/draft release {rid} (draft={rel.get('draft')}) for {rtag}...")
+                      subprocess.run(["gh", "api", "-X", "DELETE", f"repos/{repo}/releases/{rid}"], check=True)
+          PY
+
       - name: Create or update Translations GitHub Release
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.release_tag }}
@@ -63,3 +122,93 @@ jobs:
           body: "Automated M.A.R.A.S Translations FOMOD release (${{ steps.meta.outputs.version }})"
           files: |
             out/MARAS_Translations_${{ steps.meta.outputs.version }}.zip
+
+  publish-translations-nexus:
+    name: Publish Translations to Nexus Mods
+    needs: make-translations-release
+    runs-on: ubuntu-latest
+    environment: nexusmods
+    steps:
+      - name: Download translations artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: translations-zip
+          path: out
+
+      - name: Rename artifact
+        run: |
+          VERSION="${{ needs.make-translations-release.outputs.version }}"
+          CLEAN_VERSION="${{ needs.make-translations-release.outputs.clean_version }}"
+          if [ "${VERSION}" != "${CLEAN_VERSION}" ]; then
+            mv "out/MARAS_Translations_${VERSION}.zip" "out/MARAS_Translations_${CLEAN_VERSION}.zip"
+          fi
+
+      - name: Resolve Nexus Mods metadata
+        id: nexus_meta
+        env:
+          INPUT_DESCRIPTION: ${{ inputs.nexus_description }}
+        run: |
+          python3 - <<'PY'
+          import os, uuid
+
+          desc = (os.environ.get("INPUT_DESCRIPTION") or "").strip()
+          if not desc:
+              desc = (
+                  "FOMOD installation.\n"
+                  "Requires \"Dynamic String Distributor - DSD\"\n"
+                  "German, French, Spanish, Ukrainian, Chinese(simplified), Korean, Japanese, Polish, Turkish"
+              )
+
+          delim = f"EOF_{uuid.uuid4().hex}"
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out_f:
+              out_f.write(f"description<<{delim}\n{desc}\n{delim}\n")
+          PY
+
+      - name: Check Nexus Mods translations configuration
+        id: nexus_gate
+        env:
+          NEXUS_API_KEY: ${{ secrets.NEXUSMODS_API_KEY }}
+          NEXUS_MOD_ID: ${{ vars.NEXUSMODS_MOD_ID || secrets.NEXUSMODS_MOD_ID }}
+          NEXUS_TRANSLATIONS_FILE_ID: ${{ vars.NEXUSMODS_TRANSLATIONS_FILE_ID || secrets.NEXUSMODS_TRANSLATIONS_FILE_ID }}
+        run: |
+          if [ -n "${NEXUS_API_KEY}" ] && [ -n "${NEXUS_MOD_ID}" ] && [ -n "${NEXUS_TRANSLATIONS_FILE_ID}" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Nexus Mods translations file ID/credentials not configured yet; skipping Nexus upload."
+          fi
+
+      - name: Dry run (Nexus Mods)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        env:
+          DRY_FILENAME: out/MARAS_Translations_${{ needs.make-translations-release.outputs.clean_version }}.zip
+          DRY_VERSION: ${{ needs.make-translations-release.outputs.nexus_version }}
+          DRY_DISPLAY_NAME: M.A.R.A.S - Translations
+          DRY_DESCRIPTION: ${{ steps.nexus_meta.outputs.description }}
+          DRY_CHANGELOG: "Official M.A.R.A.S Translations FOMOD pack (${{ needs.make-translations-release.outputs.nexus_version }})."
+        run: |
+          echo "=== DRY RUN: Nexus Mods upload skipped ==="
+          ls -lh "${DRY_FILENAME}"
+          echo "version: ${DRY_VERSION}"
+          echo "display_name: ${DRY_DISPLAY_NAME}"
+          echo "--- description ---"
+          printf '%s\n' "${DRY_DESCRIPTION}"
+          echo "--- changelog ---"
+          printf '%s\n' "${DRY_CHANGELOG}"
+
+      - name: Upload Translations to Nexus Mods
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) && steps.nexus_gate.outputs.ready == 'true' }}
+        uses: Nexus-Mods/upload-action@v1.0.0-beta.11
+        with:
+          api_key: ${{ secrets.NEXUSMODS_API_KEY }}
+          mod_id: ${{ vars.NEXUSMODS_MOD_ID || secrets.NEXUSMODS_MOD_ID }}
+          file_id: ${{ vars.NEXUSMODS_TRANSLATIONS_FILE_ID || secrets.NEXUSMODS_TRANSLATIONS_FILE_ID }}
+          filename: out/MARAS_Translations_${{ needs.make-translations-release.outputs.clean_version }}.zip
+          version: ${{ needs.make-translations-release.outputs.nexus_version }}
+          display_name: M.A.R.A.S - Translations
+          description: ${{ steps.nexus_meta.outputs.description }}
+          changelog: "Official M.A.R.A.S Translations FOMOD pack (${{ needs.make-translations-release.outputs.nexus_version }})."
+          category: optional
+          update_mod_version: false
+          primary_mod_manager_download: false
+          archive_existing_version: false

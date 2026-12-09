@@ -37,7 +37,8 @@
     "awww_refuse_estranged": "今は相手と疎遠になっています。",
     "awww_refuse_troubled": "今は相手との関係がぎくしゃくしています。",
     "awww_refuse_family": "相手は家族です。",
-    "awww_interrupt_caught": "{witness}に見つかりました！"
+    "awww_interrupt_caught": "{witness}に見つかりました！",
+    "integration_degraded": "M.A.R.A.S: Mod更新後に{mod}との連携機能が一部低下しました。詳細はダッシュボードを開くか、MARAS.logを確認してください。"
   },
   "pet": {
     "possessive_name": "{child}の{critter}"

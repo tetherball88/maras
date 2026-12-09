@@ -1498,5 +1498,14 @@
       "notSharedYet": "No compartido",
       "noPrivateHome": "Sin hogar personal en Skyrim"
     }
+  },
+  "integrationWarnings": {
+    "title": "La integración con {mod} necesita una actualización",
+    "subtitle_one": "No se pudo vincular 1 punto de integración (el resto sigue activo).",
+    "subtitle_other": "No se pudieron vincular {count} puntos de integración (el resto sigue activo).",
+    "showDetails": "Detalles",
+    "hideDetails": "Ocultar",
+    "dismissTooltip": "Descartar en esta sesión",
+    "logHint": "Revisa MARAS.log o informa de esta versión del mod para poder actualizar M.A.R.A.S."
   }
 }

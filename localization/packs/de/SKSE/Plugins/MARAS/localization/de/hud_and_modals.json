@@ -38,7 +38,8 @@
     "awww_refuse_estranged": "Ihr seid euch derzeit entfremdet.",
     "awww_refuse_troubled": "Das Verhältnis zwischen euch ist derzeit angespannt.",
     "awww_refuse_family": "Ihr seid miteinander verwandt.",
-    "awww_interrupt_caught": "{witness} hat Euch erwischt!"
+    "awww_interrupt_caught": "{witness} hat Euch erwischt!",
+    "integration_degraded": "M.A.R.A.S: Die Integration mit {mod} ist nach einem Mod-Update teilweise eingeschränkt. Öffnet das Dashboard oder prüft MARAS.log für Details."
   },
   "pet": {
     "possessive_name": "{child}s {critter}"
