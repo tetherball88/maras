@@ -50,8 +50,7 @@ Responses:
 Conditions:
 - MutagenObjectType: ConditionFloat
   Data:
-    MutagenObjectType: GetIsVoiceTypeConditionData
-    VoiceTypeOrList: 013AE8:Skyrim.esm
+    MutagenObjectType: GetIsSexConditionData
   ComparisonValue: 1
 - MutagenObjectType: ConditionFloat
   CompareOperator: GreaterThan

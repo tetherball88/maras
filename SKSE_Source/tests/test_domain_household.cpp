@@ -1948,4 +1948,102 @@ namespace MARAS::Tests {
         }
     }
 
+    MARAS_TEST(DomainHousehold, ForcegreetPrioritizesVanillaVoicedChildrenWithUniqueVoiceFallback) {
+        struct MinRng final : public IRng {
+            float NextFloat(float minVal = 0.0f, float = 1.0f) override { return minVal; }
+            std::int32_t NextInt(std::int32_t minVal, std::int32_t) override { return minVal; }
+        };
+
+        WorldState ws{};
+        const HouseId breezehome{ 0x0003C001u };
+        const ChildId aventus{ 0x0001B121u };  // Lower FormID -> would be picked first without voice priority
+        const ChildId lucia{ 0x0003C102u };    // Vanilla FemaleChild voice
+        const ChildId sofie{ 0x0003C103u };    // Vanilla FemaleChild voice
+
+        (void)ApplyRegisterHouse(ws, breezehome, RefId{ 0x0003C002u }, true);
+        auto addKid = [&](ChildId cid, bool newlyAdopted) {
+            ChildRecord lr{};
+            lr.childId = cid;
+            lr.stage = ChildStage::Child;
+            lr.isAdopted = true;
+            ws.lineage.Write().UpsertChild(lr);
+            ChildHouseholdRecord hr{};
+            hr.childId = cid;
+            hr.currentHouseId = breezehome;
+            hr.isNewlyAdopted = newlyAdopted;
+            ws.household.Write().UpsertChildState(hr);
+        };
+        addKid(aventus, true);
+        addKid(lucia, true);
+
+        MinRng rng{};
+        ForcegreetSelectionInput fgIn{};
+        fgIn.houseId = breezehome;
+        fgIn.currentGameDays = 50.0f;
+        fgIn.vanillaVoicedChildren = { lucia };
+
+        // Newly-adopted Event 2: prefers vanilla-voiced Lucia over lower-ID unique-voiced Aventus
+        const auto ev2 = PlanReadyForcegreetEvent(ws.Snapshot(), fgIn, rng);
+        MARAS_CHECK_EQ(ev2.eventNumber, 2);
+        MARAS_CHECK_EQ(ev2.eventChild, lucia);
+
+        // When ONLY Aventus is newly adopted, falls back cleanly to Aventus
+        ws.household.Write().FindChildStateMutable(lucia)->isNewlyAdopted = false;
+        const auto ev2OnlyUnique = PlanReadyForcegreetEvent(ws.Snapshot(), fgIn, rng);
+        MARAS_CHECK_EQ(ev2OnlyUnique.eventNumber, 2);
+        MARAS_CHECK_EQ(ev2OnlyUnique.eventChild, aventus);
+
+        // Chest intro (3), Pet (4), Critter (5), Generic (10-13), Fallback: all prefer Lucia while eligible
+        ws.household.Write().FindChildStateMutable(aventus)->isNewlyAdopted = false;
+        MARAS_CHECK_EQ(PlanReadyForcegreetEvent(ws.Snapshot(), fgIn, rng).eventChild, lucia);
+
+        ws.household.Write().SetChildChestIntroduced(true);
+        fgIn.hasAnimalCompanion = true;
+        MARAS_CHECK_EQ(PlanReadyForcegreetEvent(ws.Snapshot(), fgIn, rng).eventChild, lucia);
+
+        // Once Lucia already has a pet, Pet Event 4 falls back to Aventus
+        ws.household.Write().FindChildStateMutable(lucia)->petId = RefId{ 0x0003C901u };
+        const auto ev4Fallback = PlanReadyForcegreetEvent(ws.Snapshot(), fgIn, rng);
+        MARAS_CHECK_EQ(ev4Fallback.eventNumber, 4);
+        MARAS_CHECK_EQ(ev4Fallback.eventChild, aventus);
+
+        // Name-calling Event 6: 1 voiced + 1 unique -> puts Lucia in sceneChild1 (ForceGreet speaker)
+        fgIn.hasAnimalCompanion = false;
+        fgIn.critterChance = 0;
+        fgIn.nameCallingChance = 100;
+        const auto ev6Mixed = PlanReadyForcegreetEvent(ws.Snapshot(), fgIn, rng);
+        MARAS_CHECK_EQ(ev6Mixed.eventNumber, 6);
+        MARAS_CHECK_EQ(ev6Mixed.sceneChild1, lucia);
+        MARAS_CHECK_EQ(ev6Mixed.sceneChild2, aventus);
+
+        // With 2 vanilla-voiced kids (Lucia + Sofie) + Aventus -> picks the two vanilla-voiced kids
+        addKid(sofie, false);
+        fgIn.vanillaVoicedChildren = { lucia, sofie };
+        const auto ev6VoicedPair = PlanReadyForcegreetEvent(ws.Snapshot(), fgIn, rng);
+        MARAS_CHECK_EQ(ev6VoicedPair.eventNumber, 6);
+        MARAS_CHECK(ev6VoicedPair.sceneChild1 != aventus && ev6VoicedPair.sceneChild2 != aventus);
+
+        // Generic (10-13) and PlanGenericForcegreetFallback prefer vanilla-voiced kids; solo unique still works
+        fgIn.nameCallingChance = 0;
+        const auto evGen = PlanReadyForcegreetEvent(ws.Snapshot(), fgIn, rng);
+        MARAS_CHECK(evGen.eventNumber >= 10 && evGen.eventNumber <= 13);
+        MARAS_CHECK(evGen.eventChild == lucia || evGen.eventChild == sofie);
+
+        const auto fb = PlanGenericForcegreetFallback(ws.Snapshot(), breezehome, 50.0f, rng, fgIn.vanillaVoicedChildren);
+        MARAS_CHECK(fb.eventChild == lucia || fb.eventChild == sofie);
+
+        // Solo unique-voiced household (empty vanillaVoicedChildren) works cleanly across all events
+        WorldState soloWs{};
+        (void)ApplyRegisterHouse(soloWs, breezehome, RefId{ 0x0003C002u }, true);
+        ChildHouseholdRecord soloHr{};
+        soloHr.childId = aventus;
+        soloHr.currentHouseId = breezehome;
+        soloWs.household.Write().UpsertChildState(soloHr);
+        soloWs.household.Write().SetChildChestIntroduced(true);
+        ForcegreetSelectionInput soloIn{ .houseId = breezehome, .currentGameDays = 50.0f, .critterChance = 0, .nameCallingChance = 0 };
+        const auto soloGen = PlanReadyForcegreetEvent(soloWs.Snapshot(), soloIn, rng);
+        MARAS_CHECK(soloGen.eventNumber >= 10 && soloGen.eventNumber <= 13);
+        MARAS_CHECK_EQ(soloGen.eventChild, aventus);
+    }
+
 }  // namespace MARAS::Tests

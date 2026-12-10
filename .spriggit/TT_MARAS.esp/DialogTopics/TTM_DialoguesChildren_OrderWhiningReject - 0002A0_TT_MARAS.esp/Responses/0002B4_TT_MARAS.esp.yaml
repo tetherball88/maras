@@ -31,11 +31,6 @@ Conditions:
   ComparisonValue: 1
 - MutagenObjectType: ConditionFloat
   Data:
-    MutagenObjectType: GetIsVoiceTypeConditionData
-    VoiceTypeOrList: 0042A7:HearthFires.esm
-  ComparisonValue: 1
-- MutagenObjectType: ConditionFloat
-  Data:
     MutagenObjectType: GetPCIsSexConditionData
     MaleFemaleGender: Female
   ComparisonValue: 1

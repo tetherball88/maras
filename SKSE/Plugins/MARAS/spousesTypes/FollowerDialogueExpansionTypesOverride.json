@@ -115,5 +115,12 @@
       "FDE Senna.esp"
     ],
     "ignoreProposal": true
+  },
+  "__formData|Skyrim.esm|0x01C197": {
+    "comment": "Faralda (Anbeegod)",
+    "requiredPlugins": [
+      "FDE Faralda.esp"
+    ],
+    "ignoreProposal": true
   }
 }

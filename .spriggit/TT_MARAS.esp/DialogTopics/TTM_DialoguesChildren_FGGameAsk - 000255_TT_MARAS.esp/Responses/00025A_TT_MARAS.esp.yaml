@@ -43,10 +43,6 @@ Responses:
 Conditions:
 - MutagenObjectType: ConditionFloat
   Data:
-    MutagenObjectType: GetIsVoiceTypeConditionData
-    VoiceTypeOrList: 047496:Skyrim.esm
-- MutagenObjectType: ConditionFloat
-  Data:
     MutagenObjectType: GetInFactionConditionData
     Faction: 000C23:TT_MARAS.esp
   ComparisonValue: 1

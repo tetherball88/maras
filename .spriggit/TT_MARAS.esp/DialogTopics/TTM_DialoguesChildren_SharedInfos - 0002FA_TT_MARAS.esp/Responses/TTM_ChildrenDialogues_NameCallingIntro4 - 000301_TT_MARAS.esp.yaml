@@ -19,13 +19,10 @@ Responses:
 Conditions:
 - MutagenObjectType: ConditionFloat
   Data:
-    MutagenObjectType: GetIsVoiceTypeConditionData
+    MutagenObjectType: GetIsSexConditionData
     RunOnTypeIndex: 0
-    VoiceTypeOrList: 013AE8:Skyrim.esm
   ComparisonValue: 1
 - MutagenObjectType: ConditionFloat
-  Flags:
-  - OR
   Data:
     MutagenObjectType: GetInFactionConditionData
     Faction: 000C23:TT_MARAS.esp

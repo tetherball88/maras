@@ -179,6 +179,52 @@ namespace MARAS::App {
             return Foundation::HouseId{ loc ? loc->GetFormID() : 0 };
         }
 
+        [[nodiscard]] std::vector<Foundation::ChildId> CollectVanillaVoicedHouseChildren(
+            const State::WorldStateSnapshot& snap,
+            Foundation::HouseId houseId) {
+            std::vector<Foundation::ChildId> out;
+            if (!snap.household) {
+                return out;
+            }
+            auto& fc = FormCache::GetSingleton();
+            auto* maleVoice = fc.GetMaleChildVoiceType();
+            auto* femaleVoice = fc.GetFemaleChildVoiceType();
+            if (!maleVoice && !femaleVoice) {
+                return out;
+            }
+            for (const auto& [cid, st] : snap.household->AllChildStates()) {
+                if (cid.IsNull() || cid.IsSynthetic()) {
+                    continue;
+                }
+                if (snap.lineage) {
+                    if (const auto* rec = snap.lineage->FindChild(cid);
+                        rec != nullptr && rec->stage != Foundation::ChildStage::Child) {
+                        continue;
+                    }
+                }
+                const Foundation::HouseId effectiveHouse = !st.currentHouseId.IsNull()
+                                                               ? st.currentHouseId
+                                                               : snap.household->GetTenantHouse(cid.raw());
+                if (!houseId.IsNull() && effectiveHouse != houseId) {
+                    continue;
+                }
+                RE::TESNPC* base = nullptr;
+                if (auto* actor = RE::TESForm::LookupByID<RE::Actor>(cid.raw())) {
+                    if (actor->IsDeleted() || actor->IsDead() || actor->IsDisabled()) {
+                        continue;
+                    }
+                    base = actor->GetActorBase();
+                } else {
+                    base = ActorSvc::GetActorBase(cid.raw());
+                }
+                auto* vt = base ? base->GetVoiceType() : nullptr;
+                if (vt && (vt == maleVoice || vt == femaleVoice)) {
+                    out.push_back(cid);
+                }
+            }
+            return out;
+        }
+
     }  // namespace
 
     ChildInteractionCoordinator& ChildInteractionCoordinator::GetSingleton() {
@@ -204,7 +250,8 @@ namespace MARAS::App {
                 currentGameDays,
                 critterChance,
                 nameCallingChance,
-                IdeHearthfireBridge::BuildForcegreetInput(*snap, houseId)
+                IdeHearthfireBridge::BuildForcegreetInput(*snap, houseId),
+                CollectVanillaVoicedHouseChildren(*snap, houseId)
             };
             auto rng = LineageUseCases::MakeEngineRng();
             plan = Domain::Household::PlanReadyForcegreetEvent(*snap, input, rng);
@@ -272,8 +319,9 @@ namespace MARAS::App {
 
         if (snap && snap->household) {
             auto rng = LineageUseCases::MakeEngineRng();
+            const auto vanillaVoiced = CollectVanillaVoicedHouseChildren(*snap, houseId);
             plan = Domain::Household::PlanGenericForcegreetFallback(
-                *snap, houseId, GetCurrentGameDays(), rng);
+                *snap, houseId, GetCurrentGameDays(), rng, vanillaVoiced);
         }
 
         if (plan.clearNameCallingUsedLast) {

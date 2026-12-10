@@ -47,6 +47,64 @@ namespace MARAS::Domain::Household {
             }
         }
 
+        [[nodiscard]] bool IsVanillaVoicedChild(
+            ChildId cid,
+            std::span<const ChildId> vanillaVoicedChildren) noexcept {
+            return std::find(vanillaVoicedChildren.begin(), vanillaVoicedChildren.end(), cid) !=
+                   vanillaVoicedChildren.end();
+        }
+
+        [[nodiscard]] std::vector<ChildId> PreferVanillaVoicedCandidates(
+            const std::vector<ChildId>& candidates,
+            std::span<const ChildId> vanillaVoicedChildren) {
+            if (vanillaVoicedChildren.empty() || candidates.size() <= 1) {
+                return candidates;
+            }
+            std::vector<ChildId> voiced;
+            voiced.reserve(candidates.size());
+            for (const ChildId cid : candidates) {
+                if (IsVanillaVoicedChild(cid, vanillaVoicedChildren)) {
+                    voiced.push_back(cid);
+                }
+            }
+            return voiced.empty() ? candidates : voiced;
+        }
+
+        [[nodiscard]] std::pair<ChildId, ChildId> SelectScenePairPreferringVanillaVoiced(
+            std::vector<ChildId>& candidates,
+            std::span<const ChildId> vanillaVoicedChildren,
+            Foundation::IRng& rng) {
+            if (!vanillaVoicedChildren.empty()) {
+                std::vector<ChildId> voiced;
+                std::vector<ChildId> other;
+                voiced.reserve(candidates.size());
+                other.reserve(candidates.size());
+                for (const ChildId cid : candidates) {
+                    if (IsVanillaVoicedChild(cid, vanillaVoicedChildren)) {
+                        voiced.push_back(cid);
+                    } else {
+                        other.push_back(cid);
+                    }
+                }
+                if (voiced.size() >= 2) {
+                    if (voiced.size() > 2) {
+                        ShuffleChildren(voiced, rng);
+                    }
+                    return { voiced[0], voiced[1] };
+                }
+                if (voiced.size() == 1 && !other.empty()) {
+                    if (other.size() > 1) {
+                        ShuffleChildren(other, rng);
+                    }
+                    return { voiced[0], other[0] };
+                }
+            }
+            if (candidates.size() > 2) {
+                ShuffleChildren(candidates, rng);
+            }
+            return { candidates[0], candidates[1] };
+        }
+
         [[nodiscard]] const IdeHearthfireChildMeta* FindIdeChildMeta(
             const IdeHearthfireInput& ide,
             ChildId childId) noexcept {
@@ -99,8 +157,10 @@ namespace MARAS::Domain::Household {
                 }
             }
             if (!newlyAdopted.empty()) {
+                const auto preferred =
+                    PreferVanillaVoicedCandidates(newlyAdopted, input.vanillaVoicedChildren);
                 const ChildId chosen =
-                    Lineage::PickWeightedChild(snap, newlyAdopted, input.currentGameDays, rng);
+                    Lineage::PickWeightedChild(snap, preferred, input.currentGameDays, rng);
                 if (!chosen.IsNull()) {
                     plan.eventChild = chosen;
                     plan.clearNewlyAdoptedForHouse = true;
@@ -118,8 +178,10 @@ namespace MARAS::Domain::Household {
 
         // EVENT 3: Child chest tutorial if not yet introduced
         if (!chestIntroduced) {
+            const auto preferred =
+                PreferVanillaVoicedCandidates(houseChildren, input.vanillaVoicedChildren);
             const ChildId chosen =
-                Lineage::PickWeightedChild(snap, houseChildren, input.currentGameDays, rng);
+                Lineage::PickWeightedChild(snap, preferred, input.currentGameDays, rng);
             if (!chosen.IsNull()) {
                 plan.eventNumber = 3;
                 plan.eventChild = chosen;
@@ -152,8 +214,10 @@ namespace MARAS::Domain::Household {
                 }
             }
             if (!petCandidates.empty()) {
+                const auto preferred =
+                    PreferVanillaVoicedCandidates(petCandidates, input.vanillaVoicedChildren);
                 const ChildId chosen =
-                    Lineage::PickWeightedChild(snap, petCandidates, input.currentGameDays, rng);
+                    Lineage::PickWeightedChild(snap, preferred, input.currentGameDays, rng);
                 if (!chosen.IsNull()) {
                     plan.eventNumber = 4;
                     plan.eventChild = chosen;
@@ -175,8 +239,10 @@ namespace MARAS::Domain::Household {
                 }
             }
             if (!critterCandidates.empty() && rng.NextInt(1, 100) < input.critterChance) {
+                const auto preferred =
+                    PreferVanillaVoicedCandidates(critterCandidates, input.vanillaVoicedChildren);
                 const ChildId chosen =
-                    Lineage::PickWeightedChild(snap, critterCandidates, input.currentGameDays, rng);
+                    Lineage::PickWeightedChild(snap, preferred, input.currentGameDays, rng);
                 if (!chosen.IsNull()) {
                     plan.eventNumber = 5;
                     plan.eventChild = chosen;
@@ -196,12 +262,11 @@ namespace MARAS::Domain::Household {
                 }
             }
             if (scene1Children.size() >= 2 && rng.NextInt(1, 100) < input.nameCallingChance) {
-                if (scene1Children.size() > 2) {
-                    ShuffleChildren(scene1Children, rng);
-                }
+                const auto [c1, c2] =
+                    SelectScenePairPreferringVanillaVoiced(scene1Children, input.vanillaVoicedChildren, rng);
                 plan.eventNumber = 6;
-                plan.sceneChild1 = scene1Children[0];
-                plan.sceneChild2 = scene1Children[1];
+                plan.sceneChild1 = c1;
+                plan.sceneChild2 = c2;
                 return plan;
             }
 
@@ -213,12 +278,11 @@ namespace MARAS::Domain::Household {
                 }
             }
             if (scene2Children.size() >= 2 && rng.NextInt(1, 100) < input.nameCallingChance) {
-                if (scene2Children.size() > 2) {
-                    ShuffleChildren(scene2Children, rng);
-                }
+                const auto [c1, c2] =
+                    SelectScenePairPreferringVanillaVoiced(scene2Children, input.vanillaVoicedChildren, rng);
                 plan.eventNumber = 7;
-                plan.sceneChild1 = scene2Children[0];
-                plan.sceneChild2 = scene2Children[1];
+                plan.sceneChild1 = c1;
+                plan.sceneChild2 = c2;
                 return plan;
             }
         }
@@ -376,9 +440,11 @@ namespace MARAS::Domain::Household {
             }
         }
 
-        // EVENTS 10-13: Vanilla generic
+        // EVENTS 10-13: Vanilla generic (prefer vanilla-voiced children when present)
+        const auto preferredGeneric =
+            PreferVanillaVoicedCandidates(houseChildren, input.vanillaVoicedChildren);
         plan.eventNumber = (chosenEvent >= 10 && chosenEvent <= 13) ? chosenEvent : rng.NextInt(10, 13);
-        plan.eventChild = Lineage::PickWeightedChild(snap, houseChildren, input.currentGameDays, rng);
+        plan.eventChild = Lineage::PickWeightedChild(snap, preferredGeneric, input.currentGameDays, rng);
         plan.clearNameCallingUsedLast = nameCallingWasLast;
         return plan;
     }
@@ -680,7 +746,8 @@ namespace MARAS::Domain::Household {
         const State::WorldStateSnapshot& snap,
         HouseId houseId,
         float currentGameDays,
-        Foundation::IRng& rng) {
+        Foundation::IRng& rng,
+        std::span<const ChildId> vanillaVoicedChildren) {
         ForcegreetSelectionPlan plan{};
         if (!snap.household) {
             return plan;
@@ -689,8 +756,9 @@ namespace MARAS::Domain::Household {
         if (houseChildren.empty()) {
             return plan;
         }
+        const auto preferred = PreferVanillaVoicedCandidates(houseChildren, vanillaVoicedChildren);
         plan.eventNumber = rng.NextInt(10, 13);
-        plan.eventChild = Lineage::PickWeightedChild(snap, houseChildren, currentGameDays, rng);
+        plan.eventChild = Lineage::PickWeightedChild(snap, preferred, currentGameDays, rng);
         plan.clearNameCallingUsedLast = snap.household->IsNameCallingUsedLast();
         return plan;
     }

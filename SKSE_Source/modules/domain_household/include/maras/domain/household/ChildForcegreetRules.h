@@ -43,6 +43,10 @@ namespace MARAS::Domain::Household {
         std::int32_t critterChance{ 10 };
         std::int32_t nameCallingChance{ 10 };
         IdeHearthfireInput ideHearthfire{};
+        // Physical house children with vanilla MaleChild (0x013AE8) or FemaleChild (0x013AE9) voice types.
+        // Preferred when choosing ForceGreet speakers so voiced children speak first, while seamlessly
+        // falling back to unique/custom-voiced children when no vanilla-voiced candidate is eligible.
+        std::vector<ChildId> vanillaVoicedChildren{};
     };
 
     struct ForcegreetSelectionPlan {
@@ -188,13 +192,15 @@ namespace MARAS::Domain::Household {
         const IdeHearthfireHealthProbe& probe);
 
     /**
-     * Plans a fallback generic forcegreet event (10-13) with weighted child selection.
+     * Plans a fallback generic forcegreet event (10-13) with weighted child selection,
+     * preferring vanilla-voiced children when present in the house.
      */
     [[nodiscard]] ForcegreetSelectionPlan PlanGenericForcegreetFallback(
         const State::WorldStateSnapshot& snap,
         HouseId houseId,
         float currentGameDays,
-        Foundation::IRng& rng);
+        Foundation::IRng& rng,
+        std::span<const ChildId> vanillaVoicedChildren = {});
 
     /**
      * Evaluates whether a companion animal race is a dog (AV Variable06 = 1) and whether any
