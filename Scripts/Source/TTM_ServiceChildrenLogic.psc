@@ -96,6 +96,7 @@ Quest property WIKill05 Auto											;WI: Related actor has been killed. We ne
 float property PendingOrderToConfirm = 0.0 Auto Hidden		;Holding variable for an order the player has requested, but not yet confirmed.
 
 bool migrationDone = false
+bool legacyAdoptableRepairDone = false
 bool Function GetMigrationDone()
     return migrationDone
 EndFunction
@@ -904,6 +905,9 @@ EndFunction
 Function MigrateAllChildren()
     TTM_Debug.debug("TTM_ServiceChildrenLogic: MigrateAllChildren")
     if (migrationDone)
+        if (!legacyAdoptableRepairDone)
+            RepairLegacyAdoptableState()
+        endif
         TTM_Debug.debug("TTM_ServiceChildrenLogic: MigrateAllChildren: Migration already done.")
         return
     endif
@@ -961,6 +965,7 @@ Function MigrateAllChildren()
     ; PASS 3: Teardown, Cleanup & Re-enable Adoptable Children (only when Hearthfire hit its cap)
     ;------------------------------------------------------------------------------------------------
     migrationDone = true
+    legacyAdoptableRepairDone = true
 
     BYOHRelationshipAdoptableScript childrenAdoptableQst = TTM_Data.GetOriginalChildrenAdoptableQuest() as BYOHRelationshipAdoptableScript
     bool wasVanillaCapReached = (childrenAdoptableQst != none && childrenAdoptableQst.GetCurrentStageID() >= 255)
@@ -1033,6 +1038,68 @@ Function ReenableAdoptableChildren()
     ; topics; rank 0 deadlocks Blaise's SorryForWhat topic (< 0 vs > 0) and breaks Sofie's AskStory topic (> 0).
     ; When DisableUrchinAdoption() ran at Stage 255 it already returned unadopted urchins to rank -1, so leaving
     ; them at -1 lets them cleanly re-enter their normal Hearthfire intro -> rank 3 -> adoptable dialogue flow.
+EndFunction
+
+;/
+  One-time upgrade repair for existing saves that ran an earlier version of MigrateAllChildren(),
+  which unconditionally called BYOHRelationshipAdoptable.Reset() and set street urchins to rank 0.
+/;
+Function RepairLegacyAdoptableState()
+    legacyAdoptableRepairDone = true
+
+    int repairedUrchins = 0
+    if (BYOHRelationshipAdoptableUrchins.IsRunning())
+        BYOHRelationshipAdoptableUrchinScript urchinQst = BYOHRelationshipAdoptableUrchins as BYOHRelationshipAdoptableUrchinScript
+        if (urchinQst != None)
+            if (RepairLegacyUrchinRank(urchinQst.Sofie.GetActorRef()))
+                repairedUrchins += 1
+            endif
+            if (RepairLegacyUrchinRank(urchinQst.Alesan.GetActorRef()))
+                repairedUrchins += 1
+            endif
+            if (RepairLegacyUrchinRank(urchinQst.Lucia.GetActorRef()))
+                repairedUrchins += 1
+            endif
+            if (RepairLegacyUrchinRank(urchinQst.Blaise.GetActorRef()))
+                repairedUrchins += 1
+            endif
+        endif
+    endif
+
+    bool refreshedHouses = false
+    BYOHRelationshipAdoptableScript childrenAdoptableQst = TTM_Data.GetOriginalChildrenAdoptableQuest() as BYOHRelationshipAdoptableScript
+    if (childrenAdoptableQst != None)
+        childrenAdoptableQst.UpdateHouseStatus()
+        refreshedHouses = true
+    endif
+
+    bool repairedOrphanage = false
+    if (BYOHRelationshipAdoptableOrphanage.IsRunning())
+        BYOHRelationshipAdoptableOrphanageSc orphanageQst = BYOHRelationshipAdoptableOrphanage as BYOHRelationshipAdoptableOrphanageSc
+        if (orphanageQst != None && orphanageQst.OrphanageFactionRank == 11)
+            Actor constance = orphanageQst.ConstanceMichelRef as Actor
+            int orphanageStage = BYOHRelationshipAdoptableOrphanage.GetCurrentStageID()
+            if (constance != None && !constance.IsDead() && orphanageStage >= 100 && orphanageStage < 255)
+                orphanageQst.EnableOrphanageAdoptions()
+                repairedOrphanage = true
+            endif
+        endif
+    endif
+
+    TTM_Debug.info("TTM_ServiceChildrenLogic: RepairLegacyAdoptableState finished (repairedUrchins=" + repairedUrchins + ", refreshedHouses=" + refreshedHouses + ", repairedOrphanage=" + repairedOrphanage + ")")
+EndFunction
+
+bool Function RepairLegacyUrchinRank(Actor akUrchin)
+    if (akUrchin == None || akUrchin.IsDead() || MARAS.IsChildPlayerAdopted(akUrchin))
+        return false
+    endif
+    ; Vanilla Hearthfire street urchins never legitimately hold rank 0 (they use -1 before meeting,
+    ; 3 after meeting, and 25 when adopted), so rank 0 unambiguously identifies legacy migration corruption.
+    if (akUrchin.GetFactionRank(BYOHRelationshipAdoptableFaction) == 0)
+        akUrchin.SetFactionRank(BYOHRelationshipAdoptableFaction, -1)
+        return true
+    endif
+    return false
 EndFunction
 
 ;/
