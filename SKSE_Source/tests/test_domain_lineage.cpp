@@ -1604,6 +1604,33 @@ namespace MARAS::Tests {
             MARAS_REQUIRE(ApplySetBioFather(ws, { .childId = cid, .fatherId = mortalBioFather }));
             MARAS_CHECK(!rec->hasBeastblood && rec->beastbloodEvaluated);
         }
+
+        // 4. ApplyEnsureChildRecord auto-creates a minimal ChildRecord for unregistered physical children
+        {
+            WorldState ws{};
+            const ChildId luciaId{ 0x03003F5Eu };
+            const ActorId bjornId{ 0x0002B099u };
+            MARAS_CHECK(!ApplyEnsureChildRecord(ws, ChildId{}, "Invalid", 10));
+            MARAS_CHECK(!ApplyEnsureChildRecord(ws, ChildId{ 0xFF700099u }, "Synthetic", 10));
+            MARAS_CHECK(ws.lineage.Read().FindChild(luciaId) == nullptr);
+
+            MARAS_REQUIRE(ApplyEnsureChildRecord(ws, luciaId, "Lucia", 42));
+            MARAS_REQUIRE(ApplySetBioFather(ws, { .childId = luciaId, .fatherId = bjornId, .fatherName = "Bjorn" }));
+            const auto* lucia = ws.lineage.Read().FindChild(luciaId);
+            MARAS_REQUIRE(lucia != nullptr);
+            MARAS_CHECK_EQ(lucia->name, "Lucia");
+            MARAS_CHECK_EQ(lucia->timestamp, 42);
+            MARAS_CHECK(lucia->stage == ChildStage::Child);
+            MARAS_CHECK(!lucia->isAdopted);
+            MARAS_CHECK(lucia->isBiologicalChild);
+            MARAS_CHECK(!lucia->guardians.HasAnyGuardian());
+            MARAS_CHECK(lucia->bioFather == bjornId);
+
+            // Idempotent when record already exists (preserves existing fields)
+            MARAS_REQUIRE(ApplyEnsureChildRecord(ws, luciaId, "OtherName", 99));
+            MARAS_CHECK_EQ(ws.lineage.Read().FindChild(luciaId)->name, "Lucia");
+            MARAS_CHECK_EQ(ws.lineage.Read().FindChild(luciaId)->timestamp, 42);
+        }
     }
 
     MARAS_TEST(DomainLineage, BeeingFemalePhysicalInfantScaleAndNamingRules) {

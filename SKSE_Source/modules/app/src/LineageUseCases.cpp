@@ -1056,20 +1056,27 @@ namespace MARAS::App {
         const auto* existing = (preSnap && preSnap->lineage)
             ? preSnap->lineage->FindChild(State::ChildId{ childID })
             : nullptr;
-        if (!existing) {
+        if (!existing && (motherID == 0 || IsSyntheticId(childID))) {
             return false;
         }
         if (motherID != 0) {
             RelationshipUseCases::GetSingleton().EnsureRegistered(motherID);
         }
 
+        const std::string autoCreateName = !existing ? ActorSvc::GetName(childID) : std::string{};
+        const std::int32_t autoCreateDay = !existing ? static_cast<std::int32_t>(GetCurrentGameDays()) : 0;
+
         const bool motherWW = (motherID != 0) && ChildSpawnService::IsActorWerewolf(motherID);
-        const RE::FormID fatherID = existing->bioFather.raw();
+        const RE::FormID fatherID = existing ? existing->bioFather.raw() : 0;
         const bool fatherWW = (fatherID != 0 && fatherID != kUnknownFatherFormID) &&
                               ChildSpawnService::IsActorWerewolf(fatherID);
 
         std::optional<State::ChildRecord> updatedRec;
         State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) {
+            if (!existing) {
+                (void)Domain::Lineage::ApplyEnsureChildRecord(
+                    ws, State::ChildId{ childID }, autoCreateName, autoCreateDay);
+            }
             if (Domain::Lineage::ApplySetBioMother(
                     ws,
                     State::ChildId{ childID },
@@ -1099,18 +1106,21 @@ namespace MARAS::App {
         const auto* existing = (preSnap && preSnap->lineage)
             ? preSnap->lineage->FindChild(State::ChildId{ childID })
             : nullptr;
-        if (!existing) {
+        if (!existing && (fatherID == 0 || fatherID == kUnknownFatherFormID || IsSyntheticId(childID))) {
             return false;
         }
         if (fatherID != 0 && fatherID != kUnknownFatherFormID) {
             RelationshipUseCases::GetSingleton().EnsureRegistered(fatherID);
         }
 
-        const RE::FormID motherID = existing->bioMother.raw();
-        const RE::FormID presumedID = !existing->presumedFather.IsNull()
+        const std::string autoCreateName = !existing ? ActorSvc::GetName(childID) : std::string{};
+        const std::int32_t autoCreateDay = !existing ? static_cast<std::int32_t>(GetCurrentGameDays()) : 0;
+
+        const RE::FormID motherID = existing ? existing->bioMother.raw() : 0;
+        const RE::FormID presumedID = (existing && !existing->presumedFather.IsNull())
             ? existing->presumedFather.raw()
-            : ((preSnap->relationships && motherID != 0)
-                   ? preSnap->relationships->GetPrimaryPartner(existing->bioMother).raw()
+            : ((preSnap && preSnap->relationships && motherID != 0)
+                   ? preSnap->relationships->GetPrimaryPartner(State::ActorId{ motherID }).raw()
                    : 0);
         const bool motherWW = (motherID != 0) && ChildSpawnService::IsActorWerewolf(motherID);
         const bool fatherWW = (fatherID != 0 && fatherID != kUnknownFatherFormID) &&
@@ -1135,6 +1145,10 @@ namespace MARAS::App {
 
         std::optional<State::ChildRecord> updatedRec;
         State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) {
+            if (!existing) {
+                (void)Domain::Lineage::ApplyEnsureChildRecord(
+                    ws, State::ChildId{ childID }, autoCreateName, autoCreateDay);
+            }
             if (Domain::Lineage::ApplySetBioFather(ws, input)) {
                 if (const auto* rec = ws.lineage.Read().FindChild(State::ChildId{ childID })) {
                     updatedRec = *rec;

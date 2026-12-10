@@ -32156,7 +32156,7 @@ Defaulting to \`null\`.`;
     ] });
   };
   const PropertiesPage$2 = React$2.lazy(
-    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-BGB38BiX.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
+    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-BliQhlsh.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
   );
   const MyHouseholdPage = () => {
     const { t: t2 } = useTranslation();
@@ -44287,10 +44287,19 @@ Defaulting to \`null\`.`;
       return matched.slice(0, 60);
     }, [activeSlot, slotMeta, npcProfiles, allSkyrimNpcs, children, npcId, playerName, playerProfile, searchQuery, t2]);
     const handleSelectCandidate = (slot, candidate) => {
-      if (!childRecord) return;
+      const isBioSlot = slot === "bioMother" || slot === "bioFather";
+      if (!childRecord && (!isBioSlot || !candidate)) return;
+      const targetChildId = (childRecord == null ? void 0 : childRecord.childId) || npcId;
       const nextId = candidate ? candidate.formId : "";
       const nextName = candidate ? candidate.name : "";
       const updates = {};
+      if (!childRecord) {
+        const childProfile = npcProfiles.get(npcId) || allSkyrimNpcs.find((n2) => areSameFormId(n2.formId, npcId));
+        updates.childId = targetChildId;
+        updates.name = (childProfile == null ? void 0 : childProfile.name) || "";
+        updates.stage = "child";
+        updates.isAdopted = false;
+      }
       if (slot === "guardianA") {
         updates.guardianAId = nextId;
         updates.guardianAName = nextName;
@@ -44301,20 +44310,18 @@ Defaulting to \`null\`.`;
         updates.bioMotherId = nextId;
         updates.bioMotherName = nextName;
         if (nextId) {
-          updates.isAdopted = false;
           updates.isBiologicalChild = true;
         }
       } else if (slot === "bioFather") {
         updates.bioFatherId = nextId;
         updates.bioFatherName = nextName;
         if (nextId) {
-          updates.isAdopted = false;
           updates.isBiologicalChild = true;
         }
       } else if (slot === "presumedFather") {
         updates.presumedFatherId = nextId;
         updates.presumedFatherName = nextName;
-        if (nextId && (!childRecord.bioFatherId || !areSameFormId(nextId, childRecord.bioFatherId))) {
+        if (nextId && (!(childRecord == null ? void 0 : childRecord.bioFatherId) || !areSameFormId(nextId, childRecord.bioFatherId))) {
           updates.isSecret = true;
           updates.isSecretForPartner = true;
         } else if (!nextId) {
@@ -44323,7 +44330,7 @@ Defaulting to \`null\`.`;
           updates.isPregnancySecretForPartner = false;
         }
       }
-      updateChild(childRecord.childId, updates);
+      updateChild(targetChildId, updates);
       setActiveSlot(null);
       setSearchQuery("");
     };

@@ -392,6 +392,28 @@ namespace MARAS::Domain::Lineage {
         return out;
     }
 
+    bool ApplyEnsureChildRecord(
+        State::WorldState& ws,
+        ChildId childId,
+        std::string_view childName,
+        std::int32_t currentGameDay) {
+        if (childId.IsNull() || childId.IsSynthetic()) {
+            return false;
+        }
+        if (ws.lineage.Read().FindChild(childId) != nullptr) {
+            return true;
+        }
+        State::ChildRecord rec{};
+        rec.childId = childId;
+        rec.name = std::string(childName);
+        rec.timestamp = currentGameDay;
+        rec.stage = Foundation::ChildStage::Child;
+        rec.isAdopted = false;
+        rec.isBiologicalChild = false;
+        ws.lineage.Write().UpsertChild(std::move(rec));
+        return true;
+    }
+
     bool ApplySetBioMother(
         State::WorldState& ws,
         ChildId childId,

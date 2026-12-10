@@ -290,10 +290,20 @@ export const ChildGuardiansSection: React.FC<ChildGuardiansSectionProps> = ({
   }, [activeSlot, slotMeta, npcProfiles, allSkyrimNpcs, children, npcId, playerName, playerProfile, searchQuery, t])
 
   const handleSelectCandidate = (slot: ParentSlotKey, candidate: CandidateNpcOption | null) => {
-    if (!childRecord) return
+    const isBioSlot = slot === 'bioMother' || slot === 'bioFather'
+    if (!childRecord && (!isBioSlot || !candidate)) return
+    const targetChildId = childRecord?.childId || npcId
     const nextId = candidate ? candidate.formId : ''
     const nextName = candidate ? candidate.name : ''
     const updates: Partial<ChildRecord> = {}
+
+    if (!childRecord) {
+      const childProfile = npcProfiles.get(npcId) || allSkyrimNpcs.find((n) => areSameFormId(n.formId, npcId))
+      updates.childId = targetChildId
+      updates.name = childProfile?.name || ''
+      updates.stage = 'child'
+      updates.isAdopted = false
+    }
 
     if (slot === 'guardianA') {
       updates.guardianAId = nextId
@@ -305,20 +315,18 @@ export const ChildGuardiansSection: React.FC<ChildGuardiansSectionProps> = ({
       updates.bioMotherId = nextId
       updates.bioMotherName = nextName
       if (nextId) {
-        updates.isAdopted = false
         updates.isBiologicalChild = true
       }
     } else if (slot === 'bioFather') {
       updates.bioFatherId = nextId
       updates.bioFatherName = nextName
       if (nextId) {
-        updates.isAdopted = false
         updates.isBiologicalChild = true
       }
     } else if (slot === 'presumedFather') {
       updates.presumedFatherId = nextId
       updates.presumedFatherName = nextName
-      if (nextId && (!childRecord.bioFatherId || !areSameFormId(nextId, childRecord.bioFatherId))) {
+      if (nextId && (!childRecord?.bioFatherId || !areSameFormId(nextId, childRecord.bioFatherId))) {
         updates.isSecret = true
         updates.isSecretForPartner = true
       } else if (!nextId) {
@@ -328,7 +336,7 @@ export const ChildGuardiansSection: React.FC<ChildGuardiansSectionProps> = ({
       }
     }
 
-    updateChild(childRecord.childId, updates)
+    updateChild(targetChildId, updates)
     setActiveSlot(null)
     setSearchQuery('')
   }

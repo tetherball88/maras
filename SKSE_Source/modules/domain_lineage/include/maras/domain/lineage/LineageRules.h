@@ -127,6 +127,12 @@ namespace MARAS::Domain::Lineage {
         ActorId guardianB,
         const State::IActorMetadataProvider& meta = State::DefaultActorMetadataProvider{});
 
+    bool ApplyEnsureChildRecord(
+        State::WorldState& ws,
+        ChildId childId,
+        std::string_view childName,
+        std::int32_t currentGameDay);
+
     bool ApplySetBioMother(
         State::WorldState& ws,
         ChildId childId,
