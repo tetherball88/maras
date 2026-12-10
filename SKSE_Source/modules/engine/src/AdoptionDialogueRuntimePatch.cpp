@@ -19,6 +19,8 @@ namespace MARAS::Engine {
     namespace {
 
         constexpr const char* kHearthfiresEsm = "HearthFires.esm";
+        constexpr const char* kMarasEsp = "TT_MARAS.esp";
+        constexpr RE::FormID kMarasAdoptCustomHomeTopicLocalId = 0x000DD8u;
         constexpr RE::FormID kByohProposeAdoptionTopicLocalId = 0x003D1Au;
         constexpr std::array<RE::FormID, 2> kByohProposeAdoptionInfoLocalIds = {
             0x003E08u,
@@ -94,6 +96,15 @@ namespace MARAS::Engine {
                 trigger,
                 dataHandler != nullptr,
                 playerHousesGlobal != nullptr);
+            return 0;
+        }
+
+        if (!dataHandler->LookupForm<RE::TESTopic>(kMarasAdoptCustomHomeTopicLocalId, kMarasEsp)) {
+            MARAS_LOG_WARN(
+                "[AdoptionDialogueRuntimePatch] Skipping {} sync: {}|0x{:06X} not found (leaving vanilla adoption dialogue untouched)",
+                trigger,
+                kMarasEsp,
+                kMarasAdoptCustomHomeTopicLocalId);
             return 0;
         }
 

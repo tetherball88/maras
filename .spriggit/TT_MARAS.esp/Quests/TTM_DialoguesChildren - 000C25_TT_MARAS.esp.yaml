@@ -221,6 +221,11 @@ DialogConditions:
     MutagenObjectType: GetFactionRankConditionData
     Faction: 000007:TT_MARAS.esp
   ComparisonValue: 000060:TT_MARAS.esp
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetInFactionConditionData
+    Faction: 004290:HearthFires.esm
+  ComparisonValue: 1
 NextAliasID: 12
 Aliases:
 - ID: 4
