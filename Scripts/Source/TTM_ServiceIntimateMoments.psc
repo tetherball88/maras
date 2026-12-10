@@ -3,10 +3,6 @@ scriptname TTM_ServiceIntimateMoments extends Quest
 ; This script is for integrations with animation frameworks
 
 Function Maintenance()
-    if(Game.GetModByName("TT_LoversLedger.esp") != 255)
-        TTM_Data.SetHasTTLL()
-    endif
-
     ; OStim intimate thread events for cheating detection and intimacy affection
     RegisterForModEvent("ostim_thread_start", "OnOStimStart")
     RegisterForModEvent("ostim_thread_scenechanged", "OnOStimSceneChange")
@@ -147,13 +143,13 @@ Function CleanupSexLabThread(int threadID)
 EndFunction
 
 Function RefreshDialogueLoversLedger(Actor npc) global
-    if(!npc || Game.GetFormFromFile(0x800, "TT_LoversLedger.esp") == None)
+    if(!npc || !Game.IsPluginInstalled("TT_LoversLedger.esp"))
         return
     endif
 
     Actor player = TTM_Data.GetPlayer()
-    int exclusiveSex = TTLL_Store.GetLoverInt(npc, player, "exclusivesex")
-    int groupSex = TTLL_Store.GetLoverInt(npc, player, "groupsex")
+    int exclusiveSex = TTLL_Store.GetLoverInt(npc, player, "exclusiveSex")
+    int groupSex = TTLL_Store.GetLoverInt(npc, player, "partOfSameGroupSex")
 
     Form[] topThreeLovers = TTLL_Store.GetAllLovers(npc, 3)
     int playerTopLoverRank = -1

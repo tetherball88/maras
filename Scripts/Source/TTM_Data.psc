@@ -30,13 +30,6 @@ Function SetIsMigrating(bool migrating) global
     MARAS.SetIsMigrating(migrating)
 EndFunction
 
-Function SetHasTTLL() global
-    SetBool("HasTTLL")
-EndFunction
-bool Function GetHasTTLL() global
-    return GetBool("HasTTLL")
-EndFunction
-
 Function SetHasTTRF(bool has) global
     SetBool("HasTTRF", has)
 EndFunction
