@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.9.1 - 2026-12-09
+
+### Added
+- **Unique & Custom-Voiced Child Compatibility (`Adopt Aventus Aretino` & Modded Children)**: Replaced legacy Hearthfire voice-type locks (`MaleChild`/`FemaleChild`/`BYOHVoicesAdoptedChildren`) on child household dialogues and ForceGreets with `TTM_PlayerChild` faction and gender checks, so unique-voiced vanilla children (such as **Aventus Aretino**) and custom-voiced modded children can participate in all M.A.R.A.S child interactions without getting stuck in ForceGreet stalking loops.
+- **Vanilla-Voiced Child Priority for Welcome-Home ForceGreets**: In mixed households containing both vanilla-voiced and unique/custom-voiced children, M.A.R.A.S now prioritizes vanilla-voiced children for welcome-home ForceGreets and two-child name-calling intros, while falling back cleanly to unique-voiced children whenever no vanilla-voiced child is eligible.
+- **Built-In Compatibility Patch — *FDE Faralda***: Added `FDE Faralda.esp` (`Faralda`) support to `FollowerDialogueExpansionTypesOverride.json`.
+
+### Fixed
+- **Skyrim AE Gold Check CTD**: Replaced unsafe `RE::Actor::GetGoldAmount` calls with direct `Gold001` inventory counting across child training tuition, spouse income/divorce settlements, and player misc stats tracking, preventing crashes on Skyrim AE.
+
 ## 2.9.0 - 2026-12-08
 
 > **Native Patch-ESP-Free Integration with *FAMILY LIFE - Immersive Dialogue Expansion - Hearthfire*:** Brings full, zero-patch-ESP support for **IDE Hearthfire** directly into M.A.R.A.S's C++ runtime—extending child personalities, welcome-home storytelling/questioning/tattling/banter events, spouse child-check-in dialogue across 3+ children, and Serana's Hearthfire scenes to all adopted, biological, and custom-home children—alongside major stability fixes for temporary household actors, child follow packages, and welcome-home pacing.

@@ -83,7 +83,7 @@ Mods that either use vanilla `RelationshipMarriage` (often unlocked dynamically 
 
 ## 3. Follower Dialogue Expansion (FDE) Romance Modules
 
-All 16 supported FDE modules live in `FollowerDialogueExpansionTypesOverride.json` (*Author: TangyTweaks & MiskatonicUniv*). Each entry gates on its matching `FDE *.esp` via `requiredPlugins` and applies `ignoreProposal: true` so the FDE romance progression unlocks vanilla `RelationshipMarriage` cleanly:
+All 17 supported FDE modules live in `FollowerDialogueExpansionTypesOverride.json` (*Author: TangyTweaks & MiskatonicUniv*). Each entry gates on its matching `FDE *.esp` via `requiredPlugins` and applies `ignoreProposal: true` so the FDE romance progression unlocks vanilla `RelationshipMarriage` cleanly:
 
 | FDE Module (`requiredPlugins`) | NPC | NPC FormKey | Extra Overrides |
 | :--- | :--- | :--- | :--- |
@@ -93,6 +93,7 @@ All 16 supported FDE modules live in `FollowerDialogueExpansionTypesOverride.jso
 | `FDE Camilla.esp` | Camilla Valerius | `Skyrim.esm\|0x01347B` | — |
 | `FDE Elisif.esp` | Elisif the Fair | `Skyrim.esm\|0x01326A` | — |
 | `FDE Erik.esp` | Erik the Slayer | `Skyrim.esm\|0x065657` | — |
+| `FDE Faralda.esp` | Faralda | `Skyrim.esm\|0x01C197` | — |
 | `FDE Fura.esp` | Fura Bloodmouth | `Dawnguard.esm\|0x003363` | — |
 | `FDE Jenassa.esp` | Jenassa | `Skyrim.esm\|0x0B9982` | — |
 | `FDE Lisette.esp` | Lisette | `Skyrim.esm\|0x013297` | — |
