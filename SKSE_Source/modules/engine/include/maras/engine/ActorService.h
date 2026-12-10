@@ -23,6 +23,7 @@ namespace MARAS::ActorSvc {
     std::string GetPluginName(RE::FormID id);
     std::uint8_t GetSex(RE::FormID id);
     bool IsValid(RE::FormID id);
+    [[nodiscard]] std::int32_t GetGoldAmount(RE::Actor* actor);
 
 }  // namespace MARAS::ActorSvc
 

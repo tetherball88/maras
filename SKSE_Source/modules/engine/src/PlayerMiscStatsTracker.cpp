@@ -1,6 +1,7 @@
 #include "maras/engine/PlayerMiscStatsTracker.h"
 
 #include "RE/G/GameSettingCollection.h"
+#include "maras/engine/ActorService.h"
 #include "maras/engine/DeferredActorResolver.h"
 #include "maras/engine/TaskDispatcher.h"
 #include "maras/state/SessionEpoch.h"
@@ -182,7 +183,7 @@ namespace MARAS {
         }
         if (DeferredActorResolver::GetSingleton().CanSyncEngineInline()) {
             if (auto* player = RE::PlayerCharacter::GetSingleton()) {
-                copy.mostGold = std::max(copy.mostGold, static_cast<int>(player->GetGoldAmount()));
+                copy.mostGold = std::max(copy.mostGold, static_cast<int>(ActorSvc::GetGoldAmount(player)));
             }
         }
         return copy;

@@ -3134,7 +3134,7 @@ namespace MARAS::App {
             if (cost > 0) {
                 auto* player = RE::PlayerCharacter::GetSingleton();
                 auto* goldForm = FormCache::GetSingleton().GetGoldBaseObject();
-                const std::int32_t playerGold = player ? player->GetGoldAmount() : 0;
+                const std::int32_t playerGold = ActorSvc::GetGoldAmount(player);
                 if (!player || !goldForm || playerGold < cost) {
                     const std::string goldMsg = std::format(
                         "Not enough gold ({} required, {} available)", cost, playerGold);

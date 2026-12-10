@@ -322,6 +322,20 @@ namespace MARAS::ActorSvc {
         return false;
     }
 
+    std::int32_t GetGoldAmount(RE::Actor* actor) {
+        if (!actor || actor->IsDeleted()) {
+            return 0;
+        }
+        auto* goldObj = FormCache::GetSingleton().GetGoldBaseObject();
+        if (!goldObj) {
+            return 0;
+        }
+        const auto inv = actor->GetInventory(
+            [goldObj](RE::TESBoundObject& item) noexcept { return &item == goldObj; });
+        const auto it = inv.find(goldObj);
+        return it != inv.end() ? std::max<std::int32_t>(0, it->second.first) : 0;
+    }
+
 }  // namespace MARAS::ActorSvc
 
 namespace MARAS {

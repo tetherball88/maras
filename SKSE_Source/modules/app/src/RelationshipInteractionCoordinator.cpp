@@ -235,7 +235,7 @@ namespace MARAS::App {
         const auto stats = PlayerMiscStatsTracker::GetSingleton()->GetStats();
 
         auto* player = RE::PlayerCharacter::GetSingleton();
-        const int playerGold = player ? static_cast<int>(player->GetGoldAmount()) : 0;
+        const int playerGold = static_cast<int>(ActorSvc::GetGoldAmount(player));
 
         const auto settlement = Domain::Relationships::ComputeDivorceSettlement(
             currentDay,
@@ -333,7 +333,7 @@ namespace MARAS::App {
                         auto* innerPlayer = RE::PlayerCharacter::GetSingleton();
                         auto* goldObj = FormCache::GetSingleton().GetGoldBaseObject();
                         if (chosePayNow && innerPlayer && goldObj &&
-                            innerPlayer->GetGoldAmount() >= totalFee) {
+                            ActorSvc::GetGoldAmount(innerPlayer) >= totalFee) {
                             innerPlayer->RemoveItem(goldObj, totalFee, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
                             MARAS_LOG_INFO("[RelationshipInteractionCoordinator] Paid {} gold divorce settlement directly", totalFee);
                             return;
