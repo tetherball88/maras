@@ -1,0 +1,7 @@
+FormKey: 000DD7:TT_MARAS.esp
+EditorID: TTM_DialoguesChildren_AdoptCustomHomeBranch
+Quest: 000C25:TT_MARAS.esp
+Category: Player
+Flags:
+- TopLevel
+StartingTopic: 000DD8:TT_MARAS.esp

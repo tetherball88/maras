@@ -203,6 +203,7 @@ target_precompile_headers(maras_pch_engine PRIVATE
 add_library(maras_engine OBJECT
     modules/engine/src/ActorEngineUtils.cpp
     modules/engine/src/ActorService.cpp
+    modules/engine/src/AdoptionDialogueRuntimePatch.cpp
     modules/engine/src/AwwwIntegrationService.cpp
     modules/engine/src/BanterSceneStarter.cpp
     modules/engine/src/BedOwnershipReconciler.cpp

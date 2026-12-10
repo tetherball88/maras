@@ -94,7 +94,7 @@ namespace MARAS::Domain::Lineage {
         if (probe.hasChildVoice) {
             return true;
         }
-        if (probe.hasChildClass && probe.isInAdoptableFaction) {
+        if (probe.isInAdoptableFaction) {
             return true;
         }
         return false;

@@ -31,14 +31,17 @@ namespace MARAS {
             return IsOriginSkyrimEsm(form) ? form->GetLocalFormID() : 0u;
         }
 
-        [[nodiscard]] bool IsNpcBaseInFaction(
+        [[nodiscard]] bool HasFactionOnBaseAnyRank(
             const RE::TESNPC* base,
             const RE::TESFaction* faction) noexcept {
             if (!base || !faction) {
                 return false;
             }
+            // HearthFires.esm street urchins (Lucia, Sofie, Alesan, Blaise) and custom adoptable child mods
+            // commonly author BYOHRelationshipAdoptableFaction at Rank -1 on the TESNPC base record before
+            // the player meets them, so match presence on base->factions regardless of rank.
             for (const auto& fr : base->factions) {
-                if (fr.faction == faction && fr.rank >= 0) {
+                if (fr.faction == faction) {
                     return true;
                 }
             }
@@ -270,7 +273,7 @@ namespace MARAS {
             (childClass_ ? (base->npcClass == childClass_)
                          : (GetSkyrimOriginLocalId(base->npcClass) == Domain::Lineage::kChildClassSkyrimLocalId));
         const bool isInAdoptableFaction =
-            hasChildClass && adoptableFaction_ && IsNpcBaseInFaction(base, adoptableFaction_);
+            adoptableFaction_ && HasFactionOnBaseAnyRank(base, adoptableFaction_);
 
         return Domain::Lineage::IsEffectiveChildNpcRecord(Domain::Lineage::ChildNpcIdentityProbe{
             .isPlayer = false,
@@ -291,8 +294,32 @@ namespace MARAS {
         if (const auto* actorRace = actor->GetRace(); actorRace && IsEffectiveChildRace(actorRace)) {
             return true;
         }
+        if (adoptableFaction_ && actor->IsInFaction(adoptableFaction_)) {
+            return true;
+        }
         if (const auto* base = actor->GetActorBase()) {
             return IsEffectiveChild(base);
+        }
+        return false;
+    }
+
+    bool ChildIdentityClassifier::IsAdoptableChildCandidate(
+        const RE::TESNPC* base,
+        const RE::TESObjectREFR* refr) const noexcept {
+        if (!base || !adoptableFaction_) {
+            return false;
+        }
+        const RE::FormID baseId = base->GetFormID();
+        if (baseId == 0 || baseId == Foundation::kPlayerBaseRawId || baseId == Foundation::kPlayerRefRawId) {
+            return false;
+        }
+        if (HasFactionOnBaseAnyRank(base, adoptableFaction_)) {
+            return true;
+        }
+        if (refr) {
+            if (const auto* actor = refr->As<RE::Actor>(); actor && !actor->IsPlayerRef()) {
+                return actor->IsInFaction(adoptableFaction_);
+            }
         }
         return false;
     }

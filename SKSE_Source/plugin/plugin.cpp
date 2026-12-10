@@ -35,6 +35,7 @@
 #include "maras/engine/ChildrenFleeService.h"
 #include "maras/engine/CityPoiIndex.h"
 #include "maras/engine/DawnguardVampireSpousePatch.h"
+#include "maras/engine/AdoptionDialogueRuntimePatch.h"
 #include "maras/engine/IdeHearthfireRuntimePatch.h"
 #include "maras/engine/DeathEventHandler.h"
 #include "maras/engine/DebugBundleWriter.h"
@@ -574,6 +575,7 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse) {
                         }
 
                         MARAS::Engine::DawnguardVampireSpousePatch::GetSingleton().OnPostLoadGame(isNewGame);
+                        MARAS::Engine::AdoptionDialogueRuntimePatch::GetSingleton().OnPostLoadGame();
                         if (const auto postLoadSnap = MARAS::State::WorldStore::GetSingleton().Snapshot()) {
                             MARAS::Engine::IdeHearthfireRuntimePatch::GetSingleton().SyncPlayerChildCount(*postLoadSnap);
                         }
@@ -648,6 +650,9 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse) {
                         // Patch Dawnguard's "The Gift" (DLC1RV06) in memory for polygamy / M.A.R.A.S spouses
                         const bool dawnguardVampirePatchActive =
                             MARAS::Engine::DawnguardVampireSpousePatch::GetSingleton().InitializeAtDataLoaded();
+
+                        // Bridge vanilla Hearthfire adoption dialogue to M.A.R.A.S custom/vanilla homes in memory
+                        (void)MARAS::Engine::AdoptionDialogueRuntimePatch::GetSingleton().InitializeAtDataLoaded();
 
                         // Patch IDE Hearthfire.esp in memory if loaded (update-safe soft-dependency)
                         const bool ideHearthfirePatchActive =

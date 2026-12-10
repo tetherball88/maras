@@ -25,6 +25,9 @@ namespace MARAS {
         [[nodiscard]] bool IsEffectiveChildRace(const RE::TESRace* race) const noexcept;
         [[nodiscard]] bool IsEffectiveChild(const RE::TESNPC* base) const noexcept;
         [[nodiscard]] bool IsEffectiveChild(const RE::Actor* actor) const noexcept;
+        [[nodiscard]] bool IsAdoptableChildCandidate(
+            const RE::TESNPC* base,
+            const RE::TESObjectREFR* refr = nullptr) const noexcept;
 
     private:
         ChildIdentityClassifier() = default;
@@ -56,6 +59,12 @@ namespace MARAS {
 
     [[nodiscard]] inline bool IsEffectiveChild(const RE::Actor* actor) noexcept {
         return ChildIdentityClassifier::GetSingleton().IsEffectiveChild(actor);
+    }
+
+    [[nodiscard]] inline bool IsAdoptableChildCandidate(
+        const RE::TESNPC* base,
+        const RE::TESObjectREFR* refr = nullptr) noexcept {
+        return ChildIdentityClassifier::GetSingleton().IsAdoptableChildCandidate(base, refr);
     }
 
 }  // namespace MARAS

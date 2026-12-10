@@ -1,0 +1,13 @@
+FormKey: 000DE6:TT_MARAS.esp
+Flags:
+  Flags:
+  - Goodbye
+PreviousDialog: 000DE5:TT_MARAS.esp
+FavorLevel: None
+ResponseData: 003E4B:HearthFires.esm
+Conditions:
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetIsVoiceTypeConditionData
+    VoiceTypeOrList: 013AE9:Skyrim.esm
+  ComparisonValue: 1

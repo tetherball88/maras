@@ -1,0 +1,9 @@
+FormKey: 000DD8:TT_MARAS.esp
+EditorID: TTM_DialoguesChildren_AdoptCustomHome
+Name:
+  TargetLanguage: English
+  Value: I could adopt you, if you want.
+Priority: 48
+Branch: 000DD7:TT_MARAS.esp
+Quest: 000C25:TT_MARAS.esp
+SubtypeName: CUST

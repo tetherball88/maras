@@ -1,0 +1,8 @@
+FormKey: 000DDB:TT_MARAS.esp
+EditorID: TTM_DialoguesChildren_ProposeMarasHome
+Name:
+  TargetLanguage: English
+  Value: Yes, I have a home waiting for you.
+Branch: 000DD7:TT_MARAS.esp
+Quest: 000C25:TT_MARAS.esp
+SubtypeName: CUST

@@ -281,7 +281,10 @@ namespace MARAS {
             return false;
         }
 
-        if (refID != 0 && (refID == kPlayerRefID || refID == kPlayerBaseID || (refID >> 24) == 0xFF)) {
+        const bool isAdoptableChild = IsAdoptableChildCandidate(base, refr);
+
+        if (refID != 0 && (refID == kPlayerRefID || refID == kPlayerBaseID ||
+                           ((refID >> 24) == 0xFF && (IsSyntheticChildID(refID) || !isAdoptableChild)))) {
             setReason("PlayerOrDynamicRefID");
             return false;
         }
@@ -419,7 +422,7 @@ namespace MARAS {
             return false;
         }
 
-        if (base->IsUnique()) {
+        if (base->IsUnique() || isAdoptableChild) {
             return true;
         }
 
@@ -1165,6 +1168,9 @@ namespace MARAS {
         auto it = m_entriesByRef.find(refID);
         if (it != m_entriesByRef.end()) {
             it->second.observedEnabledInSession = true;
+            if (!it->second.isChild && IsEffectiveChild(actor)) {
+                it->second.isChild = true;
+            }
             if (auto* cell = actor->GetParentCell()) {
                 const char* cname = cell->GetName();
                 it->second.currentCell = (cname && cname[0]) ? cname : "";

@@ -69,6 +69,8 @@ Actor akSpeaker = akSpeakerRef as Actor
         childrenLogicQst.MakePetFollower(akSpeaker)
     elseif(DialogueType == "all_children_to_leave")
         MARAS.FleeChildrenFromPlayerCell()
+    elseif(DialogueType == "adopt_custom_home")
+        childrenLogicQst.AdoptChild(akSpeaker)
     endif
 ;END CODE
 EndFunction

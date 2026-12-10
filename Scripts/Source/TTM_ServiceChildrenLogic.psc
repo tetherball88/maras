@@ -958,13 +958,14 @@ Function MigrateAllChildren()
     TTM_Debug.info("TTM_ServiceChildrenLogic: MigrateAllChildren Pass 1-2 finished (fertilityEngine=" + fertilityEngine + ", adoptedSlotsMigrated=" + adoptedMigratedCount + ")")
 
     ;------------------------------------------------------------------------------------------------
-    ; PASS 3: Teardown, Cleanup & Re-enable Adoptable Children
+    ; PASS 3: Teardown, Cleanup & Re-enable Adoptable Children (only when Hearthfire hit its cap)
     ;------------------------------------------------------------------------------------------------
     migrationDone = true
 
     BYOHRelationshipAdoptableScript childrenAdoptableQst = TTM_Data.GetOriginalChildrenAdoptableQuest() as BYOHRelationshipAdoptableScript
+    bool wasVanillaCapReached = (childrenAdoptableQst != none && childrenAdoptableQst.GetCurrentStageID() >= 255)
 
-    TTM_Debug.debug("TTM_ServiceChildrenLogic: MigrateAllChildren: Pass 3 Teardown - Stopping vanilla adoption quests")
+    TTM_Debug.debug("TTM_ServiceChildrenLogic: MigrateAllChildren: Pass 3 Teardown - Stopping vanilla adoption quests (wasVanillaCapReached=" + wasVanillaCapReached + ")")
     if (childrenSandboxQst != none && childrenSandboxQst.IsRunning())
         childrenSandboxQst.Reset()
         childrenSandboxQst.Stop()
@@ -980,8 +981,13 @@ Function MigrateAllChildren()
         childrenNewAdoptionQst.Stop()
     endif
 
-    if (childrenAdoptableQst != none)
+    ; Only reset BYOHRelationshipAdoptable if the save previously hit Hearthfire's 2-child cap (Stage 255).
+    ; Resetting this StartGameEnabled+RunOnce quest on a fresh/pre-cap save wipes BYOHAdoption_HasChildBedroom_*
+    ; flags to False without re-running Stage 0's BYOHAdoptionStartup() fragment.
+    if (wasVanillaCapReached)
         childrenAdoptableQst.Reset()
+        childrenAdoptableQst.UpdateHouseStatus()
+        ReenableAdoptableChildren()
     endif
 
     if (multipleAdoptionsInstalled)
@@ -1004,36 +1010,29 @@ Function MigrateAllChildren()
     int keptCount = MARAS.ShowChildMigrationAuditModal()
     TTM_Debug.info("TTM_ServiceChildrenLogic: Child migration audit completed (kept=" + keptCount + ").")
 
-    ReenableAdoptableChildren()
     TTM_Debug.info("TTM_ServiceChildrenLogic: MigrateAllChildren completed successfully.")
 EndFunction
 
 Function ReenableAdoptableChildren()
-    ;Re-enable orphans from orphanage for adoption
-	if (BYOHRelationshipAdoptableOrphanage.IsRunning())
-		(BYOHRelationshipAdoptableOrphanage as BYOHRelationshipAdoptableOrphanageSc).EnableOrphanedOrphanageAdoptions()
-	EndIf
+    ; Re-enable Honorhall orphans only if the orphanage quest was previously shut down at cap (Stage 255),
+    ; respecting whether Constance Michel is alive (ranks 10/12) or dead (ranks 11/13).
+    if (BYOHRelationshipAdoptableOrphanage.IsRunning() && BYOHRelationshipAdoptableOrphanage.GetCurrentStageID() >= 255)
+        BYOHRelationshipAdoptableOrphanageSc orphanageQst = BYOHRelationshipAdoptableOrphanage as BYOHRelationshipAdoptableOrphanageSc
+        if (orphanageQst != None)
+            Actor constance = orphanageQst.ConstanceMichelRef as Actor
+            if (constance != None && constance.IsDead())
+                orphanageQst.EnableOrphanedOrphanageAdoptions()
+            else
+                orphanageQst.EnableOrphanageAdoptions()
+            endif
+        endif
+    EndIf
 
-	;Re-enable street urchins for adoption
-	if (BYOHRelationshipAdoptableUrchins.IsRunning())
-        BYOHRelationshipAdoptableUrchinScript urchinQst = BYOHRelationshipAdoptableUrchins as BYOHRelationshipAdoptableUrchinScript
-        if (urchinQst.Sofie.GetActorRef() != None)
-            urchinQst.Sofie.GetActorRef().SetFactionRank(BYOHRelationshipAdoptableFaction, 0)
-            urchinQst.Sofie.GetActorRef().SetRelationshipRank(Game.GetPlayer(), 0)
-        EndIf
-        if (urchinQst.Alesan.GetActorRef() != None)
-            urchinQst.Alesan.GetActorRef().SetFactionRank(BYOHRelationshipAdoptableFaction, 0)
-            urchinQst.Alesan.GetActorRef().SetRelationshipRank(Game.GetPlayer(), 0)
-        EndIf
-        if (urchinQst.Lucia.GetActorRef() != None)
-            urchinQst.Lucia.GetActorRef().SetFactionRank(BYOHRelationshipAdoptableFaction, 0)
-            urchinQst.Lucia.GetActorRef().SetRelationshipRank(Game.GetPlayer(), 0)
-        EndIf
-        if (urchinQst.Blaise.GetActorRef() != None)
-            urchinQst.Blaise.GetActorRef().SetFactionRank(BYOHRelationshipAdoptableFaction, 0)
-            urchinQst.Blaise.GetActorRef().SetRelationshipRank(Game.GetPlayer(), 0)
-        EndIf
-	EndIf
+    ; Note: Do NOT set street urchins (Sofie, Alesan, Lucia, Blaise) to BYOHRelationshipAdoptableFaction rank 0.
+    ; In HearthFires.esm all four urchins start at rank -1 and advance to rank 3 ("Urchin, met") via their intro
+    ; topics; rank 0 deadlocks Blaise's SorryForWhat topic (< 0 vs > 0) and breaks Sofie's AskStory topic (> 0).
+    ; When DisableUrchinAdoption() ran at Stage 255 it already returned unadopted urchins to rank -1, so leaving
+    ; them at -1 lets them cleanly re-enter their normal Hearthfire intro -> rank 3 -> adoptable dialogue flow.
 EndFunction
 
 ;/

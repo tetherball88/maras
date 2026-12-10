@@ -242,8 +242,8 @@ When NPCs pair up across Skyrim, you'll see and hear the results directly in gam
 
 Whether you want to adopt every orphan in Skyrim or raise a biological family, M.A.R.A.S overhauls family life:
 - 🧸 **Unlimited Adoptions (For You *or* NPC Couples!)**:
-  - Adopt street urchins (Lucia, Sofie, Blaise, Alesan), Honorhall orphans, or modded kids without vanilla's 2-kid (or Hearthfire's 6-kid) limit!
-  - Use **Dashboard (`Alt + B`) $\rightarrow$ Matchmaking $\rightarrow$ Child Adoption** to adopt a child with one click—or assign an orphan to an **NPC-to-NPC married couple**!
+  - Adopt street urchins (Lucia, Sofie, Blaise, Alesan), Honorhall orphans, or modded kids through normal dialogue (even if you only own a M.A.R.A.S-registered **custom modded home**—no vanilla house required!) without vanilla's 2-kid (or Hearthfire's 6-kid) limit!
+  - Use **Dashboard (`Alt + B`) $\rightarrow$ Matchmaking $\rightarrow$ Child Adoption** to adopt any vanilla or modded child with one click—or assign an orphan to an **NPC-to-NPC married couple**! *(If a modded child is placed non-persistently outdoors, visiting their area once loads them into the Adoption tab automatically.)*
   - **Orphanage Safety Net**: If both parents of an NPC child die, that child automatically moves to **Honorhall Orphanage** so you (or another NPC couple) can adopt them.
 
 ![Child Adoption in the Matchmaking Menu](../images/children%20adoption%20list.jpg)

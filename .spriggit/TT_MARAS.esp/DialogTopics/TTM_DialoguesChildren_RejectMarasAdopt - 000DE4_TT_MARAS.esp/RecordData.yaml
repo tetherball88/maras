@@ -1,0 +1,8 @@
+FormKey: 000DE4:TT_MARAS.esp
+EditorID: TTM_DialoguesChildren_RejectMarasAdopt
+Name:
+  TargetLanguage: English
+  Value: Actually, I've changed my mind.
+Branch: 000DD7:TT_MARAS.esp
+Quest: 000C25:TT_MARAS.esp
+SubtypeName: CUST

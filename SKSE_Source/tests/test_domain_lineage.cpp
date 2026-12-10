@@ -1773,7 +1773,8 @@ namespace MARAS::Tests {
         MARAS_CHECK(IsEffectiveChildNpcRecord({ .hasChildVoice = true }));
         MARAS_CHECK(IsEffectiveChildNpcRecord({ .hasChildClass = true, .isInAdoptableFaction = true }));
         MARAS_CHECK(!IsEffectiveChildNpcRecord({ .hasChildClass = true, .isInAdoptableFaction = false }));
-        MARAS_CHECK(!IsEffectiveChildNpcRecord({ .hasChildClass = false, .isInAdoptableFaction = true }));
+        // Custom/mod adoptable children in BYOHRelationshipAdoptableFaction are recognized even without vanilla Child class
+        MARAS_CHECK(IsEffectiveChildNpcRecord({ .hasChildClass = false, .isInAdoptableFaction = true }));
         MARAS_CHECK(!IsEffectiveChildNpcRecord({}));
     }
 
