@@ -1774,6 +1774,34 @@
     "string": "Що тут пояснювати?! Ви двоє щойно попалися мені на гарячому!"
   },
   {
+    "form_id": "000DD8|TT_MARAS.esp",
+    "editor_id": "TTM_DialoguesChildren_AdoptCustomHome",
+    "type": "DIAL FULL",
+    "original": "I could adopt you, if you want.",
+    "string": "Якщо хочеш, я можу взяти тебе в сім'ю."
+  },
+  {
+    "form_id": "000DDB|TT_MARAS.esp",
+    "editor_id": "TTM_DialoguesChildren_ProposeMarasHome",
+    "type": "DIAL FULL",
+    "original": "Yes, I have a home waiting for you.",
+    "string": "Так, на тебе вже чекає дім."
+  },
+  {
+    "form_id": "000DDE|TT_MARAS.esp",
+    "editor_id": "TTM_DialoguesChildren_ConfirmMarasAdopt",
+    "type": "DIAL FULL",
+    "original": "Yes, I'm sure.",
+    "string": "Так, без сумніву."
+  },
+  {
+    "form_id": "000DE4|TT_MARAS.esp",
+    "editor_id": "TTM_DialoguesChildren_RejectMarasAdopt",
+    "type": "DIAL FULL",
+    "original": "Actually, I've changed my mind.",
+    "string": "Власне, я змінюю рішення."
+  },
+  {
     "form_id": "000017|TT_MARAS.esp",
     "type": "INFO NAM1",
     "index": 1,
@@ -8863,5 +8891,63 @@
     "index": 1,
     "original": "Well. Now you know. I'm not going to pretend or apologize, so say whatever you came to say.",
     "string": "Що ж. Тепер ти знаєш. Я не збираюся ані прикидатися, ані вибачатися, тож кажи все, що маєш сказати."
+  },
+  {
+    "form_id": "000DDA|TT_MARAS.esp",
+    "type": "INFO NAM1",
+    "index": 1,
+    "original": "Really? Do you... do you have a place I could live?",
+    "string": "Справді? У тебе... у тебе є дім, де можна жити?"
+  },
+  {
+    "form_id": "000DDD|TT_MARAS.esp",
+    "type": "INFO NAM1",
+    "index": 1,
+    "original": "Oh, wow! Are you... are you sure? You really wouldn't mind?",
+    "string": "Ого! Ти... ти це серйозно? Ти справді не проти?"
+  },
+  {
+    "form_id": "000DDF|TT_MARAS.esp",
+    "type": "INFO RNAM",
+    "original": "Yes, I'm sure... son.",
+    "string": "Так, я впевнений... сину."
+  },
+  {
+    "form_id": "000DE0|TT_MARAS.esp",
+    "type": "INFO RNAM",
+    "original": "Yes, I'm sure... son.",
+    "string": "Так, я впевнена... сину."
+  },
+  {
+    "form_id": "000DE1|TT_MARAS.esp",
+    "type": "INFO RNAM",
+    "original": "Yes, I'm sure... daughter.",
+    "string": "Так, я впевнений... донько."
+  },
+  {
+    "form_id": "000DE2|TT_MARAS.esp",
+    "type": "INFO RNAM",
+    "original": "Yes, I'm sure... daughter.",
+    "string": "Так, я впевнена... донько."
+  },
+  {
+    "form_id": "000DE3|TT_MARAS.esp",
+    "type": "INFO NAM1",
+    "index": 1,
+    "original": "Thank you! I'll pack my things and meet you there!",
+    "string": "Дякую! Я зберу свої речі й зустрінуся з тобою там!"
+  },
+  {
+    "form_id": "000DE3|TT_MARAS.esp",
+    "type": "INFO RNAM",
+    "original": "Yes, I'm sure.",
+    "string": "Так, без сумніву."
+  },
+  {
+    "form_id": "000DE7|TT_MARAS.esp",
+    "type": "INFO NAM1",
+    "index": 1,
+    "original": "...Oh well. Thanks anyway.",
+    "string": "...Ну гаразд. Усе одно дякую."
   }
 ]

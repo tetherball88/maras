@@ -1774,6 +1774,34 @@
     "string": "Co tu wyjaśniać?! Właśnie was przyłapuję na gorącym uczynku!"
   },
   {
+    "form_id": "000DD8|TT_MARAS.esp",
+    "editor_id": "TTM_DialoguesChildren_AdoptCustomHome",
+    "type": "DIAL FULL",
+    "original": "I could adopt you, if you want.",
+    "string": "Jeśli chcesz, mogę cię adoptować."
+  },
+  {
+    "form_id": "000DDB|TT_MARAS.esp",
+    "editor_id": "TTM_DialoguesChildren_ProposeMarasHome",
+    "type": "DIAL FULL",
+    "original": "Yes, I have a home waiting for you.",
+    "string": "Tak, czeka na ciebie dom."
+  },
+  {
+    "form_id": "000DDE|TT_MARAS.esp",
+    "editor_id": "TTM_DialoguesChildren_ConfirmMarasAdopt",
+    "type": "DIAL FULL",
+    "original": "Yes, I'm sure.",
+    "string": "Tak, na pewno."
+  },
+  {
+    "form_id": "000DE4|TT_MARAS.esp",
+    "editor_id": "TTM_DialoguesChildren_RejectMarasAdopt",
+    "type": "DIAL FULL",
+    "original": "Actually, I've changed my mind.",
+    "string": "Właściwie to zmieniam zdanie."
+  },
+  {
     "form_id": "000017|TT_MARAS.esp",
     "type": "INFO NAM1",
     "index": 1,
@@ -8863,5 +8891,63 @@
     "index": 1,
     "original": "Well. Now you know. I'm not going to pretend or apologize, so say whatever you came to say.",
     "string": "Cóż. Teraz już wiesz. Nie zamierzam udawać ani przepraszać, więc mów, co masz do powiedzenia."
+  },
+  {
+    "form_id": "000DDA|TT_MARAS.esp",
+    "type": "INFO NAM1",
+    "index": 1,
+    "original": "Really? Do you... do you have a place I could live?",
+    "string": "Naprawdę? Masz... masz miejsce, gdzie mogę zamieszkać?"
+  },
+  {
+    "form_id": "000DDD|TT_MARAS.esp",
+    "type": "INFO NAM1",
+    "index": 1,
+    "original": "Oh, wow! Are you... are you sure? You really wouldn't mind?",
+    "string": "O rany! Czy ty... mówisz poważnie? Naprawdę nie masz nic przeciwko?"
+  },
+  {
+    "form_id": "000DDF|TT_MARAS.esp",
+    "type": "INFO RNAM",
+    "original": "Yes, I'm sure... son.",
+    "string": "Tak, jestem pewien... synu."
+  },
+  {
+    "form_id": "000DE0|TT_MARAS.esp",
+    "type": "INFO RNAM",
+    "original": "Yes, I'm sure... son.",
+    "string": "Tak, jestem pewna... synu."
+  },
+  {
+    "form_id": "000DE1|TT_MARAS.esp",
+    "type": "INFO RNAM",
+    "original": "Yes, I'm sure... daughter.",
+    "string": "Tak, jestem pewien... córko."
+  },
+  {
+    "form_id": "000DE2|TT_MARAS.esp",
+    "type": "INFO RNAM",
+    "original": "Yes, I'm sure... daughter.",
+    "string": "Tak, jestem pewna... córko."
+  },
+  {
+    "form_id": "000DE3|TT_MARAS.esp",
+    "type": "INFO NAM1",
+    "index": 1,
+    "original": "Thank you! I'll pack my things and meet you there!",
+    "string": "Dziękuję! Spakuję swoje rzeczy i widzimy się na miejscu!"
+  },
+  {
+    "form_id": "000DE3|TT_MARAS.esp",
+    "type": "INFO RNAM",
+    "original": "Yes, I'm sure.",
+    "string": "Tak, na pewno."
+  },
+  {
+    "form_id": "000DE7|TT_MARAS.esp",
+    "type": "INFO NAM1",
+    "index": 1,
+    "original": "...Oh well. Thanks anyway.",
+    "string": "...No cóż. Mimo wszystko dziękuję."
   }
 ]

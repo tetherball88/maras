@@ -1774,6 +1774,34 @@
     "string": "还有什么好解释的？！我都当场把你们俩抓个正着了！"
   },
   {
+    "form_id": "000DD8|TT_MARAS.esp",
+    "editor_id": "TTM_DialoguesChildren_AdoptCustomHome",
+    "type": "DIAL FULL",
+    "original": "I could adopt you, if you want.",
+    "string": "如果你愿意的话，我可以收养你。"
+  },
+  {
+    "form_id": "000DDB|TT_MARAS.esp",
+    "editor_id": "TTM_DialoguesChildren_ProposeMarasHome",
+    "type": "DIAL FULL",
+    "original": "Yes, I have a home waiting for you.",
+    "string": "是的，我有一个家在等着你。"
+  },
+  {
+    "form_id": "000DDE|TT_MARAS.esp",
+    "editor_id": "TTM_DialoguesChildren_ConfirmMarasAdopt",
+    "type": "DIAL FULL",
+    "original": "Yes, I'm sure.",
+    "string": "是的，我确定。"
+  },
+  {
+    "form_id": "000DE4|TT_MARAS.esp",
+    "editor_id": "TTM_DialoguesChildren_RejectMarasAdopt",
+    "type": "DIAL FULL",
+    "original": "Actually, I've changed my mind.",
+    "string": "其实，我改变主意了。"
+  },
+  {
     "form_id": "000017|TT_MARAS.esp",
     "type": "INFO NAM1",
     "index": 1,
@@ -8863,5 +8891,63 @@
     "index": 1,
     "original": "Well. Now you know. I'm not going to pretend or apologize, so say whatever you came to say.",
     "string": "好了，现在你都知道了。我不会装模作样，也不会道歉，有什么话你就直说吧。"
+  },
+  {
+    "form_id": "000DDA|TT_MARAS.esp",
+    "type": "INFO NAM1",
+    "index": 1,
+    "original": "Really? Do you... do you have a place I could live?",
+    "string": "真的吗？你...你有地方能让我住吗？"
+  },
+  {
+    "form_id": "000DDD|TT_MARAS.esp",
+    "type": "INFO NAM1",
+    "index": 1,
+    "original": "Oh, wow! Are you... are you sure? You really wouldn't mind?",
+    "string": "哇！你...你确定吗？你真的不介意？"
+  },
+  {
+    "form_id": "000DDF|TT_MARAS.esp",
+    "type": "INFO RNAM",
+    "original": "Yes, I'm sure... son.",
+    "string": "是的，我确定...儿子。"
+  },
+  {
+    "form_id": "000DE0|TT_MARAS.esp",
+    "type": "INFO RNAM",
+    "original": "Yes, I'm sure... son.",
+    "string": "是的，我确定...儿子。"
+  },
+  {
+    "form_id": "000DE1|TT_MARAS.esp",
+    "type": "INFO RNAM",
+    "original": "Yes, I'm sure... daughter.",
+    "string": "是的，我确定...女儿。"
+  },
+  {
+    "form_id": "000DE2|TT_MARAS.esp",
+    "type": "INFO RNAM",
+    "original": "Yes, I'm sure... daughter.",
+    "string": "是的，我确定...女儿。"
+  },
+  {
+    "form_id": "000DE3|TT_MARAS.esp",
+    "type": "INFO NAM1",
+    "index": 1,
+    "original": "Thank you! I'll pack my things and meet you there!",
+    "string": "谢谢你！我收拾好东西就去那儿找你！"
+  },
+  {
+    "form_id": "000DE3|TT_MARAS.esp",
+    "type": "INFO RNAM",
+    "original": "Yes, I'm sure.",
+    "string": "是的，我确定。"
+  },
+  {
+    "form_id": "000DE7|TT_MARAS.esp",
+    "type": "INFO NAM1",
+    "index": 1,
+    "original": "...Oh well. Thanks anyway.",
+    "string": "...好吧。不管怎样还是谢谢你。"
   }
 ]

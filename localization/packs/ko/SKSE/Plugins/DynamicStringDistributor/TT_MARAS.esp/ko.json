@@ -1774,6 +1774,34 @@
     "string": "뭘 설명하겠다는 거야?! 방금 둘이 그러는 현장을 내 두 눈으로 똑똑히 봤는데!"
   },
   {
+    "form_id": "000DD8|TT_MARAS.esp",
+    "editor_id": "TTM_DialoguesChildren_AdoptCustomHome",
+    "type": "DIAL FULL",
+    "original": "I could adopt you, if you want.",
+    "string": "원한다면 널 입양할 수 있어."
+  },
+  {
+    "form_id": "000DDB|TT_MARAS.esp",
+    "editor_id": "TTM_DialoguesChildren_ProposeMarasHome",
+    "type": "DIAL FULL",
+    "original": "Yes, I have a home waiting for you.",
+    "string": "응, 널 기다리는 집이 있어."
+  },
+  {
+    "form_id": "000DDE|TT_MARAS.esp",
+    "editor_id": "TTM_DialoguesChildren_ConfirmMarasAdopt",
+    "type": "DIAL FULL",
+    "original": "Yes, I'm sure.",
+    "string": "응, 확실해."
+  },
+  {
+    "form_id": "000DE4|TT_MARAS.esp",
+    "editor_id": "TTM_DialoguesChildren_RejectMarasAdopt",
+    "type": "DIAL FULL",
+    "original": "Actually, I've changed my mind.",
+    "string": "아무래도 마음이 바뀌었어."
+  },
+  {
     "form_id": "000017|TT_MARAS.esp",
     "type": "INFO NAM1",
     "index": 1,
@@ -8863,5 +8891,63 @@
     "index": 1,
     "original": "Well. Now you know. I'm not going to pretend or apologize, so say whatever you came to say.",
     "string": "그래. 이제 다 알았네. 시치미 떼거나 사과할 생각은 없으니까, 하고 싶은 말 있으면 해."
+  },
+  {
+    "form_id": "000DDA|TT_MARAS.esp",
+    "type": "INFO NAM1",
+    "index": 1,
+    "original": "Really? Do you... do you have a place I could live?",
+    "string": "정말요? 제가... 제가 살 수 있는 집이 있나요?"
+  },
+  {
+    "form_id": "000DDD|TT_MARAS.esp",
+    "type": "INFO NAM1",
+    "index": 1,
+    "original": "Oh, wow! Are you... are you sure? You really wouldn't mind?",
+    "string": "우와! 정말... 정말 괜찮으신가요? 진짜 상관없으세요?"
+  },
+  {
+    "form_id": "000DDF|TT_MARAS.esp",
+    "type": "INFO RNAM",
+    "original": "Yes, I'm sure... son.",
+    "string": "응, 확실해... 아들아."
+  },
+  {
+    "form_id": "000DE0|TT_MARAS.esp",
+    "type": "INFO RNAM",
+    "original": "Yes, I'm sure... son.",
+    "string": "응, 확실해... 아들아."
+  },
+  {
+    "form_id": "000DE1|TT_MARAS.esp",
+    "type": "INFO RNAM",
+    "original": "Yes, I'm sure... daughter.",
+    "string": "응, 확실해... 딸아."
+  },
+  {
+    "form_id": "000DE2|TT_MARAS.esp",
+    "type": "INFO RNAM",
+    "original": "Yes, I'm sure... daughter.",
+    "string": "응, 확실해... 딸아."
+  },
+  {
+    "form_id": "000DE3|TT_MARAS.esp",
+    "type": "INFO NAM1",
+    "index": 1,
+    "original": "Thank you! I'll pack my things and meet you there!",
+    "string": "감사해요! 짐 챙겨서 거기서 뵐게요!"
+  },
+  {
+    "form_id": "000DE3|TT_MARAS.esp",
+    "type": "INFO RNAM",
+    "original": "Yes, I'm sure.",
+    "string": "응, 확실해."
+  },
+  {
+    "form_id": "000DE7|TT_MARAS.esp",
+    "type": "INFO NAM1",
+    "index": 1,
+    "original": "...Oh well. Thanks anyway.",
+    "string": "...아쉽네요. 그래도 감사해요."
   }
 ]

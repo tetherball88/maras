@@ -5,6 +5,6 @@
 namespace MARAS::Foundation {
 
     /// Compile-time fallback MARAS version when `Data/SKSE/Plugins/MARAS/version.txt` is absent.
-    inline constexpr std::string_view kCompiledModVersion = "v2.9.1";
+    inline constexpr std::string_view kCompiledModVersion = "v2.9.2";
 
 }  // namespace MARAS::Foundation

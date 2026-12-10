@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.9.2 - 2026-12-10
+
+### Added
+- **In-World Adoption Dialogue for Custom & M.A.R.A.S Homes**: Added a vanilla-voiced adoption dialogue branch (reusing vanilla Hearthfire SharedInfo audio for vanilla-voiced children, with subtitle fallbacks for unique/custom-voiced children) so both vanilla and custom modded children can be adopted directly through conversation into any M.A.R.A.S-registered custom home—without needing a vanilla Hearthfire house first—while keeping vanilla Hearthfire adoption active whenever no M.A.R.A.S home is registered.
+- **Translations Sync**: Updated the `TT_MARAS.esp` DSD template and all 9 language packs (`de`, `es`, `fr`, `ja`, `ko`, `pl`, `tr`, `uk`, `zh-CN`) with the new adoption dialogue prompts and fallback lines.
+
+### Fixed
+- **Vanilla Street Urchins Losing Intro & Adoption Dialogue**: Stopped initial Hearthfire migration from resetting `BYOHRelationshipAdoptable` prematurely or overwriting unadopted street urchins' (`Sofie`, `Alesan`, `Lucia`, `Blaise`) faction ranks, preserving their opening scenes, donation options, adoption lines, and vanilla/Hearthfire house bedroom flags—plus added an automatic one-time repair on load for existing saves affected by earlier versions.
+- **Custom / Modded Child Recognition in Dashboard UI**: Expanded child indexing and classification to recognize adoptable modded children regardless of custom race flags, non-`Child` classes, or non-`Unique` NPC flags so they appear for adoption in the Dashboard UI without first buying a vanilla house.
+- **Lover's Ledger Dialogue Intimacy Bonuses**: Fixed `TT_LoversLedger.esp` plugin detection and corrected the `exclusiveSex` and `partOfSameGroupSex` key lookups used for dialogue intimacy bonuses.
+
 ## 2.9.1 - 2026-12-09
 
 ### Added
