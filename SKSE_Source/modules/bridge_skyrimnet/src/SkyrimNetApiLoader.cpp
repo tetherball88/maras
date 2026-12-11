@@ -463,6 +463,118 @@ namespace MARAS::Bridge::SkyrimNet {
         return memories;
     }
 
+    std::vector<MARAS::App::SkyrimNetMemoryRecord> QueryActorMemoriesDetailedExport(
+        std::uint32_t formID,
+        int maxCount,
+        const char* contextQuery) {
+        std::vector<MARAS::App::SkyrimNetMemoryRecord> records;
+        if (formID == 0 || formID == MARAS::kPlayerFormID || formID == MARAS::kUnknownFatherFormID ||
+            MARAS::IsSyntheticChildID(formID) || !IsSkyrimNetAvailable()) {
+            return records;
+        }
+        if (!EnsureSkyrimNetApiResolved() || (!PublicQueryMemoriesForActor && !PublicGetMemoriesForActor)) {
+            return records;
+        }
+
+        std::string memJsonStr;
+        if (PublicQueryMemoriesForActor && (!contextQuery || contextQuery[0] == '\0')) {
+            const std::string queryJson =
+                std::format("{{\"maxCount\":{},\"orderBy\":\"GameTimeDesc\"}}", maxCount > 0 ? maxCount : 25);
+            memJsonStr = PublicQueryMemoriesForActor(formID, queryJson.c_str());
+        } else if (PublicGetMemoriesForActor) {
+            memJsonStr = PublicGetMemoriesForActor(formID, maxCount, contextQuery ? contextQuery : "");
+        }
+        if (memJsonStr.empty() || memJsonStr == "[]") {
+            return records;
+        }
+
+        const auto memArr = nlohmann::json::parse(memJsonStr, nullptr, false);
+        if (!memArr.is_array()) {
+            return records;
+        }
+
+        auto getStringField = [](const nlohmann::json& obj, const char* key) -> std::string {
+            if (obj.contains(key) && obj[key].is_string()) {
+                return obj[key].get<std::string>();
+            }
+            return {};
+        };
+
+        auto getNumericField = [](const nlohmann::json& obj, const char* key, double& outVal) -> bool {
+            if (obj.contains(key) && obj[key].is_number()) {
+                outVal = obj[key].get<double>();
+                return true;
+            }
+            return false;
+        };
+
+        constexpr double kGameSecondsPerDay = 86400.0;
+
+        records.reserve(memArr.size());
+        for (const auto& m : memArr) {
+            if (!m.is_object()) {
+                continue;
+            }
+            std::string content = getStringField(m, "content");
+            if (content.empty()) {
+                content = getStringField(m, "text");
+            }
+            if (content.empty()) {
+                continue;
+            }
+            MARAS::App::SkyrimNetMemoryRecord rec{};
+            if (m.contains("id") && m["id"].is_number_integer()) {
+                rec.id = m["id"].get<std::int64_t>();
+            }
+            rec.content = std::move(content);
+            rec.type = getStringField(m, "type");
+            rec.emotion = getStringField(m, "emotion");
+            rec.location = getStringField(m, "location");
+            if (m.contains("importance_score") && m["importance_score"].is_number()) {
+                rec.importance = m["importance_score"].get<float>();
+            } else if (m.contains("importance") && m["importance"].is_number()) {
+                rec.importance = m["importance"].get<float>();
+            }
+
+            // SkyrimNet reports "game_time" in game-seconds (86400 seconds per Skyrim day)
+            double rawGameTime = -1.0;
+            if (getNumericField(m, "game_time", rawGameTime) ||
+                getNumericField(m, "gameTime", rawGameTime)) {
+                if (rawGameTime >= 0.0) {
+                    rec.gameDay = rawGameTime / kGameSecondsPerDay;
+                }
+            } else if (getNumericField(m, "timestamp", rawGameTime) && rawGameTime >= 0.0) {
+                rec.gameDay = rawGameTime / kGameSecondsPerDay;
+            }
+
+            rec.timestamp = getStringField(m, "game_time_str");
+            if (rec.timestamp.empty()) {
+                rec.timestamp = getStringField(m, "gameTimeStr");
+            }
+            if (rec.timestamp.empty()) {
+                rec.timestamp = getStringField(m, "creation_time_str");
+            }
+            if (rec.timestamp.empty()) {
+                rec.timestamp = getStringField(m, "created_at");
+            }
+            records.push_back(std::move(rec));
+        }
+
+        // Guarantee strict chronological newest-first ordering (gameDay desc, then id desc)
+        std::stable_sort(records.begin(), records.end(),
+            [](const MARAS::App::SkyrimNetMemoryRecord& a, const MARAS::App::SkyrimNetMemoryRecord& b) {
+                if (a.gameDay >= 0.0 && b.gameDay >= 0.0 && std::abs(a.gameDay - b.gameDay) > 0.0001) {
+                    return a.gameDay > b.gameDay;
+                }
+                if ((a.gameDay >= 0.0) != (b.gameDay >= 0.0)) {
+                    return a.gameDay >= 0.0;
+                }
+                return a.id > b.id;
+            });
+
+        return records;
+    }
+
     std::string GetLLMFailureGuidanceTitle(MARAS::App::LLMFailureType failureType) {
         switch (failureType) {
             case MARAS::App::LLMFailureType::InvalidJson:
@@ -696,6 +808,12 @@ namespace MARAS::Bridge::SkyrimNet {
             void IngestMemories(const std::vector<MARAS::App::GeneratedMemoryEntry>& memories,
                                 const std::vector<std::uint32_t>& fallbackRelatedActors = {}) override {
                 SkyrimNetMemoryService::GetSingleton().IngestMemories(memories, fallbackRelatedActors);
+            }
+
+            std::vector<MARAS::App::SkyrimNetMemoryRecord> QueryActorMemoriesDetailed(
+                std::uint32_t actorFormID,
+                int maxCount = 20) const override {
+                return QueryActorMemoriesDetailedExport(actorFormID, maxCount, "");
             }
 
             void RevertProfiles() override {

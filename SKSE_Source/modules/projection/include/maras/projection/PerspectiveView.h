@@ -196,6 +196,21 @@ namespace MARAS::Projection {
         bool operator==(const PerceivedRelationshipEdge&) const = default;
     };
 
+    struct WorldChronicleHistoryEvent {
+        std::uint64_t seqId{ 0 };
+        State::PersonalHistoryKind kind{ State::PersonalHistoryKind::LifeEvent };
+        State::ActorId subject{};
+        State::ActorId relatedActor{};
+        float gameDay{ 0.0f };
+        std::string code{};
+        std::string text{};
+        std::string secondaryText{};
+        bool involvesPlayer{ false };
+        bool isSecret{ false };
+
+        bool operator==(const WorldChronicleHistoryEvent&) const = default;
+    };
+
     /**
      * Single canonical read-only projection lens enforcing secret-masking and perspective
      * semantics across all C++ readers (SkyrimNet, UI dashboard, dumps, Papyrus modals, progression).
@@ -280,6 +295,17 @@ namespace MARAS::Projection {
         [[nodiscard]] std::vector<PerceivedAffair> GetAllVisibleAffairs() const;
         [[nodiscard]] State::PendingPartnerIntentRecord GetPerceivedPendingIntent(
             State::ActorId partner) const noexcept;
+
+        // Personal history projections (enforces Intrigue Mode & dynamic secret masking)
+        [[nodiscard]] bool IsPersonalHistoryEntryVisible(
+            State::ActorId subject,
+            const State::PersonalHistoryEntry& entry) const;
+        [[nodiscard]] std::vector<State::PersonalHistoryEntry> GetVisiblePersonalHistory(
+            State::ActorId subject) const;
+        [[nodiscard]] std::vector<WorldChronicleHistoryEvent> GetVisibleWorldChronicleEvents() const;
+        [[nodiscard]] bool IsHiddenMarasMemoryContent(
+            State::ActorId subject,
+            std::string_view content) const;
 
     private:
         PerspectiveView(

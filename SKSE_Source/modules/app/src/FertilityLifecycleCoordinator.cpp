@@ -7,6 +7,7 @@
 #include "maras/app/HouseholdUseCases.h"
 #include "maras/app/LineageUseCases.h"
 #include "maras/app/PaternityWorkflowCoordinator.h"
+#include "maras/app/PersonalHistoryRecorder.h"
 #include "maras/domain/lineage/FertilityLifecycleRules.h"
 #include "maras/engine/ActorEngineUtils.h"
 #include "maras/engine/ActorService.h"
@@ -182,6 +183,8 @@ namespace MARAS::App {
                 bioFatherName,
                 presumedFatherId != 0 ? ActorSvc::GetName(presumedFatherId) : "None");
 
+            PersonalHistoryRecorder::RecordChildMilestone(unbornId, "expecting");
+
             const auto affTarget = Domain::Lineage::ResolveFertilityAffectionTarget(
                 motherActorId,
                 State::ActorId{ presumedFatherId },
@@ -233,6 +236,9 @@ namespace MARAS::App {
 
             const bool evaluateStepIn = (i == childCount - 1);
             const RE::FormID unbornId = pw.RegisterUnbornChild(motherId, fetusFatherId, currentGameDay, evaluateStepIn);
+            if (unbornId != 0) {
+                PersonalHistoryRecorder::RecordChildMilestone(unbornId, "expecting");
+            }
             MARAS_LOG_DEBUG(
                 "[Fertility][BF] {} ({:08X}) conceived fetus #{}/{} (unborn={:08X}, bioFather={:08X}, presumed={:08X})",
                 ActorSvc::GetName(motherId),
@@ -499,6 +505,8 @@ namespace MARAS::App {
                 "[Fertility][FMR] Promoted/registered newborn {:08X} for mother {} ({:08X}) (bioFather={:08X}, presumedFather={:08X}).",
                 childId, ActorSvc::GetName(motherId), motherId, effectiveBioFatherId, presumedFatherId);
 
+            PersonalHistoryRecorder::RecordChildMilestone(childId, "born", effectiveName);
+
             const auto affTarget = Domain::Lineage::ResolveFertilityAffectionTarget(
                 State::ActorId{ motherId },
                 State::ActorId{ presumedFatherId },
@@ -556,6 +564,8 @@ namespace MARAS::App {
         MARAS_LOG_INFO(
             "[Fertility][BF] Born newborn {:08X} ('{}', sex={}) for mother {} ({:08X}) (bioFather={:08X}).",
             childId, effectiveName, normalizedSex, ActorSvc::GetName(motherId), motherId, effectiveBioFatherId);
+
+        PersonalHistoryRecorder::RecordChildMilestone(childId, "born", effectiveName);
 
         Domain::Lineage::RecordDeliveredChildOutcome outcome{};
         State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) {
@@ -629,6 +639,25 @@ namespace MARAS::App {
             (prov == Domain::Lineage::FertilityProvider::BeeingFemale && lossReason == "stillbirth" && bioFatherId != 0);
         const RE::FormID filterFatherArg = filterByFather ? bioFatherId : 0;
 
+        bool wasSecretPregnancy = false;
+        bool wasSecretForBioFather = false;
+        if (const auto preLossSnap = State::WorldStore::GetSingleton().Snapshot(); preLossSnap && preLossSnap->lineage) {
+            for (const auto cid : preLossSnap->lineage->GetUnbornOfMother(State::ActorId{ motherId })) {
+                if (const auto* unbornRec = preLossSnap->lineage->FindChild(cid)) {
+                    if (unbornRec->paternitySecret.isPregnancySecretForPartner &&
+                        !unbornRec->paternitySecret.discovered &&
+                        !unbornRec->paternitySecret.discoveredByPartner) {
+                        wasSecretPregnancy = true;
+                    }
+                    if (unbornRec->paternitySecret.isSecretForBioFather &&
+                        !unbornRec->paternitySecret.discovered &&
+                        !unbornRec->paternitySecret.discoveredByBioFather) {
+                        wasSecretForBioFather = true;
+                    }
+                }
+            }
+        }
+
         const bool preserveDeliveryBatch = (prov == Domain::Lineage::FertilityProvider::BeeingFemale);
         bool removed = false;
         if (requireRemovedRecord || pw.IsNPCPregnant(motherId) || pw.FindUnbornChild(motherId) != 0) {
@@ -645,6 +674,20 @@ namespace MARAS::App {
                 (snap && snap->relationships)
                     ? snap->relationships->GetPrimaryPartner(State::ActorId{ motherId }).raw()
                     : 0;
+
+            const auto lossSecrecy = wasSecretPregnancy
+                ? State::PersonalHistorySecrecy::PrivateSecret
+                : State::PersonalHistorySecrecy::Public;
+            PersonalHistoryRecorder::RecordLifeEvent(motherId, "pregnancy_lost", 0, lossReason, {}, lossSecrecy);
+            if (!wasSecretPregnancy && presumedFatherId != 0 && presumedFatherId != motherId) {
+                PersonalHistoryRecorder::RecordLifeEvent(
+                    presumedFatherId, "pregnancy_lost", motherId, lossReason, {}, State::PersonalHistorySecrecy::Public);
+            }
+            if (!wasSecretPregnancy && !wasSecretForBioFather &&
+                bioFatherId != 0 && bioFatherId != motherId && bioFatherId != presumedFatherId) {
+                PersonalHistoryRecorder::RecordLifeEvent(
+                    bioFatherId, "pregnancy_lost", motherId, lossReason, {}, State::PersonalHistorySecrecy::Public);
+            }
 
             const auto affTarget = Domain::Lineage::ResolveFertilityAffectionTarget(
                 State::ActorId{ motherId },
@@ -733,6 +776,7 @@ namespace MARAS::App {
 
         const RE::FormID childId = childActor->GetFormID();
         const std::string resolvedName = childName.empty() ? ActorSvc::GetName(childId) : childName;
+        PersonalHistoryRecorder::RecordChildMilestone(childId, "grew_child", resolvedName);
         AffectionEventCoordinator::GetSingleton().ApplyChildMilestoneForParents(childId, "child");
 
         auto& sn = GetSkyrimNetGateway();
@@ -767,6 +811,7 @@ namespace MARAS::App {
             "[Fertility][FMR] Child '{}' ({:08X}) sent to training at '{}' ({}).",
             childName, childId, trainingLocation, className);
 
+        PersonalHistoryRecorder::RecordChildMilestone(childId, "sent_to_training", trainingLocation, className);
         AffectionEventCoordinator::GetSingleton().ApplyChildMilestoneForParents(childId, "training");
 
         auto& sn = GetSkyrimNetGateway();
@@ -798,6 +843,9 @@ namespace MARAS::App {
             "[Fertility][FMR] Child '{}' ({:08X}) finished training, became adult.",
             childName, childId);
 
+        PersonalHistoryRecorder::RecordChildMilestone(
+            childId, "became_adult", entry->trainingLocation,
+            std::string(lineage.GetTrainingClassName(entry->trainingClassIndex)));
         AffectionEventCoordinator::GetSingleton().ApplyChildMilestoneForParents(childId, "adult");
 
         auto& sn = GetSkyrimNetGateway();
@@ -1220,6 +1268,7 @@ namespace MARAS::App {
             actor->AllowPCDialogue(true);
             OnChildGrewUpActor(actor, resolvedName);
         } else {
+            PersonalHistoryRecorder::RecordChildMilestone(childId, "grew_child", resolvedName);
             AffectionEventCoordinator::GetSingleton().ApplyChildMilestoneForParents(childId, "child");
             if (auto& sn = GetSkyrimNetGateway(); sn.IsAvailable()) {
                 sn.EmitChildGrewUp(childId, resolvedName);

@@ -11,6 +11,7 @@
 #include "maras/app/NpcCompatibilityCoordinator.h"
 #include "maras/app/OnboardingCoordinator.h"
 #include "maras/app/PaternityWorkflowCoordinator.h"
+#include "maras/app/PersonalHistoryRecorder.h"
 #include "maras/app/PropertyCoordinator.h"
 #include "maras/app/RelationshipInteractionCoordinator.h"
 #include "maras/app/RelationshipUseCases.h"
@@ -549,8 +550,12 @@ namespace MARAS::App {
         if (GetSkyrimNetGateway().IsAvailable()) {
             GetSkyrimNetGateway().EmitAffectionGift(outcome.skyrimNetMessage, receiverId);
         }
+        std::string giftDetail = outcome.formattedItems;
+        if (!giftDetail.empty() && outcome.totalGoldValue > 0) {
+            giftDetail += std::format(" ({}g)", outcome.totalGoldValue);
+        }
         AffectionEventCoordinator::GetSingleton().AddGiftAffection(
-            receiverId, static_cast<float>(outcome.totalGoldValue));
+            receiverId, static_cast<float>(outcome.totalGoldValue), giftDetail);
         MARAS_LOG_DEBUG("[AppLifecycleCoordinator] Gift completed (receiver={:08X}, value={}, items='{}')",
                         receiverId, outcome.totalGoldValue, outcome.formattedItems);
     }
@@ -589,7 +594,8 @@ namespace MARAS::App {
 
     void AppLifecycleCoordinator::OnIntimateThreadEnded(
         std::span<const RE::FormID> recordedPartnerIds,
-        bool hadSex) {
+        bool hadSex,
+        const IntimateThreadEndedInfo& sceneInfo) {
         if (State::IsLegacyMigrationActive()) {
             return;
         }
@@ -614,8 +620,17 @@ namespace MARAS::App {
             AffectionEventCoordinator::GetSingleton().AddIntimacyAffection(
                 partner.raw(), outcome.baseAffection);
         }
-        MARAS_LOG_DEBUG("[AppLifecycleCoordinator] Intimate thread ended (partners={}, hadSex={}, baseAffection={})",
-                        outcome.eligiblePartners.size(), hadSex, outcome.baseAffection);
+        if (hadSex) {
+            PersonalHistoryRecorder::RecordIntimateScene(IntimateSceneHistoryInfo{
+                .framework = sceneInfo.framework,
+                .allActorIds = sceneInfo.allActorIds,
+                .sexualPairs = sceneInfo.sexualPairs,
+                .hadSex = hadSex,
+                .locationName = sceneInfo.locationName,
+            });
+        }
+        MARAS_LOG_DEBUG("[AppLifecycleCoordinator] Intimate thread ended (framework={}, partners={}, hadSex={}, baseAffection={})",
+                        sceneInfo.framework, outcome.eligiblePartners.size(), hadSex, outcome.baseAffection);
     }
 
     void AppLifecycleCoordinator::OnAwwwSceneEndedAffection(
@@ -625,7 +640,17 @@ namespace MARAS::App {
             return;
         }
         std::lock_guard lock(GetPapyrusMutex());
-        AffectionEventCoordinator::GetSingleton().AddIntimacyAffection(targetId, baseAffection);
+        std::string locationName;
+        if (auto* targetActor = RE::TESForm::LookupByID<RE::Actor>(targetId);
+            targetActor && !targetActor->IsDeleted()) {
+            if (auto* loc = targetActor->GetCurrentLocation(); loc && loc->GetName() && loc->GetName()[0] != '\0') {
+                locationName = loc->GetName();
+            } else if (auto* cell = targetActor->GetParentCell(); cell && cell->GetName() && cell->GetName()[0] != '\0') {
+                locationName = cell->GetName();
+            }
+        }
+        PersonalHistoryRecorder::RecordRomanticMoment(targetId, "awww", locationName);
+        AffectionEventCoordinator::GetSingleton().AddIntimacyAffection(targetId, baseAffection, "awww");
     }
 
     void AppLifecycleCoordinator::OnBlockedFertilityMcmClick(

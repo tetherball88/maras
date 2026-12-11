@@ -227,6 +227,7 @@ namespace MARAS::State {
             .deceased = deceased.Share(),
             .cooldowns = cooldowns.Share(),
             .settings = settings.Share(),
+            .personalHistory = personalHistory.Share(),
         };
     }
 
@@ -2000,6 +2001,9 @@ namespace MARAS::State {
         }
         result.Merge(StopSharingForSpouseWithDeltas(actor));
         affection.Write().EraseActor(actor);
+        if (personalHistory->HasActor(actor)) {
+            personalHistory.Write().EraseActor(actor);
+        }
         if (const auto markerIt = cooldowns->movedSceneActors.find(actor);
             markerIt != cooldowns->movedSceneActors.end() && !markerIt->second.IsNull()) {
             result.retiredSceneMarkers.push_back(markerIt->second);

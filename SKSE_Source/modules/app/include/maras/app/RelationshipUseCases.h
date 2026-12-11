@@ -455,7 +455,7 @@ namespace MARAS::App {
 
         // ── Affection Progression ────────────────────────────────────────────────
         void AddDailyAffection(RE::FormID npcFormID, float amount, std::string_view type);
-        void AddAffection(RE::FormID npcFormID, float amount, std::string_view type);
+        void AddAffection(RE::FormID npcFormID, float amount, std::string_view type, std::string_view detailText = {});
         [[nodiscard]] float GetDailyAffection(RE::FormID npcFormID, std::string_view type) const;
 
         [[nodiscard]] int GetAffection(RE::FormID npcFormID) const;

@@ -4,6 +4,7 @@
 #include "maras/app/AppContext.h"
 #include "maras/app/LineageUseCases.h"
 #include "maras/app/PaternityWorkflowCoordinator.h"
+#include "maras/app/PersonalHistoryRecorder.h"
 #include "maras/app/RelationshipUseCases.h"
 #include "maras/domain/lineage/PaternityActionRules.h"
 #include "maras/domain/relationships/DialogueAndActionRules.h"
@@ -354,6 +355,10 @@ namespace MARAS::App {
             if (partnerId == Foundation::kPlayerRefRawId && akActorId != 0) {
                 AffectionEventCoordinator::GetSingleton().AdjustPlayerPartnerAffection(
                     akActorId, -15.0f, "proposal_rejected_by_partner");
+            }
+            if (akActorId != 0 && partnerId != 0) {
+                PersonalHistoryRecorder::RecordLifeEvent(akActorId, "proposal_declined", partnerId, status);
+                PersonalHistoryRecorder::RecordLifeEvent(partnerId, "proposal_rejected", akActorId, status);
             }
             auto& skyrimNet = GetSkyrimNetGateway();
             if (skyrimNet.IsAvailable()) {

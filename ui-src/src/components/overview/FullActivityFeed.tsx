@@ -9,7 +9,13 @@ import {
   Flame,
   GraduationCap,
   Heart,
+  HeartCrack,
+  Home,
+  Lock,
+  Shield,
+  Skull,
   Sparkles,
+  Unlock,
 } from 'lucide-react'
 import { AffairStatus, RelationshipStatus } from '../../types'
 import { useTranslation } from '../../i18n'
@@ -19,17 +25,17 @@ import {
   ChronicleEvent,
   groupChronicleByDay,
 } from './chronicleEvents'
+import { ChronicleMedallion, ChronicleSentence } from './ChronicleEventVisuals'
 
 type FilterCategory = 'all' | ChronicleCategory
 type ChronicleScope = 'all' | 'household' | 'npcSociety'
-
-const TOKEN_SPLIT_RE = /(\{[A-Za-z0-9_.-]+\})/g
 
 export const FullActivityFeed: React.FC = () => {
   const { t, tp, revision } = useTranslation()
   const relationships = useMarasStore((s) => s.relationships)
   const children = useMarasStore((s) => s.children)
   const cheatingRecords = useMarasStore((s) => s.cheatingRecords)
+  const chronicleHistory = useMarasStore((s) => s.chronicleEvents)
   const npcProfiles = useMarasStore((s) => s.npcProfiles)
   const currentGameDay = useMarasStore((s) => s.currentGameDay)
   const openNpcDetail = useMarasStore((s) => s.openNpcDetail)
@@ -44,10 +50,11 @@ export const FullActivityFeed: React.FC = () => {
       relationships,
       children,
       cheatingRecords,
+      chronicleHistory,
       npcProfiles,
       t,
     })
-  }, [relationships, children, cheatingRecords, npcProfiles, t, revision])
+  }, [relationships, children, cheatingRecords, chronicleHistory, npcProfiles, t, revision])
 
   const scopedEvents = useMemo(() => {
     if (scope === 'household') return allEvents.filter((e) => e.involvesPlayer)
@@ -72,6 +79,7 @@ export const FullActivityFeed: React.FC = () => {
       family: 0,
       affair: 0,
       ended: 0,
+      loss: 0,
     }
     for (const ev of scopedEvents) {
       counts[ev.category]++
@@ -92,96 +100,6 @@ export const FullActivityFeed: React.FC = () => {
     () => groupChronicleByDay(filteredEvents, currentGameDay, t),
     [filteredEvents, currentGameDay, t],
   )
-
-  const renderActorLink = (actorId: string | undefined, name: string, key: string) => {
-    if (!actorId) {
-      return (
-        <span key={key} className="font-bold text-foreground-primary">
-          {name}
-        </span>
-      )
-    }
-    return (
-      <span
-        key={key}
-        role="button"
-        tabIndex={0}
-        onClick={(e) => {
-          e.stopPropagation()
-          openNpcDetail(actorId)
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault()
-            openNpcDetail(actorId)
-          }
-        }}
-        className="font-bold text-foreground-primary hover:text-accent-bright hover:underline cursor-pointer transition-colors"
-      >
-        {name}
-      </span>
-    )
-  }
-
-  const renderChronicleSentence = (ev: ChronicleEvent) => {
-    const rawTemplate = t(ev.templateKey)
-    const parts = rawTemplate.split(TOKEN_SPLIT_RE)
-
-    return (
-      <div className="text-sm text-foreground-secondary leading-snug">
-        {parts.map((part, idx) => {
-          if (part.startsWith('{') && part.endsWith('}')) {
-            const token = part.slice(1, -1)
-            const actorRef = ev.actorTokens[token]
-            if (actorRef) {
-              return renderActorLink(actorRef.id, actorRef.name, `${ev.id}-tok-${idx}`)
-            }
-            const textVal = ev.textTokens?.[token]
-            if (textVal !== undefined) {
-              return (
-                <span key={`${ev.id}-tok-${idx}`} className="font-semibold text-accent-bright">
-                  {textVal}
-                </span>
-              )
-            }
-          }
-          return <React.Fragment key={`${ev.id}-txt-${idx}`}>{part}</React.Fragment>
-        })}
-      </div>
-    )
-  }
-
-  const renderMedallion = (ev: ChronicleEvent) => {
-    if (ev.kind === 'status' && ev.status !== undefined) {
-      return <StatusIcon status={ev.status} size="2.125rem" glow />
-    }
-    if (ev.kind === 'training') {
-      return (
-        <span className="medallion medallion-glow w-[2.125rem] h-[2.125rem] border-status-rose/50">
-          <GraduationCap className="w-[1rem] h-[1rem] text-status-rose" />
-        </span>
-      )
-    }
-    if (ev.kind === 'expecting') {
-      return (
-        <span className="medallion medallion-glow w-[2.125rem] h-[2.125rem] border-status-rose/50">
-          <Heart className="w-[0.95rem] h-[0.95rem] text-status-rose" />
-        </span>
-      )
-    }
-    if (ev.kind === 'birth' || ev.kind === 'adoption') {
-      return (
-        <span className="medallion medallion-glow w-[2.125rem] h-[2.125rem] border-border-accent">
-          <Baby className="w-[1rem] h-[1rem] text-accent-bright" />
-        </span>
-      )
-    }
-    return (
-      <span className="medallion medallion-glow w-[2.125rem] h-[2.125rem] border-status-danger/55">
-        <Flame className="w-[1rem] h-[1rem] text-status-danger" />
-      </span>
-    )
-  }
 
   const renderEventBadges = (ev: ChronicleEvent) => {
     if (ev.kind === 'status' && ev.status !== undefined) {
@@ -245,6 +163,82 @@ export const FullActivityFeed: React.FC = () => {
         </span>
       )
     }
+    if (ev.kind === 'growth') {
+      return (
+        <span className="inline-flex items-center gap-[0.2rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider bg-accent-soft text-accent-bright border border-border-subtle">
+          <Sparkles className="w-[0.85em] h-[0.85em]" />
+          <span>{t('overview.fullActivity.badgeChildGrew')}</span>
+        </span>
+      )
+    }
+    if (ev.kind === 'graduation') {
+      return (
+        <span className="inline-flex items-center gap-[0.2rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider bg-accent-soft text-accent-bright border border-border-accent">
+          <GraduationCap className="w-[0.85em] h-[0.85em]" />
+          <span>{t('overview.fullActivity.badgeGraduated')}</span>
+        </span>
+      )
+    }
+    if (ev.kind === 'custody') {
+      return (
+        <span className="inline-flex items-center gap-[0.2rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider bg-accent-soft text-accent border border-border-subtle">
+          <Shield className="w-[0.85em] h-[0.85em]" />
+          <span>{t('overview.fullActivity.badgeCustody')}</span>
+        </span>
+      )
+    }
+    if (ev.kind === 'move') {
+      return (
+        <span className="inline-flex items-center gap-[0.2rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider bg-status-success-soft text-status-success border border-status-success/40">
+          <Home className="w-[0.85em] h-[0.85em]" />
+          <span>{t('overview.fullActivity.badgeMovedHome')}</span>
+        </span>
+      )
+    }
+    if (ev.kind === 'open_rel') {
+      const isOpened = ev.code === 'open_rel_opened'
+      return (
+        <span
+          className={`inline-flex items-center gap-[0.2rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider border ${
+            isOpened
+              ? 'bg-status-rose-soft text-status-rose border-status-rose/40'
+              : 'bg-accent-soft text-accent border-border-subtle'
+          }`}
+        >
+          {isOpened ? (
+            <Unlock className="w-[0.85em] h-[0.85em]" />
+          ) : (
+            <Lock className="w-[0.85em] h-[0.85em]" />
+          )}
+          <span>
+            {isOpened
+              ? t('overview.fullActivity.badgeOpenRelOpened')
+              : t('overview.fullActivity.badgeOpenRelClosed')}
+          </span>
+        </span>
+      )
+    }
+    if (ev.kind === 'death') {
+      const isWidowed = ev.code === 'widowed'
+      return (
+        <span className="inline-flex items-center gap-[0.2rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider bg-status-danger-soft text-status-danger border border-status-danger/40">
+          <Skull className="w-[0.85em] h-[0.85em]" />
+          <span>
+            {isWidowed
+              ? t('overview.fullActivity.badgeWidowed')
+              : t('overview.fullActivity.badgeDeceased')}
+          </span>
+        </span>
+      )
+    }
+    if (ev.kind === 'pregnancy_lost') {
+      return (
+        <span className="inline-flex items-center gap-[0.2rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider bg-status-danger-soft text-status-danger border border-status-danger/40">
+          <HeartCrack className="w-[0.85em] h-[0.85em]" />
+          <span>{t('overview.fullActivity.badgePregnancyLost')}</span>
+        </span>
+      )
+    }
 
     // Affair badges
     const affairLabel =
@@ -303,6 +297,12 @@ export const FullActivityFeed: React.FC = () => {
       label: t('overview.fullActivity.filterEnded', { count: categoryCounts.ended }),
       show: categoryCounts.ended > 0 || selectedCategory === 'ended',
       icon: <StatusIcon status={RelationshipStatus.Divorced} size="1.125rem" showTooltip={false} />,
+    },
+    {
+      id: 'loss',
+      label: t('overview.fullActivity.filterLoss', { count: categoryCounts.loss }),
+      show: categoryCounts.loss > 0 || selectedCategory === 'loss',
+      icon: <Skull className="w-[0.95em] h-[0.95em]" />,
     },
   ]
 
@@ -435,11 +435,11 @@ export const FullActivityFeed: React.FC = () => {
                     >
                       {/* Glowing medallion centered precisely on the spine */}
                       <span className="absolute -left-[2.875rem] top-1/2 -translate-y-1/2">
-                        {renderMedallion(ev)}
+                        <ChronicleMedallion ev={ev} />
                       </span>
 
                       <div className="space-y-[0.3125rem] min-w-0 flex-1">
-                        {renderChronicleSentence(ev)}
+                        <ChronicleSentence ev={ev} t={t} openNpcDetail={openNpcDetail} />
                         <div>{renderEventBadges(ev)}</div>
                       </div>
                     </div>

@@ -20,6 +20,7 @@ import {
   ChildRecord,
   CheatingRecord,
   IntegrationWarning,
+  WorldChronicleEventPayload,
 } from '../types'
 import {
   mockNpcProfiles,
@@ -93,6 +94,7 @@ interface MarasState {
   relationships: RelationshipPair[]
   children: Map<string, ChildRecord>
   cheatingRecords: CheatingRecord[]
+  chronicleEvents: WorldChronicleEventPayload[]
   affectionData: Map<string, AffectionData>
   hierarchyRanks: [string, string, string]
   playerHomes: PlayerHouse[]
@@ -163,6 +165,7 @@ interface MarasState {
     relationships?: RelationshipPair[]
     children?: ChildRecord[]
     cheatingRecords?: CheatingRecord[]
+    chronicleEvents?: WorldChronicleEventPayload[]
     affectionData?: AffectionData[]
     hierarchyRanks?: [string, string, string]
     playerHomes?: PlayerHouse[]
@@ -395,6 +398,7 @@ export const useMarasStore = create<MarasState>((set, get) => ({
   currentGameDay: isGameBuild ? 0 : 60.5,
   npcProfiles: initialNpcMap,
   ...initialVisibleSecretsState,
+  chronicleEvents: [],
   affectionData: initialAffectionMap,
   hierarchyRanks: isGameBuild ? ['', '', ''] : mockHierarchyRanks,
   playerHomes: isGameBuild ? [] : mockPlayerHomes,
@@ -1335,6 +1339,10 @@ export const useMarasStore = create<MarasState>((set, get) => ({
       let nextRawCheating = state.rawCheatingRecords
       if (data.cheatingRecords && Array.isArray(data.cheatingRecords)) {
         nextRawCheating = data.cheatingRecords
+      }
+
+      if (data.chronicleEvents && Array.isArray(data.chronicleEvents)) {
+        updates.chronicleEvents = data.chronicleEvents
       }
 
       if (data.affectionData && Array.isArray(data.affectionData)) {

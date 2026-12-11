@@ -143,11 +143,20 @@ namespace MARAS::Engine {
             return {};
         }
 
+        struct IntimateThreadEndedInfo {
+            std::string framework{};
+            std::vector<RE::FormID> allActorIds{};
+            std::vector<std::pair<RE::FormID, RE::FormID>> sexualPairs{};
+            std::string locationName{};
+        };
+
         virtual void OnIntimateThreadEnded(
             std::span<const RE::FormID> recordedPartnerIds,
-            bool hadSex) {
+            bool hadSex,
+            const IntimateThreadEndedInfo& sceneInfo = {}) {
             (void)recordedPartnerIds;
             (void)hadSex;
+            (void)sceneInfo;
         }
 
         virtual void OnAwwwSceneEndedAffection(

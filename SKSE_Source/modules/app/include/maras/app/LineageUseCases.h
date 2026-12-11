@@ -119,7 +119,10 @@ namespace MARAS::App {
             RE::FormID guardianAID,
             RE::FormID guardianBID,
             RE::FormID otherID = 0,
-            const std::string& reason = "");
+            const std::string& reason = "",
+            RE::FormID prevGuardianAID = 0,
+            RE::FormID prevGuardianBID = 0,
+            bool hasPrevGuardians = false);
 
         // =========================================================================
         // Strict Read-Only Child & Naming Queries (CQS)

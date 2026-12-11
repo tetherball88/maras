@@ -6,6 +6,7 @@
 #include "maras/app/LineageUseCases.h"
 #include "maras/app/ModalTypes.h"
 #include "maras/app/NpcCompatibilityCoordinator.h"
+#include "maras/app/PersonalHistoryRecorder.h"
 #include "maras/app/SettingsCoordinator.h"
 #include "maras/domain/relationships/AffectionRules.h"
 #include "maras/domain/relationships/InfidelityRules.h"
@@ -497,6 +498,18 @@ namespace MARAS::App {
                         RelationshipEngineReconciler::GetSingleton().ReconcileHierarchyRankChange(
                             ev.spouse.raw(), ev.rankDiff);
                     }
+                    std::string newRankKey = "subordinate";
+                    for (std::size_t idx = 0; idx < outcome.newSlots.size(); ++idx) {
+                        if (outcome.newSlots[idx] == ev.spouse) {
+                            newRankKey = (idx == 0) ? "1st" : (idx == 1 ? "2nd" : "3rd");
+                            break;
+                        }
+                    }
+                    PersonalHistoryRecorder::RecordLifeEvent(
+                        ev.spouse.raw(),
+                        ev.isPromotion ? "hierarchy_promoted" : "hierarchy_demoted",
+                        Foundation::kPlayerRefRawId,
+                        newRankKey);
                     EmitHierarchyChangedModEvent(ev.spouse.raw(),
                                                  ev.isPromotion ? "promote" : "demote",
                                                  ev.rankDiff);
@@ -3300,6 +3313,12 @@ namespace MARAS::App {
             EmitPartnerIntentChangedEvent(clearedId.raw(), Foundation::PartnerIntentType::None);
         }
 
+        if (outcome.changed) {
+            const std::string_view openCode = isOpen ? "relationship_opened" : "relationship_closed";
+            PersonalHistoryRecorder::RecordLifeEvent(actorA, openCode, actorB);
+            PersonalHistoryRecorder::RecordLifeEvent(actorB, openCode, actorA);
+        }
+
         if (!outcome.brokenLovers.empty()) {
             const bool skyrimNetReady = GetSkyrimNetGateway().IsAvailable();
             const bool recordMem = skyrimNetReady &&
@@ -3926,7 +3945,11 @@ namespace MARAS::App {
         AddAffection(npcFormID, amount, type);
     }
 
-    void RelationshipUseCases::AddAffection(RE::FormID npcFormID, float amount, std::string_view type) {
+    void RelationshipUseCases::AddAffection(
+        RE::FormID npcFormID,
+        float amount,
+        std::string_view type,
+        std::string_view detailText) {
         if (npcFormID == 0 || npcFormID == kPlayerFormID || IsChildNPC(npcFormID)) {
             return;
         }
@@ -3940,6 +3963,9 @@ namespace MARAS::App {
                 aff.SetLastInteractionDay(State::ActorId{ npcFormID }, currentDay);
             }
         });
+        PersonalHistoryRecorder::RecordAffectionDelta(
+            npcFormID, amount, normType, /*resultingScore=*/-1, 0,
+            State::PersonalHistorySecrecy::Public, detailText);
     }
 
     float RelationshipUseCases::GetDailyAffection(RE::FormID npcFormID, std::string_view type) const {
@@ -3990,6 +4016,13 @@ namespace MARAS::App {
             BuffReconciler::GetSingleton().ReconcilePlayerBuffs();
         }
         GetUiBridgeGateway().OnAffectionChanged(npcFormID, clamped);
+        if (clamped != oldVal) {
+            PersonalHistoryRecorder::RecordAffectionDelta(
+                npcFormID,
+                static_cast<float>(clamped - oldVal),
+                reason,
+                static_cast<std::int16_t>(clamped));
+        }
         if (sendEvent) {
             const auto oldThreshold = Domain::Relationships::GetAffectionThreshold(oldVal);
             const auto newThreshold = Domain::Relationships::GetAffectionThreshold(clamped);
@@ -5043,7 +5076,8 @@ namespace MARAS::App {
                     lineage.SendChildEvent(
                         "guardians_changed", cID,
                         postRec->guardians.slotA.raw(), postRec->guardians.slotB.raw(),
-                        gDiff.PrimaryRemoved().raw(), "marriage");
+                        gDiff.PrimaryRemoved().raw(), "marriage",
+                        preRec.guardians.slotA.raw(), preRec.guardians.slotB.raw(), true);
                     for (const RE::FormID gId : {
                              preRec.guardians.slotA.raw(), preRec.guardians.slotB.raw(),
                              postRec->guardians.slotA.raw(), postRec->guardians.slotB.raw() }) {

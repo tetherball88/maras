@@ -69,6 +69,7 @@ target_precompile_headers(maras_foundation PRIVATE
 
 add_library(maras_state STATIC
     modules/state/src/WorldTables.cpp
+    modules/state/src/PersonalHistoryTable.cpp
     modules/state/src/WorldState.cpp
     modules/state/src/WorldStore.cpp
     modules/state/src/CoSaveCodec.cpp
@@ -305,6 +306,7 @@ add_library(maras_app OBJECT
     modules/app/src/NpcCompatibilityCoordinator.cpp
     modules/app/src/OnboardingCoordinator.cpp
     modules/app/src/PaternityWorkflowCoordinator.cpp
+    modules/app/src/PersonalHistoryRecorder.cpp
     modules/app/src/PropertyCoordinator.cpp
     modules/app/src/RelationshipInteractionCoordinator.cpp
     modules/app/src/RelationshipUseCases.cpp
@@ -349,6 +351,7 @@ add_library(maras_bridge_ui OBJECT
     modules/bridge_ui/src/HouseholdBuffsJsonBuilder.cpp
     modules/bridge_ui/src/LocaleJsonBuilder.cpp
     modules/bridge_ui/src/ModalManager.cpp
+    modules/bridge_ui/src/PersonalHistoryJsonBuilder.cpp
     modules/bridge_ui/src/PropertyJsonBuilder.cpp
     modules/bridge_ui/src/SanityEngineProbe.cpp
     modules/bridge_ui/src/UIDataBridge.cpp

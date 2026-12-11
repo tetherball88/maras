@@ -1,5 +1,6 @@
 #include "maras/app/AffectionEventCoordinator.h"
 
+#include "maras/app/PersonalHistoryRecorder.h"
 #include "maras/app/RelationshipUseCases.h"
 #include "maras/engine/ActorService.h"
 #include "maras/engine/EngineLogging.h"
@@ -39,7 +40,10 @@ namespace MARAS::App {
 
     // ── Daily Affection Entry Points ─────────────────────────────────────────
 
-    void AffectionEventCoordinator::AddIntimacyAffection(RE::FormID spouseId, float baseAffection) {
+    void AffectionEventCoordinator::AddIntimacyAffection(
+        RE::FormID spouseId,
+        float baseAffection,
+        std::string_view typeOverride) {
         if (State::IsLegacyMigrationActive() || spouseId == 0 || spouseId == RelationshipUseCases::kPlayerFormID) {
             return;
         }
@@ -48,10 +52,14 @@ namespace MARAS::App {
             Domain::Relationships::ResolveActorTemperament(*snap, State::ActorId{ spouseId });
         const float delta =
             Domain::Relationships::CalculateIntimacyDailyDelta(temperament, baseAffection);
-        RelationshipUseCases::GetSingleton().AddAffection(spouseId, delta, "Intimacy");
+        RelationshipUseCases::GetSingleton().AddAffection(
+            spouseId, delta, typeOverride.empty() ? "Intimacy" : typeOverride);
     }
 
-    void AffectionEventCoordinator::AddGiftAffection(RE::FormID spouseId, float goldValue) {
+    void AffectionEventCoordinator::AddGiftAffection(
+        RE::FormID spouseId,
+        float goldValue,
+        std::string_view detailText) {
         if (State::IsLegacyMigrationActive() || spouseId == 0 || spouseId == RelationshipUseCases::kPlayerFormID) {
             return;
         }
@@ -61,7 +69,7 @@ namespace MARAS::App {
         const auto temperament = Domain::Relationships::ResolveActorTemperament(*snap, actorKey);
         const float delta =
             Domain::Relationships::CalculateGiftDailyDelta(socialClass, temperament, goldValue);
-        RelationshipUseCases::GetSingleton().AddAffection(spouseId, delta, "Gift");
+        RelationshipUseCases::GetSingleton().AddAffection(spouseId, delta, "Gift", detailText);
     }
 
     void AffectionEventCoordinator::AddSleptAffection(RE::FormID spouseId) {
@@ -233,6 +241,7 @@ namespace MARAS::App {
         const auto snap = State::WorldStore::GetSingleton().Snapshot();
         ApplyAdjustments(Domain::Relationships::PlanPaternitySecretAffection(
             *snap, State::ChildId{ childId }, outcomeType));
+        PersonalHistoryRecorder::RecordChildMilestone(childId, "paternity_revealed", outcomeType);
     }
 
     void AffectionEventCoordinator::OnChildAdopted(RE::FormID partnerId) {

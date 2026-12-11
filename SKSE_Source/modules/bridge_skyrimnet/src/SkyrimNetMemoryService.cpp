@@ -4,6 +4,7 @@
 #include "maras/app/AppContext.h"
 #include "maras/app/HouseholdUseCases.h"
 #include "maras/app/ModalTypes.h"
+#include "maras/app/PersonalHistoryRecorder.h"
 #include "maras/domain/relationships/DialogueAndActionRules.h"
 #include "maras/engine/ActorEngineUtils.h"
 #include "maras/engine/ActorService.h"
@@ -930,6 +931,43 @@ namespace MARAS::Bridge::SkyrimNet {
         const auto worldSnap = MARAS::State::WorldStore::GetSingleton().Snapshot();
         const auto& settings = *worldSnap->settings;
         const bool useLLM = episode.isMatchmaking ? settings.matchmakingGenerateMemories : settings.skyrimnetUseLLMMemories;
+        auto stampEpisodeSecrecy = [](const MemoryEpisode& ep, std::vector<MARAS::App::GeneratedMemoryEntry>& mems) {
+            for (auto& mem : mems) {
+                if (mem.secrecy != MARAS::State::PersonalHistorySecrecy::Public) {
+                    continue;
+                }
+                for (const auto& ev : ep.events) {
+                    const std::string catLower = MARAS::Foundation::StringUtils::ToLowerStd(ev.eventCategory);
+                    const std::string typeLower = MARAS::Foundation::StringUtils::ToLowerStd(ev.eventType);
+                    bool participantRestricted = false;
+                    std::uint32_t otherParticipant = 0;
+                    for (const auto& p : ev.participants) {
+                        if (p.formID == mem.actorFormID) {
+                            if (!p.hiddenActorFormIDs.empty() || !p.knowledgeRestriction.empty()) {
+                                participantRestricted = true;
+                            }
+                        } else if (otherParticipant == 0 && p.formID != 0) {
+                            otherParticipant = p.formID;
+                        }
+                    }
+                    const bool isSecretInfidelity =
+                        (catLower == "infidelity" || catLower == "affair") &&
+                        (typeLower.find("secret") != std::string::npos ||
+                         typeLower == "affair_started" ||
+                         typeLower == "ongoing_affair" ||
+                         participantRestricted);
+                    if (isSecretInfidelity) {
+                        mem.secrecy = MARAS::State::PersonalHistorySecrecy::SecretAffair;
+                        mem.secrecyRefActorID = otherParticipant;
+                        break;
+                    }
+                    if (participantRestricted) {
+                        mem.secrecy = MARAS::State::PersonalHistorySecrecy::PrivateSecret;
+                        break;
+                    }
+                }
+            }
+        };
         if (!useLLM) {
             const std::uint64_t epID = episode.episodeID;
             const std::size_t eventCount = episode.events.size();
@@ -937,6 +975,7 @@ namespace MARAS::Bridge::SkyrimNet {
             if (entries.empty()) {
                 return;
             }
+            stampEpisodeSecrecy(episode, entries);
             MARAS_LOG_INFO("[MemoryService] Built {} programmatic memory entry/entries for Episode #{} ({} event(s), LLM memories disabled)",
                            entries.size(), epID, eventCount);
             MARAS::AddCurrentEpochTask(
@@ -969,7 +1008,8 @@ namespace MARAS::Bridge::SkyrimNet {
              epID,
              episode = std::move(episode),
              targetActors = std::move(targetActors),
-             relatedActorsByTarget = std::move(relatedActorsByTarget)](
+             relatedActorsByTarget = std::move(relatedActorsByTarget),
+             stampEpisodeSecrecy](
                 const char* response, int success) mutable {
                 if (!MARAS::IsSessionEpochCurrent(expectedEpoch)) {
                     MARAS_LOG_DEBUG("[MemoryService] Dropping stale Episode #{} LLM memory callback across save boundary (expected={}, current={})",
@@ -986,7 +1026,8 @@ namespace MARAS::Bridge::SkyrimNet {
                         [epID,
                          episode = std::move(episode),
                          targetActors = std::move(targetActors),
-                         relatedActorsByTarget = std::move(relatedActorsByTarget)]() {
+                         relatedActorsByTarget = std::move(relatedActorsByTarget),
+                         stampEpisodeSecrecy]() {
                             std::lock_guard papyrusLock(MARAS::GetPapyrusMutex());
                             auto& svc = SkyrimNetMemoryService::GetSingleton();
                             auto fallbackEntries = svc.BuildProgrammaticMemories(episode, targetActors, relatedActorsByTarget);
@@ -994,6 +1035,7 @@ namespace MARAS::Bridge::SkyrimNet {
                                 MARAS_LOG_WARN("[MemoryService] Episode #{}: Programmatic fallback produced 0 entries after failed LLM request", epID);
                                 return;
                             }
+                            stampEpisodeSecrecy(episode, fallbackEntries);
                             svc.IngestMemories(fallbackEntries);
                             MARAS_LOG_INFO("[MemoryService] Episode #{}: Ingested {} programmatic fallback memory entry/entries after failed LLM request",
                                            epID, fallbackEntries.size());
@@ -1007,7 +1049,8 @@ namespace MARAS::Bridge::SkyrimNet {
                      respStr = std::move(respStr),
                      episode = std::move(episode),
                      targetActors = std::move(targetActors),
-                     relatedActorsByTarget = std::move(relatedActorsByTarget)]() {
+                     relatedActorsByTarget = std::move(relatedActorsByTarget),
+                     stampEpisodeSecrecy]() {
                         std::lock_guard papyrusLock(MARAS::GetPapyrusMutex());
                         auto& svc = SkyrimNetMemoryService::GetSingleton();
                         auto entries = svc.ParseGeneratedMemories(respStr, targetActors, relatedActorsByTarget);
@@ -1017,6 +1060,7 @@ namespace MARAS::Bridge::SkyrimNet {
                                 MARAS_LOG_WARN("[MemoryService] Episode #{}: LLM parse failed and programmatic fallback produced 0 entries", epID);
                                 return;
                             }
+                            stampEpisodeSecrecy(episode, fallbackEntries);
                             svc.IngestMemories(fallbackEntries);
                             MARAS_LOG_INFO("[MemoryService] Episode #{}: Fell back to {} programmatic memory entry/entries after LLM parse failure",
                                            epID, fallbackEntries.size());
@@ -1062,6 +1106,7 @@ namespace MARAS::Bridge::SkyrimNet {
                             }
                         }
 
+                        stampEpisodeSecrecy(episode, entries);
                         svc.IngestMemories(entries);
                         MARAS_LOG_INFO("[MemoryService] Episode #{}: Ingested {} memory entry/entries into SkyrimNet",
                                        epID, entries.size());
@@ -1343,6 +1388,15 @@ namespace MARAS::Bridge::SkyrimNet {
                 mem.location,
                 mem.tags,
                 related);
+            MARAS::App::PersonalHistoryRecorder::RecordMarasMemory(
+                mem.actorFormID,
+                mem.content,
+                mem.type,
+                mem.emotion,
+                mem.location,
+                related,
+                mem.secrecy,
+                mem.secrecyRefActorID);
         }
     }
 

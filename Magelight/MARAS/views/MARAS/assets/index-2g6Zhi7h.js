@@ -7412,6 +7412,7 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       filterFamily: "Family ({count})",
       filterAffairs: "Affairs ({count})",
       filterEnded: "Divorced & Ended ({count})",
+      filterLoss: "Deaths & Loss ({count})",
       scopeAll: "All Skyrim",
       scopeHousehold: "Household",
       scopeNpcSociety: "NPC Society",
@@ -7456,10 +7457,34 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       entryAffairAllowed: "{cheater} and {partner} entered an open affair",
       entryAffairConfronted: "{victim} confronted {cheater} over {partner}",
       entryAffairEnded: "{cheater} ended an affair with {partner}",
+      entryCustodyTransferred: "{child} entered the care of {guardians}",
+      entryCustodyChanged: "Custody of {child} changed",
+      entryChildOrphaned: "{child} was left without guardians",
+      entryMovedHome: "{actor} moved to {home}",
+      entryOpenRelOpened: "{actorA} and {actorB} agreed to an open relationship",
+      entryOpenRelClosed: "{actorA} and {actorB} closed their relationship",
+      entryWidowed: "{actor} was widowed after the passing of {deceased}",
+      entryPartnerDeceased: "{actor} lost their partner {deceased}",
+      entryChildDeceased: "{child} passed away",
+      entryParentDeceased: "{deceased} passed away",
+      entryPregnancyLostPair: "{mother} and {partner} suffered a pregnancy loss",
+      entryPregnancyLostSingle: "{mother} suffered a pregnancy loss",
+      entryChildGrewUp: "{child} grew into a young child",
+      entryChildGraduated: "{child} graduated from {location}",
+      entryChildGraduatedClass: "{child} graduated as a {className} from {location}",
       badgeBirth: "Birth",
       badgeAdoption: "Adoption",
       badgeExpecting: "Expecting",
       badgeTraining: "Academy",
+      badgeCustody: "Custody",
+      badgeMovedHome: "Moved Home",
+      badgeOpenRelOpened: "Open Bond",
+      badgeOpenRelClosed: "Exclusive Bond",
+      badgeWidowed: "Widowed",
+      badgeDeceased: "Passed Away",
+      badgePregnancyLost: "Pregnancy Loss",
+      badgeChildGrew: "Grew Up",
+      badgeGraduated: "Graduated",
       badgeAffair: "Affair",
       badgeAffairConfronted: "Confronted",
       badgeAffairSecret: "Secret Affair"
@@ -7804,7 +7829,120 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       rulesTechnical: "Rules & Technical",
       overviewLineage: "Overview & Lineage",
       petsAndCompanions: "Critters & Pets",
+      history: "History",
       technical: "Technical"
+    },
+    history: {
+      searchPlaceholder: "Filter history, reasons, memories...",
+      refreshButton: "Refresh",
+      refreshTooltip: "Reload this character's personal history feed",
+      todayPendingLabel: "Pending Today:",
+      emptyAll: "No personal history recorded for this character yet.",
+      filterAffection: "Affection ({count})",
+      filterRelationships: "Relationships ({count})",
+      filterFamily: "Family ({count})",
+      filterIntimacy: "Intimacy ({count})",
+      filterMemories: "Memories ({count})",
+      resultingScore: "Score: {score}%",
+      badgeDailyAffection: "Daily",
+      badgeMarasMemory: "M.A.R.A.S Memory",
+      badgeSkyrimNetMemory: "SkyrimNet Memory",
+      badgeIntimacy: "Intimacy",
+      badgeSecret: "Secret",
+      badgeSecretAffair: "Secret Affair",
+      badgeGraduated: "Graduated",
+      badgeTravel: "Travel",
+      badgeFamily: "Family",
+      badgeCustodyGained: "Custody Gained",
+      badgeCustodyLost: "Custody Lost",
+      badgeHierarchy: "Hierarchy",
+      badgeHousing: "Housing",
+      badgeRelationship: "Relationship",
+      badgeBereavement: "Bereavement",
+      badgeProposal: "Proposal",
+      rankSubordinate: "Subordinate Spouse",
+      reasonGift: "Received a gift",
+      reasonIntimacy: "Shared intimacy",
+      reasonAwww: "Romantic moment (Awww)",
+      reasonSlept: "Slept together",
+      reasonDialogue: "Conversation",
+      reasonPromotion: "Hierarchy rank change",
+      reasonLoneliness: "Loneliness & absence decay",
+      reasonManualUi: "Adjusted in Dashboard",
+      reasonDirect: "Affection adjustment",
+      reasonProposalRejected: "Proposal rejected",
+      reasonPregnancyConceived: "Expecting a child",
+      reasonPregnancyLost: "Pregnancy lost",
+      reasonChildBirth: "Birth of a child",
+      reasonChildAdopted: "Adopted a child",
+      reasonChildMilestone: "Child milestone",
+      reasonChildGrew: "Child grew up",
+      reasonChildTraining: "Child left for academy training",
+      reasonChildGraduated: "Child graduated as an adult",
+      reasonCheatingCaught: "Caught cheating",
+      reasonAffairConfessed: "Confessed an affair",
+      reasonAffairExposed: "Affair exposed",
+      reasonAffairResolved: "Affair resolved",
+      reasonOpenRelToggled: "Open relationship changed",
+      reasonOpenRelOpened: "Opened relationship",
+      reasonOpenRelClosed: "Closed relationship",
+      reasonOpenRelWalkIn: "Witnessed open partner",
+      reasonPaternityRevealed: "Paternity truth revealed",
+      childExpecting: "Expecting {child}",
+      childBorn: "{child} was born",
+      childAdopted: "{child} was adopted into the family",
+      childGrewUp: "{child} grew from an infant into a child",
+      childSentTraining: "{child} departed for training at {location}",
+      childSentTrainingClass: "{child} departed for {location} to train as a {className}",
+      childBecameAdult: "{child} graduated from {location} and came of age",
+      childBecameAdultClass: "{child} graduated from {location} as a {className}",
+      childPaternityRevealed: "The truth about {child}'s paternity came to light",
+      childTravelStarted: "{child} set out on travels to {destination}",
+      childFamilyVisit: "{child} traveled to visit family at {destination}",
+      childCustodyGained: "Gained custody of {child}",
+      childCustodyInherited: "Inherited guardianship of {child}",
+      childCustodyRetainedDivorce: "Retained custody of {child} after divorce",
+      childCustodyLost: "Lost custody of {child}",
+      childCustodyLostDivorce: "Lost custody of {child} after divorce",
+      childCustodyTransferred: "{child} is now in the care of {guardians}",
+      childOrphaned: "{child} was left without guardians",
+      childCustodyChanged: "Custody of {child} changed",
+      childDeceased: "{child} passed away",
+      childParentDeceased: "Lost parent {parent}",
+      childMovedHome: "{child} moved to {home}",
+      childAdoptedPet: "{child} adopted {pet} as a pet",
+      childAdoptedCritter: "{child} brought home a pet {critter}",
+      childBeastblood: "{child} manifested the Beastblood",
+      childDaedricBlessing: "{child} received a Daedric blessing ({blessing})",
+      petFallback: "a pet",
+      critterFallback: "critter",
+      blessingFallback: "unknown",
+      lifeWidowed: "Widowed after {actor} passed away",
+      lifePartnerDeceased: "Lost partner {actor}",
+      lifeRelationshipOpened: "Opened relationship with {actor}",
+      lifeRelationshipClosed: "Closed relationship with {actor}",
+      lifeProposalDeclined: "Declined proposal from {actor}",
+      lifeProposalDeclinedStatus: "Declined {status} proposal from {actor}",
+      lifeProposalRejected: "{actor} declined the proposal",
+      lifeProposalRejectedStatus: "{actor} declined the {status} proposal",
+      lifeHierarchyPromoted: "Promoted to {rank}",
+      lifeHierarchyDemoted: "Demoted to {rank}",
+      lifeMovedHome: "Moved to {home}",
+      lifePregnancyLostSelf: "Suffered a pregnancy loss",
+      lifePregnancyLostPartner: "{actor} suffered a pregnancy loss",
+      lifeGeneric: "{detail}",
+      childGenericMilestone: "{child}: {detail}",
+      skyrimFallback: "Skyrim",
+      familyHomeFallback: "the family home",
+      intimateScene: "Shared an intimate encounter with {partner}",
+      intimateSceneWithLocation: "Shared an intimate encounter with {partner} at {location}",
+      romanticMoment: "Shared a romantic moment with {partner}",
+      romanticMomentWithLocation: "Shared a romantic moment with {partner} at {location}",
+      skyrimNetSpoilerBadge: "Unfiltered",
+      skyrimNetSpoilerTooltip: "General SkyrimNet memories are not filtered by M.A.R.A.S Intrigue Mode and may reveal hidden secrets.",
+      skyrimNetToggleOn: "SkyrimNet: On",
+      skyrimNetToggleOff: "SkyrimNet: Off",
+      skyrimNetToggleTooltip: "Include or hide general memories from SkyrimNet's memory database"
     },
     technical: {
       formInfoTitle: "FormID & Plugin"
@@ -12817,7 +12955,7 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       }
     );
   }
-  const isGameBuild$2 = typeof window !== "undefined" && typeof window.marasAction === "function";
+  const isGameBuild$3 = typeof window !== "undefined" && typeof window.marasAction === "function";
   const mockCompatibilityData = {
     autoSettings: {
       autoCustomVoiceGreetings: false,
@@ -12886,7 +13024,7 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
     ]
   };
   const useCompatibilityStore = create((set, get) => ({
-    data: isGameBuild$2 ? null : mockCompatibilityData,
+    data: isGameBuild$3 ? null : mockCompatibilityData,
     isLoading: false,
     setCompatibilityData: (data) => set({ data, isLoading: false }),
     fetchCompatibilityData: () => {
@@ -12911,7 +13049,7 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
     },
     setNpcFlag: (formId, flag, value) => {
       sendMarasAction("setNpcCompatibilityFlag", { formId, flag, value });
-      if (!isGameBuild$2) {
+      if (!isGameBuild$3) {
         const cur = get().data;
         if (!cur) return;
         const updated = cur.npcRules.map((npc) => {
@@ -12936,7 +13074,7 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
     },
     resetNpcOverrides: (formId) => {
       sendMarasAction("resetNpcCompatibilityOverrides", { formId });
-      if (!isGameBuild$2) {
+      if (!isGameBuild$3) {
         const cur = get().data;
         if (!cur) return;
         const updated = cur.npcRules.map((npc) => {
@@ -12979,7 +13117,7 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
     },
     syncQuestEventNow: (questFormId, stage) => {
       sendMarasAction("syncQuestEventNow", { questFormId, stage });
-      if (!isGameBuild$2) {
+      if (!isGameBuild$3) {
         const cur = get().data;
         if (!cur) return;
         set({
@@ -13000,6 +13138,169 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
         });
       }
     }
+  }));
+  const isGameBuild$2 = typeof window !== "undefined" && typeof window.marasAction === "function";
+  function normalizeId$1(formId) {
+    return formId.replace(/^0x/i, "").toUpperCase().padStart(8, "0");
+  }
+  function buildMockHistory(formId, includeSkyrimNet) {
+    const norm = normalizeId$1(formId);
+    const mockEntries = [
+      {
+        seqId: 101,
+        kind: "affection",
+        gameDay: 41.2,
+        code: "gift",
+        delta: 3.5,
+        resultingScore: -1,
+        text: "",
+        secondaryText: ""
+      },
+      {
+        seqId: 102,
+        kind: "intimate_scene",
+        gameDay: 41.4,
+        code: "ostim",
+        delta: 0,
+        resultingScore: -1,
+        text: "Breezehome",
+        secondaryText: "",
+        relatedActorId: "00000014",
+        relatedActorName: "Dragonborn"
+      },
+      {
+        seqId: 103,
+        kind: "affection",
+        gameDay: 41.4,
+        code: "intimacy",
+        delta: 4.5,
+        resultingScore: -1,
+        text: "",
+        secondaryText: ""
+      },
+      {
+        seqId: 104,
+        kind: "child_milestone",
+        gameDay: 40.5,
+        code: "sent_to_training",
+        delta: 0,
+        resultingScore: -1,
+        text: "College of Winterhold",
+        secondaryText: "Battle Mage",
+        relatedActorId: "03003F5E",
+        relatedActorName: "Lucia"
+      },
+      {
+        seqId: 105,
+        kind: "affection",
+        gameDay: 40.5,
+        code: "child_milestone",
+        delta: 4,
+        resultingScore: 86,
+        text: "",
+        secondaryText: ""
+      },
+      {
+        seqId: 106,
+        kind: "maras_memory",
+        gameDay: 39.8,
+        code: "RELATIONSHIP",
+        delta: 0,
+        resultingScore: -1,
+        text: "We spent a warm evening together by the hearth in Whiterun talking about our family and Lucia heading off to study.",
+        secondaryText: "affectionate|Breezehome",
+        relatedActorId: "00000014",
+        relatedActorName: "Dragonborn"
+      },
+      {
+        seqId: 107,
+        kind: "affection",
+        gameDay: 38,
+        code: "loneliness",
+        delta: -1.5,
+        resultingScore: -1,
+        text: "",
+        secondaryText: ""
+      }
+    ];
+    const mockSkyrimNet = includeSkyrimNet ? [
+      {
+        id: 502,
+        content: "Shared a quiet meal after returning from Bleak Falls Barrow and joked about carrying burdens.",
+        type: "EPISODIC",
+        emotion: "warm",
+        location: "Breezehome",
+        importance: 0.72,
+        gameDay: 41.3,
+        timestamp: "Day 41"
+      },
+      {
+        id: 489,
+        content: "Spoke with Belethor at the Whiterun market about supplies for the household.",
+        type: "EPISODIC",
+        emotion: "neutral",
+        location: "Whiterun",
+        importance: 0.45,
+        gameDay: 39.4,
+        timestamp: "Day 39"
+      }
+    ] : [];
+    return {
+      formId: norm,
+      entries: mockEntries,
+      todayDailyAffection: { gift: 3.5, intimacy: 4.5 },
+      skyrimNetAvailable: true,
+      skyrimNetMemoriesLoaded: includeSkyrimNet,
+      skyrimNetMemories: mockSkyrimNet
+    };
+  }
+  const useNpcHistoryStore = create((set) => ({
+    byFormId: {},
+    loadingFormId: null,
+    loadingSkyrimNetFormId: null,
+    setHistoryPayload: (payload) => {
+      if (!payload || !payload.formId) return;
+      const key = normalizeId$1(payload.formId);
+      set((state) => ({
+        byFormId: {
+          ...state.byFormId,
+          [key]: {
+            ...payload,
+            formId: key,
+            entries: Array.isArray(payload.entries) ? payload.entries : [],
+            todayDailyAffection: payload.todayDailyAffection && typeof payload.todayDailyAffection === "object" ? payload.todayDailyAffection : {},
+            skyrimNetMemories: Array.isArray(payload.skyrimNetMemories) ? payload.skyrimNetMemories : []
+          }
+        },
+        loadingFormId: state.loadingFormId === key ? null : state.loadingFormId,
+        loadingSkyrimNetFormId: state.loadingSkyrimNetFormId === key ? null : state.loadingSkyrimNetFormId
+      }));
+    },
+    fetchNpcHistory: (formId, includeSkyrimNetMemories = false) => {
+      const key = normalizeId$1(formId);
+      if (isGameBuild$2) {
+        set({
+          loadingFormId: key,
+          loadingSkyrimNetFormId: includeSkyrimNetMemories ? key : null
+        });
+        sendMarasAction("fetchNPCHistory", {
+          formId: key,
+          includeSkyrimNetMemories
+        });
+      } else {
+        const mock = buildMockHistory(key, includeSkyrimNetMemories);
+        set((state) => ({
+          byFormId: { ...state.byFormId, [key]: mock },
+          loadingFormId: null,
+          loadingSkyrimNetFormId: null
+        }));
+      }
+    },
+    clearAllHistory: () => set({
+      byFormId: {},
+      loadingFormId: null,
+      loadingSkyrimNetFormId: null
+    })
   }));
   const isGameBuild$1 = typeof window !== "undefined" && typeof window.marasAction === "function";
   const mockPropertiesData = {
@@ -13508,6 +13809,7 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
         relationships: data.relationships,
         children: data.children,
         cheatingRecords: data.cheatingRecords,
+        chronicleEvents: data.chronicleEvents,
         affectionData: data.affectionData,
         hierarchyRanks: data.hierarchyRanks,
         playerHomes: data.playerHomes,
@@ -13535,6 +13837,11 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       if (!data || typeof data !== "object") return;
       console.log("[UIBridge] receiveMARASProperties payload:", data);
       usePropertyStore.getState().setPropertiesData(data);
+    };
+    window.receiveMARASNpcHistory = (raw) => {
+      const data = parsePayload(raw);
+      if (!data || typeof data !== "object") return;
+      useNpcHistoryStore.getState().setHistoryPayload(data);
     };
     const refreshActiveDetailViewsOnOpen = () => {
       const store2 = useMarasStore.getState();
@@ -13564,6 +13871,7 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       if (shouldDiscard) {
         discardPendingDebouncedActions();
         useMarasStore.getState().resetSessionState();
+        useNpcHistoryStore.getState().clearAllHistory();
       } else {
         flushAllPendingDebouncedActions();
         useMarasStore.getState().setIsOpen(false);
@@ -18533,6 +18841,7 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
     currentGameDay: 0,
     npcProfiles: initialNpcMap,
     ...initialVisibleSecretsState,
+    chronicleEvents: [],
     affectionData: initialAffectionMap,
     hierarchyRanks: ["", "", ""],
     playerHomes: [],
@@ -19357,6 +19666,9 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
         let nextRawCheating = state.rawCheatingRecords;
         if (data.cheatingRecords && Array.isArray(data.cheatingRecords)) {
           nextRawCheating = data.cheatingRecords;
+        }
+        if (data.chronicleEvents && Array.isArray(data.chronicleEvents)) {
+          updates.chronicleEvents = data.chronicleEvents;
         }
         if (data.affectionData && Array.isArray(data.affectionData)) {
           const newMap = /* @__PURE__ */ new Map();
@@ -20975,6 +21287,22 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
    * This source code is licensed under the ISC license.
    * See the LICENSE file in the root directory of this source tree.
    */
+  const HeartCrack = createLucideIcon("HeartCrack", [
+    [
+      "path",
+      {
+        d: "M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z",
+        key: "c3ymky"
+      }
+    ],
+    ["path", { d: "m12 13-1-1 2-2-3-3 2-2", key: "xjdxli" }]
+  ]);
+  /**
+   * @license lucide-react v0.460.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   */
   const HeartHandshake = createLucideIcon("HeartHandshake", [
     [
       "path",
@@ -21492,6 +21820,24 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
    * This source code is licensed under the ISC license.
    * See the LICENSE file in the root directory of this source tree.
    */
+  const Skull = createLucideIcon("Skull", [
+    ["path", { d: "m12.5 17-.5-1-.5 1h1z", key: "3me087" }],
+    [
+      "path",
+      {
+        d: "M15 22a1 1 0 0 0 1-1v-1a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20v1a1 1 0 0 0 1 1z",
+        key: "1o5pge"
+      }
+    ],
+    ["circle", { cx: "15", cy: "12", r: "1", key: "1tmaij" }],
+    ["circle", { cx: "9", cy: "12", r: "1", key: "1vctgf" }]
+  ]);
+  /**
+   * @license lucide-react v0.460.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   */
   const SlidersVertical = createLucideIcon("SlidersVertical", [
     ["line", { x1: "4", x2: "4", y1: "21", y2: "14", key: "1p332r" }],
     ["line", { x1: "4", x2: "4", y1: "10", y2: "3", key: "gb41h5" }],
@@ -21618,6 +21964,16 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
   const TrendingDown = createLucideIcon("TrendingDown", [
     ["polyline", { points: "22 17 13.5 8.5 8.5 13.5 2 7", key: "1r2t7k" }],
     ["polyline", { points: "16 17 22 17 22 11", key: "11uiuu" }]
+  ]);
+  /**
+   * @license lucide-react v0.460.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   */
+  const TrendingUp = createLucideIcon("TrendingUp", [
+    ["polyline", { points: "22 7 13.5 15.5 8.5 10.5 2 17", key: "126l90" }],
+    ["polyline", { points: "16 7 22 7 22 13", key: "kwv8wd" }]
   ]);
   /**
    * @license lucide-react v0.460.0 - ISC
@@ -29531,67 +29887,604 @@ Defaulting to \`null\`.`;
     const formatted = formatGameDay(date, currentGameDay);
     return t("utils.date.withPrefix", { prefix: resolvedPrefix, date: formatted });
   }
+  function isValidFormId$1(id2) {
+    return Boolean(id2 && id2 !== "00000000" && id2 !== "00700000");
+  }
+  function resolveActorRef$1(id2, fallbackName, npcProfiles, t2) {
+    var _a2;
+    if (!isValidFormId$1(id2)) {
+      return fallbackName ? { name: fallbackName } : null;
+    }
+    if (areSameFormId(id2, PLAYER_FORM_ID)) {
+      return {
+        id: PLAYER_FORM_ID,
+        name: ((_a2 = npcProfiles.get(PLAYER_FORM_ID)) == null ? void 0 : _a2.name) || t2("shared.playerFallback")
+      };
+    }
+    const profile = npcProfiles.get(id2);
+    const rawName = (profile == null ? void 0 : profile.name) && !profile.name.startsWith("NPC_") ? profile.name : void 0;
+    const cleanFallback = fallbackName && !fallbackName.startsWith("NPC_") ? fallbackName : void 0;
+    return {
+      id: id2,
+      name: rawName || cleanFallback || (profile == null ? void 0 : profile.name) || t2("shared.npcWithId", { id: id2 })
+    };
+  }
+  function collectUniqueParents(candidates, npcProfiles, t2) {
+    const out = [];
+    for (const item of candidates) {
+      const ref = resolveActorRef$1(item.id, item.name, npcProfiles, t2);
+      if (!ref) continue;
+      const duplicate = out.some(
+        (existing) => existing.id && ref.id && areSameFormId(existing.id, ref.id) || !existing.id && !ref.id && existing.name === ref.name
+      );
+      if (!duplicate) out.push(ref);
+      if (out.length >= 2) break;
+    }
+    return out;
+  }
+  function classifyStatus(status) {
+    if (status === RelationshipStatus.Married || status === RelationshipStatus.Engaged) {
+      return "union";
+    }
+    if (status === RelationshipStatus.Dating || status === RelationshipStatus.Lover) {
+      return "romance";
+    }
+    return "ended";
+  }
+  function buildChronicleEvents(params) {
+    const { relationships, children, cheatingRecords, chronicleHistory, npcProfiles, t: t2 } = params;
+    const events = [];
+    let seq = 0;
+    relationships.forEach((rel, pairIdx) => {
+      const isPlayerPair = areSameFormId(rel.actorA, PLAYER_FORM_ID) || areSameFormId(rel.actorB, PLAYER_FORM_ID);
+      rel.statusHistory.forEach((h, histIdx) => {
+        if (h.toStatus === RelationshipStatus.Candidate || h.toStatus === RelationshipStatus.Unknown) {
+          return;
+        }
+        const refA = resolveActorRef$1(rel.actorA, void 0, npcProfiles, t2);
+        const refB = resolveActorRef$1(rel.actorB, void 0, npcProfiles, t2);
+        const initId = isValidFormId$1(h.initiatorFormId) ? h.initiatorFormId : void 0;
+        const initiatorIsA = Boolean(initId && areSameFormId(initId, rel.actorA));
+        const initiatorIsB = Boolean(initId && areSameFormId(initId, rel.actorB));
+        const hasInitiator = initiatorIsA || initiatorIsB;
+        const initiatorRef = initiatorIsA ? refA : refB;
+        const otherRef = initiatorIsA ? refB : refA;
+        let templateKey = "overview.fullActivity.entryStatusGeneric";
+        let actorTokens = { actorA: refA, actorB: refB };
+        let textTokens;
+        switch (h.toStatus) {
+          case RelationshipStatus.Married:
+            templateKey = "overview.fullActivity.entryMarried";
+            break;
+          case RelationshipStatus.Engaged:
+            if (hasInitiator) {
+              templateKey = "overview.fullActivity.entryEngagedInitiator";
+              actorTokens = { initiator: initiatorRef, other: otherRef };
+            } else {
+              templateKey = "overview.fullActivity.entryEngaged";
+            }
+            break;
+          case RelationshipStatus.Dating:
+            if (hasInitiator) {
+              templateKey = "overview.fullActivity.entryDatingInitiator";
+              actorTokens = { initiator: initiatorRef, other: otherRef };
+            } else {
+              templateKey = "overview.fullActivity.entryDating";
+            }
+            break;
+          case RelationshipStatus.Lover:
+            templateKey = "overview.fullActivity.entryLover";
+            break;
+          case RelationshipStatus.Divorced:
+            if (hasInitiator) {
+              templateKey = "overview.fullActivity.entryDivorcedInitiator";
+              actorTokens = { initiator: initiatorRef, other: otherRef };
+            } else {
+              templateKey = "overview.fullActivity.entryDivorced";
+            }
+            break;
+          case RelationshipStatus.Jilted:
+            if (hasInitiator) {
+              templateKey = "overview.fullActivity.entryJiltedInitiator";
+              actorTokens = { initiator: initiatorRef, other: otherRef };
+            } else {
+              templateKey = "overview.fullActivity.entryJilted";
+            }
+            break;
+          case RelationshipStatus.ExDating:
+            if (hasInitiator) {
+              templateKey = "overview.fullActivity.entryExDatingInitiator";
+              actorTokens = { initiator: initiatorRef, other: otherRef };
+            } else {
+              templateKey = "overview.fullActivity.entryExDating";
+            }
+            break;
+          case RelationshipStatus.ExLover:
+            if (hasInitiator) {
+              templateKey = "overview.fullActivity.entryExLoverInitiator";
+              actorTokens = { initiator: initiatorRef, other: otherRef };
+            } else {
+              templateKey = "overview.fullActivity.entryExLover";
+            }
+            break;
+          default:
+            textTokens = { status: getStatusLabel(h.toStatus) };
+            break;
+        }
+        const statusName = getStatusLabel(h.toStatus);
+        events.push({
+          id: `rel-${pairIdx}-${histIdx}-${h.timestamp}`,
+          kind: "status",
+          category: classifyStatus(h.toStatus),
+          timestamp: h.timestamp,
+          orderIndex: seq++,
+          involvesPlayer: isPlayerPair,
+          templateKey,
+          actorTokens,
+          textTokens,
+          searchText: `${refA.name} ${refB.name} ${statusName}`.toLowerCase(),
+          status: h.toStatus,
+          fromStatus: h.fromStatus
+        });
+      });
+    });
+    Array.from(children.values()).forEach((c) => {
+      const npc = npcProfiles.get(c.childId);
+      const childRef = resolveActorRef$1(c.childId, c.name, npcProfiles, t2);
+      if (!childRef) return;
+      const involvesPlayer = isActorChild(c, PLAYER_FORM_ID);
+      const stage = c.stage || (npc == null ? void 0 : npc.stage) || "child";
+      const guardianParents = collectUniqueParents(
+        [
+          { id: c.guardianAId, name: c.guardianAName },
+          { id: c.guardianBId, name: c.guardianBName }
+        ],
+        npcProfiles,
+        t2
+      );
+      const bioParents = collectUniqueParents(
+        [
+          { id: c.bioMotherId, name: c.bioMotherName },
+          { id: c.bioFatherId, name: c.bioFatherName }
+        ],
+        npcProfiles,
+        t2
+      );
+      if (stage === "unborn") {
+        const ts = c.conceptionTimestamp && c.conceptionTimestamp > 0 ? c.conceptionTimestamp : c.timestamp;
+        if (ts != null && ts !== 0) {
+          const parents = bioParents.length > 0 ? bioParents : guardianParents;
+          if (parents.length >= 2) {
+            events.push({
+              id: `child-exp-${c.childId}`,
+              kind: "expecting",
+              category: "family",
+              timestamp: ts,
+              orderIndex: seq++,
+              involvesPlayer,
+              templateKey: "overview.fullActivity.entryChildExpectingPair",
+              actorTokens: { parentA: parents[0], parentB: parents[1] },
+              searchText: `${childRef.name} ${parents[0].name} ${parents[1].name} ${t2("overview.fullActivity.badgeExpecting")}`.toLowerCase()
+            });
+          } else if (parents.length === 1) {
+            events.push({
+              id: `child-exp-${c.childId}`,
+              kind: "expecting",
+              category: "family",
+              timestamp: ts,
+              orderIndex: seq++,
+              involvesPlayer,
+              templateKey: "overview.fullActivity.entryChildExpectingSingle",
+              actorTokens: { parent: parents[0] },
+              searchText: `${childRef.name} ${parents[0].name} ${t2("overview.fullActivity.badgeExpecting")}`.toLowerCase()
+            });
+          }
+        }
+      } else {
+        const isAdopted = Boolean(c.isAdopted);
+        const primaryTs = c.birthTimestamp != null && c.birthTimestamp > 0 ? c.birthTimestamp : c.timestamp;
+        if (primaryTs != null && primaryTs !== 0) {
+          const parents = isAdopted ? guardianParents.length > 0 ? guardianParents : bioParents : bioParents.length > 0 ? bioParents : guardianParents;
+          let templateKey;
+          let actorTokens;
+          if (parents.length >= 2) {
+            templateKey = isAdopted ? "overview.fullActivity.entryChildAdoptedPair" : "overview.fullActivity.entryChildBornPair";
+            actorTokens = { child: childRef, parentA: parents[0], parentB: parents[1] };
+          } else if (parents.length === 1) {
+            templateKey = isAdopted ? "overview.fullActivity.entryChildAdoptedSingle" : "overview.fullActivity.entryChildBornSingle";
+            actorTokens = { child: childRef, parent: parents[0] };
+          } else {
+            templateKey = isAdopted ? "overview.fullActivity.entryChildAdopted" : "overview.fullActivity.entryChildBorn";
+            actorTokens = { child: childRef };
+          }
+          const parentSearch = parents.map((p2) => p2.name).join(" ");
+          const badgeWord = isAdopted ? t2("overview.fullActivity.badgeAdoption") : t2("overview.fullActivity.badgeBirth");
+          events.push({
+            id: `child-join-${c.childId}`,
+            kind: isAdopted ? "adoption" : "birth",
+            category: "family",
+            timestamp: primaryTs,
+            orderIndex: seq++,
+            involvesPlayer,
+            templateKey,
+            actorTokens,
+            searchText: `${childRef.name} ${parentSearch} ${badgeWord}`.toLowerCase()
+          });
+        }
+        const trainDay = c.trainingStartGameDay ?? (npc == null ? void 0 : npc.trainingStartGameDay);
+        if (trainDay != null && trainDay > 0) {
+          const location = c.trainingLocation || (npc == null ? void 0 : npc.trainingLocation) || t2("household.children.defaultAcademy");
+          const className = c.trainingClassName || (npc == null ? void 0 : npc.trainingClassName);
+          events.push({
+            id: `child-train-${c.childId}`,
+            kind: "training",
+            category: "family",
+            timestamp: trainDay,
+            orderIndex: seq++,
+            involvesPlayer,
+            templateKey: className ? "overview.fullActivity.entryChildTrainingClass" : "overview.fullActivity.entryChildTraining",
+            actorTokens: { child: childRef },
+            textTokens: className ? { className, location } : { location },
+            searchText: `${childRef.name} ${location} ${className || ""} ${t2("overview.fullActivity.badgeTraining")}`.toLowerCase()
+          });
+        }
+      }
+    });
+    cheatingRecords.forEach((rec, idx) => {
+      const cheater = resolveActorRef$1(rec.cheaterId, void 0, npcProfiles, t2);
+      const partner = resolveActorRef$1(rec.affairPartnerId, void 0, npcProfiles, t2);
+      const victim = resolveActorRef$1(rec.victimId, void 0, npcProfiles, t2);
+      if (!cheater || !partner) return;
+      const involvesPlayer = areSameFormId(rec.cheaterId, PLAYER_FORM_ID) || areSameFormId(rec.affairPartnerId, PLAYER_FORM_ID) || isValidFormId$1(rec.victimId) && areSameFormId(rec.victimId, PLAYER_FORM_ID);
+      let templateKey = "overview.fullActivity.entryAffairPublic";
+      let actorTokens = victim ? { cheater, partner, victim } : { cheater, partner };
+      if (rec.affairStatus === AffairStatus.Allowed) {
+        templateKey = "overview.fullActivity.entryAffairAllowed";
+        actorTokens = { cheater, partner };
+      } else if (rec.affairStatus === AffairStatus.EndedConfronted && victim) {
+        templateKey = "overview.fullActivity.entryAffairConfronted";
+        actorTokens = { victim, cheater, partner };
+      } else if (rec.affairStatus === AffairStatus.EndedBreakup || rec.affairStatus === AffairStatus.EndedVictimSplit) {
+        templateKey = "overview.fullActivity.entryAffairEnded";
+        actorTokens = { cheater, partner };
+      } else if (rec.isSecret && victim) {
+        templateKey = "overview.fullActivity.entryAffairOngoing";
+        actorTokens = { cheater, partner, victim };
+      } else if (!victim) {
+        templateKey = "overview.fullActivity.entryAffairEnded";
+        actorTokens = { cheater, partner };
+      }
+      events.push({
+        id: `affair-${idx}-${rec.cheaterId}-${rec.affairPartnerId}-${rec.lastTimestamp}`,
+        kind: "affair",
+        category: "affair",
+        timestamp: rec.lastTimestamp ?? 0,
+        orderIndex: seq++,
+        involvesPlayer,
+        templateKey,
+        actorTokens,
+        searchText: `${cheater.name} ${partner.name} ${(victim == null ? void 0 : victim.name) || ""} ${t2("overview.fullActivity.badgeAffair")}`.toLowerCase(),
+        affairIsSecret: Boolean(rec.isSecret),
+        affairStatus: rec.affairStatus
+      });
+    });
+    if (chronicleHistory && chronicleHistory.length > 0) {
+      chronicleHistory.forEach((item) => {
+        const code = (item.code || "").toLowerCase();
+        const ts = item.gameDay ?? 0;
+        const subjectRef = resolveActorRef$1(item.subjectId, item.subjectName, npcProfiles, t2);
+        const relatedRef = resolveActorRef$1(
+          item.relatedActorId,
+          item.relatedActorName || item.text || void 0,
+          npcProfiles,
+          t2
+        );
+        let kind = null;
+        let category = "family";
+        let templateKey = "";
+        let actorTokens = {};
+        let textTokens;
+        let searchExtra = "";
+        switch (code) {
+          case "custody_transferred": {
+            if (!subjectRef) return;
+            kind = "custody";
+            category = "family";
+            actorTokens = { child: subjectRef };
+            if (item.text) {
+              templateKey = "overview.fullActivity.entryCustodyTransferred";
+              textTokens = { guardians: item.text };
+            } else {
+              templateKey = "overview.fullActivity.entryCustodyChanged";
+            }
+            searchExtra = `${item.text || ""} ${t2("overview.fullActivity.badgeCustody")}`;
+            break;
+          }
+          case "child_orphaned": {
+            if (!subjectRef) return;
+            kind = "custody";
+            category = "family";
+            templateKey = "overview.fullActivity.entryChildOrphaned";
+            actorTokens = { child: subjectRef };
+            searchExtra = t2("overview.fullActivity.badgeCustody");
+            break;
+          }
+          case "moved_home":
+          case "child_moved_home": {
+            if (!subjectRef) return;
+            const home = item.text || t2("npcDetail.history.familyHomeFallback");
+            kind = "move";
+            category = "family";
+            templateKey = "overview.fullActivity.entryMovedHome";
+            actorTokens = { actor: subjectRef };
+            textTokens = { home };
+            searchExtra = `${home} ${t2("overview.fullActivity.badgeMovedHome")}`;
+            break;
+          }
+          case "open_rel_opened":
+          case "open_rel_closed": {
+            if (!subjectRef || !relatedRef) return;
+            kind = "open_rel";
+            category = "romance";
+            templateKey = code === "open_rel_opened" ? "overview.fullActivity.entryOpenRelOpened" : "overview.fullActivity.entryOpenRelClosed";
+            actorTokens = { actorA: subjectRef, actorB: relatedRef };
+            searchExtra = code === "open_rel_opened" ? t2("overview.fullActivity.badgeOpenRelOpened") : t2("overview.fullActivity.badgeOpenRelClosed");
+            break;
+          }
+          case "widowed":
+          case "partner_deceased": {
+            if (!subjectRef || !relatedRef) return;
+            kind = "death";
+            category = "loss";
+            templateKey = code === "widowed" ? "overview.fullActivity.entryWidowed" : "overview.fullActivity.entryPartnerDeceased";
+            actorTokens = { actor: subjectRef, deceased: relatedRef };
+            searchExtra = code === "widowed" ? t2("overview.fullActivity.badgeWidowed") : t2("overview.fullActivity.badgeDeceased");
+            break;
+          }
+          case "child_deceased": {
+            const childRef = subjectRef || (item.text ? { name: item.text } : null);
+            if (!childRef) return;
+            kind = "death";
+            category = "loss";
+            templateKey = "overview.fullActivity.entryChildDeceased";
+            actorTokens = { child: childRef };
+            searchExtra = t2("overview.fullActivity.badgeDeceased");
+            break;
+          }
+          case "parent_deceased": {
+            const deceasedRef = subjectRef || (item.text ? { name: item.text } : null);
+            if (!deceasedRef) return;
+            kind = "death";
+            category = "loss";
+            templateKey = "overview.fullActivity.entryParentDeceased";
+            actorTokens = { deceased: deceasedRef };
+            searchExtra = t2("overview.fullActivity.badgeDeceased");
+            break;
+          }
+          case "pregnancy_lost": {
+            if (!subjectRef) return;
+            kind = "pregnancy_lost";
+            category = "loss";
+            if (relatedRef && item.relatedActorId) {
+              templateKey = "overview.fullActivity.entryPregnancyLostPair";
+              actorTokens = { mother: subjectRef, partner: relatedRef };
+            } else {
+              templateKey = "overview.fullActivity.entryPregnancyLostSingle";
+              actorTokens = { mother: subjectRef };
+            }
+            searchExtra = t2("overview.fullActivity.badgePregnancyLost");
+            break;
+          }
+          case "grew_child": {
+            if (!subjectRef) return;
+            kind = "growth";
+            category = "family";
+            templateKey = "overview.fullActivity.entryChildGrewUp";
+            actorTokens = { child: subjectRef };
+            searchExtra = t2("overview.fullActivity.badgeChildGrew");
+            break;
+          }
+          case "became_adult": {
+            if (!subjectRef) return;
+            const location = item.text || t2("household.children.defaultAcademy");
+            const className = item.secondaryText || "";
+            kind = "graduation";
+            category = "family";
+            actorTokens = { child: subjectRef };
+            if (className) {
+              templateKey = "overview.fullActivity.entryChildGraduatedClass";
+              textTokens = { location, className };
+            } else {
+              templateKey = "overview.fullActivity.entryChildGraduated";
+              textTokens = { location };
+            }
+            searchExtra = `${location} ${className} ${t2("overview.fullActivity.badgeGraduated")}`;
+            break;
+          }
+          default:
+            return;
+        }
+        const actorSearch = Object.values(actorTokens).map((r2) => r2.name).join(" ");
+        events.push({
+          id: `hist-${item.seqId}-${code}-${item.subjectId || "x"}`,
+          kind,
+          category,
+          timestamp: ts,
+          orderIndex: seq++,
+          seqId: item.seqId,
+          involvesPlayer: Boolean(item.involvesPlayer),
+          templateKey,
+          actorTokens,
+          textTokens,
+          searchText: `${actorSearch} ${searchExtra}`.toLowerCase(),
+          code,
+          isSecret: Boolean(item.isSecret)
+        });
+      });
+    }
+    const sortRank = (ts) => {
+      if (Number.isNaN(ts)) return -2e6;
+      if (ts < 0) return -1e6 + ts;
+      return ts;
+    };
+    const causalRank = (ev) => {
+      if (ev.kind === "custody" || ev.kind === "move") return 2;
+      if (ev.kind === "status" || ev.kind === "death") return 1;
+      return 1;
+    };
+    events.sort((a, b) => {
+      const diff = sortRank(b.timestamp) - sortRank(a.timestamp);
+      if (Math.abs(diff) > 1e-4) return diff;
+      const cDiff = causalRank(b) - causalRank(a);
+      if (cDiff !== 0) return cDiff;
+      if (a.seqId !== void 0 && b.seqId !== void 0 && a.seqId !== b.seqId) {
+        return b.seqId - a.seqId;
+      }
+      return b.orderIndex - a.orderIndex;
+    });
+    return events;
+  }
+  function groupChronicleByDay(events, currentGameDay, t2) {
+    const chapters = [];
+    const byKey = /* @__PURE__ */ new Map();
+    const todayFloor = Math.floor(currentGameDay);
+    for (const ev of events) {
+      let key;
+      let label;
+      if (Number.isNaN(ev.timestamp) || ev.timestamp === 0) {
+        key = "undated";
+        label = t2("overview.fullActivity.chapterUnknownDate");
+      } else if (ev.timestamp < 0) {
+        key = "historical";
+        label = t2("overview.fullActivity.chapterHistorical");
+      } else {
+        const dayFloor = Math.floor(ev.timestamp);
+        key = `day-${dayFloor}`;
+        if (currentGameDay >= 0 && dayFloor === todayFloor) {
+          label = t2("overview.fullActivity.chapterToday", { day: dayFloor });
+        } else {
+          label = t2("overview.fullActivity.chapterDay", {
+            day: dayFloor,
+            relative: formatGameDay(dayFloor, currentGameDay)
+          });
+        }
+      }
+      let chapter = byKey.get(key);
+      if (!chapter) {
+        chapter = { key, label, events: [] };
+        byKey.set(key, chapter);
+        chapters.push(chapter);
+      }
+      chapter.events.push(ev);
+    }
+    return chapters;
+  }
+  const TOKEN_SPLIT_RE$1 = /(\{[A-Za-z0-9_.-]+\})/g;
+  const ChronicleSentence = ({ ev, t: t2, openNpcDetail, className = "text-sm text-foreground-secondary leading-snug" }) => {
+    const rawTemplate = t2(ev.templateKey);
+    const parts = rawTemplate.split(TOKEN_SPLIT_RE$1);
+    const renderActorLink = (actorId, name, key) => {
+      if (!actorId) {
+        return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-bold text-foreground-primary", children: name }, key);
+      }
+      return /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "span",
+        {
+          role: "button",
+          tabIndex: 0,
+          onClick: (e) => {
+            e.stopPropagation();
+            openNpcDetail(actorId);
+          },
+          onKeyDown: (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              openNpcDetail(actorId);
+            }
+          },
+          className: "font-bold text-foreground-primary hover:text-accent-bright hover:underline cursor-pointer transition-colors",
+          children: name
+        },
+        key
+      );
+    };
+    return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className, children: parts.map((part, idx) => {
+      var _a2;
+      if (part.startsWith("{") && part.endsWith("}")) {
+        const token = part.slice(1, -1);
+        const actorRef = ev.actorTokens[token];
+        if (actorRef) {
+          return renderActorLink(actorRef.id, actorRef.name, `${ev.id}-tok-${idx}`);
+        }
+        const textVal = (_a2 = ev.textTokens) == null ? void 0 : _a2[token];
+        if (textVal !== void 0) {
+          return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-accent-bright", children: textVal }, `${ev.id}-tok-${idx}`);
+        }
+      }
+      return /* @__PURE__ */ jsxRuntimeExports.jsx(React$2.Fragment, { children: part }, `${ev.id}-txt-${idx}`);
+    }) });
+  };
+  const ChronicleMedallion = ({ ev, compact = false }) => {
+    const sizeClass = compact ? "w-[1.5rem] h-[1.5rem]" : "w-[2.125rem] h-[2.125rem]";
+    const iconClass = compact ? "w-[0.75rem] h-[0.75rem]" : "w-[1rem] h-[1rem]";
+    const baseClass = compact ? `medallion ${sizeClass}` : `medallion medallion-glow ${sizeClass}`;
+    if (ev.kind === "status" && ev.status !== void 0) {
+      return /* @__PURE__ */ jsxRuntimeExports.jsx(StatusIcon, { status: ev.status, size: compact ? "1.5rem" : "2.125rem", glow: !compact });
+    }
+    if (ev.kind === "training") {
+      return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `${baseClass} border-status-rose/50`, children: /* @__PURE__ */ jsxRuntimeExports.jsx(GraduationCap, { className: `${iconClass} text-status-rose` }) });
+    }
+    if (ev.kind === "graduation") {
+      return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `${baseClass} border-border-accent`, children: /* @__PURE__ */ jsxRuntimeExports.jsx(GraduationCap, { className: `${iconClass} text-accent-bright` }) });
+    }
+    if (ev.kind === "growth") {
+      return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `${baseClass} border-border-accent`, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Sparkles, { className: `${iconClass} text-accent-bright` }) });
+    }
+    if (ev.kind === "expecting") {
+      return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `${baseClass} border-status-rose/50`, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Heart, { className: `${iconClass} text-status-rose` }) });
+    }
+    if (ev.kind === "birth" || ev.kind === "adoption") {
+      return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `${baseClass} border-border-accent`, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Baby, { className: `${iconClass} text-accent-bright` }) });
+    }
+    if (ev.kind === "custody") {
+      return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `${baseClass} border-border-accent`, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Shield, { className: `${iconClass} text-accent` }) });
+    }
+    if (ev.kind === "move") {
+      return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `${baseClass} border-status-success/45`, children: /* @__PURE__ */ jsxRuntimeExports.jsx(House, { className: `${iconClass} text-status-success` }) });
+    }
+    if (ev.kind === "open_rel") {
+      const isOpened = ev.code === "open_rel_opened";
+      return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `${baseClass} ${isOpened ? "border-status-rose/50" : "border-border-accent"}`, children: isOpened ? /* @__PURE__ */ jsxRuntimeExports.jsx(LockOpen, { className: `${iconClass} text-status-rose` }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Lock, { className: `${iconClass} text-accent` }) });
+    }
+    if (ev.kind === "death") {
+      return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `${baseClass} border-status-danger/55`, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Skull, { className: `${iconClass} text-status-danger` }) });
+    }
+    if (ev.kind === "pregnancy_lost") {
+      return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `${baseClass} border-status-danger/55`, children: /* @__PURE__ */ jsxRuntimeExports.jsx(HeartCrack, { className: `${iconClass} text-status-danger` }) });
+    }
+    return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `${baseClass} border-status-danger/55`, children: /* @__PURE__ */ jsxRuntimeExports.jsx(Flame, { className: `${iconClass} text-status-danger` }) });
+  };
   const ActivityFeed = ({ limit = 6 }) => {
-    const { t: t2, tp: tp2 } = useTranslation();
+    const { t: t2, tp: tp2, revision } = useTranslation();
     const relationships = useMarasStore((s) => s.relationships);
+    const children = useMarasStore((s) => s.children);
+    const cheatingRecords = useMarasStore((s) => s.cheatingRecords);
+    const chronicleHistory = useMarasStore((s) => s.chronicleEvents);
     const npcProfiles = useMarasStore((s) => s.npcProfiles);
     const currentGameDay = useMarasStore((s) => s.currentGameDay);
     const openNpcDetail = useMarasStore((s) => s.openNpcDetail);
     const setActiveTab = useMarasStore((s) => s.setActiveTab);
     const setActiveSubSection = useMarasStore((s) => s.setActiveSubSection);
-    const events = [];
-    relationships.forEach((r2) => {
-      r2.statusHistory.forEach((h, histIdx) => {
-        events.push({
-          actorA: r2.actorA,
-          actorB: r2.actorB,
-          fromStatus: h.fromStatus,
-          toStatus: h.toStatus,
-          timestamp: h.timestamp,
-          orderIndex: histIdx
-        });
+    const events = reactExports.useMemo(() => {
+      return buildChronicleEvents({
+        relationships,
+        children,
+        cheatingRecords,
+        chronicleHistory,
+        npcProfiles,
+        t: t2
       });
-    });
-    events.sort((a, b) => {
-      if (Math.abs(b.timestamp - a.timestamp) > 1e-4) {
-        return b.timestamp - a.timestamp;
-      }
-      return b.orderIndex - a.orderIndex;
-    });
-    const getName = (id2) => {
-      var _a2, _b;
-      if (id2 === PLAYER_FORM_ID)
-        return ((_a2 = npcProfiles.get(PLAYER_FORM_ID)) == null ? void 0 : _a2.name) || t2("shared.playerFallback");
-      return ((_b = npcProfiles.get(id2)) == null ? void 0 : _b.name) || t2("shared.unknownNpc");
-    };
-    const getStatusTextClass = (status) => {
-      if (status === RelationshipStatus.Divorced || status === RelationshipStatus.Jilted || status === RelationshipStatus.ExDating || status === RelationshipStatus.ExLover) {
-        return "text-status-danger";
-      }
-      if (status === RelationshipStatus.Married) return "text-accent-bright";
-      if (status === RelationshipStatus.Dating) return "text-status-success";
-      if (status === RelationshipStatus.Lover) return "text-status-rose";
-      return "text-accent";
-    };
-    const renderActorName = (actorId) => /* @__PURE__ */ jsxRuntimeExports.jsx(
-      "span",
-      {
-        role: "button",
-        tabIndex: 0,
-        onClick: (e) => {
-          e.stopPropagation();
-          openNpcDetail(actorId);
-        },
-        onKeyDown: (e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            openNpcDetail(actorId);
-          }
-        },
-        className: "font-semibold text-foreground-primary hover:text-accent-bright hover:underline cursor-pointer transition-colors",
-        children: getName(actorId)
-      }
-    );
+    }, [relationships, children, cheatingRecords, chronicleHistory, npcProfiles, t2, revision]);
     return /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { className: "space-y-[0.625rem]", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-[0.5rem]", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "rpg-title text-xs text-accent", children: t2("overview.activity.title") }),
@@ -29625,23 +30518,25 @@ Defaulting to \`null\`.`;
             className: "absolute left-[0.8125rem] top-[0.625rem] bottom-[0.625rem] w-[0.0625rem] bg-gradient-to-b from-accent/50 to-accent/5"
           }
         ),
-        events.slice(0, limit).map((ev, idx) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        events.slice(0, limit).map((ev) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
           "div",
           {
             className: "relative flex items-center justify-between gap-[0.5rem] py-[0.3125rem] px-[0.5rem] rounded-sm hover:bg-accent-faint transition-colors text-xs",
             children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "absolute -left-[1.625rem] top-1/2 -translate-y-1/2", children: /* @__PURE__ */ jsxRuntimeExports.jsx(StatusIcon, { status: ev.toStatus, size: "1.5rem" }) }),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 min-w-0 pl-[0.375rem] flex items-center gap-[0.3125rem] flex-wrap", children: [
-                renderActorName(ev.actorA),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-muted", children: "&" }),
-                renderActorName(ev.actorB),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-muted", children: "→" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `font-semibold ${getStatusTextClass(ev.toStatus)}`, children: getStatusLabel(ev.toStatus) })
-              ] }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "absolute -left-[1.625rem] top-1/2 -translate-y-1/2", children: /* @__PURE__ */ jsxRuntimeExports.jsx(ChronicleMedallion, { ev, compact: true }) }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex-1 min-w-0 pl-[0.375rem]", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                ChronicleSentence,
+                {
+                  ev,
+                  t: t2,
+                  openNpcDetail,
+                  className: "text-xs text-foreground-secondary leading-snug"
+                }
+              ) }),
               /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[0.6875rem] text-foreground-muted shrink-0", children: formatGameDay(ev.timestamp, currentGameDay) })
             ]
           },
-          idx
+          ev.id
         ))
       ] }) })
     ] });
@@ -32156,7 +33051,7 @@ Defaulting to \`null\`.`;
     ] });
   };
   const PropertiesPage$2 = React$2.lazy(
-    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-BliQhlsh.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
+    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-2g6Zhi7h.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
   );
   const MyHouseholdPage = () => {
     const { t: t2 } = useTranslation();
@@ -32181,340 +33076,12 @@ Defaulting to \`null\`.`;
     };
     return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex h-full w-full gap-[1rem] overflow-hidden", children: renderContent() });
   };
-  function isValidFormId(id2) {
-    return Boolean(id2 && id2 !== "00000000" && id2 !== "00700000");
-  }
-  function resolveActorRef(id2, fallbackName, npcProfiles, t2) {
-    var _a2;
-    if (!isValidFormId(id2)) {
-      return fallbackName ? { name: fallbackName } : null;
-    }
-    if (areSameFormId(id2, PLAYER_FORM_ID)) {
-      return {
-        id: PLAYER_FORM_ID,
-        name: ((_a2 = npcProfiles.get(PLAYER_FORM_ID)) == null ? void 0 : _a2.name) || t2("shared.playerFallback")
-      };
-    }
-    const profile = npcProfiles.get(id2);
-    const rawName = (profile == null ? void 0 : profile.name) && !profile.name.startsWith("NPC_") ? profile.name : void 0;
-    const cleanFallback = fallbackName && !fallbackName.startsWith("NPC_") ? fallbackName : void 0;
-    return {
-      id: id2,
-      name: rawName || cleanFallback || (profile == null ? void 0 : profile.name) || t2("shared.npcWithId", { id: id2 })
-    };
-  }
-  function collectUniqueParents(candidates, npcProfiles, t2) {
-    const out = [];
-    for (const item of candidates) {
-      const ref = resolveActorRef(item.id, item.name, npcProfiles, t2);
-      if (!ref) continue;
-      const duplicate = out.some(
-        (existing) => existing.id && ref.id && areSameFormId(existing.id, ref.id) || !existing.id && !ref.id && existing.name === ref.name
-      );
-      if (!duplicate) out.push(ref);
-      if (out.length >= 2) break;
-    }
-    return out;
-  }
-  function classifyStatus(status) {
-    if (status === RelationshipStatus.Married || status === RelationshipStatus.Engaged) {
-      return "union";
-    }
-    if (status === RelationshipStatus.Dating || status === RelationshipStatus.Lover) {
-      return "romance";
-    }
-    return "ended";
-  }
-  function buildChronicleEvents(params) {
-    const { relationships, children, cheatingRecords, npcProfiles, t: t2 } = params;
-    const events = [];
-    let seq = 0;
-    relationships.forEach((rel, pairIdx) => {
-      const isPlayerPair = areSameFormId(rel.actorA, PLAYER_FORM_ID) || areSameFormId(rel.actorB, PLAYER_FORM_ID);
-      rel.statusHistory.forEach((h, histIdx) => {
-        if (h.toStatus === RelationshipStatus.Candidate || h.toStatus === RelationshipStatus.Unknown) {
-          return;
-        }
-        const refA = resolveActorRef(rel.actorA, void 0, npcProfiles, t2);
-        const refB = resolveActorRef(rel.actorB, void 0, npcProfiles, t2);
-        const initId = isValidFormId(h.initiatorFormId) ? h.initiatorFormId : void 0;
-        const initiatorIsA = Boolean(initId && areSameFormId(initId, rel.actorA));
-        const initiatorIsB = Boolean(initId && areSameFormId(initId, rel.actorB));
-        const hasInitiator = initiatorIsA || initiatorIsB;
-        const initiatorRef = initiatorIsA ? refA : refB;
-        const otherRef = initiatorIsA ? refB : refA;
-        let templateKey = "overview.fullActivity.entryStatusGeneric";
-        let actorTokens = { actorA: refA, actorB: refB };
-        let textTokens;
-        switch (h.toStatus) {
-          case RelationshipStatus.Married:
-            templateKey = "overview.fullActivity.entryMarried";
-            break;
-          case RelationshipStatus.Engaged:
-            if (hasInitiator) {
-              templateKey = "overview.fullActivity.entryEngagedInitiator";
-              actorTokens = { initiator: initiatorRef, other: otherRef };
-            } else {
-              templateKey = "overview.fullActivity.entryEngaged";
-            }
-            break;
-          case RelationshipStatus.Dating:
-            if (hasInitiator) {
-              templateKey = "overview.fullActivity.entryDatingInitiator";
-              actorTokens = { initiator: initiatorRef, other: otherRef };
-            } else {
-              templateKey = "overview.fullActivity.entryDating";
-            }
-            break;
-          case RelationshipStatus.Lover:
-            templateKey = "overview.fullActivity.entryLover";
-            break;
-          case RelationshipStatus.Divorced:
-            if (hasInitiator) {
-              templateKey = "overview.fullActivity.entryDivorcedInitiator";
-              actorTokens = { initiator: initiatorRef, other: otherRef };
-            } else {
-              templateKey = "overview.fullActivity.entryDivorced";
-            }
-            break;
-          case RelationshipStatus.Jilted:
-            if (hasInitiator) {
-              templateKey = "overview.fullActivity.entryJiltedInitiator";
-              actorTokens = { initiator: initiatorRef, other: otherRef };
-            } else {
-              templateKey = "overview.fullActivity.entryJilted";
-            }
-            break;
-          case RelationshipStatus.ExDating:
-            if (hasInitiator) {
-              templateKey = "overview.fullActivity.entryExDatingInitiator";
-              actorTokens = { initiator: initiatorRef, other: otherRef };
-            } else {
-              templateKey = "overview.fullActivity.entryExDating";
-            }
-            break;
-          case RelationshipStatus.ExLover:
-            if (hasInitiator) {
-              templateKey = "overview.fullActivity.entryExLoverInitiator";
-              actorTokens = { initiator: initiatorRef, other: otherRef };
-            } else {
-              templateKey = "overview.fullActivity.entryExLover";
-            }
-            break;
-          default:
-            textTokens = { status: getStatusLabel(h.toStatus) };
-            break;
-        }
-        const statusName = getStatusLabel(h.toStatus);
-        events.push({
-          id: `rel-${pairIdx}-${histIdx}-${h.timestamp}`,
-          kind: "status",
-          category: classifyStatus(h.toStatus),
-          timestamp: h.timestamp,
-          orderIndex: seq++,
-          involvesPlayer: isPlayerPair,
-          templateKey,
-          actorTokens,
-          textTokens,
-          searchText: `${refA.name} ${refB.name} ${statusName}`.toLowerCase(),
-          status: h.toStatus,
-          fromStatus: h.fromStatus
-        });
-      });
-    });
-    Array.from(children.values()).forEach((c) => {
-      const npc = npcProfiles.get(c.childId);
-      const childRef = resolveActorRef(c.childId, c.name, npcProfiles, t2);
-      if (!childRef) return;
-      const involvesPlayer = isActorChild(c, PLAYER_FORM_ID);
-      const stage = c.stage || (npc == null ? void 0 : npc.stage) || "child";
-      const guardianParents = collectUniqueParents(
-        [
-          { id: c.guardianAId, name: c.guardianAName },
-          { id: c.guardianBId, name: c.guardianBName }
-        ],
-        npcProfiles,
-        t2
-      );
-      const bioParents = collectUniqueParents(
-        [
-          { id: c.bioMotherId, name: c.bioMotherName },
-          { id: c.bioFatherId, name: c.bioFatherName }
-        ],
-        npcProfiles,
-        t2
-      );
-      if (stage === "unborn") {
-        const ts = c.conceptionTimestamp && c.conceptionTimestamp > 0 ? c.conceptionTimestamp : c.timestamp;
-        if (ts != null && ts !== 0) {
-          const parents = bioParents.length > 0 ? bioParents : guardianParents;
-          if (parents.length >= 2) {
-            events.push({
-              id: `child-exp-${c.childId}`,
-              kind: "expecting",
-              category: "family",
-              timestamp: ts,
-              orderIndex: seq++,
-              involvesPlayer,
-              templateKey: "overview.fullActivity.entryChildExpectingPair",
-              actorTokens: { parentA: parents[0], parentB: parents[1] },
-              searchText: `${childRef.name} ${parents[0].name} ${parents[1].name} ${t2("overview.fullActivity.badgeExpecting")}`.toLowerCase()
-            });
-          } else if (parents.length === 1) {
-            events.push({
-              id: `child-exp-${c.childId}`,
-              kind: "expecting",
-              category: "family",
-              timestamp: ts,
-              orderIndex: seq++,
-              involvesPlayer,
-              templateKey: "overview.fullActivity.entryChildExpectingSingle",
-              actorTokens: { parent: parents[0] },
-              searchText: `${childRef.name} ${parents[0].name} ${t2("overview.fullActivity.badgeExpecting")}`.toLowerCase()
-            });
-          }
-        }
-      } else {
-        const isAdopted = Boolean(c.isAdopted);
-        const primaryTs = c.birthTimestamp != null && c.birthTimestamp > 0 ? c.birthTimestamp : c.timestamp;
-        if (primaryTs != null && primaryTs !== 0) {
-          const parents = isAdopted ? guardianParents.length > 0 ? guardianParents : bioParents : bioParents.length > 0 ? bioParents : guardianParents;
-          let templateKey;
-          let actorTokens;
-          if (parents.length >= 2) {
-            templateKey = isAdopted ? "overview.fullActivity.entryChildAdoptedPair" : "overview.fullActivity.entryChildBornPair";
-            actorTokens = { child: childRef, parentA: parents[0], parentB: parents[1] };
-          } else if (parents.length === 1) {
-            templateKey = isAdopted ? "overview.fullActivity.entryChildAdoptedSingle" : "overview.fullActivity.entryChildBornSingle";
-            actorTokens = { child: childRef, parent: parents[0] };
-          } else {
-            templateKey = isAdopted ? "overview.fullActivity.entryChildAdopted" : "overview.fullActivity.entryChildBorn";
-            actorTokens = { child: childRef };
-          }
-          const parentSearch = parents.map((p2) => p2.name).join(" ");
-          const badgeWord = isAdopted ? t2("overview.fullActivity.badgeAdoption") : t2("overview.fullActivity.badgeBirth");
-          events.push({
-            id: `child-join-${c.childId}`,
-            kind: isAdopted ? "adoption" : "birth",
-            category: "family",
-            timestamp: primaryTs,
-            orderIndex: seq++,
-            involvesPlayer,
-            templateKey,
-            actorTokens,
-            searchText: `${childRef.name} ${parentSearch} ${badgeWord}`.toLowerCase()
-          });
-        }
-        const trainDay = c.trainingStartGameDay ?? (npc == null ? void 0 : npc.trainingStartGameDay);
-        if (trainDay != null && trainDay > 0) {
-          const location = c.trainingLocation || (npc == null ? void 0 : npc.trainingLocation) || t2("household.children.defaultAcademy");
-          const className = c.trainingClassName || (npc == null ? void 0 : npc.trainingClassName);
-          events.push({
-            id: `child-train-${c.childId}`,
-            kind: "training",
-            category: "family",
-            timestamp: trainDay,
-            orderIndex: seq++,
-            involvesPlayer,
-            templateKey: className ? "overview.fullActivity.entryChildTrainingClass" : "overview.fullActivity.entryChildTraining",
-            actorTokens: { child: childRef },
-            textTokens: className ? { className, location } : { location },
-            searchText: `${childRef.name} ${location} ${className || ""} ${t2("overview.fullActivity.badgeTraining")}`.toLowerCase()
-          });
-        }
-      }
-    });
-    cheatingRecords.forEach((rec, idx) => {
-      const cheater = resolveActorRef(rec.cheaterId, void 0, npcProfiles, t2);
-      const partner = resolveActorRef(rec.affairPartnerId, void 0, npcProfiles, t2);
-      const victim = resolveActorRef(rec.victimId, void 0, npcProfiles, t2);
-      if (!cheater || !partner) return;
-      const involvesPlayer = areSameFormId(rec.cheaterId, PLAYER_FORM_ID) || areSameFormId(rec.affairPartnerId, PLAYER_FORM_ID) || isValidFormId(rec.victimId) && areSameFormId(rec.victimId, PLAYER_FORM_ID);
-      let templateKey = "overview.fullActivity.entryAffairPublic";
-      let actorTokens = victim ? { cheater, partner, victim } : { cheater, partner };
-      if (rec.affairStatus === AffairStatus.Allowed) {
-        templateKey = "overview.fullActivity.entryAffairAllowed";
-        actorTokens = { cheater, partner };
-      } else if (rec.affairStatus === AffairStatus.EndedConfronted && victim) {
-        templateKey = "overview.fullActivity.entryAffairConfronted";
-        actorTokens = { victim, cheater, partner };
-      } else if (rec.affairStatus === AffairStatus.EndedBreakup || rec.affairStatus === AffairStatus.EndedVictimSplit) {
-        templateKey = "overview.fullActivity.entryAffairEnded";
-        actorTokens = { cheater, partner };
-      } else if (rec.isSecret && victim) {
-        templateKey = "overview.fullActivity.entryAffairOngoing";
-        actorTokens = { cheater, partner, victim };
-      } else if (!victim) {
-        templateKey = "overview.fullActivity.entryAffairEnded";
-        actorTokens = { cheater, partner };
-      }
-      events.push({
-        id: `affair-${idx}-${rec.cheaterId}-${rec.affairPartnerId}-${rec.lastTimestamp}`,
-        kind: "affair",
-        category: "affair",
-        timestamp: rec.lastTimestamp ?? 0,
-        orderIndex: seq++,
-        involvesPlayer,
-        templateKey,
-        actorTokens,
-        searchText: `${cheater.name} ${partner.name} ${(victim == null ? void 0 : victim.name) || ""} ${t2("overview.fullActivity.badgeAffair")}`.toLowerCase(),
-        affairIsSecret: Boolean(rec.isSecret),
-        affairStatus: rec.affairStatus
-      });
-    });
-    const sortRank = (ts) => {
-      if (Number.isNaN(ts)) return -2e6;
-      if (ts < 0) return -1e6 + ts;
-      return ts;
-    };
-    events.sort((a, b) => {
-      const diff = sortRank(b.timestamp) - sortRank(a.timestamp);
-      if (Math.abs(diff) > 1e-4) return diff;
-      return b.orderIndex - a.orderIndex;
-    });
-    return events;
-  }
-  function groupChronicleByDay(events, currentGameDay, t2) {
-    const chapters = [];
-    const byKey = /* @__PURE__ */ new Map();
-    const todayFloor = Math.floor(currentGameDay);
-    for (const ev of events) {
-      let key;
-      let label;
-      if (Number.isNaN(ev.timestamp) || ev.timestamp === 0) {
-        key = "undated";
-        label = t2("overview.fullActivity.chapterUnknownDate");
-      } else if (ev.timestamp < 0) {
-        key = "historical";
-        label = t2("overview.fullActivity.chapterHistorical");
-      } else {
-        const dayFloor = Math.floor(ev.timestamp);
-        key = `day-${dayFloor}`;
-        if (currentGameDay >= 0 && dayFloor === todayFloor) {
-          label = t2("overview.fullActivity.chapterToday", { day: dayFloor });
-        } else {
-          label = t2("overview.fullActivity.chapterDay", {
-            day: dayFloor,
-            relative: formatGameDay(dayFloor, currentGameDay)
-          });
-        }
-      }
-      let chapter = byKey.get(key);
-      if (!chapter) {
-        chapter = { key, label, events: [] };
-        byKey.set(key, chapter);
-        chapters.push(chapter);
-      }
-      chapter.events.push(ev);
-    }
-    return chapters;
-  }
-  const TOKEN_SPLIT_RE = /(\{[A-Za-z0-9_.-]+\})/g;
   const FullActivityFeed = () => {
     const { t: t2, tp: tp2, revision } = useTranslation();
     const relationships = useMarasStore((s) => s.relationships);
     const children = useMarasStore((s) => s.children);
     const cheatingRecords = useMarasStore((s) => s.cheatingRecords);
+    const chronicleHistory = useMarasStore((s) => s.chronicleEvents);
     const npcProfiles = useMarasStore((s) => s.npcProfiles);
     const currentGameDay = useMarasStore((s) => s.currentGameDay);
     const openNpcDetail = useMarasStore((s) => s.openNpcDetail);
@@ -32526,10 +33093,11 @@ Defaulting to \`null\`.`;
         relationships,
         children,
         cheatingRecords,
+        chronicleHistory,
         npcProfiles,
         t: t2
       });
-    }, [relationships, children, cheatingRecords, npcProfiles, t2, revision]);
+    }, [relationships, children, cheatingRecords, chronicleHistory, npcProfiles, t2, revision]);
     const scopedEvents = reactExports.useMemo(() => {
       if (scope === "household") return allEvents.filter((e) => e.involvesPlayer);
       if (scope === "npcSociety") return allEvents.filter((e) => !e.involvesPlayer);
@@ -32550,7 +33118,8 @@ Defaulting to \`null\`.`;
         romance: 0,
         family: 0,
         affair: 0,
-        ended: 0
+        ended: 0,
+        loss: 0
       };
       for (const ev of scopedEvents) {
         counts[ev.category]++;
@@ -32569,65 +33138,6 @@ Defaulting to \`null\`.`;
       () => groupChronicleByDay(filteredEvents, currentGameDay, t2),
       [filteredEvents, currentGameDay, t2]
     );
-    const renderActorLink = (actorId, name, key) => {
-      if (!actorId) {
-        return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-bold text-foreground-primary", children: name }, key);
-      }
-      return /* @__PURE__ */ jsxRuntimeExports.jsx(
-        "span",
-        {
-          role: "button",
-          tabIndex: 0,
-          onClick: (e) => {
-            e.stopPropagation();
-            openNpcDetail(actorId);
-          },
-          onKeyDown: (e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              openNpcDetail(actorId);
-            }
-          },
-          className: "font-bold text-foreground-primary hover:text-accent-bright hover:underline cursor-pointer transition-colors",
-          children: name
-        },
-        key
-      );
-    };
-    const renderChronicleSentence = (ev) => {
-      const rawTemplate = t2(ev.templateKey);
-      const parts = rawTemplate.split(TOKEN_SPLIT_RE);
-      return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-sm text-foreground-secondary leading-snug", children: parts.map((part, idx) => {
-        var _a2;
-        if (part.startsWith("{") && part.endsWith("}")) {
-          const token = part.slice(1, -1);
-          const actorRef = ev.actorTokens[token];
-          if (actorRef) {
-            return renderActorLink(actorRef.id, actorRef.name, `${ev.id}-tok-${idx}`);
-          }
-          const textVal = (_a2 = ev.textTokens) == null ? void 0 : _a2[token];
-          if (textVal !== void 0) {
-            return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-accent-bright", children: textVal }, `${ev.id}-tok-${idx}`);
-          }
-        }
-        return /* @__PURE__ */ jsxRuntimeExports.jsx(React$2.Fragment, { children: part }, `${ev.id}-txt-${idx}`);
-      }) });
-    };
-    const renderMedallion = (ev) => {
-      if (ev.kind === "status" && ev.status !== void 0) {
-        return /* @__PURE__ */ jsxRuntimeExports.jsx(StatusIcon, { status: ev.status, size: "2.125rem", glow: true });
-      }
-      if (ev.kind === "training") {
-        return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "medallion medallion-glow w-[2.125rem] h-[2.125rem] border-status-rose/50", children: /* @__PURE__ */ jsxRuntimeExports.jsx(GraduationCap, { className: "w-[1rem] h-[1rem] text-status-rose" }) });
-      }
-      if (ev.kind === "expecting") {
-        return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "medallion medallion-glow w-[2.125rem] h-[2.125rem] border-status-rose/50", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Heart, { className: "w-[0.95rem] h-[0.95rem] text-status-rose" }) });
-      }
-      if (ev.kind === "birth" || ev.kind === "adoption") {
-        return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "medallion medallion-glow w-[2.125rem] h-[2.125rem] border-border-accent", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Baby, { className: "w-[1rem] h-[1rem] text-accent-bright" }) });
-      }
-      return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "medallion medallion-glow w-[2.125rem] h-[2.125rem] border-status-danger/55", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Flame, { className: "w-[1rem] h-[1rem] text-status-danger" }) });
-    };
     const renderEventBadges = (ev) => {
       if (ev.kind === "status" && ev.status !== void 0) {
         const showPriorStatus = ev.timestamp < 0 || ev.fromStatus !== void 0 && ev.fromStatus !== RelationshipStatus.Candidate && ev.fromStatus !== RelationshipStatus.Unknown && ev.fromStatus !== ev.status;
@@ -32662,6 +33172,56 @@ Defaulting to \`null\`.`;
         return /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.2rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider bg-status-rose-soft text-status-rose border border-status-rose/40", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(GraduationCap, { className: "w-[0.85em] h-[0.85em]" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("overview.fullActivity.badgeTraining") })
+        ] });
+      }
+      if (ev.kind === "growth") {
+        return /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.2rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider bg-accent-soft text-accent-bright border border-border-subtle", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Sparkles, { className: "w-[0.85em] h-[0.85em]" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("overview.fullActivity.badgeChildGrew") })
+        ] });
+      }
+      if (ev.kind === "graduation") {
+        return /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.2rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider bg-accent-soft text-accent-bright border border-border-accent", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(GraduationCap, { className: "w-[0.85em] h-[0.85em]" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("overview.fullActivity.badgeGraduated") })
+        ] });
+      }
+      if (ev.kind === "custody") {
+        return /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.2rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider bg-accent-soft text-accent border border-border-subtle", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Shield, { className: "w-[0.85em] h-[0.85em]" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("overview.fullActivity.badgeCustody") })
+        ] });
+      }
+      if (ev.kind === "move") {
+        return /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.2rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider bg-status-success-soft text-status-success border border-status-success/40", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(House, { className: "w-[0.85em] h-[0.85em]" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("overview.fullActivity.badgeMovedHome") })
+        ] });
+      }
+      if (ev.kind === "open_rel") {
+        const isOpened = ev.code === "open_rel_opened";
+        return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "span",
+          {
+            className: `inline-flex items-center gap-[0.2rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider border ${isOpened ? "bg-status-rose-soft text-status-rose border-status-rose/40" : "bg-accent-soft text-accent border-border-subtle"}`,
+            children: [
+              isOpened ? /* @__PURE__ */ jsxRuntimeExports.jsx(LockOpen, { className: "w-[0.85em] h-[0.85em]" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Lock, { className: "w-[0.85em] h-[0.85em]" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isOpened ? t2("overview.fullActivity.badgeOpenRelOpened") : t2("overview.fullActivity.badgeOpenRelClosed") })
+            ]
+          }
+        );
+      }
+      if (ev.kind === "death") {
+        const isWidowed = ev.code === "widowed";
+        return /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.2rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider bg-status-danger-soft text-status-danger border border-status-danger/40", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Skull, { className: "w-[0.85em] h-[0.85em]" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isWidowed ? t2("overview.fullActivity.badgeWidowed") : t2("overview.fullActivity.badgeDeceased") })
+        ] });
+      }
+      if (ev.kind === "pregnancy_lost") {
+        return /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.2rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider bg-status-danger-soft text-status-danger border border-status-danger/40", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(HeartCrack, { className: "w-[0.85em] h-[0.85em]" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("overview.fullActivity.badgePregnancyLost") })
         ] });
       }
       const affairLabel = ev.affairStatus === AffairStatus.EndedConfronted ? t2("overview.fullActivity.badgeAffairConfronted") : ev.affairIsSecret ? t2("overview.fullActivity.badgeAffairSecret") : t2("overview.fullActivity.badgeAffair");
@@ -32706,6 +33266,12 @@ Defaulting to \`null\`.`;
         label: t2("overview.fullActivity.filterEnded", { count: categoryCounts.ended }),
         show: categoryCounts.ended > 0 || selectedCategory === "ended",
         icon: /* @__PURE__ */ jsxRuntimeExports.jsx(StatusIcon, { status: RelationshipStatus.Divorced, size: "1.125rem", showTooltip: false })
+      },
+      {
+        id: "loss",
+        label: t2("overview.fullActivity.filterLoss", { count: categoryCounts.loss }),
+        show: categoryCounts.loss > 0 || selectedCategory === "loss",
+        icon: /* @__PURE__ */ jsxRuntimeExports.jsx(Skull, { className: "w-[0.95em] h-[0.95em]" })
       }
     ];
     return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col gap-[0.6875rem] h-full w-full overflow-hidden", children: [
@@ -32811,9 +33377,9 @@ Defaulting to \`null\`.`;
             {
               className: "obs-plate relative px-[0.875rem] py-[0.625rem] flex flex-wrap items-center justify-between gap-[0.5rem]",
               children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "absolute -left-[2.875rem] top-1/2 -translate-y-1/2", children: renderMedallion(ev) }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "absolute -left-[2.875rem] top-1/2 -translate-y-1/2", children: /* @__PURE__ */ jsxRuntimeExports.jsx(ChronicleMedallion, { ev }) }),
                 /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[0.3125rem] min-w-0 flex-1", children: [
-                  renderChronicleSentence(ev),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(ChronicleSentence, { ev, t: t2, openNpcDetail }),
                   /* @__PURE__ */ jsxRuntimeExports.jsx("div", { children: renderEventBadges(ev) })
                 ] })
               ]
@@ -44903,6 +45469,1140 @@ Defaulting to \`null\`.`;
       }
     );
   };
+  function isValidFormId(id2) {
+    return Boolean(id2 && id2 !== "00000000" && id2 !== "00700000");
+  }
+  function resolveActorRef(id2, fallbackName, npcProfiles, t2) {
+    var _a2;
+    if (!isValidFormId(id2)) {
+      return fallbackName ? { name: fallbackName } : null;
+    }
+    if (areSameFormId(id2, PLAYER_FORM_ID)) {
+      return {
+        id: PLAYER_FORM_ID,
+        name: ((_a2 = npcProfiles.get(PLAYER_FORM_ID)) == null ? void 0 : _a2.name) || t2("shared.playerFallback")
+      };
+    }
+    const profile = npcProfiles.get(id2);
+    const rawName = (profile == null ? void 0 : profile.name) && !profile.name.startsWith("NPC_") ? profile.name : void 0;
+    const cleanFallback = fallbackName && !fallbackName.startsWith("NPC_") ? fallbackName : void 0;
+    return {
+      id: id2,
+      name: rawName || cleanFallback || (profile == null ? void 0 : profile.name) || t2("shared.npcWithId", { id: id2 })
+    };
+  }
+  function getAffectionReasonLabel(code, t2) {
+    const norm = (code || "direct").toLowerCase().trim();
+    const keyMap = {
+      gift: "npcDetail.history.reasonGift",
+      intimacy: "npcDetail.history.reasonIntimacy",
+      awww: "npcDetail.history.reasonAwww",
+      slept: "npcDetail.history.reasonSlept",
+      dialoguestarted: "npcDetail.history.reasonDialogue",
+      dialogue: "npcDetail.history.reasonDialogue",
+      promotion: "npcDetail.history.reasonPromotion",
+      loneliness: "npcDetail.history.reasonLoneliness",
+      decay: "npcDetail.history.reasonLoneliness",
+      manual_ui: "npcDetail.history.reasonManualUi",
+      direct: "npcDetail.history.reasonDirect",
+      proposal_rejected_by_partner: "npcDetail.history.reasonProposalRejected",
+      pregnancy_conceived: "npcDetail.history.reasonPregnancyConceived",
+      pregnancy_lost: "npcDetail.history.reasonPregnancyLost",
+      child_birth: "npcDetail.history.reasonChildBirth",
+      child_adopted: "npcDetail.history.reasonChildAdopted",
+      child_milestone: "npcDetail.history.reasonChildMilestone",
+      child_milestone_child: "npcDetail.history.reasonChildGrew",
+      child_milestone_training: "npcDetail.history.reasonChildTraining",
+      child_milestone_adult: "npcDetail.history.reasonChildGraduated",
+      cheating_caught: "npcDetail.history.reasonCheatingCaught",
+      affair_confessed: "npcDetail.history.reasonAffairConfessed",
+      affair_exposed: "npcDetail.history.reasonAffairExposed",
+      affair_resolved: "npcDetail.history.reasonAffairResolved",
+      open_rel_toggled: "npcDetail.history.reasonOpenRelToggled",
+      open_rel_opened: "npcDetail.history.reasonOpenRelOpened",
+      open_rel_closed: "npcDetail.history.reasonOpenRelClosed",
+      open_rel_walkin: "npcDetail.history.reasonOpenRelWalkIn",
+      paternity_revealed: "npcDetail.history.reasonPaternityRevealed"
+    };
+    if (keyMap[norm]) {
+      return t2(keyMap[norm]);
+    }
+    if (norm.startsWith("pregnancy_lost")) return t2("npcDetail.history.reasonPregnancyLost");
+    if (norm.startsWith("pregnancy")) return t2("npcDetail.history.reasonPregnancyConceived");
+    if (norm.startsWith("paternity")) return t2("npcDetail.history.reasonPaternityRevealed");
+    if (norm.startsWith("child_milestone")) return t2("npcDetail.history.reasonChildMilestone");
+    if (norm.startsWith("affair_")) return t2("npcDetail.history.reasonAffairResolved");
+    if (norm.startsWith("open_rel")) return t2("npcDetail.history.reasonOpenRelToggled");
+    return norm.replace(/[_-]+/g, " ").replace(/\b\w/g, (ch2) => ch2.toUpperCase());
+  }
+  function formatFrameworkLabel(code, t2) {
+    const norm = (code || "").toLowerCase();
+    if (norm === "ostim") return "OStim";
+    if (norm === "sexlab") return "SexLab";
+    if (norm === "awww") return "Awww";
+    return t2("npcDetail.history.badgeIntimacy");
+  }
+  function formatRankLabel(raw, t2) {
+    const norm = (raw || "").toLowerCase();
+    if (norm === "1st") return t2("overview.hierarchy.rank1");
+    if (norm === "2nd") return t2("overview.hierarchy.rank2");
+    if (norm === "3rd") return t2("overview.hierarchy.rank3");
+    return t2("npcDetail.history.rankSubordinate");
+  }
+  function buildLifeEventTemplate(code, relatedActor, detailText, t2) {
+    const norm = (code || "").toLowerCase();
+    const otherRef = relatedActor || { name: detailText || t2("shared.unknownNpc") };
+    switch (norm) {
+      case "widowed":
+        return {
+          category: "relationship",
+          templateKey: "npcDetail.history.lifeWidowed",
+          actorTokens: { actor: otherRef }
+        };
+      case "partner_deceased":
+        return {
+          category: "relationship",
+          templateKey: "npcDetail.history.lifePartnerDeceased",
+          actorTokens: { actor: otherRef }
+        };
+      case "relationship_opened":
+        return {
+          category: "relationship",
+          templateKey: "npcDetail.history.lifeRelationshipOpened",
+          actorTokens: { actor: otherRef }
+        };
+      case "relationship_closed":
+        return {
+          category: "relationship",
+          templateKey: "npcDetail.history.lifeRelationshipClosed",
+          actorTokens: { actor: otherRef }
+        };
+      case "proposal_declined":
+        return {
+          category: "relationship",
+          templateKey: detailText ? "npcDetail.history.lifeProposalDeclinedStatus" : "npcDetail.history.lifeProposalDeclined",
+          actorTokens: { actor: otherRef },
+          textTokens: detailText ? { status: detailText } : void 0
+        };
+      case "proposal_rejected":
+        return {
+          category: "relationship",
+          templateKey: detailText ? "npcDetail.history.lifeProposalRejectedStatus" : "npcDetail.history.lifeProposalRejected",
+          actorTokens: { actor: otherRef },
+          textTokens: detailText ? { status: detailText } : void 0
+        };
+      case "hierarchy_promoted":
+        return {
+          category: "relationship",
+          templateKey: "npcDetail.history.lifeHierarchyPromoted",
+          textTokens: { rank: formatRankLabel(detailText, t2) }
+        };
+      case "hierarchy_demoted":
+        return {
+          category: "relationship",
+          templateKey: "npcDetail.history.lifeHierarchyDemoted",
+          textTokens: { rank: formatRankLabel(detailText, t2) }
+        };
+      case "moved_home":
+        return {
+          category: "family",
+          templateKey: "npcDetail.history.lifeMovedHome",
+          textTokens: { home: detailText || t2("npcDetail.history.familyHomeFallback") }
+        };
+      case "pregnancy_lost":
+        return relatedActor ? {
+          category: "family",
+          templateKey: "npcDetail.history.lifePregnancyLostPartner",
+          actorTokens: { actor: relatedActor }
+        } : {
+          category: "family",
+          templateKey: "npcDetail.history.lifePregnancyLostSelf"
+        };
+      default:
+        return {
+          category: "relationship",
+          templateKey: "npcDetail.history.lifeGeneric",
+          textTokens: { detail: detailText || norm }
+        };
+    }
+  }
+  function chronicleInvolvesActor(ev, npcId, children) {
+    var _a2;
+    for (const ref of Object.values(ev.actorTokens)) {
+      if (ref.id && areSameFormId(ref.id, npcId)) {
+        return true;
+      }
+    }
+    if (ev.kind === "training") {
+      const childTokenId = (_a2 = ev.actorTokens.child) == null ? void 0 : _a2.id;
+      if (childTokenId) {
+        const childRec = children.get(childTokenId);
+        if (childRec && isActorChild(childRec, npcId)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+  function buildChildMilestoneTemplate(code, childRef, detailText, secondaryText, t2) {
+    const norm = (code || "").toLowerCase();
+    const location = detailText || t2("household.children.defaultAcademy");
+    switch (norm) {
+      case "expecting":
+        return {
+          templateKey: "npcDetail.history.childExpecting",
+          actorTokens: { child: childRef }
+        };
+      case "born":
+        return {
+          templateKey: "npcDetail.history.childBorn",
+          actorTokens: { child: childRef }
+        };
+      case "adopted":
+        return {
+          templateKey: "npcDetail.history.childAdopted",
+          actorTokens: { child: childRef }
+        };
+      case "grew_child":
+        return {
+          templateKey: "npcDetail.history.childGrewUp",
+          actorTokens: { child: childRef }
+        };
+      case "sent_to_training":
+        return secondaryText ? {
+          templateKey: "npcDetail.history.childSentTrainingClass",
+          actorTokens: { child: childRef },
+          textTokens: { location, className: secondaryText }
+        } : {
+          templateKey: "npcDetail.history.childSentTraining",
+          actorTokens: { child: childRef },
+          textTokens: { location }
+        };
+      case "became_adult":
+        return secondaryText ? {
+          templateKey: "npcDetail.history.childBecameAdultClass",
+          actorTokens: { child: childRef },
+          textTokens: { location, className: secondaryText }
+        } : {
+          templateKey: "npcDetail.history.childBecameAdult",
+          actorTokens: { child: childRef },
+          textTokens: { location }
+        };
+      case "paternity_revealed":
+        return {
+          templateKey: "npcDetail.history.childPaternityRevealed",
+          actorTokens: { child: childRef }
+        };
+      case "travel_started":
+        return {
+          templateKey: "npcDetail.history.childTravelStarted",
+          actorTokens: { child: childRef },
+          textTokens: { destination: detailText || t2("npcDetail.history.skyrimFallback") }
+        };
+      case "family_visit":
+        return {
+          templateKey: "npcDetail.history.childFamilyVisit",
+          actorTokens: { child: childRef },
+          textTokens: { destination: detailText || t2("npcDetail.history.familyHomeFallback") }
+        };
+      case "custody_gained":
+        return {
+          templateKey: "npcDetail.history.childCustodyGained",
+          actorTokens: { child: childRef }
+        };
+      case "custody_inherited":
+      case "inherited":
+        return {
+          templateKey: "npcDetail.history.childCustodyInherited",
+          actorTokens: { child: childRef }
+        };
+      case "custody_retained_divorce":
+        return {
+          templateKey: "npcDetail.history.childCustodyRetainedDivorce",
+          actorTokens: { child: childRef }
+        };
+      case "custody_lost":
+        return {
+          templateKey: "npcDetail.history.childCustodyLost",
+          actorTokens: { child: childRef }
+        };
+      case "custody_lost_divorce":
+        return {
+          templateKey: "npcDetail.history.childCustodyLostDivorce",
+          actorTokens: { child: childRef }
+        };
+      case "custody_transferred":
+        return detailText ? {
+          templateKey: "npcDetail.history.childCustodyTransferred",
+          actorTokens: { child: childRef },
+          textTokens: { guardians: detailText }
+        } : {
+          templateKey: "npcDetail.history.childCustodyChanged",
+          actorTokens: { child: childRef }
+        };
+      case "child_orphaned":
+        return {
+          templateKey: "npcDetail.history.childOrphaned",
+          actorTokens: { child: childRef }
+        };
+      case "guardians_changed":
+      case "custody_divorce":
+        return {
+          templateKey: "npcDetail.history.childCustodyChanged",
+          actorTokens: { child: childRef }
+        };
+      case "child_deceased":
+        return {
+          templateKey: "npcDetail.history.childDeceased",
+          actorTokens: { child: childRef }
+        };
+      case "parent_deceased":
+        return {
+          templateKey: "npcDetail.history.childParentDeceased",
+          actorTokens: { parent: childRef }
+        };
+      case "child_moved_home":
+        return {
+          templateKey: "npcDetail.history.childMovedHome",
+          actorTokens: { child: childRef },
+          textTokens: { home: detailText || t2("npcDetail.history.familyHomeFallback") }
+        };
+      case "child_adopted_pet":
+        return {
+          templateKey: "npcDetail.history.childAdoptedPet",
+          actorTokens: { child: childRef },
+          textTokens: { pet: detailText || t2("npcDetail.history.petFallback") }
+        };
+      case "child_adopted_critter":
+        return {
+          templateKey: "npcDetail.history.childAdoptedCritter",
+          actorTokens: { child: childRef },
+          textTokens: { critter: detailText || t2("npcDetail.history.critterFallback") }
+        };
+      case "child_beastblood":
+        return {
+          templateKey: "npcDetail.history.childBeastblood",
+          actorTokens: { child: childRef }
+        };
+      case "child_daedric_blessing":
+        return {
+          templateKey: "npcDetail.history.childDaedricBlessing",
+          actorTokens: { child: childRef },
+          textTokens: { blessing: detailText || t2("npcDetail.history.blessingFallback") }
+        };
+      default:
+        return {
+          templateKey: "npcDetail.history.childGenericMilestone",
+          actorTokens: { child: childRef },
+          textTokens: { detail: detailText || norm }
+        };
+    }
+  }
+  function buildPersonalHistoryTimeline(params) {
+    var _a2, _b;
+    const {
+      npcId,
+      persistedEntries,
+      skyrimNetMemories = [],
+      relationships,
+      children,
+      cheatingRecords,
+      npcProfiles,
+      t: t2
+    } = params;
+    const items = [];
+    let seq = 0;
+    const persistedChildKeys = /* @__PURE__ */ new Set();
+    const marasMemoryContents = /* @__PURE__ */ new Set();
+    for (const e of persistedEntries) {
+      if (e.kind === "child_milestone" && e.relatedActorId) {
+        persistedChildKeys.add(`${e.relatedActorId.toUpperCase()}:${e.code.toLowerCase()}`);
+      }
+      if (e.kind === "maras_memory" && e.text) {
+        marasMemoryContents.add(e.text.trim().toLowerCase());
+      }
+    }
+    for (const e of persistedEntries) {
+      const relRef = e.relatedActorId ? resolveActorRef(e.relatedActorId, e.relatedActorName, npcProfiles, t2) ?? void 0 : void 0;
+      if (e.kind === "affection") {
+        const reasonLabel = getAffectionReasonLabel(e.code, t2);
+        items.push({
+          id: `ph-aff-${e.seqId}`,
+          kind: "affection",
+          category: "affection",
+          timestamp: e.gameDay,
+          orderIndex: e.seqId || ++seq,
+          code: e.code,
+          delta: e.delta,
+          resultingScore: e.resultingScore,
+          bodyText: reasonLabel,
+          detailText: e.text || void 0,
+          relatedActor: relRef,
+          isSecret: e.isSecret,
+          searchText: `${reasonLabel} ${e.code} ${e.text || ""} ${(relRef == null ? void 0 : relRef.name) || ""}`.toLowerCase()
+        });
+      } else if (e.kind === "life_event") {
+        const built = buildLifeEventTemplate(e.code, relRef, e.text, t2);
+        items.push({
+          id: `ph-life-${e.seqId}`,
+          kind: "life_event",
+          category: built.category,
+          timestamp: e.gameDay,
+          orderIndex: e.seqId || ++seq,
+          code: e.code,
+          templateKey: built.templateKey,
+          actorTokens: built.actorTokens,
+          textTokens: built.textTokens,
+          relatedActor: relRef,
+          isSecret: e.isSecret,
+          searchText: `${e.code} ${e.text} ${(relRef == null ? void 0 : relRef.name) || ""}`.toLowerCase()
+        });
+      } else if (e.kind === "child_milestone") {
+        const childRef = relRef || {
+          id: e.relatedActorId,
+          name: e.relatedActorName || t2("shared.unknownNpc")
+        };
+        const built = buildChildMilestoneTemplate(
+          e.code,
+          childRef,
+          e.text,
+          e.secondaryText,
+          t2
+        );
+        items.push({
+          id: `ph-ch-${e.seqId}`,
+          kind: "child_milestone",
+          category: "family",
+          timestamp: e.gameDay,
+          orderIndex: e.seqId || ++seq,
+          code: e.code,
+          templateKey: built.templateKey,
+          actorTokens: built.actorTokens,
+          textTokens: built.textTokens,
+          relatedActor: childRef,
+          isSecret: e.isSecret,
+          searchText: `${childRef.name} ${e.code} ${e.text} ${e.secondaryText}`.toLowerCase()
+        });
+      } else if (e.kind === "intimate_scene") {
+        const fwLabel = formatFrameworkLabel(e.code, t2);
+        const isAwww = (e.code || "").toLowerCase() === "awww";
+        const partnerRef = relRef || { name: t2("shared.unknownNpc") };
+        const templateKey = isAwww ? e.text ? "npcDetail.history.romanticMomentWithLocation" : "npcDetail.history.romanticMoment" : e.text ? "npcDetail.history.intimateSceneWithLocation" : "npcDetail.history.intimateScene";
+        items.push({
+          id: `ph-int-${e.seqId}`,
+          kind: "intimate_scene",
+          category: "intimacy",
+          timestamp: e.gameDay,
+          orderIndex: e.seqId || ++seq,
+          code: e.code,
+          frameworkLabel: fwLabel,
+          location: e.text || void 0,
+          templateKey,
+          actorTokens: { partner: partnerRef },
+          textTokens: e.text ? { location: e.text } : void 0,
+          relatedActor: partnerRef,
+          isSecret: e.isSecret,
+          searchText: `${partnerRef.name} ${fwLabel} ${e.text}`.toLowerCase()
+        });
+      } else if (e.kind === "maras_memory") {
+        const [emotionRaw, locationRaw] = (e.secondaryText || "").split("|");
+        const emotion = (emotionRaw == null ? void 0 : emotionRaw.trim()) || void 0;
+        const location = (locationRaw == null ? void 0 : locationRaw.trim()) || void 0;
+        items.push({
+          id: `ph-mem-${e.seqId}`,
+          kind: "maras_memory",
+          category: "memory",
+          timestamp: e.gameDay,
+          orderIndex: e.seqId || ++seq,
+          code: e.code,
+          bodyText: e.text,
+          emotion,
+          location,
+          relatedActor: relRef,
+          isSecret: e.isSecret,
+          searchText: `${e.text} ${emotion || ""} ${location || ""} ${(relRef == null ? void 0 : relRef.name) || ""}`.toLowerCase()
+        });
+      }
+    }
+    skyrimNetMemories.forEach((mem, idx) => {
+      const cleanContent = (mem.content || "").trim();
+      if (!cleanContent) return;
+      if (marasMemoryContents.has(cleanContent.toLowerCase())) {
+        return;
+      }
+      const ts = typeof mem.gameDay === "number" && Number.isFinite(mem.gameDay) && mem.gameDay >= 0 ? mem.gameDay : 0;
+      items.push({
+        id: `sn-mem-${mem.id ?? idx}-${ts}`,
+        kind: "skyrimnet_memory",
+        category: "memory",
+        timestamp: ts,
+        orderIndex: mem.id ?? skyrimNetMemories.length - idx,
+        code: mem.type || void 0,
+        bodyText: cleanContent,
+        emotion: mem.emotion || void 0,
+        location: mem.location || void 0,
+        timestampLabel: mem.timestamp || void 0,
+        searchText: `${cleanContent} ${mem.type || ""} ${mem.emotion || ""} ${mem.location || ""}`.toLowerCase()
+      });
+    });
+    const chronicle = buildChronicleEvents({
+      relationships,
+      children,
+      cheatingRecords,
+      npcProfiles,
+      t: t2
+    });
+    for (const ev of chronicle) {
+      if (!chronicleInvolvesActor(ev, npcId, children)) {
+        continue;
+      }
+      const childIdUpper = (_b = (_a2 = ev.actorTokens.child) == null ? void 0 : _a2.id) == null ? void 0 : _b.toUpperCase();
+      if (childIdUpper) {
+        if (ev.kind === "training" && persistedChildKeys.has(`${childIdUpper}:sent_to_training`)) {
+          continue;
+        }
+        if (ev.kind === "birth" && persistedChildKeys.has(`${childIdUpper}:born`)) {
+          continue;
+        }
+        if (ev.kind === "adoption" && persistedChildKeys.has(`${childIdUpper}:adopted`)) {
+          continue;
+        }
+        if (ev.kind === "expecting" && persistedChildKeys.has(`${childIdUpper}:expecting`)) {
+          continue;
+        }
+      }
+      if (ev.kind !== "status" && ev.kind !== "birth" && ev.kind !== "adoption" && ev.kind !== "expecting" && ev.kind !== "training" && ev.kind !== "affair") {
+        continue;
+      }
+      const category = ev.category === "family" ? "family" : "relationship";
+      items.push({
+        id: `chr-${ev.id}`,
+        kind: ev.kind,
+        category,
+        timestamp: ev.timestamp,
+        orderIndex: ev.orderIndex,
+        templateKey: ev.templateKey,
+        actorTokens: ev.actorTokens,
+        textTokens: ev.textTokens,
+        searchText: ev.searchText,
+        status: ev.status,
+        fromStatus: ev.fromStatus,
+        affairIsSecret: ev.affairIsSecret,
+        affairStatus: ev.affairStatus
+      });
+    }
+    const sortRank = (ts) => {
+      if (Number.isNaN(ts)) return -2e6;
+      if (ts < 0) return -1e6 + ts;
+      return ts;
+    };
+    const sameTickRank = (kind) => {
+      switch (kind) {
+        case "maras_memory":
+        case "skyrimnet_memory":
+          return 4;
+        case "affection":
+          return 3;
+        case "child_milestone":
+        case "life_event":
+        case "intimate_scene":
+          return 2;
+        case "status":
+        case "affair":
+        case "birth":
+        case "adoption":
+        case "expecting":
+        case "training":
+        default:
+          return 1;
+      }
+    };
+    items.sort((a, b) => {
+      const diff = sortRank(b.timestamp) - sortRank(a.timestamp);
+      if (Math.abs(diff) > 1e-6) return diff;
+      const rankDiff = sameTickRank(b.kind) - sameTickRank(a.kind);
+      if (rankDiff !== 0) return rankDiff;
+      return b.orderIndex - a.orderIndex;
+    });
+    return items;
+  }
+  function groupPersonalHistoryByDay(items, currentGameDay, t2) {
+    const chapters = [];
+    const byKey = /* @__PURE__ */ new Map();
+    const todayFloor = Math.floor(currentGameDay);
+    for (const item of items) {
+      let key;
+      let label;
+      if (Number.isNaN(item.timestamp) || item.timestamp === 0) {
+        key = "undated";
+        label = t2("overview.fullActivity.chapterUnknownDate");
+      } else if (item.timestamp < 0) {
+        key = "historical";
+        label = t2("overview.fullActivity.chapterHistorical");
+      } else {
+        const dayFloor = Math.floor(item.timestamp);
+        key = `day-${dayFloor}`;
+        if (currentGameDay >= 0 && dayFloor === todayFloor) {
+          label = t2("overview.fullActivity.chapterToday", { day: dayFloor });
+        } else {
+          label = t2("overview.fullActivity.chapterDay", {
+            day: dayFloor,
+            relative: formatGameDay(dayFloor, currentGameDay)
+          });
+        }
+      }
+      let chapter = byKey.get(key);
+      if (!chapter) {
+        chapter = { key, label, items: [] };
+        byKey.set(key, chapter);
+        chapters.push(chapter);
+      }
+      chapter.items.push(item);
+    }
+    return chapters;
+  }
+  const TOKEN_SPLIT_RE = /(\{[A-Za-z0-9_.-]+\})/g;
+  function normalizeId(formId) {
+    return formId.replace(/^0x/i, "").toUpperCase().padStart(8, "0");
+  }
+  function formatSignedDelta(delta) {
+    const rounded = Math.round(delta * 10) / 10;
+    const text = Number.isInteger(rounded) ? `${rounded}` : rounded.toFixed(1);
+    return rounded > 0 ? `+${text}` : text;
+  }
+  function formatTimeOfDay(gameDay) {
+    if (!Number.isFinite(gameDay) || gameDay <= 0) return null;
+    const frac = gameDay - Math.floor(gameDay);
+    if (frac < 5e-3) return null;
+    const totalMinutes = Math.floor(frac * 24 * 60);
+    const hours = Math.floor(totalMinutes / 60) % 24;
+    const mins = totalMinutes % 60;
+    return `${String(hours).padStart(2, "0")}:${String(mins).padStart(2, "0")}`;
+  }
+  const NpcHistoryTab = ({ npcId }) => {
+    const { t: t2, tp: tp2, revision } = useTranslation();
+    const relationships = useMarasStore((s) => s.relationships);
+    const children = useMarasStore((s) => s.children);
+    const cheatingRecords = useMarasStore((s) => s.cheatingRecords);
+    const npcProfiles = useMarasStore((s) => s.npcProfiles);
+    const currentGameDay = useMarasStore((s) => s.currentGameDay);
+    const settings2 = useMarasStore((s) => s.settings);
+    const openNpcDetail = useMarasStore((s) => s.openNpcDetail);
+    const normId = normalizeId(npcId);
+    const historyPayload = useNpcHistoryStore((s) => s.byFormId[normId]);
+    const loadingFormId = useNpcHistoryStore((s) => s.loadingFormId);
+    const fetchNpcHistory = useNpcHistoryStore((s) => s.fetchNpcHistory);
+    const [searchTerm, setSearchTerm] = reactExports.useState("");
+    const [selectedCategory, setSelectedCategory] = reactExports.useState("all");
+    const [includeSkyrimNet, setIncludeSkyrimNet] = reactExports.useState(true);
+    const isPlayer = areSameFormId(npcId, PLAYER_FORM_ID);
+    const isSyntheticChild = normId.startsWith("FF7");
+    const isLoading = loadingFormId === normId;
+    const canQuerySkyrimNet = Boolean(settings2.hasSkyrimNet && !isPlayer && !isSyntheticChild);
+    const effectiveIncludeSkyrimNet = canQuerySkyrimNet && includeSkyrimNet;
+    reactExports.useEffect(() => {
+      fetchNpcHistory(npcId, effectiveIncludeSkyrimNet);
+    }, [npcId, settings2.revealSecretsInUI, effectiveIncludeSkyrimNet, fetchNpcHistory]);
+    const allItems = reactExports.useMemo(() => {
+      return buildPersonalHistoryTimeline({
+        npcId,
+        persistedEntries: (historyPayload == null ? void 0 : historyPayload.entries) ?? [],
+        skyrimNetMemories: effectiveIncludeSkyrimNet ? (historyPayload == null ? void 0 : historyPayload.skyrimNetMemories) ?? [] : [],
+        relationships,
+        children,
+        cheatingRecords,
+        npcProfiles,
+        t: t2
+      });
+    }, [
+      npcId,
+      historyPayload == null ? void 0 : historyPayload.entries,
+      historyPayload == null ? void 0 : historyPayload.skyrimNetMemories,
+      effectiveIncludeSkyrimNet,
+      relationships,
+      children,
+      cheatingRecords,
+      npcProfiles,
+      t2,
+      revision
+    ]);
+    const categoryCounts = reactExports.useMemo(() => {
+      const counts = {
+        affection: 0,
+        relationship: 0,
+        family: 0,
+        intimacy: 0,
+        memory: 0
+      };
+      for (const item of allItems) {
+        counts[item.category]++;
+      }
+      return counts;
+    }, [allItems]);
+    const filteredItems = reactExports.useMemo(() => {
+      const q2 = searchTerm.trim().toLowerCase();
+      return allItems.filter((item) => {
+        if (selectedCategory !== "all" && item.category !== selectedCategory) return false;
+        if (q2 && !item.searchText.includes(q2)) return false;
+        return true;
+      });
+    }, [allItems, selectedCategory, searchTerm]);
+    const chapters = reactExports.useMemo(
+      () => groupPersonalHistoryByDay(filteredItems, currentGameDay, t2),
+      [filteredItems, currentGameDay, t2]
+    );
+    const todayDailyEntries = reactExports.useMemo(() => {
+      const raw = (historyPayload == null ? void 0 : historyPayload.todayDailyAffection) ?? {};
+      return Object.entries(raw).filter(([, val]) => Math.abs(val) >= 0.01);
+    }, [historyPayload == null ? void 0 : historyPayload.todayDailyAffection]);
+    const renderActorLink = (actorId, name, key) => {
+      if (!actorId || areSameFormId(actorId, npcId)) {
+        return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-bold text-foreground-primary", children: name }, key);
+      }
+      return /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "span",
+        {
+          role: "button",
+          tabIndex: 0,
+          onClick: (e) => {
+            e.stopPropagation();
+            openNpcDetail(actorId);
+          },
+          onKeyDown: (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              openNpcDetail(actorId);
+            }
+          },
+          className: "font-bold text-foreground-primary hover:text-accent-bright hover:underline cursor-pointer transition-colors",
+          children: name
+        },
+        key
+      );
+    };
+    const renderTemplateSentence = (item) => {
+      if (!item.templateKey) return null;
+      const rawTemplate = t2(item.templateKey);
+      const parts = rawTemplate.split(TOKEN_SPLIT_RE);
+      return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-sm text-foreground-secondary leading-snug", children: parts.map((part, idx) => {
+        var _a2, _b;
+        if (part.startsWith("{") && part.endsWith("}")) {
+          const token = part.slice(1, -1);
+          const actorRef = (_a2 = item.actorTokens) == null ? void 0 : _a2[token];
+          if (actorRef) {
+            return renderActorLink(actorRef.id, actorRef.name, `${item.id}-tok-${idx}`);
+          }
+          const textVal = (_b = item.textTokens) == null ? void 0 : _b[token];
+          if (textVal !== void 0) {
+            return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-accent-bright", children: textVal }, `${item.id}-tok-${idx}`);
+          }
+        }
+        return /* @__PURE__ */ jsxRuntimeExports.jsx(React$2.Fragment, { children: part }, `${item.id}-txt-${idx}`);
+      }) });
+    };
+    const renderMedallion = (item) => {
+      if (item.kind === "status" && item.status !== void 0) {
+        return /* @__PURE__ */ jsxRuntimeExports.jsx(StatusIcon, { status: item.status, size: "2.125rem", glow: true });
+      }
+      if (item.kind === "affection") {
+        const positive = (item.delta ?? 0) >= 0;
+        return /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "span",
+          {
+            className: `medallion medallion-glow w-[2.125rem] h-[2.125rem] ${positive ? "border-status-success/55" : "border-status-danger/55"}`,
+            children: positive ? /* @__PURE__ */ jsxRuntimeExports.jsx(TrendingUp, { className: "w-[1rem] h-[1rem] text-status-success" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(TrendingDown, { className: "w-[1rem] h-[1rem] text-status-danger" })
+          }
+        );
+      }
+      if (item.kind === "maras_memory" || item.kind === "skyrimnet_memory") {
+        return /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "span",
+          {
+            className: `medallion medallion-glow w-[2.125rem] h-[2.125rem] ${item.kind === "maras_memory" ? "border-accent/60" : "border-border-strong"}`,
+            children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+              Brain,
+              {
+                className: `w-[1rem] h-[1rem] ${item.kind === "maras_memory" ? "text-accent-bright" : "text-foreground-secondary"}`
+              }
+            )
+          }
+        );
+      }
+      if (item.kind === "intimate_scene") {
+        const isAwww = item.code === "awww";
+        return /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "span",
+          {
+            className: `medallion medallion-glow w-[2.125rem] h-[2.125rem] ${isAwww ? "border-accent/60" : "border-status-rose/60"}`,
+            children: isAwww ? /* @__PURE__ */ jsxRuntimeExports.jsx(Sparkles, { className: "w-[0.95rem] h-[0.95rem] text-accent-bright" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Heart, { className: "w-[0.95rem] h-[0.95rem] text-status-rose" })
+          }
+        );
+      }
+      if (item.kind === "life_event") {
+        if (item.code === "hierarchy_promoted" || item.code === "hierarchy_demoted") {
+          return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "medallion medallion-glow w-[2.125rem] h-[2.125rem] border-border-accent", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Crown, { className: "w-[0.95rem] h-[0.95rem] text-accent-bright" }) });
+        }
+        if (item.code === "moved_home") {
+          return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "medallion medallion-glow w-[2.125rem] h-[2.125rem] border-accent/55", children: /* @__PURE__ */ jsxRuntimeExports.jsx(House, { className: "w-[0.95rem] h-[0.95rem] text-accent-bright" }) });
+        }
+        if (item.code === "relationship_opened") {
+          return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "medallion medallion-glow w-[2.125rem] h-[2.125rem] border-status-success/55", children: /* @__PURE__ */ jsxRuntimeExports.jsx(LockOpen, { className: "w-[0.95rem] h-[0.95rem] text-status-success" }) });
+        }
+        if (item.code === "relationship_closed") {
+          return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "medallion medallion-glow w-[2.125rem] h-[2.125rem] border-border-strong", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Lock, { className: "w-[0.95rem] h-[0.95rem] text-accent" }) });
+        }
+        return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "medallion medallion-glow w-[2.125rem] h-[2.125rem] border-status-danger/55", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Flame, { className: "w-[0.95rem] h-[0.95rem] text-status-danger" }) });
+      }
+      if (item.code === "child_adopted_pet" || item.code === "child_adopted_critter") {
+        return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "medallion medallion-glow w-[2.125rem] h-[2.125rem] border-status-success/55", children: /* @__PURE__ */ jsxRuntimeExports.jsx(PawPrint, { className: "w-[0.95rem] h-[0.95rem] text-status-success" }) });
+      }
+      if (item.code === "child_moved_home") {
+        return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "medallion medallion-glow w-[2.125rem] h-[2.125rem] border-accent/55", children: /* @__PURE__ */ jsxRuntimeExports.jsx(House, { className: "w-[0.95rem] h-[0.95rem] text-accent-bright" }) });
+      }
+      if (item.code === "child_daedric_blessing") {
+        return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "medallion medallion-glow w-[2.125rem] h-[2.125rem] border-accent/60", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Sparkles, { className: "w-[0.95rem] h-[0.95rem] text-accent-bright" }) });
+      }
+      if (item.code === "child_beastblood") {
+        return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "medallion medallion-glow w-[2.125rem] h-[2.125rem] border-status-warning/60", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Flame, { className: "w-[0.95rem] h-[0.95rem] text-status-warning" }) });
+      }
+      if (item.kind === "training" || item.code === "sent_to_training" || item.code === "became_adult") {
+        return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "medallion medallion-glow w-[2.125rem] h-[2.125rem] border-status-rose/50", children: /* @__PURE__ */ jsxRuntimeExports.jsx(GraduationCap, { className: "w-[1rem] h-[1rem] text-status-rose" }) });
+      }
+      if (item.code === "travel_started" || item.code === "family_visit") {
+        return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "medallion medallion-glow w-[2.125rem] h-[2.125rem] border-accent/55", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Compass, { className: "w-[1rem] h-[1rem] text-accent-bright" }) });
+      }
+      if (item.kind === "expecting" || item.code === "expecting") {
+        return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "medallion medallion-glow w-[2.125rem] h-[2.125rem] border-status-rose/50", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Heart, { className: "w-[0.95rem] h-[0.95rem] text-status-rose" }) });
+      }
+      if (item.category === "family") {
+        return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "medallion medallion-glow w-[2.125rem] h-[2.125rem] border-border-accent", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Baby, { className: "w-[1rem] h-[1rem] text-accent-bright" }) });
+      }
+      return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "medallion medallion-glow w-[2.125rem] h-[2.125rem] border-status-danger/55", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Flame, { className: "w-[1rem] h-[1rem] text-status-danger" }) });
+    };
+    const renderItemContent = (item) => {
+      if (item.kind === "affection") {
+        const delta = item.delta ?? 0;
+        const positive = delta >= 0;
+        const hasResultingScore = item.resultingScore !== void 0 && item.resultingScore >= 0;
+        return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[0.3125rem] min-w-0 flex-1", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.4375rem] flex-wrap", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "span",
+              {
+                className: `inline-flex items-center px-[0.4375rem] py-[0.0625rem] rounded-sm text-xs font-bold rpg-num border ${positive ? "bg-status-success-soft text-status-success border-status-success/40" : "bg-status-danger-soft text-status-danger border-status-danger/40"}`,
+                children: formatSignedDelta(delta)
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-sm font-semibold text-foreground-primary", children: item.bodyText }),
+            item.detailText && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-xs text-accent-bright font-medium", children: [
+              "· ",
+              item.detailText
+            ] }),
+            hasResultingScore ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-xs text-foreground-muted rpg-num", children: [
+              "(",
+              t2("npcDetail.history.resultingScore", { score: item.resultingScore }),
+              ")"
+            ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "px-[0.375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider bg-panel-inset text-foreground-muted border border-border-divider", children: t2("npcDetail.history.badgeDailyAffection") })
+          ] }),
+          item.isSecret && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.2rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider bg-status-warning-soft text-status-warning border border-status-warning/40", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(EyeOff, { className: "w-[0.85em] h-[0.85em]" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("npcDetail.history.badgeSecret") })
+          ] }) })
+        ] });
+      }
+      if (item.kind === "maras_memory" || item.kind === "skyrimnet_memory") {
+        const isSkyrimNetGeneral = item.kind === "skyrimnet_memory";
+        const timeStr = formatTimeOfDay(item.timestamp);
+        const dateLabel = item.timestamp > 0 ? `${t2("utils.date.dayNumber", { day: Math.floor(item.timestamp) })}${timeStr ? ` · ${timeStr}` : ""} (${formatGameDay(item.timestamp, currentGameDay)})` : item.timestampLabel || void 0;
+        return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[0.375rem] min-w-0 flex-1", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-sm text-foreground-primary italic leading-relaxed", children: [
+            "“",
+            item.bodyText,
+            "”"
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.375rem] flex-wrap", children: [
+            isSkyrimNetGeneral ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.2rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider bg-panel-inset text-foreground-secondary border border-border-subtle", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Brain, { className: "w-[0.85em] h-[0.85em]" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("npcDetail.history.badgeSkyrimNetMemory") })
+            ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.2rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider bg-accent-soft text-accent-bright border border-border-subtle", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Brain, { className: "w-[0.85em] h-[0.85em]" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("npcDetail.history.badgeMarasMemory") })
+            ] }),
+            isSkyrimNetGeneral && item.code && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "px-[0.375rem] py-[0.0625rem] rounded-sm text-[0.625rem] font-semibold uppercase tracking-wider bg-panel border border-border-divider text-foreground-muted", children: item.code }),
+            item.emotion && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider bg-status-rose-soft text-status-rose border border-status-rose/40", children: item.emotion }),
+            item.location && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.2rem] text-[0.6875rem] text-foreground-muted", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(MapPin, { className: "w-[0.85em] h-[0.85em]" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: item.location })
+            ] }),
+            isSkyrimNetGeneral && !settings2.revealSecretsInUI && /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("npcDetail.history.skyrimNetSpoilerTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.2rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider bg-status-warning-soft text-status-warning border border-status-warning/40", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(EyeOff, { className: "w-[0.85em] h-[0.85em]" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("npcDetail.history.skyrimNetSpoilerBadge") })
+            ] }) }),
+            item.isSecret && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.2rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider bg-status-warning-soft text-status-warning border border-status-warning/40", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(EyeOff, { className: "w-[0.85em] h-[0.85em]" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("npcDetail.history.badgeSecret") })
+            ] }),
+            dateLabel && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "ml-auto text-[0.6875rem] text-foreground-muted rpg-num shrink-0", children: dateLabel })
+          ] })
+        ] });
+      }
+      if (item.kind === "intimate_scene") {
+        return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[0.3125rem] min-w-0 flex-1", children: [
+          renderTemplateSentence(item),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.375rem] flex-wrap", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.2rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider bg-status-rose-soft text-status-rose border border-status-rose/40", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Heart, { className: "w-[0.85em] h-[0.85em]" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: item.frameworkLabel || t2("npcDetail.history.badgeIntimacy") })
+            ] }),
+            item.isSecret && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.2rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider bg-status-danger-soft text-status-danger border border-status-danger/40", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(EyeOff, { className: "w-[0.85em] h-[0.85em]" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("npcDetail.history.badgeSecretAffair") })
+            ] })
+          ] })
+        ] });
+      }
+      if (item.kind === "status" && item.status !== void 0) {
+        const showPriorStatus = item.timestamp < 0 || item.fromStatus !== void 0 && item.fromStatus !== RelationshipStatus.Candidate && item.fromStatus !== RelationshipStatus.Unknown && item.fromStatus !== item.status;
+        const fromLabel = item.timestamp < 0 ? t2("overview.fullActivity.preExisting") : item.fromStatus !== void 0 ? getStatusLabel(item.fromStatus) : "";
+        return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[0.3125rem] min-w-0 flex-1", children: [
+          renderTemplateSentence(item),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.375rem] text-xs text-foreground-muted flex-wrap", children: [
+            showPriorStatus && fromLabel && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "bg-panel-inset px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.6875rem] border border-border-divider", children: fromLabel }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "→" })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(StatusBadge, { status: item.status, showLabel: true, showIcon: false })
+          ] })
+        ] });
+      }
+      if (item.kind === "affair") {
+        const affairLabel = item.affairStatus === AffairStatus.EndedConfronted ? t2("overview.fullActivity.badgeAffairConfronted") : item.affairIsSecret ? t2("overview.fullActivity.badgeAffairSecret") : t2("overview.fullActivity.badgeAffair");
+        return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[0.3125rem] min-w-0 flex-1", children: [
+          renderTemplateSentence(item),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.2rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider bg-status-danger-soft text-status-danger border border-status-danger/40", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Flame, { className: "w-[0.85em] h-[0.85em]" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: affairLabel })
+          ] }) })
+        ] });
+      }
+      if (item.kind === "life_event") {
+        const isPositive = item.code === "hierarchy_promoted" || item.code === "relationship_opened";
+        const isNegative = item.code === "widowed" || item.code === "partner_deceased" || item.code === "proposal_declined" || item.code === "proposal_rejected" || item.code === "hierarchy_demoted" || item.code === "pregnancy_lost";
+        const badgeLabel = item.code === "hierarchy_promoted" || item.code === "hierarchy_demoted" ? t2("npcDetail.history.badgeHierarchy") : item.code === "moved_home" ? t2("npcDetail.history.badgeHousing") : item.code === "relationship_opened" || item.code === "relationship_closed" ? t2("npcDetail.history.badgeRelationship") : item.code === "widowed" || item.code === "partner_deceased" ? t2("npcDetail.history.badgeBereavement") : item.code === "pregnancy_lost" ? t2("npcDetail.history.badgeFamily") : t2("npcDetail.history.badgeProposal");
+        return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[0.3125rem] min-w-0 flex-1", children: [
+          renderTemplateSentence(item),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.375rem] flex-wrap", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "span",
+              {
+                className: `inline-flex items-center gap-[0.2rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider border ${isPositive ? "bg-status-success-soft text-status-success border-status-success/40" : isNegative ? "bg-status-danger-soft text-status-danger border-status-danger/40" : "bg-accent-soft text-accent-bright border-border-subtle"}`,
+                children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: badgeLabel })
+              }
+            ),
+            item.isSecret && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.2rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider bg-status-warning-soft text-status-warning border border-status-warning/40", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(EyeOff, { className: "w-[0.85em] h-[0.85em]" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("npcDetail.history.badgeSecret") })
+            ] })
+          ] })
+        ] });
+      }
+      const isTrainingBadge = item.kind === "training" || item.code === "sent_to_training" || item.code === "became_adult";
+      const isAdoptionBadge = item.kind === "adoption" || item.code === "adopted";
+      const isTravelBadge = item.code === "travel_started" || item.code === "family_visit";
+      const isCustodyLostBadge = item.code === "custody_lost" || item.code === "custody_lost_divorce" || item.code === "child_orphaned";
+      const isCustodyGainedBadge = item.code === "custody_gained" || item.code === "custody_inherited" || item.code === "custody_retained_divorce";
+      return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[0.3125rem] min-w-0 flex-1", children: [
+        renderTemplateSentence(item),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.375rem] flex-wrap", children: [
+          isTrainingBadge ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.2rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider bg-status-rose-soft text-status-rose border border-status-rose/40", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(GraduationCap, { className: "w-[0.85em] h-[0.85em]" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: item.code === "became_adult" ? t2("npcDetail.history.badgeGraduated") : t2("overview.fullActivity.badgeTraining") })
+          ] }) : isAdoptionBadge ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.2rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider bg-status-success-soft text-status-success border border-status-success/40", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Sparkles, { className: "w-[0.85em] h-[0.85em]" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("overview.fullActivity.badgeAdoption") })
+          ] }) : isCustodyLostBadge ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.2rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider bg-status-danger-soft text-status-danger border border-status-danger/40", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Baby, { className: "w-[0.85em] h-[0.85em]" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("npcDetail.history.badgeCustodyLost") })
+          ] }) : isCustodyGainedBadge ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.2rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider bg-status-success-soft text-status-success border border-status-success/40", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Baby, { className: "w-[0.85em] h-[0.85em]" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("npcDetail.history.badgeCustodyGained") })
+          ] }) : isTravelBadge ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.2rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider bg-accent-soft text-accent-bright border border-border-subtle", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Compass, { className: "w-[0.85em] h-[0.85em]" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("npcDetail.history.badgeTravel") })
+          ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.2rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider bg-accent-soft text-accent-bright border border-border-subtle", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Baby, { className: "w-[0.85em] h-[0.85em]" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("npcDetail.history.badgeFamily") })
+          ] }),
+          item.isSecret && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.2rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider bg-status-warning-soft text-status-warning border border-status-warning/40", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(EyeOff, { className: "w-[0.85em] h-[0.85em]" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("npcDetail.history.badgeSecret") })
+          ] })
+        ] })
+      ] });
+    };
+    const filterButtons = [
+      {
+        id: "all",
+        label: t2("overview.fullActivity.filterAll", { count: allItems.length }),
+        show: true,
+        icon: null
+      },
+      {
+        id: "affection",
+        label: t2("npcDetail.history.filterAffection", { count: categoryCounts.affection }),
+        show: categoryCounts.affection > 0 || selectedCategory === "affection",
+        icon: /* @__PURE__ */ jsxRuntimeExports.jsx(TrendingUp, { className: "w-[0.95em] h-[0.95em]" })
+      },
+      {
+        id: "relationship",
+        label: t2("npcDetail.history.filterRelationships", { count: categoryCounts.relationship }),
+        show: categoryCounts.relationship > 0 || selectedCategory === "relationship",
+        icon: /* @__PURE__ */ jsxRuntimeExports.jsx(StatusIcon, { status: RelationshipStatus.Married, size: "1.125rem", showTooltip: false })
+      },
+      {
+        id: "family",
+        label: t2("npcDetail.history.filterFamily", { count: categoryCounts.family }),
+        show: categoryCounts.family > 0 || selectedCategory === "family",
+        icon: /* @__PURE__ */ jsxRuntimeExports.jsx(Baby, { className: "w-[0.95em] h-[0.95em]" })
+      },
+      {
+        id: "intimacy",
+        label: t2("npcDetail.history.filterIntimacy", { count: categoryCounts.intimacy }),
+        show: categoryCounts.intimacy > 0 || selectedCategory === "intimacy",
+        icon: /* @__PURE__ */ jsxRuntimeExports.jsx(Heart, { className: "w-[0.95em] h-[0.95em]" })
+      },
+      {
+        id: "memory",
+        label: t2("npcDetail.history.filterMemories", { count: categoryCounts.memory }),
+        show: categoryCounts.memory > 0 || selectedCategory === "memory",
+        icon: /* @__PURE__ */ jsxRuntimeExports.jsx(Brain, { className: "w-[0.95em] h-[0.95em]" })
+      }
+    ];
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[0.875rem] pb-[1.25rem]", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-[0.5rem]", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.5rem] flex-wrap", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs text-foreground-muted", children: tp2("overview.fullActivity.totalEvents", filteredItems.length) }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("npcDetail.history.refreshTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              onClick: () => fetchNpcHistory(npcId, effectiveIncludeSkyrimNet),
+              disabled: isLoading,
+              className: "inline-flex items-center gap-[0.25rem] px-[0.5rem] py-[0.25rem] rounded-sm text-xs font-semibold border border-border-subtle bg-panel text-foreground-secondary hover:text-accent-bright hover:border-border-accent disabled:opacity-50 cursor-pointer transition-colors",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: `w-[0.875em] h-[0.875em] ${isLoading ? "animate-spin" : ""}` }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("npcDetail.history.refreshButton") })
+              ]
+            }
+          ) }),
+          canQuerySkyrimNet && /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("npcDetail.history.skyrimNetToggleTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              onClick: () => setIncludeSkyrimNet((v2) => !v2),
+              className: `inline-flex items-center gap-[0.25rem] px-[0.5rem] py-[0.25rem] rounded-sm text-xs font-semibold border cursor-pointer transition-colors ${includeSkyrimNet ? "bg-accent-soft text-accent-bright border-border-accent" : "bg-panel text-foreground-muted border-border-subtle hover:text-foreground-primary"}`,
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Brain, { className: "w-[0.875em] h-[0.875em]" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: includeSkyrimNet ? t2("npcDetail.history.skyrimNetToggleOn") : t2("npcDetail.history.skyrimNetToggleOff") })
+              ]
+            }
+          ) })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          SearchInput,
+          {
+            value: searchTerm,
+            onChange: setSearchTerm,
+            placeholder: t2("npcDetail.history.searchPlaceholder"),
+            className: "flex-1 min-w-[12rem] max-w-[19rem]"
+          }
+        )
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex items-center gap-[0.3125rem] flex-wrap pb-[0.5625rem] border-b border-border-divider", children: filterButtons.filter((f2) => f2.show).map((f2) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "button",
+        {
+          type: "button",
+          onClick: () => setSelectedCategory(f2.id),
+          className: `inline-flex items-center gap-[0.3125rem] px-[0.5625rem] py-[0.25rem] rounded-sm text-xs font-semibold border transition-colors cursor-pointer ${selectedCategory === f2.id ? "bg-accent-soft text-accent-bright border-border-accent shadow-glow" : "bg-panel text-foreground-secondary border-border-subtle hover:border-border-strong hover:text-foreground-primary"}`,
+          children: [
+            f2.icon,
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: f2.label })
+          ]
+        },
+        f2.id
+      )) }),
+      todayDailyEntries.length > 0 && !isPlayer && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "obs-plate px-[0.75rem] py-[0.5rem] flex items-center gap-[0.5rem] flex-wrap text-xs", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "rpg-label shrink-0", children: t2("npcDetail.history.todayPendingLabel") }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex items-center gap-[0.375rem] flex-wrap", children: todayDailyEntries.map(([reasonKey, val]) => {
+          const pos = val >= 0;
+          return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "span",
+            {
+              className: `inline-flex items-center gap-[0.25rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.6875rem] font-semibold border ${pos ? "bg-status-success-soft text-status-success border-status-success/35" : "bg-status-danger-soft text-status-danger border-status-danger/35"}`,
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "rpg-num", children: formatSignedDelta(val) }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: getAffectionReasonLabel(reasonKey, t2) })
+              ]
+            },
+            reasonKey
+          );
+        }) })
+      ] }),
+      filteredItems.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "obs-plate flex flex-col items-center justify-center py-[2.5rem] gap-[0.5rem] text-center", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Activity, { className: "w-[1.75rem] h-[1.75rem] text-foreground-muted opacity-50" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-foreground-muted", children: searchTerm || selectedCategory !== "all" ? t2("overview.fullActivity.emptyFiltered") : t2("npcDetail.history.emptyAll") }),
+        (searchTerm || selectedCategory !== "all") && /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            type: "button",
+            onClick: () => {
+              setSearchTerm("");
+              setSelectedCategory("all");
+            },
+            className: "text-xs text-accent hover:underline cursor-pointer",
+            children: t2("overview.fullActivity.resetFilters")
+          }
+        )
+      ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative pl-[2.875rem] space-y-[1rem] pt-[0.25rem]", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "div",
+          {
+            "aria-hidden": "true",
+            className: "absolute left-[1.0625rem] top-[0.625rem] bottom-[1.25rem] w-[0.0625rem] bg-gradient-to-b from-accent/65 via-border-strong/55 to-accent/10"
+          }
+        ),
+        chapters.map((chapter) => /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { className: "space-y-[0.5rem]", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative flex items-center gap-[0.5rem] py-[0.125rem]", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "span",
+              {
+                "aria-hidden": "true",
+                className: "absolute -left-[2.03125rem] top-1/2 -translate-y-1/2 w-[0.4375rem] h-[0.4375rem] rotate-45 bg-accent-bright border border-panel shadow-glow"
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "rpg-title text-[0.6875rem] text-accent-bright shrink-0", children: chapter.label }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-[0.6875rem] rpg-num text-foreground-muted shrink-0", children: [
+              "(",
+              chapter.items.length,
+              ")"
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex-1 h-[0.0625rem] bg-gradient-to-r from-border-strong/70 to-transparent" })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-[0.5rem]", children: chapter.items.map((item) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "div",
+            {
+              className: "obs-plate relative px-[0.875rem] py-[0.625rem] flex flex-wrap items-center justify-between gap-[0.5rem]",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "absolute -left-[2.875rem] top-1/2 -translate-y-1/2", children: renderMedallion(item) }),
+                renderItemContent(item)
+              ]
+            },
+            item.id
+          )) })
+        ] }, chapter.key))
+      ] })
+    ] });
+  };
   const NpcDetailShell = () => {
     var _a2;
     const { t: t2 } = useTranslation();
@@ -44959,19 +46659,28 @@ Defaulting to \`null\`.`;
     const resolvedChildName = (childRecord == null ? void 0 : childRecord.name) && !childRecord.name.startsWith("NPC_") ? childRecord.name : void 0;
     const displayName = isPlaceholderName && resolvedChildName ? resolvedChildName : (npc == null ? void 0 : npc.name) || (childRecord == null ? void 0 : childRecord.name) || t2("store.fallbackNpcName", { formId: npcId });
     const displayRace = (npc == null ? void 0 : npc.race) || t2("store.fallbackRace");
-    const sheetTabs = isPlayer ? [] : isChild ? isPlayerChild ? [
+    const sheetTabs = isPlayer ? [
+      { id: "primary", label: t2("npcDetail.tabs.profileBond") },
+      { id: "history", label: t2("npcDetail.tabs.history") }
+    ] : isChild ? isPlayerChild ? [
       { id: "primary", label: t2("npcDetail.tabs.overviewLineage") },
       { id: "pets", label: t2("npcDetail.tabs.petsAndCompanions") },
+      { id: "history", label: t2("npcDetail.tabs.history") },
       { id: "technical", label: t2("npcDetail.tabs.technical") }
     ] : [
       { id: "primary", label: t2("npcDetail.tabs.overviewLineage") },
+      { id: "history", label: t2("npcDetail.tabs.history") },
       { id: "technical", label: t2("npcDetail.tabs.technical") }
     ] : [
       { id: "primary", label: t2("npcDetail.tabs.profileBond") },
       { id: "family", label: t2("npcDetail.tabs.housingFamily") },
+      { id: "history", label: t2("npcDetail.tabs.history") },
       { id: "technical", label: t2("npcDetail.tabs.rulesTechnical") }
     ];
     const renderBody = () => {
+      if (detailTab === "history") {
+        return /* @__PURE__ */ jsxRuntimeExports.jsx(NpcHistoryTab, { npcId });
+      }
       if (isPlayer) {
         return /* @__PURE__ */ jsxRuntimeExports.jsx(PlayerDetailBody, {});
       }

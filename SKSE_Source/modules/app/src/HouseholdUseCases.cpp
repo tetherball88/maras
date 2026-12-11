@@ -2,6 +2,7 @@
 
 #include "maras/app/AppContext.h"
 #include "maras/app/LineageUseCases.h"
+#include "maras/app/PersonalHistoryRecorder.h"
 #include "maras/domain/household/DeceasedQueries.h"
 #include "maras/domain/household/HouseholdRules.h"
 #include "maras/domain/household/SpouseAssetRules.h"
@@ -475,6 +476,14 @@ namespace MARAS::App {
             PlayerChildrenEngineOps::GetSingleton().MoveChildAndMarkerToHouse(
                 tenantFormID, playerHouseFormID, true);
         }
+        if (previousHouseID != playerHouseFormID) {
+            const std::string houseName = GetHouseName(playerHouseFormID);
+            if (isChild) {
+                PersonalHistoryRecorder::RecordChildMilestone(tenantFormID, "child_moved_home", houseName);
+            } else {
+                PersonalHistoryRecorder::RecordLifeEvent(tenantFormID, "moved_home", 0, houseName);
+            }
+        }
         ReconcileTenantEngineAdded(tenantFormID, playerHouseFormID, isChild);
         GlobalVarReconciler::GetSingleton().ReconcileGlobals();
         Engine::NotifyActorTrackedForPersistence(tenantFormID);
@@ -658,9 +667,14 @@ namespace MARAS::App {
             newlyHousedSet.insert(cid.raw());
         }
 
+        const std::string targetHouseName = GetHouseName(playerHouseFormID);
         for (const State::ActorId adultId : outcome.movedAdults) {
             ReconcileTenantEngineAdded(adultId.raw(), playerHouseFormID, false);
+            PersonalHistoryRecorder::RecordLifeEvent(adultId.raw(), "moved_home", 0, targetHouseName);
             relocatedMembers.push_back(adultId.raw());
+        }
+        for (const State::ChildId cid : outcome.changedHouseChildren) {
+            PersonalHistoryRecorder::RecordChildMilestone(cid.raw(), "child_moved_home", targetHouseName);
         }
 
         auto& childOps = PlayerChildrenEngineOps::GetSingleton();
@@ -824,6 +838,11 @@ namespace MARAS::App {
             }
             return false;
         }
+
+        PersonalHistoryRecorder::RecordChildMilestone(
+            childID,
+            rec.isFamilyVisit ? "family_visit" : "travel_started",
+            rec.destinationName);
 
         // Ensure independent Stage 4 travelers clear stale player-household child custody flags/tenancy.
         if (const auto postSnap = State::WorldStore::GetSingleton().Snapshot();

@@ -6,6 +6,7 @@ import {
 import { useModalStore } from './useModalStore'
 import { useLocaleStore } from './useLocaleStore'
 import { useCompatibilityStore } from './useCompatibilityStore'
+import { useNpcHistoryStore } from './useNpcHistoryStore'
 import { usePropertyStore } from './usePropertyStore'
 import { t } from '../i18n'
 import {
@@ -29,6 +30,7 @@ declare global {
     receiveMARASBuffs?: (data: any) => void
     receiveMARASProperties?: (data: any) => void
     receiveMARASCompatibility?: (data: any) => void
+    receiveMARASNpcHistory?: (data: any) => void
     receiveNPCList?: (list: any[] | string) => void
     receiveNPCDetail?: (detail: any) => void
     onAffectionChanged?: (data: { formId: string; value: number } | string) => void
@@ -184,6 +186,7 @@ export function initializeUIBridge() {
       relationships: data.relationships,
       children: data.children,
       cheatingRecords: data.cheatingRecords,
+      chronicleEvents: data.chronicleEvents,
       affectionData: data.affectionData,
       hierarchyRanks: data.hierarchyRanks,
       playerHomes: data.playerHomes,
@@ -219,6 +222,13 @@ export function initializeUIBridge() {
     usePropertyStore.getState().setPropertiesData(data)
   }
 
+  // 1a4. Receive Personal NPC History Snapshot from C++
+  window.receiveMARASNpcHistory = (raw: any) => {
+    const data = parsePayload(raw)
+    if (!data || typeof data !== 'object') return
+    useNpcHistoryStore.getState().setHistoryPayload(data)
+  }
+
   // 1b. Direct View Show/Open/Close callbacks from SKSE / UI Host
   const refreshActiveDetailViewsOnOpen = () => {
     const store = useMarasStore.getState()
@@ -249,6 +259,7 @@ export function initializeUIBridge() {
     if (shouldDiscard) {
       discardPendingDebouncedActions()
       useMarasStore.getState().resetSessionState()
+      useNpcHistoryStore.getState().clearAllHistory()
     } else {
       flushAllPendingDebouncedActions()
       useMarasStore.getState().setIsOpen(false)

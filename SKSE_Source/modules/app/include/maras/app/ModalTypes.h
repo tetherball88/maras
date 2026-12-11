@@ -1,6 +1,7 @@
 #pragma once
 
 #include "maras/foundation/DomainEnums.h"
+#include "maras/state/PersonalHistoryTable.h"
 
 #include <nlohmann/json.hpp>
 
@@ -207,6 +208,8 @@ namespace MARAS::App {
         std::string type{ "RELATIONSHIP" };
         std::vector<std::string> tags;
         std::vector<std::uint32_t> relatedActorFormIDs;
+        State::PersonalHistorySecrecy secrecy{ State::PersonalHistorySecrecy::Public };
+        std::uint32_t secrecyRefActorID{ 0 };
     };
 
     struct MatchmakingResult {

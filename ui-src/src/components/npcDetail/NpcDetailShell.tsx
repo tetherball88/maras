@@ -17,6 +17,7 @@ import { NpcDetailBody } from './NpcDetailBody'
 import { SpouseDetailBody } from './SpouseDetailBody'
 import { ChildDetailBody } from './ChildDetailBody'
 import { PlayerChildDetailBody } from './PlayerChildDetailBody'
+import { NpcHistoryTab } from './NpcHistoryTab'
 import {
   ArrowLeft,
   Baby,
@@ -147,25 +148,34 @@ export const NpcDetailShell: React.FC = () => {
   const displayRace = npc?.race || t('store.fallbackRace')
 
   const sheetTabs: Array<{ id: string; label: string }> = isPlayer
-    ? []
+    ? [
+        { id: 'primary', label: t('npcDetail.tabs.profileBond') },
+        { id: 'history', label: t('npcDetail.tabs.history') },
+      ]
     : isChild
       ? isPlayerChild
         ? [
             { id: 'primary', label: t('npcDetail.tabs.overviewLineage') },
             { id: 'pets', label: t('npcDetail.tabs.petsAndCompanions') },
+            { id: 'history', label: t('npcDetail.tabs.history') },
             { id: 'technical', label: t('npcDetail.tabs.technical') },
           ]
         : [
             { id: 'primary', label: t('npcDetail.tabs.overviewLineage') },
+            { id: 'history', label: t('npcDetail.tabs.history') },
             { id: 'technical', label: t('npcDetail.tabs.technical') },
           ]
       : [
           { id: 'primary', label: t('npcDetail.tabs.profileBond') },
           { id: 'family', label: t('npcDetail.tabs.housingFamily') },
+          { id: 'history', label: t('npcDetail.tabs.history') },
           { id: 'technical', label: t('npcDetail.tabs.rulesTechnical') },
         ]
 
   const renderBody = () => {
+    if (detailTab === 'history') {
+      return <NpcHistoryTab npcId={npcId} />
+    }
     if (isPlayer) {
       return <PlayerDetailBody />
     }

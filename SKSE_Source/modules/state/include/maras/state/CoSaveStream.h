@@ -78,6 +78,9 @@ namespace MARAS::State {
         // Optional inline extension magic inside 'BNTR' (omitted when no moved actors or muted SkyrimNet participants exist)
         inline constexpr std::uint32_t kExtBanterSceneStateBNT1 = MakeFourCC('B', 'N', 'T', '1');
 
+        // Optional inline extension magic inside 'AFCT' (omitted when no personal history entries exist)
+        inline constexpr std::uint32_t kExtPersonalHistoryHIS1 = MakeFourCC('H', 'I', 'S', '1');
+
         // Optional inline extension magic inside 'CNFG' storing the MARAS mod version string that wrote the co-save
         inline constexpr std::uint32_t kExtSaveMetadataVER1 = MakeFourCC('V', 'E', 'R', '1');
 

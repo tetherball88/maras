@@ -155,6 +155,9 @@ namespace MARAS::App {
             void PreviewRelationshipMemories(std::uint32_t, std::uint32_t,
                                              const std::string&, const std::string&) override {}
             void IngestMemories(const std::vector<GeneratedMemoryEntry>&, const std::vector<std::uint32_t>&) override {}
+            std::vector<SkyrimNetMemoryRecord> QueryActorMemoriesDetailed(std::uint32_t, int) const override {
+                return {};
+            }
             void RevertProfiles() override {}
             bool AreProfilesSuppressed() const override { return false; }
             void PushSuppressProfiles() override {}

@@ -751,6 +751,49 @@ namespace MARAS::State {
                     }
                 }
             }
+
+            // Optional trailing 'HIS1' extension — omitted when PersonalHistoryTable is empty
+            const PersonalHistoryTable& hist = state.personalHistory.Read();
+            if (!hist.IsEmpty()) {
+                std::vector<ActorId> histActors;
+                histActors.reserve(hist.AllEntries().size());
+                for (const auto& [actor, entries] : hist.AllEntries()) {
+                    if (!entries.empty()) {
+                        histActors.push_back(actor);
+                    }
+                }
+                if (!histActors.empty()) {
+                    std::sort(histActors.begin(), histActors.end());
+                    if (!writer.WritePod(CoSaveConstants::kExtPersonalHistoryHIS1) ||
+                        !writer.WritePod(hist.NextSeqId()) ||
+                        !writer.WritePod(static_cast<std::uint32_t>(histActors.size()))) {
+                        return false;
+                    }
+                    for (const ActorId actor : histActors) {
+                        const auto& entries = hist.AllEntries().at(actor);
+                        if (!writer.WritePod(actor.raw()) ||
+                            !writer.WritePod(static_cast<std::uint32_t>(entries.size()))) {
+                            return false;
+                        }
+                        for (const auto& e : entries) {
+                            const auto kindRaw = static_cast<std::uint8_t>(e.kind);
+                            const auto secrecyRaw = static_cast<std::uint8_t>(e.secrecy);
+                            if (!writer.WritePod(e.seqId) ||
+                                !writer.WritePod(kindRaw) ||
+                                !writer.WritePod(secrecyRaw) ||
+                                !writer.WritePod(e.gameDay) ||
+                                !writer.WritePod(e.relatedActor.raw()) ||
+                                !writer.WritePod(e.delta) ||
+                                !writer.WritePod(e.resultingScore) ||
+                                !WriteLengthPrefixedString(writer, e.code) ||
+                                !WriteLengthPrefixedString(writer, e.text) ||
+                                !WriteLengthPrefixedString(writer, e.secondaryText)) {
+                                return false;
+                            }
+                        }
+                    }
+                }
+            }
             return true;
         }
 
@@ -2545,10 +2588,78 @@ namespace MARAS::State {
                 }
             }
 
+            // Optional trailing 'HIS1' extension (PersonalHistoryTable)
+            PersonalHistoryTable stagedHistory{};
+            if (version >= 7 && chunk.HasRemaining(1u)) {
+                std::uint32_t extMagic = 0;
+                std::uint64_t nextSeqId = 0;
+                std::uint32_t histActorCount = 0;
+                if (!chunk.ReadValue(extMagic) ||
+                    extMagic != CoSaveConstants::kExtPersonalHistoryHIS1 ||
+                    !chunk.ReadValue(nextSeqId) ||
+                    !chunk.ReadValue(histActorCount) ||
+                    histActorCount > kMaxSerializedEntries) {
+                    return false;
+                }
+                stagedHistory.SetNextSeqId(nextSeqId);
+
+                for (std::uint32_t i = 0; i < histActorCount; ++i) {
+                    std::uint32_t oldActorId = 0;
+                    std::uint32_t entryCount = 0;
+                    if (!chunk.ReadValue(oldActorId) ||
+                        !chunk.ReadValue(entryCount) ||
+                        entryCount > PersonalHistoryTable::kMaxEntriesPerActor) {
+                        return false;
+                    }
+                    std::uint32_t newActorId = 0;
+                    const bool validSubject =
+                        ResolveActorOrSpecialRaw(resolver, oldActorId, newActorId, false, false, true, true) &&
+                        newActorId != 0;
+
+                    for (std::uint32_t j = 0; j < entryCount; ++j) {
+                        PersonalHistoryEntry entry{};
+                        std::uint8_t kindRaw = 0;
+                        std::uint8_t secrecyRaw = 0;
+                        std::uint32_t oldRelated = 0;
+                        if (!chunk.ReadValue(entry.seqId) ||
+                            !chunk.ReadValue(kindRaw) ||
+                            !chunk.ReadValue(secrecyRaw) ||
+                            !chunk.ReadValue(entry.gameDay) ||
+                            !chunk.ReadValue(oldRelated) ||
+                            !chunk.ReadValue(entry.delta) ||
+                            !chunk.ReadValue(entry.resultingScore) ||
+                            !chunk.ReadLengthPrefixedString(entry.code, PersonalHistoryTable::kMaxCodeLen) ||
+                            !chunk.ReadLengthPrefixedString(entry.text, PersonalHistoryTable::kMaxTextLen) ||
+                            !chunk.ReadLengthPrefixedString(entry.secondaryText, PersonalHistoryTable::kMaxSecondaryTextLen)) {
+                            return false;
+                        }
+                        if (kindRaw > static_cast<std::uint8_t>(PersonalHistoryKind::LifeEvent) ||
+                            secrecyRaw > static_cast<std::uint8_t>(PersonalHistorySecrecy::PrivateSecret)) {
+                            return false;
+                        }
+                        entry.kind = static_cast<PersonalHistoryKind>(kindRaw);
+                        entry.secrecy = static_cast<PersonalHistorySecrecy>(secrecyRaw);
+                        if (oldRelated != 0) {
+                            std::uint32_t newRelated = 0;
+                            if (ResolveActorOrSpecialRaw(resolver, oldRelated, newRelated, true, true, true, true)) {
+                                entry.relatedActor = ActorId{ newRelated };
+                            }
+                        }
+                        if (validSubject) {
+                            stagedHistory.ImportEntry(ActorId{ newActorId }, std::move(entry));
+                        }
+                    }
+                }
+                if (chunk.HasRemaining(1u)) {
+                    return false;
+                }
+            }
+
             if (migratedV3DecayMultiplier >= 0.0f) {
                 state.settings.Write().affectionDecayMultiplier = migratedV3DecayMultiplier;
             }
             state.affection.Reset(std::move(staged));
+            state.personalHistory.Reset(std::move(stagedHistory));
             return true;
         }
 
@@ -4207,6 +4318,19 @@ namespace MARAS::State {
             }
             for (const ActorId actor : deadAffectionActors) {
                 state.affection.Write().EraseActor(actor);
+                result.changed = true;
+            }
+
+            // Prune orphaned dynamic 0xFFxxxxxx subjects from PersonalHistoryTable (preserve synthetic children & placed NPCs)
+            std::vector<ActorId> orphanedHistorySubjects;
+            for (const auto& [actor, entries] : state.personalHistory->AllEntries()) {
+                (void)entries;
+                if (isOrphanedDynamicRaw(actor.raw())) {
+                    orphanedHistorySubjects.push_back(actor);
+                }
+            }
+            for (const ActorId orphan : orphanedHistorySubjects) {
+                state.personalHistory.Write().EraseActor(orphan);
                 result.changed = true;
             }
 

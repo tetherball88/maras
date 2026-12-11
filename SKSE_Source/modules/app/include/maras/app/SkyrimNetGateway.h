@@ -48,6 +48,17 @@ namespace MARAS::App {
         std::string reasoning;
     };
 
+    struct SkyrimNetMemoryRecord {
+        std::int64_t id{ 0 };
+        std::string content{};
+        std::string type{};
+        std::string emotion{};
+        std::string location{};
+        float importance{ 0.0f };
+        double gameDay{ -1.0 };
+        std::string timestamp{};
+    };
+
     struct MatchmakingVerifyEvalResult {
         bool success{ false };
         bool usedDecisions{ false };
@@ -152,6 +163,9 @@ namespace MARAS::App {
                                                  const std::string& action) = 0;
         virtual void IngestMemories(const std::vector<GeneratedMemoryEntry>& memories,
                                     const std::vector<std::uint32_t>& fallbackRelatedActors = {}) = 0;
+        virtual std::vector<SkyrimNetMemoryRecord> QueryActorMemoriesDetailed(
+            std::uint32_t actorFormID,
+            int maxCount = 20) const = 0;
 
         // SkyrimNet profile updates and suppress scopes
         virtual void RevertProfiles() = 0;

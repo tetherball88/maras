@@ -25,8 +25,8 @@ namespace MARAS::App {
         AffectionEventCoordinator& operator=(AffectionEventCoordinator&&) = delete;
 
         // ── Daily Affection Entry Points ─────────────────────────────────────
-        void AddIntimacyAffection(RE::FormID spouseId, float baseAffection);
-        void AddGiftAffection(RE::FormID spouseId, float goldValue);
+        void AddIntimacyAffection(RE::FormID spouseId, float baseAffection, std::string_view typeOverride = "Intimacy");
+        void AddGiftAffection(RE::FormID spouseId, float goldValue, std::string_view detailText = {});
         void AddSleptAffection(RE::FormID spouseId);
         void OnDialogueOpened(RE::FormID npcId);
         void OnHierarchyRankChanged(RE::FormID spouseId, std::int32_t rankDiff);

@@ -41,6 +41,7 @@ namespace MARAS::Bridge::Ui {
         void SendLocaleDataOnMainThreadSafe();
         void SendNPCList();
         void SendNPCDetail(RE::FormID npcFormID);
+        void SendNPCHistory(RE::FormID npcFormID, bool includeSkyrimNetMemories = false);
         void SendMatchmakingData();
         void SendAllSkyrimNPCs();
         void SendMatchmakingResults(
@@ -83,6 +84,7 @@ namespace MARAS::Bridge::Ui {
         void SendLocaleDataOnMainThread();
         void SendNPCListOnMainThread();
         void SendNPCDetailOnMainThread(RE::FormID npcFormID);
+        void SendNPCHistoryOnMainThread(RE::FormID npcFormID, bool includeSkyrimNetMemories);
         void SendMatchmakingDataOnMainThread();
         void SendAllSkyrimNPCsOnMainThread();
         void SendMatchmakingResultsOnMainThread(

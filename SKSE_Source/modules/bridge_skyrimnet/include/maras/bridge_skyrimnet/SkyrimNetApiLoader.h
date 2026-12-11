@@ -1,6 +1,7 @@
 #pragma once
 
 #include "maras/app/ModalTypes.h"
+#include "maras/app/SkyrimNetGateway.h"
 
 #include <cstdint>
 #include <functional>
@@ -86,6 +87,10 @@ namespace MARAS::Bridge::SkyrimNet {
     [[nodiscard]] std::vector<std::string> QueryActorMemoriesExport(std::uint32_t formID,
                                                                     int maxCount,
                                                                     const char* contextQuery = "");
+    [[nodiscard]] std::vector<MARAS::App::SkyrimNetMemoryRecord> QueryActorMemoriesDetailedExport(
+        std::uint32_t formID,
+        int maxCount,
+        const char* contextQuery = "");
 
     // User-facing failure guidance copy for LLM retry modals.
     [[nodiscard]] std::string GetLLMFailureGuidanceTitle(MARAS::App::LLMFailureType failureType);

@@ -602,5 +602,61 @@ export interface CompatibilityOverviewData {
   npcRules: NpcCompatibilityRuleItem[]
 }
 
+export type PersonalHistoryEntryKind =
+  | 'affection'
+  | 'child_milestone'
+  | 'maras_memory'
+  | 'intimate_scene'
+  | 'life_event'
+
+export interface PersonalHistoryEntryPayload {
+  seqId: number
+  kind: PersonalHistoryEntryKind
+  gameDay: number
+  code: string
+  delta: number
+  resultingScore: number
+  text: string
+  secondaryText: string
+  isSecret?: boolean
+  relatedActorId?: string
+  relatedActorName?: string
+}
+
+export interface SkyrimNetMemoryItem {
+  id?: number
+  content: string
+  type?: string
+  emotion?: string
+  location?: string
+  importance?: number
+  gameDay?: number
+  timestamp?: string
+}
+
+export interface NpcHistoryPayload {
+  formId: string
+  entries: PersonalHistoryEntryPayload[]
+  todayDailyAffection: Record<string, number>
+  skyrimNetAvailable: boolean
+  skyrimNetMemoriesLoaded: boolean
+  skyrimNetMemories: SkyrimNetMemoryItem[]
+}
+
+export interface WorldChronicleEventPayload {
+  seqId: number
+  kind: PersonalHistoryEntryKind
+  gameDay: number
+  code: string
+  subjectId?: string
+  subjectName?: string
+  relatedActorId?: string
+  relatedActorName?: string
+  text: string
+  secondaryText: string
+  involvesPlayer: boolean
+  isSecret?: boolean
+}
+
 export * from './types/modal'
 

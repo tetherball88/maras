@@ -1,7 +1,9 @@
 #include "maras/projection/PerspectiveView.h"
 
 #include <algorithm>
+#include <cmath>
 #include <unordered_map>
+#include <unordered_set>
 
 namespace MARAS::Projection {
 
@@ -1223,6 +1225,528 @@ namespace MARAS::Projection {
         }
 
         return State::PendingPartnerIntentRecord{};
+    }
+
+    bool PerspectiveView::IsPersonalHistoryEntryVisible(
+        State::ActorId subject,
+        const State::PersonalHistoryEntry& entry) const {
+        if (mode_ == ViewerMode::Omniscient) {
+            return true;
+        }
+
+        switch (entry.secrecy) {
+            case State::PersonalHistorySecrecy::Public:
+                break;
+
+            case State::PersonalHistorySecrecy::SecretAffair: {
+                if (!entry.relatedActor.IsNull()) {
+                    const bool isActorSelfParticipant =
+                        mode_ == ViewerMode::ActorSelf &&
+                        !viewer_.IsNull() &&
+                        (viewer_ == subject || viewer_ == entry.relatedActor);
+                    if (IsSecretAffairPair(subject, entry.relatedActor)) {
+                        if (!isActorSelfParticipant) {
+                            return false;
+                        }
+                        break;
+                    }
+                    bool anyPublic = false;
+                    bool anyStillSecret = false;
+                    for (const auto& rec : world_->affairs->GetAllInvolving(subject)) {
+                        if ((rec.cheater == subject && rec.paramour == entry.relatedActor) ||
+                            (rec.paramour == subject && rec.cheater == entry.relatedActor)) {
+                            if (IsSecretAffairRecord(rec)) {
+                                anyStillSecret = true;
+                            } else {
+                                anyPublic = true;
+                            }
+                        }
+                    }
+                    if (!anyPublic && (anyStillSecret || !isActorSelfParticipant)) {
+                        if (!isActorSelfParticipant) {
+                            return false;
+                        }
+                    }
+                } else if (mode_ != ViewerMode::ActorSelf || viewer_ != subject) {
+                    return false;
+                }
+                break;
+            }
+
+            case State::PersonalHistorySecrecy::SecretPregnancy: {
+                if (!entry.relatedActor.IsNull()) {
+                    const State::ChildId cid{ entry.relatedActor.raw() };
+                    if (world_->lineage->FindChild(cid) != nullptr) {
+                        if (!CanViewerKnowPregnancy(cid)) {
+                            return false;
+                        }
+                        break;
+                    }
+                }
+                if (mode_ != ViewerMode::ActorSelf || viewer_ != subject) {
+                    return false;
+                }
+                break;
+            }
+
+            case State::PersonalHistorySecrecy::SecretPaternity: {
+                if (!entry.relatedActor.IsNull()) {
+                    const State::ChildId cid{ entry.relatedActor.raw() };
+                    if (world_->lineage->FindChild(cid) != nullptr) {
+                        if (!CanViewerKnowTrueBioFather(cid)) {
+                            return false;
+                        }
+                        break;
+                    }
+                }
+                if (mode_ != ViewerMode::ActorSelf || viewer_ != subject) {
+                    return false;
+                }
+                break;
+            }
+
+            case State::PersonalHistorySecrecy::SecretBeastblood:
+            case State::PersonalHistorySecrecy::PrivateSecret: {
+                if (mode_ != ViewerMode::ActorSelf || viewer_ != subject) {
+                    return false;
+                }
+                break;
+            }
+        }
+
+        // Defense-in-depth live masking for child milestones and intimate scenes
+        if (entry.kind == State::PersonalHistoryKind::ChildMilestone && !entry.relatedActor.IsNull()) {
+            const State::ChildId cid{ entry.relatedActor.raw() };
+            if (const auto* child = world_->lineage->FindChild(cid)) {
+                if (child->stage == State::ChildStage::Unborn && !CanViewerKnowPregnancyImpl(*child)) {
+                    return false;
+                }
+                if (subject != cid.AsActorId() &&
+                    !child->guardians.HasGuardian(subject) &&
+                    child->bioMother != subject &&
+                    child->bioFather == subject &&
+                    !CanViewerKnowTrueBioFather(cid)) {
+                    return false;
+                }
+            }
+        }
+
+        if (entry.kind == State::PersonalHistoryKind::IntimateScene && !entry.relatedActor.IsNull()) {
+            if (IsSecretAffairPair(subject, entry.relatedActor)) {
+                const bool isActorSelfParticipant =
+                    mode_ == ViewerMode::ActorSelf &&
+                    !viewer_.IsNull() &&
+                    (viewer_ == subject || viewer_ == entry.relatedActor);
+                if (!isActorSelfParticipant) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    std::vector<State::PersonalHistoryEntry> PerspectiveView::GetVisiblePersonalHistory(
+        State::ActorId subject) const {
+        std::vector<State::PersonalHistoryEntry> out{};
+        if (subject.IsNull() || !world_ || !world_->personalHistory) {
+            return out;
+        }
+        const auto* rawEntries = world_->personalHistory->FindForActor(subject);
+        if (!rawEntries || rawEntries->empty()) {
+            return out;
+        }
+        out.reserve(rawEntries->size());
+        for (const auto& entry : *rawEntries) {
+            if (IsPersonalHistoryEntryVisible(subject, entry)) {
+                out.push_back(entry);
+            }
+        }
+        return out;
+    }
+
+    std::vector<WorldChronicleHistoryEvent> PerspectiveView::GetVisibleWorldChronicleEvents() const {
+        std::vector<WorldChronicleHistoryEvent> out{};
+        if (!world_ || !world_->personalHistory || world_->personalHistory->IsEmpty()) {
+            return out;
+        }
+
+        const auto timeBucket = [](float gameDay) -> std::int64_t {
+            if (std::isnan(gameDay) || gameDay < 0.0f) {
+                return -1;
+            }
+            return static_cast<std::int64_t>(std::llround(static_cast<double>(gameDay) * 1440.0));
+        };
+
+        const auto isChildInvolvingPlayer = [&](State::ActorId childActorId) -> bool {
+            if (childActorId.IsNull()) {
+                return false;
+            }
+            const State::ChildId cid{ childActorId.raw() };
+            if (const auto perceived = GetPerceivedChild(cid); perceived.has_value()) {
+                const auto player = State::ActorId::Player();
+                if (perceived->guardians.HasGuardian(player) ||
+                    perceived->bioMother == player ||
+                    perceived->perceivedBioFather == player ||
+                    perceived->presumedFather == player) {
+                    return true;
+                }
+            }
+            if (world_->household && world_->household->FindChildState(cid) != nullptr) {
+                return true;
+            }
+            return false;
+        };
+
+        // Pre-scan Player's visible personal history so historical child events where Player
+        // previously held custody (or lost a child) still classify as involving Player.
+        std::unordered_set<std::uint32_t> playerCustodyChildren;
+        std::unordered_set<std::uint32_t> playerDeceasedChildren;
+        std::unordered_set<std::uint32_t> playerMilestoneChildren;
+        if (const auto* pEntries = world_->personalHistory->FindForActor(State::ActorId::Player())) {
+            for (const auto& pe : *pEntries) {
+                if (pe.kind != State::PersonalHistoryKind::ChildMilestone ||
+                    pe.relatedActor.IsNull() ||
+                    !IsPersonalHistoryEntryVisible(State::ActorId::Player(), pe)) {
+                    continue;
+                }
+                const std::uint32_t cidRaw = pe.relatedActor.raw();
+                if (pe.code == "custody_gained" || pe.code == "custody_inherited" ||
+                    pe.code == "custody_retained_divorce" || pe.code == "custody_lost" ||
+                    pe.code == "custody_lost_divorce") {
+                    playerCustodyChildren.insert(cidRaw);
+                } else if (pe.code == "child_deceased") {
+                    playerDeceasedChildren.insert(cidRaw);
+                } else if (pe.code == "grew_child" || pe.code == "became_adult" ||
+                           pe.code == "child_moved_home") {
+                    playerMilestoneChildren.insert(cidRaw);
+                }
+            }
+        }
+
+        // Collect & deduplicate world-level major events across all actors
+        struct PairTimeKey {
+            std::uint32_t a{};
+            std::uint32_t b{};
+            std::int64_t bucket{};
+            std::string code{};
+            bool operator==(const PairTimeKey&) const = default;
+        };
+        struct PairTimeKeyHash {
+            std::size_t operator()(const PairTimeKey& k) const noexcept {
+                std::size_t h = std::hash<std::uint32_t>{}(k.a);
+                h ^= std::hash<std::uint32_t>{}(k.b) + 0x9e3779b9u + (h << 6) + (h >> 2);
+                h ^= std::hash<std::int64_t>{}(k.bucket) + 0x9e3779b9u + (h << 6) + (h >> 2);
+                h ^= std::hash<std::string>{}(k.code) + 0x9e3779b9u + (h << 6) + (h >> 2);
+                return h;
+            }
+        };
+
+        std::unordered_set<PairTimeKey, PairTimeKeyHash> seenOpenRel;
+        std::unordered_set<PairTimeKey, PairTimeKeyHash> seenWidowed;
+        std::unordered_set<std::uint32_t> deceasedWithPartnerEvent;
+
+        // Deduplicated child milestones (custody, child_moved_home, grew_child, became_adult, child_deceased)
+        // Prefer canonical subject == childId entry when present.
+        struct ChildEventSlot {
+            WorldChronicleHistoryEvent ev{};
+            bool isCanonicalSubject{ false };
+        };
+        std::unordered_map<PairTimeKey, ChildEventSlot, PairTimeKeyHash> childEvents;
+
+        // Fallback parent_deceased events (used only when deceased had no widowed/partner_deceased event)
+        std::unordered_map<std::uint32_t, WorldChronicleHistoryEvent> parentDeceasedFallback;
+
+        // Pregnancy loss merged by (motherId, timeBucket): prefer couple entry when a visible partner exists
+        struct PregLossSlot {
+            WorldChronicleHistoryEvent ev{};
+            bool hasPartner{ false };
+            bool partnerIsPlayer{ false };
+        };
+        std::unordered_map<PairTimeKey, PregLossSlot, PairTimeKeyHash> pregLossEvents;
+
+        // Deterministic iteration order over actors
+        std::vector<State::ActorId> subjects;
+        subjects.reserve(world_->personalHistory->ActorCount());
+        for (const auto& [subj, _] : world_->personalHistory->AllEntries()) {
+            subjects.push_back(subj);
+        }
+        std::sort(subjects.begin(), subjects.end());
+
+        for (const State::ActorId subject : subjects) {
+            const auto* entries = world_->personalHistory->FindForActor(subject);
+            if (!entries) {
+                continue;
+            }
+            for (const auto& entry : *entries) {
+                if (!IsPersonalHistoryEntryVisible(subject, entry)) {
+                    continue;
+                }
+                const std::int64_t bucket = timeBucket(entry.gameDay);
+                const bool isSecret = (entry.secrecy != State::PersonalHistorySecrecy::Public);
+
+                if (entry.kind == State::PersonalHistoryKind::ChildMilestone) {
+                    if (entry.code == "custody_transferred" || entry.code == "child_orphaned") {
+                        const State::ActorId childActor =
+                            !entry.relatedActor.IsNull() ? entry.relatedActor : subject;
+                        if (childActor.IsNull()) {
+                            continue;
+                        }
+                        const PairTimeKey key{ childActor.raw(), 0u, bucket, entry.code };
+                        const bool canonical = (subject == childActor);
+                        auto it = childEvents.find(key);
+                        if (it == childEvents.end() || (canonical && !it->second.isCanonicalSubject)) {
+                            const bool involvesPlayer =
+                                isChildInvolvingPlayer(childActor) ||
+                                playerCustodyChildren.contains(childActor.raw());
+                            childEvents[key] = ChildEventSlot{
+                                .ev = WorldChronicleHistoryEvent{
+                                    .seqId = entry.seqId,
+                                    .kind = entry.kind,
+                                    .subject = childActor,
+                                    .relatedActor = State::ActorId{},
+                                    .gameDay = entry.gameDay,
+                                    .code = entry.code,
+                                    .text = entry.text,
+                                    .secondaryText = entry.secondaryText,
+                                    .involvesPlayer = involvesPlayer,
+                                    .isSecret = isSecret,
+                                },
+                                .isCanonicalSubject = canonical,
+                            };
+                        }
+                    } else if (entry.code == "child_moved_home" ||
+                               entry.code == "grew_child" ||
+                               entry.code == "became_adult" ||
+                               entry.code == "child_deceased") {
+                        const State::ActorId childActor =
+                            !entry.relatedActor.IsNull() ? entry.relatedActor : subject;
+                        if (childActor.IsNull()) {
+                            continue;
+                        }
+                        const std::int64_t dedupBucket = (entry.code == "child_deceased") ? 0 : bucket;
+                        const PairTimeKey key{ childActor.raw(), 0u, dedupBucket, entry.code };
+                        const bool canonical = (subject == childActor);
+                        auto it = childEvents.find(key);
+                        const bool involvesPlayer =
+                            isChildInvolvingPlayer(childActor) ||
+                            (entry.code == "child_deceased"
+                                ? playerDeceasedChildren.contains(childActor.raw())
+                                : playerMilestoneChildren.contains(childActor.raw()));
+                        if (it == childEvents.end()) {
+                            childEvents.emplace(key, ChildEventSlot{
+                                .ev = WorldChronicleHistoryEvent{
+                                    .seqId = entry.seqId,
+                                    .kind = entry.kind,
+                                    .subject = childActor,
+                                    .relatedActor = State::ActorId{},
+                                    .gameDay = entry.gameDay,
+                                    .code = entry.code,
+                                    .text = entry.text,
+                                    .secondaryText = entry.secondaryText,
+                                    .involvesPlayer = involvesPlayer,
+                                    .isSecret = isSecret,
+                                },
+                                .isCanonicalSubject = canonical,
+                            });
+                        } else {
+                            if (involvesPlayer) {
+                                it->second.ev.involvesPlayer = true;
+                            }
+                            if (canonical && !it->second.isCanonicalSubject) {
+                                const bool prevPlayer = it->second.ev.involvesPlayer;
+                                it->second.ev = WorldChronicleHistoryEvent{
+                                    .seqId = entry.seqId,
+                                    .kind = entry.kind,
+                                    .subject = childActor,
+                                    .relatedActor = State::ActorId{},
+                                    .gameDay = entry.gameDay,
+                                    .code = entry.code,
+                                    .text = entry.text,
+                                    .secondaryText = entry.secondaryText,
+                                    .involvesPlayer = prevPlayer || involvesPlayer,
+                                    .isSecret = isSecret,
+                                };
+                                it->second.isCanonicalSubject = true;
+                            }
+                        }
+                    } else if (entry.code == "parent_deceased" && !entry.relatedActor.IsNull()) {
+                        const std::uint32_t deadRaw = entry.relatedActor.raw();
+                        const bool childInvolvesPlayer = isChildInvolvingPlayer(subject);
+                        auto it = parentDeceasedFallback.find(deadRaw);
+                        if (it == parentDeceasedFallback.end()) {
+                            parentDeceasedFallback.emplace(deadRaw, WorldChronicleHistoryEvent{
+                                .seqId = entry.seqId,
+                                .kind = State::PersonalHistoryKind::LifeEvent,
+                                .subject = entry.relatedActor,
+                                .relatedActor = State::ActorId{},
+                                .gameDay = entry.gameDay,
+                                .code = "parent_deceased",
+                                .text = entry.text,
+                                .secondaryText = {},
+                                .involvesPlayer = childInvolvesPlayer,
+                                .isSecret = isSecret,
+                            });
+                        } else if (childInvolvesPlayer) {
+                            it->second.involvesPlayer = true;
+                        }
+                    }
+                    continue;
+                }
+
+                if (entry.kind != State::PersonalHistoryKind::LifeEvent) {
+                    continue;
+                }
+
+                if (entry.code == "moved_home") {
+                    const bool isPlayerTenant =
+                        world_->household && !world_->household->GetTenantHouse(subject.raw()).IsNull();
+                    const bool isPlayerPartner =
+                        world_->relationships &&
+                        State::IsActivePartnerStatus(
+                            world_->relationships->GetStatus(State::ActorId::Player(), subject));
+                    out.push_back(WorldChronicleHistoryEvent{
+                        .seqId = entry.seqId,
+                        .kind = entry.kind,
+                        .subject = subject,
+                        .relatedActor = State::ActorId{},
+                        .gameDay = entry.gameDay,
+                        .code = entry.code,
+                        .text = entry.text,
+                        .secondaryText = entry.secondaryText,
+                        .involvesPlayer = subject.IsPlayer() || isPlayerTenant || isPlayerPartner,
+                        .isSecret = isSecret,
+                    });
+                } else if ((entry.code == "open_rel_opened" || entry.code == "open_rel_closed") &&
+                           !entry.relatedActor.IsNull() && entry.relatedActor != subject) {
+                    const State::CanonicalPairKey pair{ subject, entry.relatedActor };
+                    const PairTimeKey key{ pair.first.raw(), pair.second.raw(), bucket, entry.code };
+                    if (!seenOpenRel.insert(key).second) {
+                        continue;
+                    }
+                    State::ActorId actorA = pair.first;
+                    State::ActorId actorB = pair.second;
+                    if (actorB.IsPlayer()) {
+                        std::swap(actorA, actorB);
+                    }
+                    out.push_back(WorldChronicleHistoryEvent{
+                        .seqId = entry.seqId,
+                        .kind = entry.kind,
+                        .subject = actorA,
+                        .relatedActor = actorB,
+                        .gameDay = entry.gameDay,
+                        .code = entry.code,
+                        .text = entry.text,
+                        .secondaryText = entry.secondaryText,
+                        .involvesPlayer = actorA.IsPlayer() || actorB.IsPlayer(),
+                        .isSecret = isSecret,
+                    });
+                } else if ((entry.code == "widowed" || entry.code == "partner_deceased") &&
+                           !entry.relatedActor.IsNull()) {
+                    const PairTimeKey key{ subject.raw(), entry.relatedActor.raw(), 0, entry.code };
+                    if (!seenWidowed.insert(key).second) {
+                        continue;
+                    }
+                    deceasedWithPartnerEvent.insert(entry.relatedActor.raw());
+                    out.push_back(WorldChronicleHistoryEvent{
+                        .seqId = entry.seqId,
+                        .kind = entry.kind,
+                        .subject = subject,
+                        .relatedActor = entry.relatedActor,
+                        .gameDay = entry.gameDay,
+                        .code = entry.code,
+                        .text = entry.text,
+                        .secondaryText = entry.secondaryText,
+                        .involvesPlayer = subject.IsPlayer() || entry.relatedActor.IsPlayer(),
+                        .isSecret = isSecret,
+                    });
+                } else if (entry.code == "pregnancy_lost") {
+                    const bool isPartnerEntry = !entry.relatedActor.IsNull() && entry.relatedActor != subject;
+                    const State::ActorId mother = isPartnerEntry ? entry.relatedActor : subject;
+                    const State::ActorId partner = isPartnerEntry ? subject : State::ActorId{};
+                    const PairTimeKey key{ mother.raw(), 0u, bucket, entry.code };
+                    const bool involvesPlayer = mother.IsPlayer() || partner.IsPlayer();
+                    auto it = pregLossEvents.find(key);
+                    if (it == pregLossEvents.end()) {
+                        pregLossEvents.emplace(key, PregLossSlot{
+                            .ev = WorldChronicleHistoryEvent{
+                                .seqId = entry.seqId,
+                                .kind = entry.kind,
+                                .subject = mother,
+                                .relatedActor = partner,
+                                .gameDay = entry.gameDay,
+                                .code = entry.code,
+                                .text = entry.text,
+                                .secondaryText = entry.secondaryText,
+                                .involvesPlayer = involvesPlayer,
+                                .isSecret = isSecret,
+                            },
+                            .hasPartner = isPartnerEntry,
+                            .partnerIsPlayer = partner.IsPlayer(),
+                        });
+                    } else if (isPartnerEntry && (!it->second.hasPartner || (partner.IsPlayer() && !it->second.partnerIsPlayer))) {
+                        it->second.ev = WorldChronicleHistoryEvent{
+                            .seqId = entry.seqId,
+                            .kind = entry.kind,
+                            .subject = mother,
+                            .relatedActor = partner,
+                            .gameDay = entry.gameDay,
+                            .code = entry.code,
+                            .text = entry.text,
+                            .secondaryText = entry.secondaryText,
+                            .involvesPlayer = it->second.ev.involvesPlayer || involvesPlayer,
+                            .isSecret = it->second.ev.isSecret || isSecret,
+                        };
+                        it->second.hasPartner = true;
+                        it->second.partnerIsPlayer = partner.IsPlayer();
+                    }
+                }
+            }
+        }
+
+        for (auto& [_, slot] : childEvents) {
+            out.push_back(std::move(slot.ev));
+        }
+        for (auto& [deadRaw, ev] : parentDeceasedFallback) {
+            if (!deceasedWithPartnerEvent.contains(deadRaw)) {
+                out.push_back(std::move(ev));
+            }
+        }
+        for (auto& [_, slot] : pregLossEvents) {
+            out.push_back(std::move(slot.ev));
+        }
+
+        std::sort(out.begin(), out.end(), [](const WorldChronicleHistoryEvent& a, const WorldChronicleHistoryEvent& b) {
+            const float dayA = std::isnan(a.gameDay) ? -2000000.0f : a.gameDay;
+            const float dayB = std::isnan(b.gameDay) ? -2000000.0f : b.gameDay;
+            if (std::abs(dayA - dayB) > 0.0001f) {
+                return dayA > dayB;
+            }
+            return a.seqId > b.seqId;
+        });
+
+        return out;
+    }
+
+    bool PerspectiveView::IsHiddenMarasMemoryContent(
+        State::ActorId subject,
+        std::string_view content) const {
+        if (mode_ == ViewerMode::Omniscient || subject.IsNull() || content.empty() ||
+            !world_ || !world_->personalHistory) {
+            return false;
+        }
+        const auto* rawEntries = world_->personalHistory->FindForActor(subject);
+        if (!rawEntries) {
+            return false;
+        }
+        for (const auto& entry : *rawEntries) {
+            if (entry.kind == State::PersonalHistoryKind::MarasMemory &&
+                entry.text == content &&
+                !IsPersonalHistoryEntryVisible(subject, entry)) {
+                return true;
+            }
+        }
+        return false;
     }
 
 }  // namespace MARAS::Projection

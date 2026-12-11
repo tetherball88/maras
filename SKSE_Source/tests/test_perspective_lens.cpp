@@ -1910,3 +1910,278 @@ MARAS_TEST(PerspectiveLens, StepChildWithoutSecretHasNoPresumedFatherWhileExpose
         MARAS_CHECK(c->IsActorPerceivedStepParent(stepFather));
     }
 }
+
+MARAS_TEST(PerspectiveLens, PersonalHistoryIntrigueMaskingRespectsSecretsAndLiveDiscovery) {
+    using namespace MARAS::State;
+    const ActorId spouse{ 0x00031010u };
+    const ActorId paramour{ 0x00031020u };
+    const ChildId secretUnborn{ 0xFF703101u };
+    const ChildId secretPaternityChild{ 0xFF703102u };
+
+    WorldState ws{};
+    // Player married to spouse; spouse has a secret ongoing affair with paramour
+    ws.relationships.Write().UpsertEdge(RelationshipEdgeRecord{
+        .pair = CanonicalPairKey{ ActorId::Player(), spouse },
+        .status = RelationshipStatus::Married,
+    });
+    ws.affairs.Write().RecordIncident(
+        spouse, ActorId::Player(), paramour,
+        /*isSecret=*/true, AffairType::Lover, AffairStatus::Ongoing, AffairStage::Physical, 20.0f);
+
+    // Unborn child with secret pregnancy
+    ChildRecord unborn{};
+    unborn.childId = secretUnborn;
+    unborn.name = "UnannouncedBaby";
+    unborn.stage = ChildStage::Unborn;
+    unborn.isBiologicalChild = true;
+    unborn.isAdopted = false;
+    unborn.bioMother = spouse;
+    unborn.bioFather = paramour;
+    unborn.presumedFather = ActorId::Player();
+    unborn.paternitySecret.isSecret = true;
+    unborn.paternitySecret.isSecretForPartner = true;
+    unborn.paternitySecret.isPregnancySecretForPartner = true;
+    ws.lineage.Write().UpsertChild(unborn);
+
+    // Born child whose true bio father (paramour) is secret and NOT a guardian
+    ChildRecord born{};
+    born.childId = secretPaternityChild;
+    born.name = "HiddenLineageSon";
+    born.stage = ChildStage::Child;
+    born.isBiologicalChild = true;
+    born.isAdopted = false;
+    born.bioMother = spouse;
+    born.bioFather = paramour;
+    born.presumedFather = ActorId::Player();
+    (void)born.guardians.Assign(spouse, ActorId::Player());
+    born.paternitySecret.isSecret = true;
+    born.paternitySecret.isSecretForPartner = true;
+    ws.lineage.Write().UpsertChild(born);
+
+    auto& hist = ws.personalHistory.Write();
+    hist.Append(spouse, PersonalHistoryEntry{
+        .kind = PersonalHistoryKind::AffectionChange,
+        .secrecy = PersonalHistorySecrecy::Public,
+        .gameDay = 21.0f,
+        .delta = 3.0f,
+        .code = "gift",
+    });
+    hist.Append(spouse, PersonalHistoryEntry{
+        .kind = PersonalHistoryKind::IntimateScene,
+        .secrecy = PersonalHistorySecrecy::SecretAffair,
+        .gameDay = 21.5f,
+        .relatedActor = paramour,
+        .code = "ostim",
+        .text = "Bannered Mare",
+    });
+    hist.Append(spouse, PersonalHistoryEntry{
+        .kind = PersonalHistoryKind::ChildMilestone,
+        .secrecy = PersonalHistorySecrecy::SecretPregnancy,
+        .gameDay = 22.0f,
+        .relatedActor = secretUnborn.AsActorId(),
+        .code = "expecting",
+    });
+    hist.Append(spouse, PersonalHistoryEntry{
+        .kind = PersonalHistoryKind::MarasMemory,
+        .secrecy = PersonalHistorySecrecy::PrivateSecret,
+        .gameDay = 22.5f,
+        .code = "INFIDELITY",
+        .text = "Kept the affair hidden.",
+    });
+    hist.Append(secretPaternityChild.AsActorId(), PersonalHistoryEntry{
+        .kind = PersonalHistoryKind::ChildMilestone,
+        .secrecy = PersonalHistorySecrecy::SecretBeastblood,
+        .gameDay = 23.0f,
+        .relatedActor = secretPaternityChild.AsActorId(),
+        .code = "child_beastblood",
+    });
+    // Defense-in-depth: even a Public-tagged training milestone on the secret non-guardian bioFather must stay hidden
+    hist.Append(paramour, PersonalHistoryEntry{
+        .kind = PersonalHistoryKind::ChildMilestone,
+        .secrecy = PersonalHistorySecrecy::Public,
+        .gameDay = 23.0f,
+        .relatedActor = secretPaternityChild.AsActorId(),
+        .code = "sent_to_training",
+        .text = "College of Winterhold",
+    });
+
+    auto spatialSnap = std::make_shared<SpatialActorSnapshot>();
+    auto worldSnap = std::make_shared<MARAS::State::WorldStateSnapshot>(ws.Snapshot());
+
+    // Intrigue Mode hides secret affair intimacy, unannounced pregnancy, private memory, and secret bioFather child milestone
+    const auto vIntrigue = PerspectiveView::ForDashboard(worldSnap, spatialSnap, false);
+    const auto spouseIntrigue = vIntrigue.GetVisiblePersonalHistory(spouse);
+    MARAS_REQUIRE_EQ(spouseIntrigue.size(), std::size_t{ 1 });
+    MARAS_CHECK_EQ(spouseIntrigue[0].code, "gift");
+    MARAS_CHECK(vIntrigue.GetVisiblePersonalHistory(paramour).empty());
+    MARAS_CHECK(vIntrigue.GetVisiblePersonalHistory(secretPaternityChild.AsActorId()).empty());
+    MARAS_CHECK(vIntrigue.IsHiddenMarasMemoryContent(spouse, "Kept the affair hidden."));
+    MARAS_CHECK(!vIntrigue.IsHiddenMarasMemoryContent(spouse, "Unrelated public memory."));
+
+    // Omniscient (revealSecretsInUI = true) reveals all entries
+    const auto vReveal = PerspectiveView::ForDashboard(worldSnap, spatialSnap, true);
+    MARAS_CHECK_EQ(vReveal.GetVisiblePersonalHistory(spouse).size(), std::size_t{ 4 });
+    MARAS_CHECK_EQ(vReveal.GetVisiblePersonalHistory(paramour).size(), std::size_t{ 1 });
+    MARAS_CHECK_EQ(vReveal.GetVisiblePersonalHistory(secretPaternityChild.AsActorId()).size(), std::size_t{ 1 });
+    MARAS_CHECK(!vReveal.IsHiddenMarasMemoryContent(spouse, "Kept the affair hidden."));
+
+    // Once affair is confronted & pregnancy is announced & paternity discovered, Intrigue Mode dynamically reveals them
+    ws.affairs.Write().ExposeAndResolve(spouse, paramour, ActorId::Player(), AffairResolution::Confronted);
+    ws.lineage.Write().FindChildMutable(secretUnborn)->paternitySecret.discoveredByPartner = true;
+    ws.lineage.Write().FindChildMutable(secretPaternityChild)->paternitySecret.discovered = true;
+    worldSnap = std::make_shared<MARAS::State::WorldStateSnapshot>(ws.Snapshot());
+
+    const auto vAfter = PerspectiveView::ForDashboard(worldSnap, spatialSnap, false);
+    // gift + confronted ostim scene + announced pregnancy visible; PrivateSecret still hidden
+    MARAS_CHECK_EQ(vAfter.GetVisiblePersonalHistory(spouse).size(), std::size_t{ 3 });
+    MARAS_CHECK_EQ(vAfter.GetVisiblePersonalHistory(paramour).size(), std::size_t{ 1 });
+}
+
+MARAS_TEST(PerspectiveLens, WorldChronicleEventsDeduplicatesMajorEventsAndMasksSecrets) {
+    using namespace MARAS::State;
+    using namespace MARAS::Projection;
+    const ActorId spouse{ 0x00070010u };
+    const ActorId npcA{ 0x00070020u };
+    const ActorId npcB{ 0x00070030u };
+    const ActorId singleParent{ 0x00070040u };
+    const ChildId childA{ 0x00070100u };
+    const ChildId childB{ 0x00070101u };
+
+    WorldState ws{};
+    (void)ws.PromoteToMarried(ActorId::Player(), spouse, 1.0f);
+    (void)ws.PromoteToMarried(npcA, npcB, 1.0f);
+
+    ChildRecord cA{};
+    cA.childId = childA;
+    cA.name = "Lucia";
+    cA.stage = ChildStage::Child;
+    (void)cA.guardians.Assign(ActorId::Player(), spouse);
+    ws.lineage.Write().UpsertChild(cA);
+
+    ChildRecord cB{};
+    cB.childId = childB;
+    cB.name = "Sofie";
+    cB.stage = ChildStage::Child;
+    (void)cB.guardians.Assign(singleParent, ActorId{});
+    ws.lineage.Write().UpsertChild(cB);
+
+    auto& hist = ws.personalHistory.Write();
+
+    // 1. Custody shift (child canonical entry + guardian entries -> only 1 world event)
+    hist.Append(childA.AsActorId(), PersonalHistoryEntry{
+        .kind = PersonalHistoryKind::ChildMilestone, .gameDay = 5.0f,
+        .relatedActor = childA.AsActorId(), .code = "custody_transferred", .text = "Player & Spouse" });
+    hist.Append(spouse, PersonalHistoryEntry{
+        .kind = PersonalHistoryKind::ChildMilestone, .gameDay = 5.0f,
+        .relatedActor = childA.AsActorId(), .code = "custody_gained", .text = "marriage" });
+
+    // 2. Home moves (adult + child duplicated across guardians -> 1 adult + 1 child)
+    hist.Append(spouse, PersonalHistoryEntry{
+        .kind = PersonalHistoryKind::LifeEvent, .gameDay = 6.0f,
+        .code = "moved_home", .text = "Proudspire Manor" });
+    hist.Append(childA.AsActorId(), PersonalHistoryEntry{
+        .kind = PersonalHistoryKind::ChildMilestone, .gameDay = 6.0f,
+        .relatedActor = childA.AsActorId(), .code = "child_moved_home", .text = "Proudspire Manor" });
+    hist.Append(spouse, PersonalHistoryEntry{
+        .kind = PersonalHistoryKind::ChildMilestone, .gameDay = 6.0f,
+        .relatedActor = childA.AsActorId(), .code = "child_moved_home", .text = "Proudspire Manor" });
+
+    // 3. Open relationship (written to both partners -> deduplicated to 1)
+    hist.Append(ActorId::Player(), PersonalHistoryEntry{
+        .kind = PersonalHistoryKind::LifeEvent, .gameDay = 7.0f,
+        .relatedActor = spouse, .code = "open_rel_opened" });
+    hist.Append(spouse, PersonalHistoryEntry{
+        .kind = PersonalHistoryKind::LifeEvent, .gameDay = 7.0f,
+        .relatedActor = ActorId::Player(), .code = "open_rel_opened" });
+
+    // 4. Child growth & graduation (written to child + parent -> 1 each)
+    hist.Append(childA.AsActorId(), PersonalHistoryEntry{
+        .kind = PersonalHistoryKind::ChildMilestone, .gameDay = 8.0f,
+        .relatedActor = childA.AsActorId(), .code = "grew_child" });
+    hist.Append(spouse, PersonalHistoryEntry{
+        .kind = PersonalHistoryKind::ChildMilestone, .gameDay = 8.0f,
+        .relatedActor = childA.AsActorId(), .code = "grew_child" });
+    hist.Append(childA.AsActorId(), PersonalHistoryEntry{
+        .kind = PersonalHistoryKind::ChildMilestone, .gameDay = 9.0f,
+        .relatedActor = childA.AsActorId(), .code = "became_adult",
+        .text = "College of Winterhold", .secondaryText = "Mage" });
+    hist.Append(spouse, PersonalHistoryEntry{
+        .kind = PersonalHistoryKind::ChildMilestone, .gameDay = 9.0f,
+        .relatedActor = childA.AsActorId(), .code = "became_adult",
+        .text = "College of Winterhold", .secondaryText = "Mage" });
+
+    // 5. Public pregnancy loss (mother + partner -> merged into 1 couple event)
+    hist.Append(spouse, PersonalHistoryEntry{
+        .kind = PersonalHistoryKind::LifeEvent, .gameDay = 10.0f,
+        .code = "pregnancy_lost", .text = "miscarriage" });
+    hist.Append(ActorId::Player(), PersonalHistoryEntry{
+        .kind = PersonalHistoryKind::LifeEvent, .gameDay = 10.0f,
+        .relatedActor = spouse, .code = "pregnancy_lost", .text = "miscarriage" });
+
+    // 6. Secret pregnancy loss (PrivateSecret -> hidden in Intrigue Mode, shown in Omniscient)
+    hist.Append(npcA, PersonalHistoryEntry{
+        .kind = PersonalHistoryKind::LifeEvent, .secrecy = PersonalHistorySecrecy::PrivateSecret,
+        .gameDay = 11.0f, .code = "pregnancy_lost", .text = "miscarriage" });
+
+    // 7. Deaths: widowed suppresses parent_deceased for same deceased; single parent keeps parent_deceased; child_deceased deduped
+    hist.Append(npcB, PersonalHistoryEntry{
+        .kind = PersonalHistoryKind::LifeEvent, .gameDay = 12.0f,
+        .relatedActor = npcA, .code = "widowed", .text = "NpcA" });
+    hist.Append(childB.AsActorId(), PersonalHistoryEntry{
+        .kind = PersonalHistoryKind::ChildMilestone, .gameDay = 12.5f,
+        .relatedActor = singleParent, .code = "parent_deceased", .text = "SingleParent" });
+    hist.Append(childB.AsActorId(), PersonalHistoryEntry{
+        .kind = PersonalHistoryKind::ChildMilestone, .gameDay = 13.0f,
+        .relatedActor = childB.AsActorId(), .code = "child_deceased", .text = "Sofie" });
+    hist.Append(singleParent, PersonalHistoryEntry{
+        .kind = PersonalHistoryKind::ChildMilestone, .gameDay = 13.0f,
+        .relatedActor = childB.AsActorId(), .code = "child_deceased", .text = "Sofie" });
+
+    // 8. Granular non-major events must NOT appear in WorldChronicleEvents
+    hist.Append(spouse, PersonalHistoryEntry{
+        .kind = PersonalHistoryKind::AffectionChange, .gameDay = 14.0f, .delta = 5.0f, .code = "gift" });
+    hist.Append(spouse, PersonalHistoryEntry{
+        .kind = PersonalHistoryKind::IntimateScene, .gameDay = 14.0f, .relatedActor = ActorId::Player(), .code = "ostim" });
+    hist.Append(spouse, PersonalHistoryEntry{
+        .kind = PersonalHistoryKind::LifeEvent, .gameDay = 14.0f, .relatedActor = ActorId::Player(), .code = "proposal_declined" });
+
+    auto spatialSnap = std::make_shared<SpatialActorSnapshot>();
+    auto worldSnap = std::make_shared<MARAS::State::WorldStateSnapshot>(ws.Snapshot());
+
+    const auto intrigueEvents = PerspectiveView::ForDashboard(worldSnap, spatialSnap, false).GetVisibleWorldChronicleEvents();
+    // Expected 9 events: custody_transferred, moved_home, child_moved_home, open_rel_opened,
+    // grew_child, became_adult, public pregnancy_lost, widowed, parent_deceased, child_deceased -> 10 events!
+    MARAS_CHECK_EQ(intrigueEvents.size(), std::size_t{ 10 });
+
+    auto countCode = [&](const std::vector<WorldChronicleHistoryEvent>& evs, std::string_view code) {
+        std::size_t n = 0;
+        for (const auto& e : evs) {
+            if (e.code == code) ++n;
+        }
+        return n;
+    };
+    MARAS_CHECK_EQ(countCode(intrigueEvents, "custody_transferred"), std::size_t{ 1 });
+    MARAS_CHECK_EQ(countCode(intrigueEvents, "moved_home"), std::size_t{ 1 });
+    MARAS_CHECK_EQ(countCode(intrigueEvents, "child_moved_home"), std::size_t{ 1 });
+    MARAS_CHECK_EQ(countCode(intrigueEvents, "open_rel_opened"), std::size_t{ 1 });
+    MARAS_CHECK_EQ(countCode(intrigueEvents, "grew_child"), std::size_t{ 1 });
+    MARAS_CHECK_EQ(countCode(intrigueEvents, "became_adult"), std::size_t{ 1 });
+    MARAS_CHECK_EQ(countCode(intrigueEvents, "pregnancy_lost"), std::size_t{ 1 });
+    MARAS_CHECK_EQ(countCode(intrigueEvents, "widowed"), std::size_t{ 1 });
+    MARAS_CHECK_EQ(countCode(intrigueEvents, "parent_deceased"), std::size_t{ 1 });
+    MARAS_CHECK_EQ(countCode(intrigueEvents, "child_deceased"), std::size_t{ 1 });
+
+    // Merged pregnancy_lost carries mother as subject and Player as relatedActor
+    for (const auto& e : intrigueEvents) {
+        if (e.code == "pregnancy_lost") {
+            MARAS_CHECK_EQ(e.subject, spouse);
+            MARAS_CHECK_EQ(e.relatedActor, ActorId::Player());
+            MARAS_CHECK(e.involvesPlayer);
+        }
+    }
+
+    // Omniscient reveals the secret pregnancy_lost as well (11 events total)
+    const auto revealEvents = PerspectiveView::ForDashboard(worldSnap, spatialSnap, true).GetVisibleWorldChronicleEvents();
+    MARAS_CHECK_EQ(revealEvents.size(), std::size_t{ 11 });
+    MARAS_CHECK_EQ(countCode(revealEvents, "pregnancy_lost"), std::size_t{ 2 });
+}

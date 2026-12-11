@@ -15,6 +15,7 @@
 #include "maras/bridge_ui/HouseholdBuffsJsonBuilder.h"
 #include "maras/bridge_ui/LocaleJsonBuilder.h"
 #include "maras/bridge_ui/ModalManager.h"
+#include "maras/bridge_ui/PersonalHistoryJsonBuilder.h"
 #include "maras/bridge_ui/PropertyJsonBuilder.h"
 #include "maras/bridge_ui/SanityEngineProbe.h"
 #include "maras/bridge_ui/UIManager.h"
@@ -699,6 +700,10 @@ namespace MARAS::Bridge::Ui {
             SendAllSkyrimNPCs();
         } else if (type == "fetchNPCDetail") {
             SendNPCDetail(StringToFormID(GetJsonString(payload, "formId")));
+        } else if (type == "fetchNPCHistory") {
+            const RE::FormID id = StringToFormID(GetJsonString(payload, "formId"));
+            const bool includeSn = GetJsonBool(payload, "includeSkyrimNetMemories", false);
+            SendNPCHistory(id, includeSn);
         } else if (type == "fetchMatchmakingData") {
             SendMatchmakingData();
         } else if (type == "closeUi") {
@@ -967,6 +972,25 @@ namespace MARAS::Bridge::Ui {
         UIManager::GetSingleton().SendToUI(
             "receiveNPCDetail",
             DumpJsonSafe(BuildNPCDetailJson(npcFormID, view)));
+    }
+
+    void UIDataBridge::SendNPCHistory(RE::FormID npcFormID, bool includeSkyrimNetMemories) {
+        if (npcFormID == 0 || !UIManager::GetSingleton().IsDashboardOpen()) {
+            return;
+        }
+        DispatchBridgeMainThread("UIDataBridge::SendNPCHistory", [this, npcFormID, includeSkyrimNetMemories]() {
+            SendNPCHistoryOnMainThread(npcFormID, includeSkyrimNetMemories);
+        });
+    }
+
+    void UIDataBridge::SendNPCHistoryOnMainThread(RE::FormID npcFormID, bool includeSkyrimNetMemories) {
+        if (!IsDashboardReadyAndOpen() || npcFormID == 0) {
+            return;
+        }
+        const auto view = MakeDashboardView();
+        UIManager::GetSingleton().SendToUI(
+            "receiveMARASNpcHistory",
+            DumpJsonSafe(BuildPersonalHistoryJson(npcFormID, view, includeSkyrimNetMemories)));
     }
 
     void UIDataBridge::SendMatchmakingData() {
@@ -1357,6 +1381,7 @@ namespace MARAS::Bridge::Ui {
             cheatingArray.push_back(std::move(cObj));
         }
         data["cheatingRecords"] = std::move(cheatingArray);
+        data["chronicleEvents"] = BuildWorldChronicleHistoryJson(view);
 
         const double decayMult = RoundFloat(relUses.GetAffectionDecayMultiplier());
         nlohmann::json affArray = nlohmann::json::array();
@@ -2265,7 +2290,10 @@ namespace MARAS::Bridge::Ui {
             return;
         }
         auto& relUses = MARAS::App::RelationshipUseCases::GetSingleton();
-        relUses.SetPermanentAffection(id, value);
+        relUses.SetPermanentAffection(id, value, /*sendEvent=*/true, "manual_ui");
+        if (lastRequestedDetailNpcID_.load(std::memory_order_relaxed) == id) {
+            SendNPCHistory(id, false);
+        }
         if (relUses.GetRelationshipStatus(id, MARAS::Foundation::kPlayerRefRawId) ==
             MARAS::Foundation::RelationshipStatus::Married) {
             SendHouseholdBuffs();

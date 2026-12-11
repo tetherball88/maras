@@ -5,6 +5,7 @@ import {
   NPCProfile,
   RelationshipPair,
   RelationshipStatus,
+  WorldChronicleEventPayload,
 } from '../../types'
 import { PLAYER_FORM_ID } from '../../data/mockData'
 import { areSameFormId } from '../../utils/statusAvailability'
@@ -12,8 +13,21 @@ import { isActorChild } from '../../utils/childUtils'
 import { formatGameDay } from '../../utils/dateUtils'
 import { getStatusLabel } from '../shared/StatusBadge'
 
-export type ChronicleCategory = 'union' | 'romance' | 'family' | 'affair' | 'ended'
-export type ChronicleEventKind = 'status' | 'birth' | 'adoption' | 'expecting' | 'training' | 'affair'
+export type ChronicleCategory = 'union' | 'romance' | 'family' | 'affair' | 'ended' | 'loss'
+export type ChronicleEventKind =
+  | 'status'
+  | 'birth'
+  | 'adoption'
+  | 'expecting'
+  | 'training'
+  | 'affair'
+  | 'custody'
+  | 'move'
+  | 'open_rel'
+  | 'death'
+  | 'pregnancy_lost'
+  | 'growth'
+  | 'graduation'
 
 export interface ChronicleActorRef {
   id?: string
@@ -26,11 +40,14 @@ export interface ChronicleEvent {
   category: ChronicleCategory
   timestamp: number
   orderIndex: number
+  seqId?: number
   involvesPlayer: boolean
   templateKey: string
   actorTokens: Record<string, ChronicleActorRef>
   textTokens?: Record<string, string>
   searchText: string
+  code?: string
+  isSecret?: boolean
   status?: RelationshipStatus
   fromStatus?: RelationshipStatus
   affairIsSecret?: boolean
@@ -107,10 +124,11 @@ export function buildChronicleEvents(params: {
   relationships: RelationshipPair[]
   children: Map<string, ChildRecord>
   cheatingRecords: CheatingRecord[]
+  chronicleHistory?: WorldChronicleEventPayload[]
   npcProfiles: Map<string, NPCProfile>
   t: TranslateFn
 }): ChronicleEvent[] {
-  const { relationships, children, cheatingRecords, npcProfiles, t } = params
+  const { relationships, children, cheatingRecords, chronicleHistory, npcProfiles, t } = params
   const events: ChronicleEvent[] = []
   let seq = 0
 
@@ -398,16 +416,202 @@ export function buildChronicleEvents(params: {
     })
   })
 
-  // Sort newest first; undated (0) at bottom before historical (-1)
+  // 4. World-level major life & family history events (projected & deduplicated by C++ PerspectiveView)
+  if (chronicleHistory && chronicleHistory.length > 0) {
+    chronicleHistory.forEach((item) => {
+      const code = (item.code || '').toLowerCase()
+      const ts = item.gameDay ?? 0
+      const subjectRef = resolveActorRef(item.subjectId, item.subjectName, npcProfiles, t)
+      const relatedRef = resolveActorRef(
+        item.relatedActorId,
+        item.relatedActorName || item.text || undefined,
+        npcProfiles,
+        t,
+      )
+
+      let kind: ChronicleEventKind | null = null
+      let category: ChronicleCategory = 'family'
+      let templateKey = ''
+      let actorTokens: Record<string, ChronicleActorRef> = {}
+      let textTokens: Record<string, string> | undefined
+      let searchExtra = ''
+
+      switch (code) {
+        case 'custody_transferred': {
+          if (!subjectRef) return
+          kind = 'custody'
+          category = 'family'
+          actorTokens = { child: subjectRef }
+          if (item.text) {
+            templateKey = 'overview.fullActivity.entryCustodyTransferred'
+            textTokens = { guardians: item.text }
+          } else {
+            templateKey = 'overview.fullActivity.entryCustodyChanged'
+          }
+          searchExtra = `${item.text || ''} ${t('overview.fullActivity.badgeCustody')}`
+          break
+        }
+        case 'child_orphaned': {
+          if (!subjectRef) return
+          kind = 'custody'
+          category = 'family'
+          templateKey = 'overview.fullActivity.entryChildOrphaned'
+          actorTokens = { child: subjectRef }
+          searchExtra = t('overview.fullActivity.badgeCustody')
+          break
+        }
+        case 'moved_home':
+        case 'child_moved_home': {
+          if (!subjectRef) return
+          const home = item.text || t('npcDetail.history.familyHomeFallback')
+          kind = 'move'
+          category = 'family'
+          templateKey = 'overview.fullActivity.entryMovedHome'
+          actorTokens = { actor: subjectRef }
+          textTokens = { home }
+          searchExtra = `${home} ${t('overview.fullActivity.badgeMovedHome')}`
+          break
+        }
+        case 'open_rel_opened':
+        case 'open_rel_closed': {
+          if (!subjectRef || !relatedRef) return
+          kind = 'open_rel'
+          category = 'romance'
+          templateKey =
+            code === 'open_rel_opened'
+              ? 'overview.fullActivity.entryOpenRelOpened'
+              : 'overview.fullActivity.entryOpenRelClosed'
+          actorTokens = { actorA: subjectRef, actorB: relatedRef }
+          searchExtra =
+            code === 'open_rel_opened'
+              ? t('overview.fullActivity.badgeOpenRelOpened')
+              : t('overview.fullActivity.badgeOpenRelClosed')
+          break
+        }
+        case 'widowed':
+        case 'partner_deceased': {
+          if (!subjectRef || !relatedRef) return
+          kind = 'death'
+          category = 'loss'
+          templateKey =
+            code === 'widowed'
+              ? 'overview.fullActivity.entryWidowed'
+              : 'overview.fullActivity.entryPartnerDeceased'
+          actorTokens = { actor: subjectRef, deceased: relatedRef }
+          searchExtra =
+            code === 'widowed'
+              ? t('overview.fullActivity.badgeWidowed')
+              : t('overview.fullActivity.badgeDeceased')
+          break
+        }
+        case 'child_deceased': {
+          const childRef =
+            subjectRef || (item.text ? { name: item.text } : null)
+          if (!childRef) return
+          kind = 'death'
+          category = 'loss'
+          templateKey = 'overview.fullActivity.entryChildDeceased'
+          actorTokens = { child: childRef }
+          searchExtra = t('overview.fullActivity.badgeDeceased')
+          break
+        }
+        case 'parent_deceased': {
+          const deceasedRef =
+            subjectRef || (item.text ? { name: item.text } : null)
+          if (!deceasedRef) return
+          kind = 'death'
+          category = 'loss'
+          templateKey = 'overview.fullActivity.entryParentDeceased'
+          actorTokens = { deceased: deceasedRef }
+          searchExtra = t('overview.fullActivity.badgeDeceased')
+          break
+        }
+        case 'pregnancy_lost': {
+          if (!subjectRef) return
+          kind = 'pregnancy_lost'
+          category = 'loss'
+          if (relatedRef && item.relatedActorId) {
+            templateKey = 'overview.fullActivity.entryPregnancyLostPair'
+            actorTokens = { mother: subjectRef, partner: relatedRef }
+          } else {
+            templateKey = 'overview.fullActivity.entryPregnancyLostSingle'
+            actorTokens = { mother: subjectRef }
+          }
+          searchExtra = t('overview.fullActivity.badgePregnancyLost')
+          break
+        }
+        case 'grew_child': {
+          if (!subjectRef) return
+          kind = 'growth'
+          category = 'family'
+          templateKey = 'overview.fullActivity.entryChildGrewUp'
+          actorTokens = { child: subjectRef }
+          searchExtra = t('overview.fullActivity.badgeChildGrew')
+          break
+        }
+        case 'became_adult': {
+          if (!subjectRef) return
+          const location = item.text || t('household.children.defaultAcademy')
+          const className = item.secondaryText || ''
+          kind = 'graduation'
+          category = 'family'
+          actorTokens = { child: subjectRef }
+          if (className) {
+            templateKey = 'overview.fullActivity.entryChildGraduatedClass'
+            textTokens = { location, className }
+          } else {
+            templateKey = 'overview.fullActivity.entryChildGraduated'
+            textTokens = { location }
+          }
+          searchExtra = `${location} ${className} ${t('overview.fullActivity.badgeGraduated')}`
+          break
+        }
+        default:
+          return
+      }
+
+      const actorSearch = Object.values(actorTokens)
+        .map((r) => r.name)
+        .join(' ')
+      events.push({
+        id: `hist-${item.seqId}-${code}-${item.subjectId || 'x'}`,
+        kind,
+        category,
+        timestamp: ts,
+        orderIndex: seq++,
+        seqId: item.seqId,
+        involvesPlayer: Boolean(item.involvesPlayer),
+        templateKey,
+        actorTokens,
+        textTokens,
+        searchText: `${actorSearch} ${searchExtra}`.toLowerCase(),
+        code,
+        isSecret: Boolean(item.isSecret),
+      })
+    })
+  }
+
+  // Sort newest first; undated (0) at bottom before historical (-1).
+  // Same-tick tie-breaker orders causal consequences (custody/moves) above their trigger (marriage/divorce/death).
   const sortRank = (ts: number) => {
     if (Number.isNaN(ts)) return -2000000
     if (ts < 0) return -1000000 + ts
     return ts
   }
+  const causalRank = (ev: ChronicleEvent) => {
+    if (ev.kind === 'custody' || ev.kind === 'move') return 2
+    if (ev.kind === 'status' || ev.kind === 'death') return 1
+    return 1
+  }
 
   events.sort((a, b) => {
     const diff = sortRank(b.timestamp) - sortRank(a.timestamp)
     if (Math.abs(diff) > 0.0001) return diff
+    const cDiff = causalRank(b) - causalRank(a)
+    if (cDiff !== 0) return cDiff
+    if (a.seqId !== undefined && b.seqId !== undefined && a.seqId !== b.seqId) {
+      return b.seqId - a.seqId
+    }
     return b.orderIndex - a.orderIndex
   })
 

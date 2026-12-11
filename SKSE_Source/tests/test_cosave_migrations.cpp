@@ -2555,4 +2555,158 @@ namespace MARAS::Tests {
         MARAS_CHECK(rollbackState.household->FindHouse(remappedHouse) == nullptr);
     }
 
+    MARAS_TEST(CoSaveMigrations, HIS1PersonalHistoryRoundTripOmissionCapRemapAndRollback) {
+        auto findAfctPayload = [](const std::vector<CoSaveRecordChunk>& recs) -> std::vector<std::uint8_t> {
+            for (const auto& r : recs) {
+                if (r.type == CoSaveConstants::kChunkAFCT) {
+                    return r.payload;
+                }
+            }
+            return {};
+        };
+        auto payloadContainsTag = [](const std::vector<std::uint8_t>& bytes, std::uint32_t tag) -> bool {
+            std::array<std::uint8_t, sizeof(std::uint32_t)> needle{};
+            std::memcpy(needle.data(), &tag, sizeof(tag));
+            return std::search(bytes.begin(), bytes.end(), needle.begin(), needle.end()) != bytes.end();
+        };
+
+        // 1. Omission when empty
+        {
+            WorldState emptyWs{};
+            emptyWs.affection.Write().SetPermanent(ActorId{ 0x0001A69Au }, 65);
+            InMemoryCoSaveWriter w{};
+            MARAS_REQUIRE(SaveWorldState(emptyWs, w));
+            const auto afct = findAfctPayload(w.Records());
+            MARAS_REQUIRE(!afct.empty());
+            MARAS_CHECK(!payloadContainsTag(afct, CoSaveConstants::kExtPersonalHistoryHIS1));
+        }
+
+        // 2. Ring-buffer cap (50), RemapActorId, round-trip with FormID remap + synthetic child + orphan 0xFF pruning
+        const ActorId savedNpc{ 0x02003010u };
+        const ActorId remappedNpc{ 0x05003010u };
+        const ActorId synthChild{ 0xFF700123u };
+        const ActorId promotedChild{ 0x02003099u };
+        const ActorId remappedChild{ 0x05003099u };
+        const ActorId orphanedDyn{ 0xFF804444u };
+
+        WorldState src{};
+        src.affection.Write().SetPermanent(savedNpc, 82);
+        auto& hist = src.personalHistory.Write();
+        for (int i = 0; i < 55; ++i) {
+            hist.Append(savedNpc, PersonalHistoryEntry{
+                .kind = PersonalHistoryKind::AffectionChange,
+                .secrecy = PersonalHistorySecrecy::Public,
+                .gameDay = static_cast<float>(i + 1),
+                .delta = 2.5f,
+                .resultingScore = static_cast<std::int16_t>(50 + (i % 40)),
+                .code = "gift",
+            });
+        }
+        MARAS_CHECK_EQ(hist.FindForActor(savedNpc)->size(), PersonalHistoryTable::kMaxEntriesPerActor);
+        MARAS_CHECK_EQ(hist.FindForActor(savedNpc)->front().gameDay, 6.0f);
+
+        hist.Append(synthChild, PersonalHistoryEntry{
+            .kind = PersonalHistoryKind::ChildMilestone,
+            .secrecy = PersonalHistorySecrecy::Public,
+            .gameDay = 60.0f,
+            .relatedActor = synthChild,
+            .code = "sent_to_training",
+            .text = "College of Winterhold",
+            .secondaryText = "Battle Mage",
+        });
+        hist.Append(savedNpc, PersonalHistoryEntry{
+            .kind = PersonalHistoryKind::ChildMilestone,
+            .secrecy = PersonalHistorySecrecy::Public,
+            .gameDay = 60.0f,
+            .relatedActor = synthChild,
+            .code = "sent_to_training",
+            .text = "College of Winterhold",
+            .secondaryText = "Battle Mage",
+        });
+        hist.Append(savedNpc, PersonalHistoryEntry{
+            .kind = PersonalHistoryKind::IntimateScene,
+            .secrecy = PersonalHistorySecrecy::SecretAffair,
+            .gameDay = 61.5f,
+            .relatedActor = ActorId::Player(),
+            .code = "ostim",
+            .text = "Breezehome",
+        });
+        hist.Append(savedNpc, PersonalHistoryEntry{
+            .kind = PersonalHistoryKind::LifeEvent,
+            .secrecy = PersonalHistorySecrecy::Public,
+            .gameDay = 62.0f,
+            .relatedActor = ActorId::Player(),
+            .code = "hierarchy_promoted",
+            .text = "1st",
+        });
+        hist.Append(orphanedDyn, PersonalHistoryEntry{
+            .kind = PersonalHistoryKind::MarasMemory,
+            .secrecy = PersonalHistorySecrecy::Public,
+            .gameDay = 12.0f,
+            .code = "RELATIONSHIP",
+            .text = "Orphaned dynamic entry",
+        });
+
+        hist.RemapActorId(synthChild, promotedChild);
+        MARAS_CHECK(!hist.HasActor(synthChild));
+        MARAS_REQUIRE(hist.HasActor(promotedChild));
+        MARAS_CHECK_EQ(hist.FindForActor(savedNpc)->at(hist.FindForActor(savedNpc)->size() - 3).relatedActor, promotedChild);
+
+        MockFormIdResolver resolver{};
+        resolver.remapTable[savedNpc.raw()] = remappedNpc.raw();
+        resolver.remapTable[promotedChild.raw()] = remappedChild.raw();
+        resolver.missingDynamicRefs.insert(RefId{ orphanedDyn.raw() });
+
+        InMemoryCoSaveWriter writer{};
+        MARAS_REQUIRE(SaveWorldState(src, writer));
+        MARAS_CHECK(payloadContainsTag(findAfctPayload(writer.Records()), CoSaveConstants::kExtPersonalHistoryHIS1));
+
+        WorldState loaded{};
+        InMemoryCoSaveReader reader(writer.Records());
+        const CoSaveLoadReport rep = LoadWorldState(loaded, reader, resolver);
+        MARAS_REQUIRE(rep.allChunksSucceeded);
+
+        MARAS_CHECK(!loaded.personalHistory->HasActor(orphanedDyn));
+        MARAS_REQUIRE(loaded.personalHistory->HasActor(remappedNpc));
+        MARAS_REQUIRE(loaded.personalHistory->HasActor(remappedChild));
+        const auto* npcEntries = loaded.personalHistory->FindForActor(remappedNpc);
+        MARAS_REQUIRE(npcEntries != nullptr);
+        MARAS_CHECK_EQ(npcEntries->size(), PersonalHistoryTable::kMaxEntriesPerActor);
+        MARAS_CHECK_EQ(npcEntries->back().kind, PersonalHistoryKind::LifeEvent);
+        MARAS_CHECK_EQ(npcEntries->back().code, "hierarchy_promoted");
+        MARAS_CHECK_EQ(npcEntries->back().text, "1st");
+        const auto& prevIntimate = npcEntries->at(npcEntries->size() - 2);
+        MARAS_CHECK_EQ(prevIntimate.kind, PersonalHistoryKind::IntimateScene);
+        MARAS_CHECK_EQ(prevIntimate.secrecy, PersonalHistorySecrecy::SecretAffair);
+        MARAS_CHECK_EQ(prevIntimate.relatedActor, ActorId::Player());
+        MARAS_CHECK_EQ(prevIntimate.code, "ostim");
+        MARAS_CHECK_EQ(prevIntimate.text, "Breezehome");
+        MARAS_CHECK_EQ(npcEntries->at(npcEntries->size() - 3).relatedActor, remappedChild);
+
+        // 3. Truncated 'HIS1' rolls back 'AFCT' atomically without corrupting prior sentinel state
+        for (auto& chunk : writer.MutableRecords()) {
+            if (chunk.type == CoSaveConstants::kChunkAFCT) {
+                MARAS_REQUIRE(chunk.payload.size() > 4u);
+                chunk.payload.resize(chunk.payload.size() - 4u);
+                break;
+            }
+        }
+        WorldState rollback{};
+        const ActorId sentinel{ 0x0001A69Au };
+        rollback.affection.Write().SetPermanent(sentinel, 77);
+        rollback.personalHistory.Write().Append(sentinel, PersonalHistoryEntry{
+            .kind = PersonalHistoryKind::AffectionChange,
+            .gameDay = 5.0f,
+            .delta = 3.0f,
+            .code = "gift",
+        });
+        InMemoryCoSaveReader badReader(writer.Records());
+        const CoSaveLoadReport badRep = LoadWorldState(rollback, badReader, resolver);
+        MARAS_CHECK(!badRep.allChunksSucceeded);
+        MARAS_CHECK_EQ(badRep.failedChunkCount, 1u);
+        MARAS_CHECK_EQ(rollback.affection->GetPermanent(sentinel), 77);
+        MARAS_CHECK(rollback.personalHistory->HasActor(sentinel));
+        MARAS_CHECK(!rollback.personalHistory->HasActor(remappedNpc));
+    }
+
 }  // namespace MARAS::Tests

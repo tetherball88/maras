@@ -4,6 +4,7 @@
 #include "maras/foundation/StrongIds.h"
 #include "maras/state/DomainTypes.h"
 #include "maras/state/PerTableSnapshot.h"
+#include "maras/state/PersonalHistoryTable.h"
 #include "maras/state/WorldTables.h"
 
 #include <cstdint>
@@ -110,6 +111,7 @@ namespace MARAS::State {
         std::shared_ptr<const DeceasedTable> deceased;
         std::shared_ptr<const CooldownTable> cooldowns;
         std::shared_ptr<const SettingsData> settings;
+        std::shared_ptr<const PersonalHistoryTable> personalHistory;
     };
 
     /**
@@ -130,6 +132,7 @@ namespace MARAS::State {
         CowTable<DeceasedTable> deceased{};
         CowTable<CooldownTable> cooldowns{};
         CowTable<SettingsData> settings{};
+        CowTable<PersonalHistoryTable> personalHistory{};
 
         // Complete structural reset on SKSE Revert / New Game
         void Revert() { *this = WorldState{}; }

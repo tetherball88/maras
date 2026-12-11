@@ -6,6 +6,7 @@
 #include "maras/app/ChildSkyrimNetSuccession.h"
 #include "maras/app/HouseholdUseCases.h"
 #include "maras/app/PaternityWorkflowCoordinator.h"
+#include "maras/app/PersonalHistoryRecorder.h"
 #include "maras/app/RelationshipUseCases.h"
 #include "maras/domain/household/ChildForcegreetRules.h"
 #include "maras/domain/household/DeceasedQueries.h"
@@ -828,7 +829,8 @@ namespace MARAS::App {
             SendChildEvent(
                 "guardians_changed", childID,
                 rec.guardians.slotA.raw(), rec.guardians.slotB.raw(),
-                guardianDiff.PrimaryRemoved().raw(), "custody_updated");
+                guardianDiff.PrimaryRemoved().raw(), "custody_updated",
+                oldGuardianA, oldGuardianB, true);
         }
 
         if (sendEvent) {
@@ -908,7 +910,9 @@ namespace MARAS::App {
             const Domain::Lineage::ChildGuardianMutationOutcome& outcome,
             const std::string& eventType,
             RE::FormID otherID,
-            const std::string& reason) {
+            const std::string& reason,
+            RE::FormID prevGuardianAID,
+            RE::FormID prevGuardianBID) {
             const RE::FormID gA = updatedRec.guardians.slotA.raw();
             const RE::FormID gB = updatedRec.guardians.slotB.raw();
             self.SyncChildHouseholdState(childID, gA, gB);
@@ -930,7 +934,9 @@ namespace MARAS::App {
             }
             Engine::NotifyTrackedActorSetShrank();
 
-            self.SendChildEvent(eventType, childID, gA, gB, otherID, reason);
+            self.SendChildEvent(
+                eventType, childID, gA, gB, otherID, reason,
+                prevGuardianAID, prevGuardianBID, true);
 
             GetUiBridgeGateway().OnChildUpdated(updatedRec);
             GetUiBridgeGateway().SendOverviewData();
@@ -978,6 +984,14 @@ namespace MARAS::App {
         }
 
         const auto preSnap = State::WorldStore::GetSingleton().Snapshot();
+        RE::FormID preGuardianA = 0;
+        RE::FormID preGuardianB = 0;
+        if (preSnap && preSnap->lineage) {
+            if (const auto* preRec = preSnap->lineage->FindChild(State::ChildId{ childID })) {
+                preGuardianA = preRec->guardians.slotA.raw();
+                preGuardianB = preRec->guardians.slotB.raw();
+            }
+        }
         auto meta = CaptureWorldActorMetadata(preSnap, { guardianID });
 
         Domain::Lineage::ChildGuardianMutationOutcome outcome{};
@@ -997,7 +1011,8 @@ namespace MARAS::App {
         }
 
         const std::string tag = isAdd ? "guardian_added" : "guardian_removed";
-        FinalizeGuardianMutation(*this, childID, *updatedRec, outcome, tag, guardianID, tag);
+        FinalizeGuardianMutation(
+            *this, childID, *updatedRec, outcome, tag, guardianID, tag, preGuardianA, preGuardianB);
         return true;
     }
 
@@ -1013,6 +1028,14 @@ namespace MARAS::App {
         }
 
         const auto preSnap = State::WorldStore::GetSingleton().Snapshot();
+        RE::FormID preGuardianA = 0;
+        RE::FormID preGuardianB = 0;
+        if (preSnap && preSnap->lineage) {
+            if (const auto* preRec = preSnap->lineage->FindChild(State::ChildId{ childID })) {
+                preGuardianA = preRec->guardians.slotA.raw();
+                preGuardianB = preRec->guardians.slotB.raw();
+            }
+        }
         auto meta = CaptureWorldActorMetadata(preSnap, { guardianAID, guardianBID });
 
         Domain::Lineage::ChildGuardianMutationOutcome outcome{};
@@ -1036,7 +1059,8 @@ namespace MARAS::App {
         }
 
         FinalizeGuardianMutation(
-            *this, childID, *updatedRec, outcome, "guardians_changed", 0, "custody_updated");
+            *this, childID, *updatedRec, outcome, "guardians_changed", 0, "custody_updated",
+            preGuardianA, preGuardianB);
         return true;
     }
 
@@ -1503,7 +1527,8 @@ namespace MARAS::App {
                 SendChildEvent(
                     "guardians_changed", cID,
                     postRec->guardians.slotA.raw(), postRec->guardians.slotB.raw(),
-                    gDiff.PrimaryRemoved().raw(), "marriage");
+                    gDiff.PrimaryRemoved().raw(), "marriage",
+                    preRec.guardians.slotA.raw(), preRec.guardians.slotB.raw(), true);
             }
 
             GetUiBridgeGateway().OnChildUpdated(*postRec);
@@ -1580,7 +1605,8 @@ namespace MARAS::App {
                 SendChildEvent(
                     "guardians_changed", cID,
                     postRec->guardians.slotA.raw(), postRec->guardians.slotB.raw(),
-                    removedOther, "divorce");
+                    removedOther, "divorce",
+                    preRec.guardians.slotA.raw(), preRec.guardians.slotB.raw(), true);
             }
 
             if (secretBecameDiscovered) {
@@ -1762,7 +1788,8 @@ namespace MARAS::App {
                     SendChildEvent(
                         "inherited", cID,
                         postRec->guardians.slotA.raw(), postRec->guardians.slotB.raw(),
-                        deceasedID, "spouse_death");
+                        deceasedID, "spouse_death",
+                        preRec.guardians.slotA.raw(), preRec.guardians.slotB.raw(), true);
                     GetUiBridgeGateway().OnChildUpdated(*postRec);
                 } else {
                     UpdateChildBothParentsFaction(cID);
@@ -1771,7 +1798,8 @@ namespace MARAS::App {
                     SendChildEvent(
                         "inherited", cID,
                         postRec->guardians.slotA.raw(), postRec->guardians.slotB.raw(),
-                        deceasedID, "spouse_death");
+                        deceasedID, "spouse_death",
+                        preRec.guardians.slotA.raw(), preRec.guardians.slotB.raw(), true);
                     GetUiBridgeGateway().OnChildUpdated(*postRec);
                 }
             } else if (survivingParent != 0) {
@@ -1782,7 +1810,8 @@ namespace MARAS::App {
                 SendChildEvent(
                     "inherited", cID,
                     postRec->guardians.slotA.raw(), postRec->guardians.slotB.raw(),
-                    deceasedID, "parent_death");
+                    deceasedID, "parent_death",
+                    preRec.guardians.slotA.raw(), preRec.guardians.slotB.raw(), true);
                 GetUiBridgeGateway().OnChildUpdated(*postRec);
             } else {
                 State::ChildRecord postEntry = *postRec;
@@ -1794,7 +1823,9 @@ namespace MARAS::App {
                 }
                 UpdateChildBothParentsFaction(cID);
                 SyncChildHouseholdState(cID, 0, 0);
-                SendChildEvent("inherited", cID, 0, 0, deceasedID, "parent_death");
+                SendChildEvent(
+                    "inherited", cID, 0, 0, deceasedID, "parent_death",
+                    preRec.guardians.slotA.raw(), preRec.guardians.slotB.raw(), true);
                 GetUiBridgeGateway().OnChildUpdated(postEntry);
             }
         }
@@ -1905,7 +1936,10 @@ namespace MARAS::App {
         RE::FormID guardianAID,
         RE::FormID guardianBID,
         RE::FormID otherID,
-        const std::string& reason) {
+        const std::string& reason,
+        RE::FormID prevGuardianAID,
+        RE::FormID prevGuardianBID,
+        bool hasPrevGuardians) {
         nlohmann::json payload;
         payload["event"] = eventType;
         payload["eventType"] = eventType;
@@ -1940,6 +1974,21 @@ namespace MARAS::App {
             (!IsSyntheticId(childID) && RE::TESForm::LookupByID(childID) != nullptr) ? childID : 0;
         EmitModCallbackEvent("maras_child_event", jsonStr, 0.0f, senderID);
         MARAS_LOG_INFO("Sent maras_child_event: {}", jsonStr);
+        if (eventType == "guardians_changed" || eventType == "custody_divorce" ||
+            eventType == "inherited" || eventType == "guardian_added" || eventType == "guardian_removed") {
+            PersonalHistoryRecorder::RecordChildCustodyChange(
+                childID, guardianAID, guardianBID, otherID, eventType, reason,
+                prevGuardianAID, prevGuardianBID, hasPrevGuardians);
+        } else {
+            std::string secondaryDetail{};
+            if (eventType == "sent_to_training" || eventType == "became_adult") {
+                if (const auto childSnap = GetChildEntry(childID); childSnap.has_value()) {
+                    secondaryDetail = std::string(GetTrainingClassName(childSnap->trainingClassIndex));
+                }
+            }
+            PersonalHistoryRecorder::RecordChildMilestone(
+                childID, eventType, reason, secondaryDetail, otherID);
+        }
         if (GetSkyrimNetGateway().IsAvailable()) {
             if (eventType == "adopted") {
                 GetSkyrimNetGateway().EmitChildAdopted(childID, guardianAID, guardianBID);
@@ -2424,6 +2473,10 @@ namespace MARAS::App {
                 PackageReconciler::GetSingleton().RegisterPetCritter(petActorOrBaseID);
                 FactionReconciler::GetSingleton().ReconcileActor(petActorOrBaseID);
             }
+            if (petActorOrBaseID != 0 && petActorOrBaseID != oldPetId) {
+                PersonalHistoryRecorder::RecordChildMilestone(
+                    childID, "child_adopted_pet", ActorSvc::GetName(petActorOrBaseID));
+            }
         }
         return ok;
     }
@@ -2504,6 +2557,10 @@ namespace MARAS::App {
             if (critterFormID != 0 && !IsSyntheticId(critterFormID)) {
                 PackageReconciler::GetSingleton().RegisterPetCritter(critterFormID);
                 FactionReconciler::GetSingleton().ReconcileActor(critterFormID);
+            }
+            if (critterFormID != 0 && critterFormID != oldCritterId) {
+                PersonalHistoryRecorder::RecordChildMilestone(
+                    childID, "child_adopted_critter", ActorSvc::GetName(critterFormID));
             }
         }
         return ok;
@@ -3241,6 +3298,7 @@ namespace MARAS::App {
                 UpdateSpouseChildrenFaction(rec.guardians.slotB.raw());
             }
             GetUiBridgeGateway().OnChildRemoved(childID);
+            PersonalHistoryRecorder::RemapActorId(childID, targetChildID);
             GetUiBridgeGateway().OnChildPromoted(childID, targetChildID);
             GetUiBridgeGateway().OnChildUpdated(rec);
             GetUiBridgeGateway().SendOverviewData();
@@ -3366,8 +3424,10 @@ namespace MARAS::App {
             return false;
         }
         std::optional<State::ChildRecord> updatedRec;
+        bool newlyGainedBeastblood = false;
         State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) {
             if (auto* rec = ws.lineage.Write().FindChildMutable(State::ChildId{ childID })) {
+                newlyGainedBeastblood = hasBeastblood && !rec->hasBeastblood;
                 rec->hasBeastblood = hasBeastblood;
                 rec->beastbloodEvaluated = true;
                 updatedRec = *rec;
@@ -3375,6 +3435,10 @@ namespace MARAS::App {
         });
         if (!updatedRec.has_value()) {
             return false;
+        }
+        if (newlyGainedBeastblood) {
+            PersonalHistoryRecorder::RecordChildMilestone(
+                childID, "child_beastblood", {}, {}, 0, State::PersonalHistorySecrecy::SecretBeastblood);
         }
         if (!IsSyntheticId(childID)) {
             FactionReconciler::GetSingleton().ReconcileActor(childID);
@@ -3389,14 +3453,19 @@ namespace MARAS::App {
             return false;
         }
         std::optional<State::ChildRecord> updatedRec;
+        bool blessingChanged = false;
         State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) {
             if (auto* rec = ws.lineage.Write().FindChildMutable(State::ChildId{ childID })) {
+                blessingChanged = !blessingId.empty() && rec->daedricBlessingId != blessingId;
                 rec->daedricBlessingId = blessingId;
                 updatedRec = *rec;
             }
         });
         if (!updatedRec.has_value()) {
             return false;
+        }
+        if (blessingChanged) {
+            PersonalHistoryRecorder::RecordChildMilestone(childID, "child_daedric_blessing", blessingId);
         }
         GetUiBridgeGateway().OnChildUpdated(*updatedRec);
         GetUiBridgeGateway().SendNPCDetail(childID);
@@ -3560,6 +3629,43 @@ namespace MARAS::App {
                 canonicalActor, isDynamicVictim ? State::BaseId{ victimId } : State::BaseId{ victimBaseID });
 
         // 3. Engine, SkyrimNet & UI cleanup outside lock
+        if (newlyArchived && wasYoungChild && preSnap && preSnap->lineage) {
+            if (const auto* preDeathChild = preSnap->lineage->FindChild(State::ChildId{ victimId })) {
+                const float curDay = PersonalHistoryRecorder::GetCurrentGameDay();
+                const std::string cName = preDeathChild->name.empty() ? ActorSvc::GetName(victimId) : preDeathChild->name;
+                std::unordered_set<RE::FormID> notifyIds{ victimId };
+                auto addNotify = [&](State::ActorId a) {
+                    if (!a.IsNull() && !a.IsUnknownFather()) {
+                        notifyIds.insert(a.raw());
+                    }
+                };
+                addNotify(preDeathChild->guardians.slotA);
+                addNotify(preDeathChild->guardians.slotB);
+                addNotify(preDeathChild->bioMother);
+                addNotify(preDeathChild->presumedFather);
+                addNotify(preDeathChild->bioFather);
+                State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) {
+                    auto& hist = ws.personalHistory.Write();
+                    for (const RE::FormID recId : notifyIds) {
+                        State::PersonalHistoryEntry e{};
+                        e.kind = State::PersonalHistoryKind::ChildMilestone;
+                        e.gameDay = curDay;
+                        e.relatedActor = State::ActorId{ victimId };
+                        e.code = "child_deceased";
+                        e.text = cName;
+                        if (recId != victimId &&
+                            State::ActorId{ recId } == preDeathChild->bioFather &&
+                            State::ActorId{ recId } != preDeathChild->bioMother &&
+                            !preDeathChild->guardians.HasGuardian(State::ActorId{ recId }) &&
+                            preDeathChild->paternitySecret.HasActiveSecret() &&
+                            !preDeathChild->paternitySecret.discovered) {
+                            e.secrecy = State::PersonalHistorySecrecy::SecretPaternity;
+                        }
+                        hist.Append(State::ActorId{ recId }, std::move(e));
+                    }
+                });
+            }
+        }
         if (wasYoungChild) {
             const State::ChildFactionSnapshotRecord* preDeathSnapPtr = nullptr;
             if (preSnap && preSnap->household) {
@@ -3601,6 +3707,9 @@ namespace MARAS::App {
         }
 
         if (newlyArchived) {
+            if (preSnap) {
+                PersonalHistoryRecorder::RecordAdultBereavement(canonicalVictimId, *preSnap);
+            }
             EmitModCallbackEvent("maras_actor_died", "", isPlayerKiller ? 1.0f : 0.0f, victimId);
         }
 

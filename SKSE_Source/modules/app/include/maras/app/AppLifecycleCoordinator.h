@@ -94,7 +94,8 @@ namespace MARAS::App {
 
         void OnIntimateThreadEnded(
             std::span<const RE::FormID> recordedPartnerIds,
-            bool hadSex) override;
+            bool hadSex,
+            const IntimateThreadEndedInfo& sceneInfo = {}) override;
 
         void OnAwwwSceneEndedAffection(
             RE::FormID targetId,

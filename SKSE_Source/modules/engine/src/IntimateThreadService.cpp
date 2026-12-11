@@ -598,6 +598,8 @@ namespace MARAS {
         bool finalHadSex = hadSex;
         std::vector<RE::FormID> recordedPartners;
         std::vector<RE::FormID> actorsToClearFaction;
+        Engine::IEngineEventHooks::IntimateThreadEndedInfo sceneInfo{};
+        sceneInfo.framework = framework;
         {
             std::lock_guard<std::mutex> lock(mutex_);
             auto it = activeThreads_.find(key);
@@ -605,6 +607,11 @@ namespace MARAS {
                 found = true;
                 finalHadSex = it->second.hadSex || hadSex;
                 recordedPartners = std::move(it->second.playerIntimacyPartners);
+                sceneInfo.allActorIds = std::move(it->second.actorIDs);
+                sceneInfo.sexualPairs.reserve(it->second.sexualPairs.size());
+                for (const auto& sp : it->second.sexualPairs) {
+                    sceneInfo.sexualPairs.emplace_back(sp.actorA, sp.actorB);
+                }
                 std::vector<RE::FormID> candidateClear = std::move(it->second.caughtMidActFactionActors);
                 activeThreads_.erase(it);
                 hasActiveThreads_.store(!activeThreads_.empty(), std::memory_order_release);
@@ -632,9 +639,23 @@ namespace MARAS {
             return;
         }
 
+        // Resolve human-readable location name outside mutex on game thread
+        for (const RE::FormID rawId : sceneInfo.allActorIds) {
+            if (auto* actor = RE::TESForm::LookupByID<RE::Actor>(rawId); actor && !actor->IsDeleted()) {
+                if (auto* loc = actor->GetCurrentLocation(); loc && loc->GetName() && loc->GetName()[0] != '\0') {
+                    sceneInfo.locationName = loc->GetName();
+                    break;
+                }
+                if (auto* cell = actor->GetParentCell(); cell && cell->GetName() && cell->GetName()[0] != '\0') {
+                    sceneInfo.locationName = cell->GetName();
+                    break;
+                }
+            }
+        }
+
         ApplyCheatingCaughtFaction(std::move(actorsToClearFaction), /*add=*/false);
         if (auto* hooks = Engine::GetEngineEventHooks()) {
-            hooks->OnIntimateThreadEnded(recordedPartners, finalHadSex);
+            hooks->OnIntimateThreadEnded(recordedPartners, finalHadSex, sceneInfo);
         }
         MARAS_LOG_INFO("ClearIntimateThread: Cleared thread {} #{} (partners={}, hadSex={})",
                        framework, threadID, recordedPartners.size(), finalHadSex);
