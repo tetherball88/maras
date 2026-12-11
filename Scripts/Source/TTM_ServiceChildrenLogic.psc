@@ -47,6 +47,7 @@ int nameCallingChance = 10
 
 ReferenceAlias property AnimalCompanion Auto
 ReferenceAlias property TransientPet Auto
+ReferenceAlias property TransientCritter Auto
 Faction property BYOHRelationshipPotentialPetFaction Auto						;Faction, applied via the TransientPet alias, whose rank represents the pet's suitability for adoption.
 Formlist property BYOHRelationshipAdoption_PetAllowedRacesList Auto				;Races of pets that any kid can adopt.
 Formlist property BYOHRelationshipAdoption_PetDogsList Auto						;Races of pets that are also dogs.
@@ -549,6 +550,13 @@ EndFunction
 ;Spawn a new critter the child will ask to keep.
 Function SetupCritter(Actor child)
 	Actor newCritter = MARAS.SpawnChildTransientCritter(child, BYOHRelationshipAdoption_CrittersMale, BYOHRelationshipAdoption_CrittersFemale)
+	if (TransientCritter != None)
+		if (newCritter != None)
+			TransientCritter.ForceRefTo(newCritter)
+		else
+			TransientCritter.Clear()
+		endif
+	endif
 	if (child)
 		child.EvaluatePackage()
 		child.MoveToPackageLocation()
@@ -561,6 +569,9 @@ EndFunction
 
 ;Adopt the critter under consideration into the family.
 Function AdoptCritter(Actor child)
+	if (TransientCritter != None)
+		TransientCritter.Clear()
+	endif
 	MARAS.AdoptChildTransientCritter(child)
 EndFunction
 
@@ -569,12 +580,18 @@ Function RejectCritterForChild(Actor child)
 	if (!child)
 		return
 	endif
+	if (TransientCritter != None)
+		TransientCritter.Clear()
+	endif
 	MARAS.RecordChildCritterRetry(child)
 	MARAS.DismissChildTransientCritter(child)
 EndFunction
 
 ;Ban critter events for a specific child or globally.
 Function BanCritterForChild(Actor child, bool globalBan = false)
+	if (TransientCritter != None)
+		TransientCritter.Clear()
+	endif
 	if (globalBan)
 		MARAS.SetGlobalCritterBanned(true)
 	elseif (child)

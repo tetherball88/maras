@@ -171,6 +171,10 @@ VirtualMachineAdapter:
       Object: 0002BC:TT_MARAS.esp
       Alias: 25
     - MutagenObjectType: ScriptObjectProperty
+      Name: TransientCritter
+      Object: 000C25:TT_MARAS.esp
+      Alias: 12
+    - MutagenObjectType: ScriptObjectProperty
       Name: TransientPet
       Object: 000C25:TT_MARAS.esp
       Alias: 4
@@ -222,11 +226,18 @@ DialogConditions:
     Faction: 000007:TT_MARAS.esp
   ComparisonValue: 000060:TT_MARAS.esp
 - MutagenObjectType: ConditionFloat
+  Flags:
+  - OR
   Data:
     MutagenObjectType: GetInFactionConditionData
     Faction: 004290:HearthFires.esm
   ComparisonValue: 1
-NextAliasID: 12
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetInFactionConditionData
+    Faction: 0002BB:TT_MARAS.esp
+  ComparisonValue: 1
+NextAliasID: 13
 Aliases:
 - ID: 4
   Name: TransientPet
@@ -275,4 +286,9 @@ Aliases:
   Flags:
   - Optional
   - AllowDisabled
+  VoiceTypes: Null
+- ID: 12
+  Name: TransientCritter
+  Flags:
+  - Optional
   VoiceTypes: Null

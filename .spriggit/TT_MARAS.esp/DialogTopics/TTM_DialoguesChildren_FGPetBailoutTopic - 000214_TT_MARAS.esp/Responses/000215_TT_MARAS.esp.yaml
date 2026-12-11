@@ -30,7 +30,7 @@ Conditions:
   Data:
     MutagenObjectType: GetInFactionConditionData
     RunOnType: QuestAlias
-    RunOnTypeIndex: 28
+    RunOnTypeIndex: 4
     Faction: 05C84E:Skyrim.esm
 - MutagenObjectType: ConditionFloat
   Data:

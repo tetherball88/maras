@@ -23,7 +23,7 @@ Conditions:
   CompareOperator: LessThan
   Data:
     MutagenObjectType: GetVMQuestVariableConditionData
-    Quest: 0042B4:HearthFires.esm
+    Quest: 000C25:TT_MARAS.esp
     VariableName: ::lastChildAdoptedTimestamp_var
   ComparisonValue: 000039:Skyrim.esm
 - MutagenObjectType: ConditionFloat

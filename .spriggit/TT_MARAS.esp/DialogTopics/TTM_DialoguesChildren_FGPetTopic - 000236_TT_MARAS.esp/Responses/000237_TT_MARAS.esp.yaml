@@ -20,7 +20,7 @@ VirtualMachineAdapter:
 Flags:
   Flags:
   - Goodbye
-PreviousDialog: 000241:TT_MARAS.esp
+PreviousDialog: 00023F:TT_MARAS.esp
 FavorLevel: None
 Responses:
 - Emotion: Fear

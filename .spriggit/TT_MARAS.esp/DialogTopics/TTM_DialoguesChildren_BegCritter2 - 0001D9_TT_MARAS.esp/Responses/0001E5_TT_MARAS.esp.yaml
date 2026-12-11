@@ -14,7 +14,7 @@ Conditions:
   Data:
     MutagenObjectType: GetIsRaceConditionData
     RunOnType: QuestAlias
-    RunOnTypeIndex: 29
+    RunOnTypeIndex: 12
     Race: 109C7C:Skyrim.esm
   ComparisonValue: 1
 - MutagenObjectType: ConditionFloat

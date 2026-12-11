@@ -2,7 +2,7 @@ FormKey: 000241:TT_MARAS.esp
 Flags:
   Flags:
   - InvisibleContinue
-PreviousDialog: 00023F:TT_MARAS.esp
+PreviousDialog: 000240:TT_MARAS.esp
 FavorLevel: None
 LinkTo:
 - 00023B:TT_MARAS.esp
