@@ -2253,3 +2253,66 @@ MARAS_TEST(PerspectiveLens, VisiblePersonalHistorySubjectsOmitsSecretOnlyAndHidd
     MARAS_CHECK_EQ(revealSubjects[1], publicNpc);
     MARAS_CHECK_EQ(revealSubjects[2], secretUnborn.AsActorId());
 }
+
+MARAS_TEST(PerspectiveLens, ResolvedPaternitySecretClearsDynamicHistorySecretFlag) {
+    using namespace MARAS::State;
+    using namespace MARAS::Projection;
+
+    const ActorId mother{ 0x00013488u };
+    const ActorId husband{ 0x00013491u };
+    const ActorId bioFather{ 0x0001348Cu };
+    const ChildId infant{ 0xFF700822u };
+
+    WorldState ws{};
+    MARAS::Tests::MockFormIdResolver meta{};
+    meta.names[husband] = "Sven";
+    meta.baseIds[husband] = BaseId{ 0x0001347Fu };
+    (void)ws.PromoteToMarried(mother, husband, 1.0f, mother, meta);
+
+    ChildRecord child{};
+    child.childId = infant;
+    child.name = "SanityInfant";
+    child.stage = ChildStage::Infant;
+    child.isBiologicalChild = true;
+    child.bioMother = mother;
+    child.bioFather = bioFather;
+    child.presumedFather = husband;
+    child.guardians.Assign(mother, husband);
+    child.paternitySecret.isSecret = true;
+    child.paternitySecret.isSecretForPartner = true;
+    child.paternitySecret.isSecretForBioFather = false;
+    child.paternitySecret.discoveredByBioFather = true;
+    ws.lineage.Write().UpsertChild(child);
+
+    ws.personalHistory.Write().Append(bioFather, PersonalHistoryEntry{
+        .kind = PersonalHistoryKind::ChildMilestone,
+        .secrecy = PersonalHistorySecrecy::SecretPaternity,
+        .gameDay = 4.0f,
+        .relatedActor = infant.AsActorId(),
+        .code = "paternity_revealed",
+        .text = "bio_father_learnt",
+    });
+
+    auto spatialSnap = std::make_shared<SpatialActorSnapshot>();
+    {
+        auto worldSnap = std::make_shared<WorldStateSnapshot>(ws.Snapshot());
+        const auto intrigue = PerspectiveView::ForDashboard(worldSnap, spatialSnap, false);
+        const auto omni = PerspectiveView::ForDashboard(worldSnap, spatialSnap, true);
+        MARAS_CHECK(intrigue.GetVisiblePersonalHistory(bioFather).empty());
+        const auto omniEntries = omni.GetVisiblePersonalHistory(bioFather);
+        MARAS_REQUIRE_EQ(omniEntries.size(), std::size_t{ 1 });
+        MARAS_CHECK(omni.IsPersonalHistoryEntrySecretForDashboard(bioFather, omniEntries[0]));
+    }
+
+    // Presumed father dies -> partner paternity secret clears silently -> entry is no longer secret
+    (void)ws.RecordActorDeath(husband, 10.0f, false, ActorId{}, meta);
+    {
+        auto worldSnap = std::make_shared<WorldStateSnapshot>(ws.Snapshot());
+        const auto intrigue = PerspectiveView::ForDashboard(worldSnap, spatialSnap, false);
+        const auto omni = PerspectiveView::ForDashboard(worldSnap, spatialSnap, true);
+        const auto intrigueEntries = intrigue.GetVisiblePersonalHistory(bioFather);
+        MARAS_REQUIRE_EQ(intrigueEntries.size(), std::size_t{ 1 });
+        MARAS_CHECK(!intrigue.IsPersonalHistoryEntrySecretForDashboard(bioFather, intrigueEntries[0]));
+        MARAS_CHECK(!omni.IsPersonalHistoryEntrySecretForDashboard(bioFather, intrigueEntries[0]));
+    }
+}

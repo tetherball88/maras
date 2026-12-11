@@ -1346,6 +1346,17 @@ namespace MARAS::Projection {
         return true;
     }
 
+    bool PerspectiveView::IsPersonalHistoryEntrySecretForDashboard(
+        State::ActorId subject,
+        const State::PersonalHistoryEntry& entry) const {
+        if (mode_ == ViewerMode::DashboardIntrigue) {
+            return !IsPersonalHistoryEntryVisible(subject, entry);
+        }
+        const PerspectiveView intrigueView(
+            world_, spatial_, ViewerMode::DashboardIntrigue, State::ActorId{}, werewolfProvider_);
+        return !intrigueView.IsPersonalHistoryEntryVisible(subject, entry);
+    }
+
     std::vector<State::PersonalHistoryEntry> PerspectiveView::GetVisiblePersonalHistory(
         State::ActorId subject) const {
         std::vector<State::PersonalHistoryEntry> out{};
@@ -1513,7 +1524,9 @@ namespace MARAS::Projection {
                     continue;
                 }
                 const std::int64_t bucket = timeBucket(entry.gameDay);
-                const bool isSecret = (entry.secrecy != State::PersonalHistorySecrecy::Public);
+                const bool isSecret = (mode_ == ViewerMode::DashboardIntrigue)
+                    ? false
+                    : IsPersonalHistoryEntrySecretForDashboard(subject, entry);
 
                 if (entry.kind == State::PersonalHistoryKind::ChildMilestone) {
                     if (entry.code == State::PersonalHistoryCodes::kCustodyTransferred ||

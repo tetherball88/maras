@@ -61,6 +61,7 @@ namespace MARAS::Bridge::Ui {
         }
 
         [[nodiscard]] nlohmann::json SerializeHistoryEntryJson(
+            State::ActorId subject,
             const State::PersonalHistoryEntry& entry,
             const MARAS::Projection::PerspectiveView& view) {
             nlohmann::json obj;
@@ -81,7 +82,9 @@ namespace MARAS::Bridge::Ui {
                 obj["text"] = entry.text;
             }
             obj["secondaryText"] = entry.secondaryText;
-            obj["isSecret"] = (entry.secrecy != State::PersonalHistorySecrecy::Public);
+            obj["isSecret"] = (view.Mode() == Projection::ViewerMode::DashboardIntrigue)
+                ? false
+                : view.IsPersonalHistoryEntrySecretForDashboard(subject, entry);
             if (!entry.relatedActor.IsNull() && !entry.relatedActor.IsUnknownFather()) {
                 obj["relatedActorId"] = FormatHexId(entry.relatedActor.raw());
                 obj["relatedActorName"] = ResolveDisplayName(entry.relatedActor.raw(), view);
@@ -101,7 +104,7 @@ namespace MARAS::Bridge::Ui {
         const auto visible = view.GetVisiblePersonalHistory(State::ActorId{ subjectFormId });
         nlohmann::json entriesArr = nlohmann::json::array();
         for (const auto& entry : visible) {
-            entriesArr.push_back(SerializeHistoryEntryJson(entry, view));
+            entriesArr.push_back(SerializeHistoryEntryJson(State::ActorId{ subjectFormId }, entry, view));
         }
         root["entries"] = std::move(entriesArr);
 
@@ -191,7 +194,7 @@ namespace MARAS::Bridge::Ui {
             }
             nlohmann::json entriesArr = nlohmann::json::array();
             for (const auto& entry : visible) {
-                entriesArr.push_back(SerializeHistoryEntryJson(entry, view));
+                entriesArr.push_back(SerializeHistoryEntryJson(subject, entry, view));
             }
             totalEntries += visible.size();
 

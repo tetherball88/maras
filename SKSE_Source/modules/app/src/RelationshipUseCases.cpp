@@ -4323,6 +4323,15 @@ namespace MARAS::App {
                 AffectionEventCoordinator::GetSingleton().OnHierarchyRankChanged(spouseID, rankDiffInt);
                 RelationshipEngineReconciler::GetSingleton().ReconcileHierarchyRankChange(spouseID, rankDiff);
             }
+            const std::string_view newRankKey =
+                (shift.newRank == 0) ? "1st"
+                : (shift.newRank == 1 ? "2nd"
+                : (shift.newRank == 2 ? "3rd" : "subordinate"));
+            PersonalHistoryRecorder::RecordLifeEvent(
+                spouseID,
+                shift.IsPromotion() ? "hierarchy_promoted" : "hierarchy_demoted",
+                Foundation::kPlayerRefRawId,
+                newRankKey);
             EmitHierarchyChangedModEvent(
                 spouseID,
                 shift.IsPromotion() ? "promote" : "demote",

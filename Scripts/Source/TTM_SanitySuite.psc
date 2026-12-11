@@ -36,6 +36,21 @@ Actor Function ResolveUnloadedActor(int formId, string pluginName = "Skyrim.esm"
     return akActor
 EndFunction
 
+Actor Function ResolveS4UnloadedTestActor() global
+    ; Prefer non-persistent Niranye (0001B11C in Windhelm) when streamed; fall back silently to
+    ; natively persistent Arob (0001992A in Dushnikh Yal) on fresh Main Menu `coc` sessions.
+    Actor akActor = Game.GetFormFromFile(0x0001B11C, "Skyrim.esm") as Actor
+    if !akActor
+        akActor = ResolveUnloadedActor(0x0001992A, "Skyrim.esm")
+    else
+        akActor.Enable()
+        if akActor.IsDead()
+            akActor.Resurrect()
+        endif
+    endif
+    return akActor
+EndFunction
+
 Function ResetTestActor(Actor akActor) global
     if akActor
         MARAS.UnregisterNPC(akActor)
@@ -174,7 +189,8 @@ Function PrepEnvironment() global
     Actor sven = PrepareActor(0x00013491) ; Sven
     Actor faendal = PrepareActor(0x0001348C) ; Faendal
     Actor braith = PrepareActor(0x0001A66B) ; Braith
-    Actor niranye = ResolveUnloadedActor(0x0001B11C) ; Niranye in Windhelm (kept unloaded)
+    Actor niranye = Game.GetFormFromFile(0x0001B11C, "Skyrim.esm") as Actor ; Niranye in Windhelm (kept unloaded; may be unstreamed on Main Menu coc)
+    Actor arob = Game.GetFormFromFile(0x0001992A, "Skyrim.esm") as Actor ; Arob in Dushnikh Yal (persistent unloaded fallback)
     PrepareChildActor()
 
     if ysolda
@@ -198,7 +214,20 @@ Function PrepEnvironment() global
     ResetTestActor(camilla)
     ResetTestActor(sven)
     ResetTestActor(faendal)
-    ResetTestActor(niranye)
+    if niranye
+        niranye.Enable()
+        if niranye.IsDead()
+            niranye.Resurrect()
+        endif
+        ResetTestActor(niranye)
+    endif
+    if arob
+        arob.Enable()
+        if arob.IsDead()
+            arob.Resurrect()
+        endif
+        ResetTestActor(arob)
+    endif
 
     MARAS.DumpStoredData("prep_baseline")
     Debug.Notification("[MARAS Sanity] Prep complete")
@@ -363,7 +392,7 @@ Function RunScenario4PreSave() global
     Actor sven = PrepareActor(0x00013491)
     Actor lucia = Game.GetFormFromFile(0x00003F5E, "HearthFires.esm") as Actor
     Actor braith = PrepareActor(0x0001A66B)
-    Actor niranye = ResolveUnloadedActor(0x0001B11C) ; Unloaded in Windhelm ('Niranye's House')
+    Actor niranye = ResolveS4UnloadedTestActor() ; Unloaded placed NPC (Niranye 0001B11C or persistent fallback Arob 0001992A)
 
     ; Ensure baseline Ysolda marriage & Breezehome housing exist even if s4_pre is invoked standalone
     EnsurePlayerMarried(ysolda)
@@ -463,10 +492,17 @@ Function RunScenario4PostLoad() global
     MARAS.SetSettingBool("revealSecretsInUI", false)
 
     ; Phase B: Post-load live engine convergence & restoration:
-    ;   - Move unloaded Niranye into loaded cell -> 3D attach & OnActorLoaded convergence
+    ;   - Move unloaded distant NPC (Niranye or persistent fallback Arob) into loaded cell -> 3D attach & OnActorLoaded convergence
     ;   - RemoveChild(Braith) -> restore original vanilla factions & crime faction from reloaded 'CFSN'
     ;   - StopShareHouseWithPlayer(Ysolda) -> restore original cell public flag & bed owner from 'SPAS'
+    Actor mikael = Game.GetFormFromFile(0x0001A671, "Skyrim.esm") as Actor
     Actor niranye = Game.GetFormFromFile(0x0001B11C, "Skyrim.esm") as Actor
+    if !niranye || (mikael && !MARAS.IsNPCStatusWith(niranye, mikael, "dating"))
+        Actor arobFallback = Game.GetFormFromFile(0x0001992A, "Skyrim.esm") as Actor
+        if arobFallback
+            niranye = arobFallback
+        endif
+    endif
     if niranye
         niranye.MoveTo(Game.GetPlayer(), 120.0, -120.0, 0.0)
     endif

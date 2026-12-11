@@ -620,6 +620,7 @@ namespace MARAS::Bridge::Ui {
             0x000A2C94,  // Lydia
             0x0001A66B,  // Braith
             0x0001B11C,  // Niranye
+            0x0001992A,  // Arob (persistent unloaded S4 fallback for Main Menu coc)
             0x0001A675,  // Carlotta Valentia
             0x0001A671,  // Mikael
             0x0001A66D,  // Arcadia (native Whiterun merchant for S7 CommuteOffWork check)

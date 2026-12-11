@@ -18,6 +18,7 @@
 #include "maras/state/WorldStore.h"
 
 #include <array>
+#include <atomic>
 #include <cstdint>
 #include <format>
 #include <functional>
@@ -141,9 +142,26 @@ namespace MARAS::PapyrusInterface {
             SanityCallCallback(SessionEpoch expectedEpoch, std::string functionName) noexcept
                 : expectedEpoch_(expectedEpoch), functionName_(std::move(functionName)) {}
 
-            ~SanityCallCallback() override = default;
+            ~SanityCallCallback() override {
+                ReleaseMemorySuppression();
+            }
+
+            void AcquireMemorySuppression() noexcept {
+                if (!suppressingMemories_.exchange(true, std::memory_order_acq_rel)) {
+                    App::GetSkyrimNetGateway().PushSuppressMemories();
+                }
+            }
+
+            void ReleaseMemorySuppression() noexcept {
+                if (suppressingMemories_.exchange(false, std::memory_order_acq_rel)) {
+                    if (IsSessionEpochCurrent(expectedEpoch_)) {
+                        App::GetSkyrimNetGateway().PopSuppressMemories();
+                    }
+                }
+            }
 
             void operator()(RE::BSScript::Variable /*a_result*/) override {
+                ReleaseMemorySuppression();
                 if (!IsSessionEpochCurrent(expectedEpoch_)) {
                     return;
                 }
@@ -164,6 +182,7 @@ namespace MARAS::PapyrusInterface {
         private:
             SessionEpoch expectedEpoch_{ 0 };
             std::string functionName_;
+            std::atomic<bool> suppressingMemories_{ false };
         };
 
         void PrintUsage() {
@@ -182,14 +201,16 @@ namespace MARAS::PapyrusInterface {
             }
 
             auto* args = RE::MakeFunctionArguments();
-            RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> callback(
-                new SanityCallCallback(expectedEpoch, std::string(fnName)));
+            auto* rawCallback = new SanityCallCallback(expectedEpoch, std::string(fnName));
+            RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> callback(rawCallback);
+            rawCallback->AcquireMemorySuppression();
 
             if (!vm->DispatchStaticCall(
                     RE::BSFixedString(kSanityScriptName),
                     RE::BSFixedString(fnName),
                     args,
                     callback)) {
+                rawCallback->ReleaseMemorySuppression();
                 MARAS_LOG_ERROR(
                     "[SanityConsoleCommand] DispatchStaticCall({}.{}) failed — ensure Scripts/TTM_SanitySuite.pex is deployed",
                     kSanityScriptName,
