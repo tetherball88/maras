@@ -47,8 +47,6 @@ Conditions:
   CompareOperator: GreaterThanOrEqualTo
   Data:
     MutagenObjectType: GetActorValueConditionData
-    RunOnType: QuestAlias
-    RunOnTypeIndex: 0
     ActorValue: Variable06
 - MutagenObjectType: ConditionFloat
   CompareOperator: NotEqualTo
