@@ -1,0 +1,17 @@
+{
+  "__metaInfo": {
+    "description": "Integration with Ashe - Crystal Heart custom romance quest (syncs native romance completion to Dating; MARAS handles proposals/marriage)"
+  },
+  "__formData|Ashe - Fire and Blood.esp|0xE5DA07": {
+    "comment": "Bound by Flame and Crystal (Ashe Romance Epilogue)",
+    "onStageChange:100": [
+      "promoteToStatus:__formData|Ashe - Fire and Blood.esp|0x005900:Dating"
+    ]
+  },
+  "__formData|Ashe - Fire and Blood.esp|0x06FE28": {
+    "comment": "Ashe Mental Model (Hearthfire Protocol Early Romance)",
+    "onTopicInfo:__formData|Ashe - Fire and Blood.esp|0xAE6F3C:end": [
+      "promoteToStatus:__formData|Ashe - Fire and Blood.esp|0x005900:Dating"
+    ]
+  }
+}

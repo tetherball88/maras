@@ -1,0 +1,12 @@
+{
+  "__metaInfo": {
+    "description": "Spouse archetype and custom voice compatibility for Ashe (Ashe - Crystal Heart)"
+  },
+  "__formData|Ashe - Fire and Blood.esp|0x005900": {
+    "comment": "Ashe",
+    "social": "outcast",
+    "skill": "warrior",
+    "temperament": "independent",
+    "useNpcVoiceInMisc": true
+  }
+}
