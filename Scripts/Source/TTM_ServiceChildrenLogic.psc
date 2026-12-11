@@ -77,7 +77,6 @@ LocationAlias property CurrentHomeExterior Auto
 
 Weapon weaponToEquip = None		;Internal: Which weapon do we want to equip when gift-giving ends?
 MiscObject clothesToEquip = None	;Internal: Which clothes do we want to equip when gift-giving ends?
-Armor clothesToRemove = None		;Internal: Which clothes do we want to unequip when gift-giving ends?
 bool wasGivenToy = False			;Internal: Were we just given a toy?
 
 DialogueFollowerScript property DialogueFollower auto
@@ -337,10 +336,28 @@ EndFunction
 ;GIFT-GIVING SYSTEM
 ;------------------
 
+ObjectReference Function GetCurrentChildChest()
+    Quest sandboxQst = TTM_Data.GetChildreSandboxQuest()
+    if (sandboxQst != None && sandboxQst.IsRunning())
+        ReferenceAlias chestAlias = sandboxQst.GetAliasByName("ChildChest") as ReferenceAlias
+        if (chestAlias != None)
+            return chestAlias.GetReference()
+        endif
+    endif
+    return None
+EndFunction
+
 ;Display the gift menu, process the results, and return control to dialogue when done.
 Function GiveChildGift(Actor child)
-	;Clear the variable that stores the child's immediate response.
+	;Clear per-session gift state before opening the menu.
 	GiftReaction = 0
+	weaponToEquip = None
+	clothesToEquip = None
+	wasGivenToy = False
+
+	if (child == None)
+		return
+	endif
 
 	;Determine which gift list to use based on the child's gender.
 	Formlist giftList
@@ -351,13 +368,38 @@ Function GiveChildGift(Actor child)
 	EndIf
 
 	;Player gives gifts to the child.
-	;As the player gives gifts, BYOHRelationshipAdoptionChildScript's OnItemAdded event will process them and call the secondary functions below.
+	;GiftMenuEventSink buffers player->child transfers while GiftMenu is open so we can drain
+	;them synchronously right here (before RespondToGift evaluates ::GiftReaction_var).
 	bool gaveAnyGift = child.ShowGiftMenu(True, giftList)
+
+	Form[] giftedItems = MARAS.GetPendingChildGiftItems(child)
+	int[] giftedCounts = MARAS.ConsumePendingChildGiftCounts(child)
+
+	if (gaveAnyGift && giftedItems.Length > 0)
+		int idx = 0
+		while (idx < giftedItems.Length)
+			Form giftedItem = giftedItems[idx]
+			int giftedCount = 1
+			if (idx < giftedCounts.Length && giftedCounts[idx] > 0)
+				giftedCount = giftedCounts[idx]
+			endif
+			if (giftedItem != None)
+				ChildReceiveGiftItem(child, giftedItem, giftedCount)
+			endif
+			idx += 1
+		endwhile
+		GiftFinish(child)
+	endif
 EndFunction
 
 Function ChildReceiveGiftItem(Actor child, Form item, int count = 1)
+    if (child == None || item == None || count <= 0)
+        return
+    endif
+
     ;Calculate the item's gold value for later reference.
     int value = item.GetGoldValue() * count
+    ObjectReference childChest = GetCurrentChildChest()
 
     ;Determine what type of item this is.
     if ((item as Weapon) != None)
@@ -366,17 +408,19 @@ Function ChildReceiveGiftItem(Actor child, Form item, int count = 1)
         if (child.GetEquippedWeapon() != None)
             Weapon weaponToUnequip = child.GetEquippedWeapon()
             child.UnEquipItem(weaponToUnequip)
-            child.RemoveItem(weaponToUnequip, 1, false)
+            child.RemoveItem(weaponToUnequip, 1, false, childChest)
         EndIf
         if (weaponToEquip != None && child.GetItemCount(weaponToEquip) > 0)
             if (weaponToEquip == (item as Weapon))
-                child.RemoveItem(weaponToEquip, child.GetItemCount(weaponToEquip) - 1, false)
+                if (child.GetItemCount(weaponToEquip) > 1)
+                    child.RemoveItem(weaponToEquip, child.GetItemCount(weaponToEquip) - 1, false, childChest)
+                endif
             Else
-                child.RemoveItem(weaponToEquip, child.GetItemCount(weaponToEquip), false)
+                child.RemoveItem(weaponToEquip, child.GetItemCount(weaponToEquip), false, childChest)
             EndIf
         EndIf
         if (child.GetItemCount(item) > 1)
-            child.RemoveItem(item, child.GetItemCount(item) - 1, false)
+            child.RemoveItem(item, child.GetItemCount(item) - 1, false, childChest)
         EndIf
         weaponToEquip = (item as Weapon)
         UpdateGiftValues(child, value, 0)
@@ -385,24 +429,26 @@ Function ChildReceiveGiftItem(Actor child, Form item, int count = 1)
         if (item.HasKeyword(BYOHAdoptionClothesKeyword))
             ;CLOTHES (TOKENS): Store one instance of this token in clothesToEquip. Send any excess, or anything already in this variable, to the chest.
             ;Don't bother equipping the clothes until the gift-giving process is over.
-            if (clothesToEquip != None)
-                child.RemoveItem(clothesToEquip, 1, false)
+            if (clothesToEquip != None && clothesToEquip != (item as MiscObject))
+                child.RemoveItem(clothesToEquip, 1, false, childChest)
             EndIf
             if (child.GetItemCount(item) > 1)
-                child.RemoveItem(item, child.GetItemCount(item) - 1, false)
+                child.RemoveItem(item, child.GetItemCount(item) - 1, false, childChest)
             EndIf
             clothesToEquip = (item as MiscObject)
             UpdateGiftValues(child, value, 0)
         ElseIf (item.HasKeyword(BYOHAdoptionToyKeyword))
             ;TOYS (Doll, etc.): Keep one, send excess to the chest.
             wasGivenToy = True
-            child.RemoveItem(item, child.GetItemCount(item) - 1, false)
+            if (child.GetItemCount(item) > 1)
+                child.RemoveItem(item, child.GetItemCount(item) - 1, false, childChest)
+            endif
             UpdateGiftValues(child, value, 0)
         Else
         EndIf
     ElseIf ((item as Book) != None)
         ;BOOKS: Send any and all books to the chest.
-        child.RemoveItem(item, count, false)
+        child.RemoveItem(item, count, false, childChest)
         UpdateGiftValues(child, value, 0)
     ElseIf ((item as Potion) != None)
         ;POTIONS (FOOD): Consume food, and give the child it's equivalent gold value.
@@ -419,24 +465,21 @@ Function UpdateGiftValues(Actor child, int EmotionalValue, int RealValue)
 EndFunction
 
 Function GiftFinish(Actor child)
-    ;If given a doll, play with it.
+	;If given a doll, play with it.
 	if (wasGivenToy)
-        MARAS.IssueChildOrder(child, 1.2, 1)	;Order 1.2 - Play with doll for 1h.
+		MARAS.IssueChildOrder(child, 1.2, 1)	;Order 1.2 - Play with doll for 1h.
 		wasGivenToy = False
 	EndIf
 
 	;If given a weapon, equip it, then go spar.
 	if (weaponToEquip != None)
-; 		;Debug.Trace("Now Equipping: " + weaponToEquip)
 		child.EquipItem(weaponToEquip)
 		MARAS.IssueChildOrder(child, 1.1, 1)	;Order 1.1 - Spar with practice dummy for 1h.
 		weaponToEquip = None
 	EndIf
 
 	if (clothesToEquip != None)
-; 		;Debug.Trace("Now Equipping: " + clothesToEquip)
 		EquipNewClothes(child)
-		RemoveOldClothes(child)
 		clothesToEquip = None
 	EndIf
 EndFunction
@@ -650,66 +693,92 @@ EndFunction
 
 
 
-;Create the Armor corresponding to the child's clothes, equip it, then discard the token in their inventory.
+;Equip the Outfit/Armor corresponding to the child's gifted clothes token, return any replaced vanilla clothes token to the chest, and discard the gifted token.
 Function EquipNewClothes(Actor child)
-; 	;Debug.Trace("Verify!")
-	if (clothesToRemove != None)
-		child.UnequipItem(clothesToRemove)
-		clothesToRemove = None
-	EndIf
+	if (child == None || clothesToEquip == None)
+		return
+	endif
+
+	Armor targetArmor = None
+	Outfit targetOutfit = None
 	if (clothesToEquip == ClothesChild01Male || clothesToEquip == ClothesChild01Female)
-		clothesToRemove = ClothesChild01
-		child.SetOutfit(ChildOutfit01, True)
-		child.EquipItem(ClothesChild01, True)
+		targetArmor = ClothesChild01
+		targetOutfit = ChildOutfit01
 	ElseIf (clothesToEquip == ClothesChild02Male || clothesToEquip == ClothesChild02Female)
-		clothesToRemove = ClothesChild02
-		child.SetOutfit(ChildOutfit02, True)
-		child.EquipItem(ClothesChild02, True)
+		targetArmor = ClothesChild02
+		targetOutfit = ChildOutfit02
 	ElseIf (clothesToEquip == ClothesChild03Male || clothesToEquip == ClothesChild03Female)
-		clothesToRemove = ClothesChild03
-		child.SetOutfit(ChildOutfit03, True)
-		child.EquipItem(ClothesChild03, True)
+		targetArmor = ClothesChild03
+		targetOutfit = ChildOutfit03
 	ElseIf (clothesToEquip == ClothesChild04Male || clothesToEquip == ClothesChild04Female)
-		clothesToRemove = ClothesChild04
-		child.SetOutfit(ChildOutfit04, True)
-		child.EquipItem(ClothesChild04, True)
+		targetArmor = ClothesChild04
+		targetOutfit = ChildOutfit04
 	ElseIf (clothesToEquip == ClothesChild05Male || clothesToEquip == ClothesChild05Female)
-		clothesToRemove = ClothesChild05
-		child.SetOutfit(ChildOutfit05, True)
-		child.EquipItem(ClothesChild05, True)
+		targetArmor = ClothesChild05
+		targetOutfit = ChildOutfit05
 	Else
-; 		Debug.Trace("ERROR: Trying to equip clothes not in the list. " + clothesToEquip)
+		TTM_Debug.warn("TTM_ServiceChildrenLogic: EquipNewClothes: unrecognized clothes token " + clothesToEquip + " for child " + child)
+		return
 	EndIf
-	child.RemoveItem(clothesToEquip, 1)
-; 	;Debug.Trace("New clothes equipped.")
+
+	ObjectReference childChest = GetCurrentChildChest()
+
+	bool had01 = PrepareOldClothesRemoval(child, ClothesChild01, targetArmor)
+	bool had02 = PrepareOldClothesRemoval(child, ClothesChild02, targetArmor)
+	bool had03 = PrepareOldClothesRemoval(child, ClothesChild03, targetArmor)
+	bool had04 = PrepareOldClothesRemoval(child, ClothesChild04, targetArmor)
+	bool had05 = PrepareOldClothesRemoval(child, ClothesChild05, targetArmor)
+
+	; Update BOTH default outfit (abSleepOutfit = False) and sleep outfit (abSleepOutfit = True)
+	; so the child wears the gifted clothes immediately and keeps them across sleep and cell reloads.
+	child.SetOutfit(targetOutfit, False)
+	child.SetOutfit(targetOutfit, True)
+
+	FinalizeOldClothesRemoval(child, ClothesChild01, ClothesChild01Male, ClothesChild01Female, targetArmor, had01, childChest)
+	FinalizeOldClothesRemoval(child, ClothesChild02, ClothesChild02Male, ClothesChild02Female, targetArmor, had02, childChest)
+	FinalizeOldClothesRemoval(child, ClothesChild03, ClothesChild03Male, ClothesChild03Female, targetArmor, had03, childChest)
+	FinalizeOldClothesRemoval(child, ClothesChild04, ClothesChild04Male, ClothesChild04Female, targetArmor, had04, childChest)
+	FinalizeOldClothesRemoval(child, ClothesChild05, ClothesChild05Male, ClothesChild05Female, targetArmor, had05, childChest)
+
+	if (!child.IsEquipped(targetArmor))
+		child.EquipItem(targetArmor, False, True)
+	endif
+
+	child.RemoveItem(clothesToEquip, 1, True)
 EndFunction
 
-;Unequip the child's current clothes, create a token representing them, and move that token to the chest.
-;For cleanliness, we'll do this with a helper function.
-Function RemoveOldClothes(Actor child)
-	RemoveOldClothesIfPresent(child, ClothesChild01, ClothesChild01Male, ClothesChild01Female)
-	RemoveOldClothesIfPresent(child, ClothesChild02, ClothesChild02Male, ClothesChild02Female)
-	RemoveOldClothesIfPresent(child, ClothesChild03, ClothesChild03Male, ClothesChild03Female)
-	RemoveOldClothesIfPresent(child, ClothesChild04, ClothesChild04Male, ClothesChild04Female)
-	RemoveOldClothesIfPresent(child, ClothesChild05, ClothesChild05Male, ClothesChild05Female)
+bool Function PrepareOldClothesRemoval(Actor child, Armor clothes, Armor targetArmor)
+	if (clothes == None || clothes == targetArmor)
+		return False
+	endif
+	bool present = child.IsEquipped(clothes) || (child.GetItemCount(clothes) > 0)
+	if (child.IsEquipped(clothes))
+		child.UnequipItem(clothes, False, True)
+	endif
+	return present
 EndFunction
 
 ;In game, children's clothing exists as three objects:
 ; - The actual clothes the children wear are non-playable Armor.
 ; - 'Boy' and 'Girl' MiscObject clothes tokens.
 ;   - Because non-playable items don't show up in the player's inventory, but we want the player to be able to give children clothes,
-;     we represent the clothes with MiscObjects that are manipulated by this function and the following one.
-Function RemoveOldClothesIfPresent(Actor child, Armor clothes, MiscObject maleToken, MiscObject femaleToken)
-	if ((child.GetItemCount(clothes) > 0 && !child.IsEquipped(clothes)) || child.GetItemCount(clothes) > 1)
-		child.RemoveItem(clothes)
+;     we represent the clothes with MiscObjects that are manipulated by this function and EquipNewClothes.
+Function FinalizeOldClothesRemoval(Actor child, Armor clothes, MiscObject maleToken, MiscObject femaleToken, Armor targetArmor, bool wasPresent, ObjectReference childChest)
+	if (clothes == None || clothes == targetArmor)
+		return
+	endif
+	int remaining = child.GetItemCount(clothes)
+	if (remaining > 0)
+		child.RemoveItem(clothes, remaining, True)
+		wasPresent = True
+	endif
+	if (wasPresent && childChest != None)
 		if (child.GetActorBase().GetSex() == 0)
-; 			;Debug.Trace("Unequipped " + clothes + " and moved " + maleToken + " to chest.")
-			; CurrentChildsChest.GetReference().AddItem(maleToken)
+			childChest.AddItem(maleToken, 1, True)
 		Else
-; 			;Debug.Trace("Unequipped " + clothes + " and moved " + femaleToken + " to chest.")
-			; CurrentChildsChest.GetReference().AddItem(femaleToken)
+			childChest.AddItem(femaleToken, 1, True)
 		EndIf
-	EndIf
+	endif
 EndFunction
 
 

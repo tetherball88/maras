@@ -7,6 +7,7 @@
 #include "maras/engine/ActorService.h"
 #include "maras/engine/EngineLogging.h"
 #include "maras/engine/FormCache.h"
+#include "maras/engine/GiftMenuEventSink.h"
 #include "maras/engine/LocalizationService.h"
 #include "maras/engine/NamePoolLoader.h"
 #include "maras/engine/PlayerChildrenEngineOps.h"
@@ -573,6 +574,44 @@ namespace MARAS::App {
                 DeductActorGold(richestActor, plan.bonusGoldDeduction);
             }
         }
+    }
+
+    std::vector<RE::TESForm*> ChildInteractionCoordinator::GetPendingChildGiftItems(RE::Actor* child) const {
+        std::vector<RE::TESForm*> out;
+        if (!child) {
+            return out;
+        }
+        auto* sink = GiftMenuEventSink::GetSingleton();
+        if (!sink) {
+            return out;
+        }
+        const auto entries = sink->PeekPendingChildGifts(child->GetFormID());
+        out.reserve(entries.size());
+        for (const auto& entry : entries) {
+            if (auto* form = RE::TESForm::LookupByID(entry.baseObjId)) {
+                out.push_back(form);
+            }
+        }
+        return out;
+    }
+
+    std::vector<std::int32_t> ChildInteractionCoordinator::ConsumePendingChildGiftCounts(RE::Actor* child) {
+        std::vector<std::int32_t> out;
+        if (!child) {
+            return out;
+        }
+        auto* sink = GiftMenuEventSink::GetSingleton();
+        if (!sink) {
+            return out;
+        }
+        const auto entries = sink->ConsumePendingChildGifts(child->GetFormID());
+        out.reserve(entries.size());
+        for (const auto& entry : entries) {
+            if (RE::TESForm::LookupByID(entry.baseObjId) != nullptr) {
+                out.push_back(entry.count);
+            }
+        }
+        return out;
     }
 
 }  // namespace MARAS::App

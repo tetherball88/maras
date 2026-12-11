@@ -412,6 +412,12 @@ Function ProcessChildRegularGift(Actor akChild, FormList akList0000, FormList ak
 ;/ Refill child chest with junk, 0025 gifts, and richest child's bonus gift /;
 Function RefillChildChestFromLists(ObjectReference akChildChest, Location akHouseLoc, FormList akJunkList, FormList akList0000, FormList akList0025, FormList akList0050, FormList akList0100, FormList akList0250, FormList akList0500, FormList akList1000) global native
 
+;/ Peek distinct base forms gifted to a player child during the latest GiftMenu session /;
+Form[] Function GetPendingChildGiftItems(Actor akChild) global native
+
+;/ Consume matching item counts from the latest child GiftMenu session and clear the buffer /;
+int[] Function ConsumePendingChildGiftCounts(Actor akChild) global native
+
 
 ; ── Pets ──────────────────────────────────────────────────────────────
 ;/ Assign a pet to a child /;

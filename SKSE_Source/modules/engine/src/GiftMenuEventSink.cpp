@@ -23,6 +23,28 @@ namespace MARAS {
         ++menuSessionId_;
         receiverId_ = 0;
         items_.clear();
+        childGiftReceiverId_ = 0;
+        pendingChildGifts_.clear();
+    }
+
+    std::vector<GiftMenuEventSink::PendingChildGiftEntry> GiftMenuEventSink::PeekPendingChildGifts(RE::FormID childId) {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (childId == 0 || childGiftReceiverId_ != childId) {
+            return {};
+        }
+        return pendingChildGifts_;
+    }
+
+    std::vector<GiftMenuEventSink::PendingChildGiftEntry> GiftMenuEventSink::ConsumePendingChildGifts(
+        RE::FormID childId) {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (childId == 0 || childGiftReceiverId_ != childId) {
+            return {};
+        }
+        std::vector<PendingChildGiftEntry> out = std::move(pendingChildGifts_);
+        childGiftReceiverId_ = 0;
+        pendingChildGifts_.clear();
+        return out;
     }
 
     void GiftMenuEventSink::FinalizeGiftSession(std::uint64_t sessionId) {
@@ -62,6 +84,8 @@ namespace MARAS {
             ++menuSessionId_;
             receiverId_ = 0;
             items_.clear();
+            childGiftReceiverId_ = 0;
+            pendingChildGifts_.clear();
             giftMenuOpen_.store(true, std::memory_order_release);
             return RE::BSEventNotifyControl::kContinue;
         }
@@ -115,32 +139,6 @@ namespace MARAS {
             childRec->guardians.HasGuardian(State::ActorId::Player());
 
         if (isPlayerChild) {
-            if (auto* childLogicQuest = FormCache::GetSingleton().GetChildLogicQuest()) {
-                if (auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton()) {
-                    auto* policy = vm->GetObjectHandlePolicy();
-                    const RE::VMHandle handle = policy
-                        ? policy->GetHandleForObject(RE::TESQuest::FORMTYPE, childLogicQuest)
-                        : 0;
-                    if (policy && handle != 0 && handle != policy->EmptyHandle()) {
-                        RE::Actor* childArg = destActor;
-                        RE::TESForm* itemArg = baseForm;
-                        std::int32_t countArg = itemCount;
-                        auto* args = RE::MakeFunctionArguments(
-                            std::move(childArg), std::move(itemArg), std::move(countArg));
-                        RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> emptyCallback;
-                        if (!vm->DispatchMethodCall2(
-                                handle,
-                                RE::BSFixedString("TTM_ServiceChildrenLogic"),
-                                RE::BSFixedString("ChildReceiveGiftItem"),
-                                args,
-                                emptyCallback)) {
-                            MARAS_LOG_WARN(
-                                "GiftMenuEventSink: Failed to dispatch ChildReceiveGiftItem for child {:08X}",
-                                destId);
-                        }
-                    }
-                }
-            }
             return;
         }
 
@@ -197,6 +195,47 @@ namespace MARAS {
             return RE::BSEventNotifyControl::kContinue;
         }
 
+        const RE::FormID destId = a_event->newContainer;
+        const RE::FormID baseObjId = a_event->baseObj;
+        const std::int32_t itemCount = a_event->itemCount;
+
+        // Buffer Stage 2 player child gifts synchronously while GiftMenu is open so
+        // TTM_ServiceChildrenLogic.GiveChildGift can drain them deterministically as soon as
+        // ShowGiftMenu returns (before RespondToGift evaluates ::GiftReaction_var).
+        const auto snap = State::WorldStore::GetSingleton().Snapshot();
+        const auto* childRec = (snap && snap->lineage)
+                                   ? snap->lineage->FindChild(State::ChildId{ destId })
+                                   : nullptr;
+        const bool isPlayerChild =
+            childRec != nullptr &&
+            childRec->stage == Foundation::ChildStage::Child &&
+            childRec->guardians.HasGuardian(State::ActorId::Player());
+
+        if (isPlayerChild) {
+            std::lock_guard<std::mutex> lock(mutex_);
+            if (!giftMenuOpen_.load(std::memory_order_acquire)) {
+                return RE::BSEventNotifyControl::kContinue;
+            }
+            if (childGiftReceiverId_ != 0 && childGiftReceiverId_ != destId) {
+                pendingChildGifts_.clear();
+            }
+            childGiftReceiverId_ = destId;
+            bool merged = false;
+            for (auto& entry : pendingChildGifts_) {
+                if (entry.baseObjId == baseObjId) {
+                    entry.count += itemCount;
+                    merged = true;
+                    break;
+                }
+            }
+            if (!merged) {
+                pendingChildGifts_.push_back(PendingChildGiftEntry{ baseObjId, itemCount });
+            }
+            MARAS_LOG_DEBUG("GiftMenuEventSink: Buffered child gift item {:08X} x{} for child {:08X}",
+                            baseObjId, itemCount, destId);
+            return RE::BSEventNotifyControl::kContinue;
+        }
+
         std::uint64_t activeSessionId = 0;
         {
             std::lock_guard<std::mutex> lock(mutex_);
@@ -206,9 +245,6 @@ namespace MARAS {
             activeSessionId = menuSessionId_;
         }
 
-        const RE::FormID destId = a_event->newContainer;
-        const RE::FormID baseObjId = a_event->baseObj;
-        const std::int32_t itemCount = a_event->itemCount;
         if (DeferredActorResolver::GetSingleton().CanSyncEngineInline()) {
             RecordTransferredItemOnGameThread(activeSessionId, destId, baseObjId, itemCount);
         } else {

@@ -23,6 +23,7 @@ VirtualMachineAdapter:
 Flags:
   Flags:
   - Goodbye
+  - SayOnce
 PreviousDialog: Null
 FavorLevel: None
 ResponseData: 00030F:TT_MARAS.esp
@@ -31,8 +32,8 @@ Conditions:
   CompareOperator: GreaterThanOrEqualTo
   Data:
     MutagenObjectType: GetGoldConditionData
-    RunOnType: QuestAlias
-    RunOnTypeIndex: 11
+    RunOnType: Reference
+    Reference: 000014:Skyrim.esm
   ComparisonValue: 1000
 - MutagenObjectType: ConditionFloat
   Data:

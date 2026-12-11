@@ -31,8 +31,8 @@ Conditions:
   CompareOperator: GreaterThanOrEqualTo
   Data:
     MutagenObjectType: GetGoldConditionData
-    RunOnType: QuestAlias
-    RunOnTypeIndex: 11
+    RunOnType: Reference
+    Reference: 000014:Skyrim.esm
   ComparisonValue: 1000
 - MutagenObjectType: ConditionFloat
   Data:

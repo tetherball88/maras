@@ -5,6 +5,7 @@
 #include <array>
 #include <cstdint>
 #include <string>
+#include <vector>
 
 namespace MARAS::PapyrusInterface {
 
@@ -113,6 +114,14 @@ namespace MARAS::PapyrusInterface {
                 akChildChest, akHouseLoc, akJunkList, lists);
         }
 
+        std::vector<RE::TESForm*> GetPendingChildGiftItems(RE::StaticFunctionTag*, RE::Actor* akChild) {
+            return App::ChildInteractionCoordinator::GetSingleton().GetPendingChildGiftItems(akChild);
+        }
+
+        std::vector<std::int32_t> ConsumePendingChildGiftCounts(RE::StaticFunctionTag*, RE::Actor* akChild) {
+            return App::ChildInteractionCoordinator::GetSingleton().ConsumePendingChildGiftCounts(akChild);
+        }
+
     }  // namespace
 
     void RegisterPapyrusChildInteractionFunctions(RE::BSScript::IVirtualMachine* vm) {
@@ -131,6 +140,8 @@ namespace MARAS::PapyrusInterface {
         RegisterSynced<ProcessChildPoorGift>(vm, "ProcessChildPoorGift");
         RegisterSynced<ProcessChildRegularGift>(vm, "ProcessChildRegularGift");
         RegisterSynced<RefillChildChestFromLists>(vm, "RefillChildChestFromLists");
+        RegisterSynced<GetPendingChildGiftItems>(vm, "GetPendingChildGiftItems");
+        RegisterSynced<ConsumePendingChildGiftCounts>(vm, "ConsumePendingChildGiftCounts");
     }
 
 }  // namespace MARAS::PapyrusInterface

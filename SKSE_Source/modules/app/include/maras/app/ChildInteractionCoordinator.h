@@ -5,6 +5,7 @@
 #include <array>
 #include <cstdint>
 #include <string>
+#include <vector>
 
 namespace MARAS::App {
 
@@ -62,6 +63,10 @@ namespace MARAS::App {
             RE::BGSLocation* houseLoc,
             RE::BGSListForm* junkList,
             const std::array<RE::BGSListForm*, 7>& tieredGiftLists);
+
+        [[nodiscard]] std::vector<RE::TESForm*> GetPendingChildGiftItems(RE::Actor* child) const;
+
+        [[nodiscard]] std::vector<std::int32_t> ConsumePendingChildGiftCounts(RE::Actor* child);
 
     private:
         ChildInteractionCoordinator() = default;
