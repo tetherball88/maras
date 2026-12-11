@@ -1534,6 +1534,9 @@ namespace MARAS::State {
             }
             lineage.Write().EraseChild(unbornId);
             household.Write().EraseChildState(unbornId);
+            if (personalHistory->HasActor(unbornId.AsActorId())) {
+                personalHistory.Write().EraseActor(unbornId.AsActorId());
+            }
             result.changed = true;
             result.MarkChildDirty(unbornId);
         }

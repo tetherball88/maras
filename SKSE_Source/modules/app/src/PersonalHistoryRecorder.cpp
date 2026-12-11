@@ -75,6 +75,69 @@ namespace MARAS::App {
             return TruncateUtf8Safe(norm, State::PersonalHistoryTable::kMaxCodeLen);
         }
 
+        void AppendChildMilestoneForFamily(
+            RE::FormID childId,
+            const State::ChildRecord* child,
+            std::string_view milestoneCode,
+            std::string_view detailText,
+            std::string_view secondaryText,
+            RE::FormID extraActorId,
+            State::PersonalHistorySecrecy baseSecrecy) {
+            const float currentDay = PersonalHistoryRecorder::GetCurrentGameDay();
+            const std::string code = NormalizeReasonCode(milestoneCode);
+            const std::string detail = TruncateUtf8Safe(detailText, State::PersonalHistoryTable::kMaxTextLen);
+            const std::string secondary =
+                TruncateUtf8Safe(secondaryText, State::PersonalHistoryTable::kMaxSecondaryTextLen);
+
+            std::vector<State::ActorId> recipients;
+            std::unordered_set<std::uint32_t> seen;
+            auto addRecipient = [&](RE::FormID rawId) {
+                if (rawId != 0 && rawId != Foundation::kUnknownFatherRawId && seen.insert(rawId).second) {
+                    recipients.emplace_back(rawId);
+                }
+            };
+
+            addRecipient(childId);
+            if (child) {
+                addRecipient(child->guardians.slotA.raw());
+                addRecipient(child->guardians.slotB.raw());
+                addRecipient(child->bioMother.raw());
+                addRecipient(child->presumedFather.raw());
+                if (!child->bioFather.IsNull() && !child->bioFather.IsUnknownFather()) {
+                    addRecipient(child->bioFather.raw());
+                }
+            }
+            if (extraActorId != 0) {
+                addRecipient(extraActorId);
+            }
+
+            State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) {
+                auto& table = ws.personalHistory.Write();
+                for (const State::ActorId recipient : recipients) {
+                    State::PersonalHistoryEntry entry{};
+                    entry.kind = State::PersonalHistoryKind::ChildMilestone;
+                    entry.secrecy = baseSecrecy;
+                    entry.gameDay = currentDay;
+                    entry.relatedActor = State::ActorId{ childId };
+                    entry.code = code;
+                    entry.text = detail;
+                    entry.secondaryText = secondary;
+
+                    if (child &&
+                        recipient != State::ActorId{ childId } &&
+                        recipient == child->bioFather &&
+                        recipient != child->bioMother &&
+                        !child->guardians.HasGuardian(recipient) &&
+                        child->paternitySecret.HasActiveSecret() &&
+                        !child->paternitySecret.discovered) {
+                        entry.secrecy = State::PersonalHistorySecrecy::SecretPaternity;
+                    }
+
+                    table.Append(recipient, std::move(entry));
+                }
+            });
+        }
+
     }  // namespace
 
     float PersonalHistoryRecorder::GetCurrentGameDay() noexcept {
@@ -173,6 +236,48 @@ namespace MARAS::App {
 
         State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) {
             ws.personalHistory.Write().Append(State::ActorId{ subjectId }, std::move(entry));
+        });
+    }
+
+    void PersonalHistoryRecorder::RecordLifeEventPair(
+        RE::FormID actorA,
+        std::string_view codeA,
+        std::string_view detailA,
+        RE::FormID actorB,
+        std::string_view codeB,
+        std::string_view detailB,
+        State::PersonalHistorySecrecy secrecyOverride) {
+        if (State::IsLegacyMigrationActive()) {
+            return;
+        }
+        const bool validA = (actorA != 0 && actorA != Foundation::kUnknownFatherRawId && !codeA.empty());
+        const bool validB = (actorB != 0 && actorB != Foundation::kUnknownFatherRawId && !codeB.empty() && actorB != actorA);
+        if (!validA && !validB) {
+            return;
+        }
+
+        const float currentDay = GetCurrentGameDay();
+        auto makeEntry = [&](std::string_view code, RE::FormID relatedId, std::string_view detail) {
+            State::PersonalHistoryEntry e{};
+            e.kind = State::PersonalHistoryKind::LifeEvent;
+            e.secrecy = secrecyOverride;
+            e.gameDay = currentDay;
+            if (relatedId != 0 && relatedId != Foundation::kUnknownFatherRawId) {
+                e.relatedActor = State::ActorId{ relatedId };
+            }
+            e.code = NormalizeReasonCode(code);
+            e.text = TruncateUtf8Safe(detail, State::PersonalHistoryTable::kMaxTextLen);
+            return e;
+        };
+
+        State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) {
+            auto& table = ws.personalHistory.Write();
+            if (validA) {
+                table.Append(State::ActorId{ actorA }, makeEntry(codeA, actorB, detailA));
+            }
+            if (validB) {
+                table.Append(State::ActorId{ actorB }, makeEntry(codeB, actorA, detailB));
+            }
         });
     }
 
@@ -302,6 +407,22 @@ namespace MARAS::App {
         });
     }
 
+    void PersonalHistoryRecorder::RecordChildDeceased(
+        const State::ChildRecord& preDeathChild,
+        std::string_view resolvedName) {
+        if (State::IsLegacyMigrationActive() || preDeathChild.childId.IsNull()) {
+            return;
+        }
+        AppendChildMilestoneForFamily(
+            preDeathChild.childId.raw(),
+            &preDeathChild,
+            State::PersonalHistoryCodes::kChildDeceased,
+            resolvedName,
+            {},
+            0,
+            State::PersonalHistorySecrecy::Public);
+    }
+
     void PersonalHistoryRecorder::RecordChildMilestone(
         RE::FormID childId,
         std::string_view milestoneCode,
@@ -318,14 +439,10 @@ namespace MARAS::App {
             return;
         }
 
-        const float currentDay = GetCurrentGameDay();
-        const std::string code = NormalizeReasonCode(milestoneCode);
-        const std::string detail = TruncateUtf8Safe(detailText, State::PersonalHistoryTable::kMaxTextLen);
-        const std::string secondary = TruncateUtf8Safe(secondaryText, State::PersonalHistoryTable::kMaxSecondaryTextLen);
-
         const auto* child = snap->lineage->FindChild(State::ChildId{ childId });
         State::PersonalHistorySecrecy baseSecrecy = secrecyOverride;
         if (child && baseSecrecy == State::PersonalHistorySecrecy::Public) {
+            const std::string code = NormalizeReasonCode(milestoneCode);
             if (code == "expecting" &&
                 child->paternitySecret.isPregnancySecretForPartner &&
                 !child->paternitySecret.discovered &&
@@ -334,59 +451,8 @@ namespace MARAS::App {
             }
         }
 
-        std::vector<State::ActorId> recipients;
-        std::unordered_set<std::uint32_t> seen;
-        auto addRecipient = [&](RE::FormID rawId) {
-            if (rawId != 0 && rawId != Foundation::kUnknownFatherRawId && seen.insert(rawId).second) {
-                recipients.emplace_back(rawId);
-            }
-        };
-
-        // Always record on the child itself
-        addRecipient(childId);
-
-        // Also record on guardians and parents so parent History tabs show child status changes
-        if (child) {
-            addRecipient(child->guardians.slotA.raw());
-            addRecipient(child->guardians.slotB.raw());
-            addRecipient(child->bioMother.raw());
-            addRecipient(child->presumedFather.raw());
-            // Bio father gets the milestone too; PerspectiveView enforces secret paternity masking dynamically
-            if (!child->bioFather.IsNull() && !child->bioFather.IsUnknownFather()) {
-                addRecipient(child->bioFather.raw());
-            }
-        }
-        if (extraActorId != 0) {
-            addRecipient(extraActorId);
-        }
-
-        State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) {
-            auto& table = ws.personalHistory.Write();
-            for (const State::ActorId recipient : recipients) {
-                State::PersonalHistoryEntry entry{};
-                entry.kind = State::PersonalHistoryKind::ChildMilestone;
-                entry.secrecy = baseSecrecy;
-                entry.gameDay = currentDay;
-                entry.relatedActor = State::ActorId{ childId };
-                entry.code = code;
-                entry.text = detail;
-                entry.secondaryText = secondary;
-
-                // If this recipient is a secret bioFather who is not a guardian and paternity is secret,
-                // explicitly tag as SecretPaternity as an extra safeguard alongside PerspectiveView
-                if (child &&
-                    recipient != State::ActorId{ childId } &&
-                    recipient == child->bioFather &&
-                    recipient != child->bioMother &&
-                    !child->guardians.HasGuardian(recipient) &&
-                    child->paternitySecret.HasActiveSecret() &&
-                    !child->paternitySecret.discovered) {
-                    entry.secrecy = State::PersonalHistorySecrecy::SecretPaternity;
-                }
-
-                table.Append(recipient, std::move(entry));
-            }
-        });
+        AppendChildMilestoneForFamily(
+            childId, child, milestoneCode, detailText, secondaryText, extraActorId, baseSecrecy);
     }
 
     void PersonalHistoryRecorder::RecordChildCustodyChange(

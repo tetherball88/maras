@@ -7420,6 +7420,7 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       emptyFiltered: "No chronicle entries matching your current filter",
       emptyAll: "No society chronicle events recorded yet",
       resetFilters: "Reset filters",
+      showMore: "Show more ({remaining} remaining)",
       preExisting: "Pre-existing",
       historical: "Historical",
       dayNumber: "Day {day}",
@@ -12955,7 +12956,7 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       }
     );
   }
-  const isGameBuild$3 = typeof window !== "undefined" && typeof window.marasAction === "function";
+  const isGameBuild$2 = typeof window !== "undefined" && typeof window.marasAction === "function";
   const mockCompatibilityData = {
     autoSettings: {
       autoCustomVoiceGreetings: false,
@@ -13024,7 +13025,7 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
     ]
   };
   const useCompatibilityStore = create((set, get) => ({
-    data: isGameBuild$3 ? null : mockCompatibilityData,
+    data: isGameBuild$2 ? null : mockCompatibilityData,
     isLoading: false,
     setCompatibilityData: (data) => set({ data, isLoading: false }),
     fetchCompatibilityData: () => {
@@ -13049,7 +13050,7 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
     },
     setNpcFlag: (formId, flag, value) => {
       sendMarasAction("setNpcCompatibilityFlag", { formId, flag, value });
-      if (!isGameBuild$3) {
+      if (!isGameBuild$2) {
         const cur = get().data;
         if (!cur) return;
         const updated = cur.npcRules.map((npc) => {
@@ -13074,7 +13075,7 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
     },
     resetNpcOverrides: (formId) => {
       sendMarasAction("resetNpcCompatibilityOverrides", { formId });
-      if (!isGameBuild$3) {
+      if (!isGameBuild$2) {
         const cur = get().data;
         if (!cur) return;
         const updated = cur.npcRules.map((npc) => {
@@ -13117,7 +13118,7 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
     },
     syncQuestEventNow: (questFormId, stage) => {
       sendMarasAction("syncQuestEventNow", { questFormId, stage });
-      if (!isGameBuild$3) {
+      if (!isGameBuild$2) {
         const cur = get().data;
         if (!cur) return;
         set({
@@ -13139,120 +13140,8 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       }
     }
   }));
-  const isGameBuild$2 = typeof window !== "undefined" && typeof window.marasAction === "function";
   function normalizeId$1(formId) {
     return formId.replace(/^0x/i, "").toUpperCase().padStart(8, "0");
-  }
-  function buildMockHistory(formId, includeSkyrimNet) {
-    const norm = normalizeId$1(formId);
-    const mockEntries = [
-      {
-        seqId: 101,
-        kind: "affection",
-        gameDay: 41.2,
-        code: "gift",
-        delta: 3.5,
-        resultingScore: -1,
-        text: "",
-        secondaryText: ""
-      },
-      {
-        seqId: 102,
-        kind: "intimate_scene",
-        gameDay: 41.4,
-        code: "ostim",
-        delta: 0,
-        resultingScore: -1,
-        text: "Breezehome",
-        secondaryText: "",
-        relatedActorId: "00000014",
-        relatedActorName: "Dragonborn"
-      },
-      {
-        seqId: 103,
-        kind: "affection",
-        gameDay: 41.4,
-        code: "intimacy",
-        delta: 4.5,
-        resultingScore: -1,
-        text: "",
-        secondaryText: ""
-      },
-      {
-        seqId: 104,
-        kind: "child_milestone",
-        gameDay: 40.5,
-        code: "sent_to_training",
-        delta: 0,
-        resultingScore: -1,
-        text: "College of Winterhold",
-        secondaryText: "Battle Mage",
-        relatedActorId: "03003F5E",
-        relatedActorName: "Lucia"
-      },
-      {
-        seqId: 105,
-        kind: "affection",
-        gameDay: 40.5,
-        code: "child_milestone",
-        delta: 4,
-        resultingScore: 86,
-        text: "",
-        secondaryText: ""
-      },
-      {
-        seqId: 106,
-        kind: "maras_memory",
-        gameDay: 39.8,
-        code: "RELATIONSHIP",
-        delta: 0,
-        resultingScore: -1,
-        text: "We spent a warm evening together by the hearth in Whiterun talking about our family and Lucia heading off to study.",
-        secondaryText: "affectionate|Breezehome",
-        relatedActorId: "00000014",
-        relatedActorName: "Dragonborn"
-      },
-      {
-        seqId: 107,
-        kind: "affection",
-        gameDay: 38,
-        code: "loneliness",
-        delta: -1.5,
-        resultingScore: -1,
-        text: "",
-        secondaryText: ""
-      }
-    ];
-    const mockSkyrimNet = includeSkyrimNet ? [
-      {
-        id: 502,
-        content: "Shared a quiet meal after returning from Bleak Falls Barrow and joked about carrying burdens.",
-        type: "EPISODIC",
-        emotion: "warm",
-        location: "Breezehome",
-        importance: 0.72,
-        gameDay: 41.3,
-        timestamp: "Day 41"
-      },
-      {
-        id: 489,
-        content: "Spoke with Belethor at the Whiterun market about supplies for the household.",
-        type: "EPISODIC",
-        emotion: "neutral",
-        location: "Whiterun",
-        importance: 0.45,
-        gameDay: 39.4,
-        timestamp: "Day 39"
-      }
-    ] : [];
-    return {
-      formId: norm,
-      entries: mockEntries,
-      todayDailyAffection: { gift: 3.5, intimacy: 4.5 },
-      skyrimNetAvailable: true,
-      skyrimNetMemoriesLoaded: includeSkyrimNet,
-      skyrimNetMemories: mockSkyrimNet
-    };
   }
   const useNpcHistoryStore = create((set) => ({
     byFormId: {},
@@ -13261,24 +13150,30 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
     setHistoryPayload: (payload) => {
       if (!payload || !payload.formId) return;
       const key = normalizeId$1(payload.formId);
-      set((state) => ({
-        byFormId: {
-          ...state.byFormId,
-          [key]: {
-            ...payload,
-            formId: key,
-            entries: Array.isArray(payload.entries) ? payload.entries : [],
-            todayDailyAffection: payload.todayDailyAffection && typeof payload.todayDailyAffection === "object" ? payload.todayDailyAffection : {},
-            skyrimNetMemories: Array.isArray(payload.skyrimNetMemories) ? payload.skyrimNetMemories : []
-          }
-        },
-        loadingFormId: state.loadingFormId === key ? null : state.loadingFormId,
-        loadingSkyrimNetFormId: state.loadingSkyrimNetFormId === key ? null : state.loadingSkyrimNetFormId
-      }));
+      set((state) => {
+        const prev = state.byFormId[key];
+        const preserveSkyrimNet = Boolean(!payload.skyrimNetMemoriesLoaded && (prev == null ? void 0 : prev.skyrimNetMemoriesLoaded));
+        return {
+          byFormId: {
+            ...state.byFormId,
+            [key]: {
+              ...payload,
+              formId: key,
+              entries: Array.isArray(payload.entries) ? payload.entries : [],
+              todayDailyAffection: payload.todayDailyAffection && typeof payload.todayDailyAffection === "object" ? payload.todayDailyAffection : {},
+              skyrimNetMemoriesLoaded: preserveSkyrimNet ? true : Boolean(payload.skyrimNetMemoriesLoaded),
+              skyrimNetMemories: preserveSkyrimNet ? prev.skyrimNetMemories : Array.isArray(payload.skyrimNetMemories) ? payload.skyrimNetMemories : []
+            }
+          },
+          loadingFormId: state.loadingFormId === key ? null : state.loadingFormId,
+          loadingSkyrimNetFormId: state.loadingSkyrimNetFormId === key ? null : state.loadingSkyrimNetFormId
+        };
+      });
     },
     fetchNpcHistory: (formId, includeSkyrimNetMemories = false) => {
       const key = normalizeId$1(formId);
-      if (isGameBuild$2) {
+      const hasGameBridge = typeof window !== "undefined" && typeof window.marasAction === "function";
+      if (hasGameBridge) {
         set({
           loadingFormId: key,
           loadingSkyrimNetFormId: includeSkyrimNetMemories ? key : null
@@ -13287,15 +13182,33 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
           formId: key,
           includeSkyrimNetMemories
         });
-      } else {
-        const mock = buildMockHistory(key, includeSkyrimNetMemories);
-        set((state) => ({
-          byFormId: { ...state.byFormId, [key]: mock },
-          loadingFormId: null,
-          loadingSkyrimNetFormId: null
-        }));
       }
     },
+    remapHistoryActor: (oldId, newId) => {
+      const oldKey = normalizeId$1(oldId);
+      const newKey = normalizeId$1(newId);
+      if (!oldKey || !newKey || oldKey === newKey) return;
+      set((state) => {
+        const existing = state.byFormId[oldKey];
+        if (!existing) return state;
+        const next = { ...state.byFormId };
+        delete next[oldKey];
+        next[newKey] = { ...existing, formId: newKey };
+        return { byFormId: next };
+      });
+    },
+    maskCachedSecrets: () => set((state) => {
+      const next = {};
+      for (const [key, payload] of Object.entries(state.byFormId)) {
+        next[key] = {
+          ...payload,
+          entries: payload.entries.filter((e) => !e.isSecret),
+          skyrimNetMemoriesLoaded: false,
+          skyrimNetMemories: []
+        };
+      }
+      return { byFormId: next };
+    }),
     clearAllHistory: () => set({
       byFormId: {},
       loadingFormId: null,
@@ -14056,6 +13969,7 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       if (resolvedOldId && resolvedNewId) {
         console.log(`[UIBridge] onChildPromoted: ${resolvedOldId} -> ${resolvedNewId}`);
         useMarasStore.getState().handleChildPromoted(resolvedOldId, resolvedNewId);
+        useNpcHistoryStore.getState().remapHistoryActor(resolvedOldId, resolvedNewId);
       }
     };
     window.receiveNPCSearchResults = (raw) => {
@@ -20338,15 +20252,20 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
           };
         }
         if (key === "revealSecretsInUI") {
+          const reveal = Boolean(newSettings.revealSecretsInUI);
+          if (!reveal) {
+            useNpcHistoryStore.getState().maskCachedSecrets();
+          }
           return {
             settings: newSettings,
             ...computeVisibleSecretsState(
               state.rawRelationships,
               state.rawChildren,
               state.rawCheatingRecords,
-              Boolean(newSettings.revealSecretsInUI),
+              reveal,
               state.npcProfiles
             ),
+            chronicleEvents: reveal ? state.chronicleEvents : state.chronicleEvents.filter((e) => !e.isSecret),
             statusMsg: normalizedValue ? t("store.status.secretsRevealed") : t("store.status.secretsHiddenIntrigue")
           };
         }
@@ -20437,6 +20356,7 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
           Boolean(state.settings.revealSecretsInUI),
           emptyProfiles
         ),
+        chronicleEvents: [],
         affectionData: /* @__PURE__ */ new Map(),
         hierarchyRanks: ["", "", ""],
         playerHomes: [],
@@ -29887,12 +29807,12 @@ Defaulting to \`null\`.`;
     const formatted = formatGameDay(date, currentGameDay);
     return t("utils.date.withPrefix", { prefix: resolvedPrefix, date: formatted });
   }
-  function isValidFormId$1(id2) {
+  function isValidFormId(id2) {
     return Boolean(id2 && id2 !== "00000000" && id2 !== "00700000");
   }
-  function resolveActorRef$1(id2, fallbackName, npcProfiles, t2) {
+  function resolveActorRef(id2, fallbackName, npcProfiles, t2) {
     var _a2;
-    if (!isValidFormId$1(id2)) {
+    if (!isValidFormId(id2)) {
       return fallbackName ? { name: fallbackName } : null;
     }
     if (areSameFormId(id2, PLAYER_FORM_ID)) {
@@ -29912,7 +29832,7 @@ Defaulting to \`null\`.`;
   function collectUniqueParents(candidates, npcProfiles, t2) {
     const out = [];
     for (const item of candidates) {
-      const ref = resolveActorRef$1(item.id, item.name, npcProfiles, t2);
+      const ref = resolveActorRef(item.id, item.name, npcProfiles, t2);
       if (!ref) continue;
       const duplicate = out.some(
         (existing) => existing.id && ref.id && areSameFormId(existing.id, ref.id) || !existing.id && !ref.id && existing.name === ref.name
@@ -29941,9 +29861,9 @@ Defaulting to \`null\`.`;
         if (h.toStatus === RelationshipStatus.Candidate || h.toStatus === RelationshipStatus.Unknown) {
           return;
         }
-        const refA = resolveActorRef$1(rel.actorA, void 0, npcProfiles, t2);
-        const refB = resolveActorRef$1(rel.actorB, void 0, npcProfiles, t2);
-        const initId = isValidFormId$1(h.initiatorFormId) ? h.initiatorFormId : void 0;
+        const refA = resolveActorRef(rel.actorA, void 0, npcProfiles, t2);
+        const refB = resolveActorRef(rel.actorB, void 0, npcProfiles, t2);
+        const initId = isValidFormId(h.initiatorFormId) ? h.initiatorFormId : void 0;
         const initiatorIsA = Boolean(initId && areSameFormId(initId, rel.actorA));
         const initiatorIsB = Boolean(initId && areSameFormId(initId, rel.actorB));
         const hasInitiator = initiatorIsA || initiatorIsB;
@@ -30030,7 +29950,7 @@ Defaulting to \`null\`.`;
     });
     Array.from(children.values()).forEach((c) => {
       const npc = npcProfiles.get(c.childId);
-      const childRef = resolveActorRef$1(c.childId, c.name, npcProfiles, t2);
+      const childRef = resolveActorRef(c.childId, c.name, npcProfiles, t2);
       if (!childRef) return;
       const involvesPlayer = isActorChild(c, PLAYER_FORM_ID);
       const stage = c.stage || (npc == null ? void 0 : npc.stage) || "child";
@@ -30131,11 +30051,11 @@ Defaulting to \`null\`.`;
       }
     });
     cheatingRecords.forEach((rec, idx) => {
-      const cheater = resolveActorRef$1(rec.cheaterId, void 0, npcProfiles, t2);
-      const partner = resolveActorRef$1(rec.affairPartnerId, void 0, npcProfiles, t2);
-      const victim = resolveActorRef$1(rec.victimId, void 0, npcProfiles, t2);
+      const cheater = resolveActorRef(rec.cheaterId, void 0, npcProfiles, t2);
+      const partner = resolveActorRef(rec.affairPartnerId, void 0, npcProfiles, t2);
+      const victim = resolveActorRef(rec.victimId, void 0, npcProfiles, t2);
       if (!cheater || !partner) return;
-      const involvesPlayer = areSameFormId(rec.cheaterId, PLAYER_FORM_ID) || areSameFormId(rec.affairPartnerId, PLAYER_FORM_ID) || isValidFormId$1(rec.victimId) && areSameFormId(rec.victimId, PLAYER_FORM_ID);
+      const involvesPlayer = areSameFormId(rec.cheaterId, PLAYER_FORM_ID) || areSameFormId(rec.affairPartnerId, PLAYER_FORM_ID) || isValidFormId(rec.victimId) && areSameFormId(rec.victimId, PLAYER_FORM_ID);
       let templateKey = "overview.fullActivity.entryAffairPublic";
       let actorTokens = victim ? { cheater, partner, victim } : { cheater, partner };
       if (rec.affairStatus === AffairStatus.Allowed) {
@@ -30172,8 +30092,8 @@ Defaulting to \`null\`.`;
       chronicleHistory.forEach((item) => {
         const code = (item.code || "").toLowerCase();
         const ts = item.gameDay ?? 0;
-        const subjectRef = resolveActorRef$1(item.subjectId, item.subjectName, npcProfiles, t2);
-        const relatedRef = resolveActorRef$1(
+        const subjectRef = resolveActorRef(item.subjectId, item.subjectName, npcProfiles, t2);
+        const relatedRef = resolveActorRef(
           item.relatedActorId,
           item.relatedActorName || item.text || void 0,
           npcProfiles,
@@ -30221,14 +30141,17 @@ Defaulting to \`null\`.`;
             searchExtra = `${home} ${t2("overview.fullActivity.badgeMovedHome")}`;
             break;
           }
+          case "relationship_opened":
+          case "relationship_closed":
           case "open_rel_opened":
           case "open_rel_closed": {
             if (!subjectRef || !relatedRef) return;
+            const isOpened = code === "relationship_opened" || code === "open_rel_opened";
             kind = "open_rel";
             category = "romance";
-            templateKey = code === "open_rel_opened" ? "overview.fullActivity.entryOpenRelOpened" : "overview.fullActivity.entryOpenRelClosed";
+            templateKey = isOpened ? "overview.fullActivity.entryOpenRelOpened" : "overview.fullActivity.entryOpenRelClosed";
             actorTokens = { actorA: subjectRef, actorB: relatedRef };
-            searchExtra = code === "open_rel_opened" ? t2("overview.fullActivity.badgeOpenRelOpened") : t2("overview.fullActivity.badgeOpenRelClosed");
+            searchExtra = isOpened ? t2("overview.fullActivity.badgeOpenRelOpened") : t2("overview.fullActivity.badgeOpenRelClosed");
             break;
           }
           case "widowed":
@@ -30305,8 +30228,9 @@ Defaulting to \`null\`.`;
             return;
         }
         const actorSearch = Object.values(actorTokens).map((r2) => r2.name).join(" ");
+        const normalizedCode = code === "open_rel_opened" ? "relationship_opened" : code === "open_rel_closed" ? "relationship_closed" : code;
         events.push({
-          id: `hist-${item.seqId}-${code}-${item.subjectId || "x"}`,
+          id: `hist-${item.seqId}-${normalizedCode}-${item.subjectId || "x"}`,
           kind,
           category,
           timestamp: ts,
@@ -30317,23 +30241,18 @@ Defaulting to \`null\`.`;
           actorTokens,
           textTokens,
           searchText: `${actorSearch} ${searchExtra}`.toLowerCase(),
-          code,
+          code: normalizedCode,
           isSecret: Boolean(item.isSecret)
         });
       });
     }
-    const sortRank = (ts) => {
-      if (Number.isNaN(ts)) return -2e6;
-      if (ts < 0) return -1e6 + ts;
-      return ts;
-    };
     const causalRank = (ev) => {
       if (ev.kind === "custody" || ev.kind === "move") return 2;
       if (ev.kind === "status" || ev.kind === "death") return 1;
       return 1;
     };
     events.sort((a, b) => {
-      const diff = sortRank(b.timestamp) - sortRank(a.timestamp);
+      const diff = chronicleSortRank(b.timestamp) - chronicleSortRank(a.timestamp);
       if (Math.abs(diff) > 1e-4) return diff;
       const cDiff = causalRank(b) - causalRank(a);
       if (cDiff !== 0) return cDiff;
@@ -30344,21 +30263,27 @@ Defaulting to \`null\`.`;
     });
     return events;
   }
-  function groupChronicleByDay(events, currentGameDay, t2) {
+  function chronicleSortRank(ts) {
+    if (Number.isNaN(ts)) return -2e6;
+    if (ts < 0) return -1e6 + ts;
+    return ts;
+  }
+  function groupItemsByGameDay(items, getTimestamp, currentGameDay, t2) {
     const chapters = [];
     const byKey = /* @__PURE__ */ new Map();
     const todayFloor = Math.floor(currentGameDay);
-    for (const ev of events) {
+    for (const item of items) {
+      const ts = getTimestamp(item);
       let key;
       let label;
-      if (Number.isNaN(ev.timestamp) || ev.timestamp === 0) {
+      if (Number.isNaN(ts) || ts === 0) {
         key = "undated";
         label = t2("overview.fullActivity.chapterUnknownDate");
-      } else if (ev.timestamp < 0) {
+      } else if (ts < 0) {
         key = "historical";
         label = t2("overview.fullActivity.chapterHistorical");
       } else {
-        const dayFloor = Math.floor(ev.timestamp);
+        const dayFloor = Math.floor(ts);
         key = `day-${dayFloor}`;
         if (currentGameDay >= 0 && dayFloor === todayFloor) {
           label = t2("overview.fullActivity.chapterToday", { day: dayFloor });
@@ -30371,20 +30296,34 @@ Defaulting to \`null\`.`;
       }
       let chapter = byKey.get(key);
       if (!chapter) {
-        chapter = { key, label, events: [] };
+        chapter = { key, label, items: [] };
         byKey.set(key, chapter);
         chapters.push(chapter);
       }
-      chapter.events.push(ev);
+      chapter.items.push(item);
     }
     return chapters;
   }
-  const TOKEN_SPLIT_RE$1 = /(\{[A-Za-z0-9_.-]+\})/g;
-  const ChronicleSentence = ({ ev, t: t2, openNpcDetail, className = "text-sm text-foreground-secondary leading-snug" }) => {
+  function groupChronicleByDay(events, currentGameDay, t2) {
+    return groupItemsByGameDay(events, (ev) => ev.timestamp, currentGameDay, t2).map((ch2) => ({
+      key: ch2.key,
+      label: ch2.label,
+      events: ch2.items
+    }));
+  }
+  const TOKEN_SPLIT_RE = /(\{[A-Za-z0-9_.-]+\})/g;
+  const ChronicleSentence = ({
+    ev,
+    t: t2,
+    openNpcDetail,
+    selfNpcId,
+    className = "text-sm text-foreground-secondary leading-snug"
+  }) => {
+    if (!ev.templateKey) return null;
     const rawTemplate = t2(ev.templateKey);
-    const parts = rawTemplate.split(TOKEN_SPLIT_RE$1);
+    const parts = rawTemplate.split(TOKEN_SPLIT_RE);
     const renderActorLink = (actorId, name, key) => {
-      if (!actorId) {
+      if (!actorId || selfNpcId && areSameFormId(actorId, selfNpcId)) {
         return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-bold text-foreground-primary", children: name }, key);
       }
       return /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -30409,14 +30348,14 @@ Defaulting to \`null\`.`;
       );
     };
     return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className, children: parts.map((part, idx) => {
-      var _a2;
+      var _a2, _b;
       if (part.startsWith("{") && part.endsWith("}")) {
         const token = part.slice(1, -1);
-        const actorRef = ev.actorTokens[token];
+        const actorRef = (_a2 = ev.actorTokens) == null ? void 0 : _a2[token];
         if (actorRef) {
           return renderActorLink(actorRef.id, actorRef.name, `${ev.id}-tok-${idx}`);
         }
-        const textVal = (_a2 = ev.textTokens) == null ? void 0 : _a2[token];
+        const textVal = (_b = ev.textTokens) == null ? void 0 : _b[token];
         if (textVal !== void 0) {
           return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-accent-bright", children: textVal }, `${ev.id}-tok-${idx}`);
         }
@@ -30453,7 +30392,7 @@ Defaulting to \`null\`.`;
       return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `${baseClass} border-status-success/45`, children: /* @__PURE__ */ jsxRuntimeExports.jsx(House, { className: `${iconClass} text-status-success` }) });
     }
     if (ev.kind === "open_rel") {
-      const isOpened = ev.code === "open_rel_opened";
+      const isOpened = ev.code === "relationship_opened" || ev.code === "open_rel_opened";
       return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `${baseClass} ${isOpened ? "border-status-rose/50" : "border-border-accent"}`, children: isOpened ? /* @__PURE__ */ jsxRuntimeExports.jsx(LockOpen, { className: `${iconClass} text-status-rose` }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Lock, { className: `${iconClass} text-accent` }) });
     }
     if (ev.kind === "death") {
@@ -33051,7 +32990,7 @@ Defaulting to \`null\`.`;
     ] });
   };
   const PropertiesPage$2 = React$2.lazy(
-    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-2g6Zhi7h.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
+    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-BKwe2qIZ.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
   );
   const MyHouseholdPage = () => {
     const { t: t2 } = useTranslation();
@@ -33076,6 +33015,7 @@ Defaulting to \`null\`.`;
     };
     return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex h-full w-full gap-[1rem] overflow-hidden", children: renderContent() });
   };
+  const PAGE_SIZE$1 = 50;
   const FullActivityFeed = () => {
     const { t: t2, tp: tp2, revision } = useTranslation();
     const relationships = useMarasStore((s) => s.relationships);
@@ -33088,6 +33028,10 @@ Defaulting to \`null\`.`;
     const [searchTerm, setSearchTerm] = reactExports.useState("");
     const [selectedCategory, setSelectedCategory] = reactExports.useState("all");
     const [scope, setScope] = reactExports.useState("all");
+    const [visibleCount, setVisibleCount] = reactExports.useState(PAGE_SIZE$1);
+    reactExports.useEffect(() => {
+      setVisibleCount(PAGE_SIZE$1);
+    }, [searchTerm, selectedCategory, scope]);
     const allEvents = reactExports.useMemo(() => {
       return buildChronicleEvents({
         relationships,
@@ -33134,9 +33078,14 @@ Defaulting to \`null\`.`;
         return true;
       });
     }, [scopedEvents, selectedCategory, searchTerm]);
+    const visibleEvents = reactExports.useMemo(
+      () => filteredEvents.slice(0, visibleCount),
+      [filteredEvents, visibleCount]
+    );
+    const remainingCount = Math.max(0, filteredEvents.length - visibleEvents.length);
     const chapters = reactExports.useMemo(
-      () => groupChronicleByDay(filteredEvents, currentGameDay, t2),
-      [filteredEvents, currentGameDay, t2]
+      () => groupChronicleByDay(visibleEvents, currentGameDay, t2),
+      [visibleEvents, currentGameDay, t2]
     );
     const renderEventBadges = (ev) => {
       if (ev.kind === "status" && ev.status !== void 0) {
@@ -33199,7 +33148,7 @@ Defaulting to \`null\`.`;
         ] });
       }
       if (ev.kind === "open_rel") {
-        const isOpened = ev.code === "open_rel_opened";
+        const isOpened = ev.code === "relationship_opened" || ev.code === "open_rel_opened";
         return /* @__PURE__ */ jsxRuntimeExports.jsxs(
           "span",
           {
@@ -33386,7 +33335,16 @@ Defaulting to \`null\`.`;
             },
             ev.id
           )) })
-        ] }, chapter.key))
+        ] }, chapter.key)),
+        remainingCount > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex justify-center pt-[0.25rem]", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            type: "button",
+            onClick: () => setVisibleCount((n2) => n2 + PAGE_SIZE$1),
+            className: "px-[0.875rem] py-[0.375rem] rounded-sm text-xs font-semibold border border-border-subtle bg-panel text-foreground-secondary hover:text-accent-bright hover:border-border-accent cursor-pointer transition-colors",
+            children: t2("overview.fullActivity.showMore", { remaining: remainingCount })
+          }
+        ) })
       ] }) })
     ] });
   };
@@ -45469,27 +45427,20 @@ Defaulting to \`null\`.`;
       }
     );
   };
-  function isValidFormId(id2) {
-    return Boolean(id2 && id2 !== "00000000" && id2 !== "00700000");
-  }
-  function resolveActorRef(id2, fallbackName, npcProfiles, t2) {
-    var _a2;
-    if (!isValidFormId(id2)) {
-      return fallbackName ? { name: fallbackName } : null;
+  function formatProposalStatusLabel(raw) {
+    const norm = (raw || "").toLowerCase().trim();
+    switch (norm) {
+      case "dating":
+        return getStatusLabel(RelationshipStatus.Dating);
+      case "lover":
+        return getStatusLabel(RelationshipStatus.Lover);
+      case "engaged":
+        return getStatusLabel(RelationshipStatus.Engaged);
+      case "married":
+        return getStatusLabel(RelationshipStatus.Married);
+      default:
+        return raw;
     }
-    if (areSameFormId(id2, PLAYER_FORM_ID)) {
-      return {
-        id: PLAYER_FORM_ID,
-        name: ((_a2 = npcProfiles.get(PLAYER_FORM_ID)) == null ? void 0 : _a2.name) || t2("shared.playerFallback")
-      };
-    }
-    const profile = npcProfiles.get(id2);
-    const rawName = (profile == null ? void 0 : profile.name) && !profile.name.startsWith("NPC_") ? profile.name : void 0;
-    const cleanFallback = fallbackName && !fallbackName.startsWith("NPC_") ? fallbackName : void 0;
-    return {
-      id: id2,
-      name: rawName || cleanFallback || (profile == null ? void 0 : profile.name) || t2("shared.npcWithId", { id: id2 })
-    };
   }
   function getAffectionReasonLabel(code, t2) {
     const norm = (code || "direct").toLowerCase().trim();
@@ -45577,20 +45528,24 @@ Defaulting to \`null\`.`;
           templateKey: "npcDetail.history.lifeRelationshipClosed",
           actorTokens: { actor: otherRef }
         };
-      case "proposal_declined":
+      case "proposal_declined": {
+        const statusLabel = detailText ? formatProposalStatusLabel(detailText) : "";
         return {
           category: "relationship",
-          templateKey: detailText ? "npcDetail.history.lifeProposalDeclinedStatus" : "npcDetail.history.lifeProposalDeclined",
+          templateKey: statusLabel ? "npcDetail.history.lifeProposalDeclinedStatus" : "npcDetail.history.lifeProposalDeclined",
           actorTokens: { actor: otherRef },
-          textTokens: detailText ? { status: detailText } : void 0
+          textTokens: statusLabel ? { status: statusLabel } : void 0
         };
-      case "proposal_rejected":
+      }
+      case "proposal_rejected": {
+        const statusLabel = detailText ? formatProposalStatusLabel(detailText) : "";
         return {
           category: "relationship",
-          templateKey: detailText ? "npcDetail.history.lifeProposalRejectedStatus" : "npcDetail.history.lifeProposalRejected",
+          templateKey: statusLabel ? "npcDetail.history.lifeProposalRejectedStatus" : "npcDetail.history.lifeProposalRejected",
           actorTokens: { actor: otherRef },
-          textTokens: detailText ? { status: detailText } : void 0
+          textTokens: statusLabel ? { status: statusLabel } : void 0
         };
+      }
       case "hierarchy_promoted":
         return {
           category: "relationship",
@@ -45991,11 +45946,6 @@ Defaulting to \`null\`.`;
         affairStatus: ev.affairStatus
       });
     }
-    const sortRank = (ts) => {
-      if (Number.isNaN(ts)) return -2e6;
-      if (ts < 0) return -1e6 + ts;
-      return ts;
-    };
     const sameTickRank = (kind) => {
       switch (kind) {
         case "maras_memory":
@@ -46018,7 +45968,7 @@ Defaulting to \`null\`.`;
       }
     };
     items.sort((a, b) => {
-      const diff = sortRank(b.timestamp) - sortRank(a.timestamp);
+      const diff = chronicleSortRank(b.timestamp) - chronicleSortRank(a.timestamp);
       if (Math.abs(diff) > 1e-6) return diff;
       const rankDiff = sameTickRank(b.kind) - sameTickRank(a.kind);
       if (rankDiff !== 0) return rankDiff;
@@ -46027,41 +45977,9 @@ Defaulting to \`null\`.`;
     return items;
   }
   function groupPersonalHistoryByDay(items, currentGameDay, t2) {
-    const chapters = [];
-    const byKey = /* @__PURE__ */ new Map();
-    const todayFloor = Math.floor(currentGameDay);
-    for (const item of items) {
-      let key;
-      let label;
-      if (Number.isNaN(item.timestamp) || item.timestamp === 0) {
-        key = "undated";
-        label = t2("overview.fullActivity.chapterUnknownDate");
-      } else if (item.timestamp < 0) {
-        key = "historical";
-        label = t2("overview.fullActivity.chapterHistorical");
-      } else {
-        const dayFloor = Math.floor(item.timestamp);
-        key = `day-${dayFloor}`;
-        if (currentGameDay >= 0 && dayFloor === todayFloor) {
-          label = t2("overview.fullActivity.chapterToday", { day: dayFloor });
-        } else {
-          label = t2("overview.fullActivity.chapterDay", {
-            day: dayFloor,
-            relative: formatGameDay(dayFloor, currentGameDay)
-          });
-        }
-      }
-      let chapter = byKey.get(key);
-      if (!chapter) {
-        chapter = { key, label, items: [] };
-        byKey.set(key, chapter);
-        chapters.push(chapter);
-      }
-      chapter.items.push(item);
-    }
-    return chapters;
+    return groupItemsByGameDay(items, (item) => item.timestamp, currentGameDay, t2);
   }
-  const TOKEN_SPLIT_RE = /(\{[A-Za-z0-9_.-]+\})/g;
+  const PAGE_SIZE = 50;
   function normalizeId(formId) {
     return formId.replace(/^0x/i, "").toUpperCase().padStart(8, "0");
   }
@@ -46095,6 +46013,10 @@ Defaulting to \`null\`.`;
     const [searchTerm, setSearchTerm] = reactExports.useState("");
     const [selectedCategory, setSelectedCategory] = reactExports.useState("all");
     const [includeSkyrimNet, setIncludeSkyrimNet] = reactExports.useState(true);
+    const [visibleCount, setVisibleCount] = reactExports.useState(PAGE_SIZE);
+    reactExports.useEffect(() => {
+      setVisibleCount(PAGE_SIZE);
+    }, [npcId, searchTerm, selectedCategory]);
     const isPlayer = areSameFormId(npcId, PLAYER_FORM_ID);
     const isSyntheticChild = normId.startsWith("FF7");
     const isLoading = loadingFormId === normId;
@@ -46147,59 +46069,20 @@ Defaulting to \`null\`.`;
         return true;
       });
     }, [allItems, selectedCategory, searchTerm]);
+    const visibleItems = reactExports.useMemo(
+      () => filteredItems.slice(0, visibleCount),
+      [filteredItems, visibleCount]
+    );
+    const remainingCount = Math.max(0, filteredItems.length - visibleItems.length);
     const chapters = reactExports.useMemo(
-      () => groupPersonalHistoryByDay(filteredItems, currentGameDay, t2),
-      [filteredItems, currentGameDay, t2]
+      () => groupPersonalHistoryByDay(visibleItems, currentGameDay, t2),
+      [visibleItems, currentGameDay, t2]
     );
     const todayDailyEntries = reactExports.useMemo(() => {
       const raw = (historyPayload == null ? void 0 : historyPayload.todayDailyAffection) ?? {};
       return Object.entries(raw).filter(([, val]) => Math.abs(val) >= 0.01);
     }, [historyPayload == null ? void 0 : historyPayload.todayDailyAffection]);
-    const renderActorLink = (actorId, name, key) => {
-      if (!actorId || areSameFormId(actorId, npcId)) {
-        return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-bold text-foreground-primary", children: name }, key);
-      }
-      return /* @__PURE__ */ jsxRuntimeExports.jsx(
-        "span",
-        {
-          role: "button",
-          tabIndex: 0,
-          onClick: (e) => {
-            e.stopPropagation();
-            openNpcDetail(actorId);
-          },
-          onKeyDown: (e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              openNpcDetail(actorId);
-            }
-          },
-          className: "font-bold text-foreground-primary hover:text-accent-bright hover:underline cursor-pointer transition-colors",
-          children: name
-        },
-        key
-      );
-    };
-    const renderTemplateSentence = (item) => {
-      if (!item.templateKey) return null;
-      const rawTemplate = t2(item.templateKey);
-      const parts = rawTemplate.split(TOKEN_SPLIT_RE);
-      return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-sm text-foreground-secondary leading-snug", children: parts.map((part, idx) => {
-        var _a2, _b;
-        if (part.startsWith("{") && part.endsWith("}")) {
-          const token = part.slice(1, -1);
-          const actorRef = (_a2 = item.actorTokens) == null ? void 0 : _a2[token];
-          if (actorRef) {
-            return renderActorLink(actorRef.id, actorRef.name, `${item.id}-tok-${idx}`);
-          }
-          const textVal = (_b = item.textTokens) == null ? void 0 : _b[token];
-          if (textVal !== void 0) {
-            return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-accent-bright", children: textVal }, `${item.id}-tok-${idx}`);
-          }
-        }
-        return /* @__PURE__ */ jsxRuntimeExports.jsx(React$2.Fragment, { children: part }, `${item.id}-txt-${idx}`);
-      }) });
-    };
+    const renderTemplateSentence = (item) => /* @__PURE__ */ jsxRuntimeExports.jsx(ChronicleSentence, { ev: item, t: t2, openNpcDetail, selfNpcId: npcId });
     const renderMedallion = (item) => {
       if (item.kind === "status" && item.status !== void 0) {
         return /* @__PURE__ */ jsxRuntimeExports.jsx(StatusIcon, { status: item.status, size: "2.125rem", glow: true });
@@ -46482,7 +46365,7 @@ Defaulting to \`null\`.`;
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-[0.5rem]", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.5rem] flex-wrap", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs text-foreground-muted", children: tp2("overview.fullActivity.totalEvents", filteredItems.length) }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("npcDetail.history.refreshTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("npcDetail.history.refreshTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
             "button",
             {
               type: "button",
@@ -46494,7 +46377,7 @@ Defaulting to \`null\`.`;
                 /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("npcDetail.history.refreshButton") })
               ]
             }
-          ) }),
+          ) }) }),
           canQuerySkyrimNet && /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("npcDetail.history.skyrimNetToggleTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
             "button",
             {
@@ -46599,7 +46482,16 @@ Defaulting to \`null\`.`;
             },
             item.id
           )) })
-        ] }, chapter.key))
+        ] }, chapter.key)),
+        remainingCount > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex justify-center pt-[0.25rem]", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            type: "button",
+            onClick: () => setVisibleCount((n2) => n2 + PAGE_SIZE),
+            className: "px-[0.875rem] py-[0.375rem] rounded-sm text-xs font-semibold border border-border-subtle bg-panel text-foreground-secondary hover:text-accent-bright hover:border-border-accent cursor-pointer transition-colors",
+            children: t2("overview.fullActivity.showMore", { remaining: remainingCount })
+          }
+        ) })
       ] })
     ] });
   };

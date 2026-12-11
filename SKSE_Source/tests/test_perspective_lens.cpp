@@ -1988,6 +1988,14 @@ MARAS_TEST(PerspectiveLens, PersonalHistoryIntrigueMaskingRespectsSecretsAndLive
         .code = "INFIDELITY",
         .text = "Kept the affair hidden.",
     });
+    const std::string truncatedSecret(PersonalHistoryTable::kMaxTextLen, 'S');
+    hist.Append(spouse, PersonalHistoryEntry{
+        .kind = PersonalHistoryKind::MarasMemory,
+        .secrecy = PersonalHistorySecrecy::PrivateSecret,
+        .gameDay = 22.6f,
+        .code = "INFIDELITY",
+        .text = truncatedSecret,
+    });
     hist.Append(secretPaternityChild.AsActorId(), PersonalHistoryEntry{
         .kind = PersonalHistoryKind::ChildMilestone,
         .secrecy = PersonalHistorySecrecy::SecretBeastblood,
@@ -2016,14 +2024,16 @@ MARAS_TEST(PerspectiveLens, PersonalHistoryIntrigueMaskingRespectsSecretsAndLive
     MARAS_CHECK(vIntrigue.GetVisiblePersonalHistory(paramour).empty());
     MARAS_CHECK(vIntrigue.GetVisiblePersonalHistory(secretPaternityChild.AsActorId()).empty());
     MARAS_CHECK(vIntrigue.IsHiddenMarasMemoryContent(spouse, "Kept the affair hidden."));
+    MARAS_CHECK(vIntrigue.IsHiddenMarasMemoryContent(spouse, truncatedSecret + " trailing full content"));
     MARAS_CHECK(!vIntrigue.IsHiddenMarasMemoryContent(spouse, "Unrelated public memory."));
 
     // Omniscient (revealSecretsInUI = true) reveals all entries
     const auto vReveal = PerspectiveView::ForDashboard(worldSnap, spatialSnap, true);
-    MARAS_CHECK_EQ(vReveal.GetVisiblePersonalHistory(spouse).size(), std::size_t{ 4 });
+    MARAS_CHECK_EQ(vReveal.GetVisiblePersonalHistory(spouse).size(), std::size_t{ 5 });
     MARAS_CHECK_EQ(vReveal.GetVisiblePersonalHistory(paramour).size(), std::size_t{ 1 });
     MARAS_CHECK_EQ(vReveal.GetVisiblePersonalHistory(secretPaternityChild.AsActorId()).size(), std::size_t{ 1 });
     MARAS_CHECK(!vReveal.IsHiddenMarasMemoryContent(spouse, "Kept the affair hidden."));
+    MARAS_CHECK(!vReveal.IsHiddenMarasMemoryContent(spouse, truncatedSecret + " trailing full content"));
 
     // Once affair is confronted & pregnancy is announced & paternity discovered, Intrigue Mode dynamically reveals them
     ws.affairs.Write().ExposeAndResolve(spouse, paramour, ActorId::Player(), AffairResolution::Confronted);
@@ -2086,13 +2096,16 @@ MARAS_TEST(PerspectiveLens, WorldChronicleEventsDeduplicatesMajorEventsAndMasksS
         .kind = PersonalHistoryKind::ChildMilestone, .gameDay = 6.0f,
         .relatedActor = childA.AsActorId(), .code = "child_moved_home", .text = "Proudspire Manor" });
 
-    // 3. Open relationship (written to both partners -> deduplicated to 1)
+    // 3. Open relationship (canonical code written to both partners -> deduplicated to 1; legacy code normalizes too)
     hist.Append(ActorId::Player(), PersonalHistoryEntry{
         .kind = PersonalHistoryKind::LifeEvent, .gameDay = 7.0f,
-        .relatedActor = spouse, .code = "open_rel_opened" });
+        .relatedActor = spouse, .code = std::string(PersonalHistoryCodes::kRelationshipOpened) });
     hist.Append(spouse, PersonalHistoryEntry{
         .kind = PersonalHistoryKind::LifeEvent, .gameDay = 7.0f,
-        .relatedActor = ActorId::Player(), .code = "open_rel_opened" });
+        .relatedActor = ActorId::Player(), .code = std::string(PersonalHistoryCodes::kRelationshipOpened) });
+    hist.Append(npcA, PersonalHistoryEntry{
+        .kind = PersonalHistoryKind::LifeEvent, .gameDay = 7.5f,
+        .relatedActor = npcB, .code = "open_rel_closed" });
 
     // 4. Child growth & graduation (written to child + parent -> 1 each)
     hist.Append(childA.AsActorId(), PersonalHistoryEntry{
@@ -2149,9 +2162,10 @@ MARAS_TEST(PerspectiveLens, WorldChronicleEventsDeduplicatesMajorEventsAndMasksS
     auto worldSnap = std::make_shared<MARAS::State::WorldStateSnapshot>(ws.Snapshot());
 
     const auto intrigueEvents = PerspectiveView::ForDashboard(worldSnap, spatialSnap, false).GetVisibleWorldChronicleEvents();
-    // Expected 9 events: custody_transferred, moved_home, child_moved_home, open_rel_opened,
-    // grew_child, became_adult, public pregnancy_lost, widowed, parent_deceased, child_deceased -> 10 events!
-    MARAS_CHECK_EQ(intrigueEvents.size(), std::size_t{ 10 });
+    // Expected 11 events: custody_transferred, moved_home, child_moved_home, relationship_opened,
+    // normalized relationship_closed (legacy open_rel_closed), grew_child, became_adult,
+    // public pregnancy_lost, widowed, parent_deceased, child_deceased
+    MARAS_CHECK_EQ(intrigueEvents.size(), std::size_t{ 11 });
 
     auto countCode = [&](const std::vector<WorldChronicleHistoryEvent>& evs, std::string_view code) {
         std::size_t n = 0;
@@ -2160,28 +2174,82 @@ MARAS_TEST(PerspectiveLens, WorldChronicleEventsDeduplicatesMajorEventsAndMasksS
         }
         return n;
     };
-    MARAS_CHECK_EQ(countCode(intrigueEvents, "custody_transferred"), std::size_t{ 1 });
-    MARAS_CHECK_EQ(countCode(intrigueEvents, "moved_home"), std::size_t{ 1 });
-    MARAS_CHECK_EQ(countCode(intrigueEvents, "child_moved_home"), std::size_t{ 1 });
-    MARAS_CHECK_EQ(countCode(intrigueEvents, "open_rel_opened"), std::size_t{ 1 });
-    MARAS_CHECK_EQ(countCode(intrigueEvents, "grew_child"), std::size_t{ 1 });
-    MARAS_CHECK_EQ(countCode(intrigueEvents, "became_adult"), std::size_t{ 1 });
-    MARAS_CHECK_EQ(countCode(intrigueEvents, "pregnancy_lost"), std::size_t{ 1 });
-    MARAS_CHECK_EQ(countCode(intrigueEvents, "widowed"), std::size_t{ 1 });
-    MARAS_CHECK_EQ(countCode(intrigueEvents, "parent_deceased"), std::size_t{ 1 });
-    MARAS_CHECK_EQ(countCode(intrigueEvents, "child_deceased"), std::size_t{ 1 });
+    MARAS_CHECK_EQ(countCode(intrigueEvents, PersonalHistoryCodes::kCustodyTransferred), std::size_t{ 1 });
+    MARAS_CHECK_EQ(countCode(intrigueEvents, PersonalHistoryCodes::kMovedHome), std::size_t{ 1 });
+    MARAS_CHECK_EQ(countCode(intrigueEvents, PersonalHistoryCodes::kChildMovedHome), std::size_t{ 1 });
+    MARAS_CHECK_EQ(countCode(intrigueEvents, PersonalHistoryCodes::kRelationshipOpened), std::size_t{ 1 });
+    MARAS_CHECK_EQ(countCode(intrigueEvents, PersonalHistoryCodes::kRelationshipClosed), std::size_t{ 1 });
+    MARAS_CHECK_EQ(countCode(intrigueEvents, PersonalHistoryCodes::kGrewChild), std::size_t{ 1 });
+    MARAS_CHECK_EQ(countCode(intrigueEvents, PersonalHistoryCodes::kBecameAdult), std::size_t{ 1 });
+    MARAS_CHECK_EQ(countCode(intrigueEvents, PersonalHistoryCodes::kPregnancyLost), std::size_t{ 1 });
+    MARAS_CHECK_EQ(countCode(intrigueEvents, PersonalHistoryCodes::kWidowed), std::size_t{ 1 });
+    MARAS_CHECK_EQ(countCode(intrigueEvents, PersonalHistoryCodes::kParentDeceased), std::size_t{ 1 });
+    MARAS_CHECK_EQ(countCode(intrigueEvents, PersonalHistoryCodes::kChildDeceased), std::size_t{ 1 });
 
     // Merged pregnancy_lost carries mother as subject and Player as relatedActor
     for (const auto& e : intrigueEvents) {
-        if (e.code == "pregnancy_lost") {
+        if (e.code == PersonalHistoryCodes::kPregnancyLost) {
             MARAS_CHECK_EQ(e.subject, spouse);
             MARAS_CHECK_EQ(e.relatedActor, ActorId::Player());
             MARAS_CHECK(e.involvesPlayer);
         }
     }
 
-    // Omniscient reveals the secret pregnancy_lost as well (11 events total)
+    // Omniscient reveals the secret pregnancy_lost as well (12 events total)
     const auto revealEvents = PerspectiveView::ForDashboard(worldSnap, spatialSnap, true).GetVisibleWorldChronicleEvents();
-    MARAS_CHECK_EQ(revealEvents.size(), std::size_t{ 11 });
-    MARAS_CHECK_EQ(countCode(revealEvents, "pregnancy_lost"), std::size_t{ 2 });
+    MARAS_CHECK_EQ(revealEvents.size(), std::size_t{ 12 });
+    MARAS_CHECK_EQ(countCode(revealEvents, PersonalHistoryCodes::kPregnancyLost), std::size_t{ 2 });
+}
+
+MARAS_TEST(PerspectiveLens, VisiblePersonalHistorySubjectsOmitsSecretOnlyAndHiddenUnbornInIntrigue) {
+    using namespace MARAS::State;
+    using namespace MARAS::Projection;
+
+    const ActorId publicNpc{ 0x0001A69Au };
+    const ActorId secretOnlyNpc{ 0x0001A675u };
+    const ActorId npcMother{ 0x00013488u };
+    const ActorId npcHusband{ 0x00013491u };
+    const ChildId secretUnborn{ 0xFF700811u };
+
+    WorldState ws{};
+    MARAS::Tests::MockFormIdResolver meta{};
+    (void)ws.PromoteToMarried(npcMother, npcHusband, 1.0f, npcMother, meta);
+
+    ChildRecord unborn{};
+    unborn.childId = secretUnborn;
+    unborn.name = "UnannouncedFetus";
+    unborn.stage = ChildStage::Unborn;
+    unborn.isBiologicalChild = true;
+    unborn.bioMother = npcMother;
+    unborn.presumedFather = npcHusband;
+    unborn.paternitySecret.isSecret = true;
+    unborn.paternitySecret.isSecretForPartner = true;
+    unborn.paternitySecret.isPregnancySecretForPartner = true;
+    ws.lineage.Write().UpsertChild(unborn);
+
+    auto& hist = ws.personalHistory.Write();
+    hist.Append(publicNpc, PersonalHistoryEntry{
+        .kind = PersonalHistoryKind::LifeEvent, .gameDay = 3.0f,
+        .code = std::string(PersonalHistoryCodes::kMovedHome), .text = "Breezehome" });
+    hist.Append(secretOnlyNpc, PersonalHistoryEntry{
+        .kind = PersonalHistoryKind::LifeEvent, .secrecy = PersonalHistorySecrecy::PrivateSecret,
+        .gameDay = 4.0f, .code = std::string(PersonalHistoryCodes::kPregnancyLost) });
+    hist.Append(secretUnborn.AsActorId(), PersonalHistoryEntry{
+        .kind = PersonalHistoryKind::ChildMilestone, .secrecy = PersonalHistorySecrecy::Public,
+        .gameDay = 5.0f, .relatedActor = secretUnborn.AsActorId(), .code = "expecting" });
+
+    auto spatialSnap = std::make_shared<SpatialActorSnapshot>();
+    auto worldSnap = std::make_shared<MARAS::State::WorldStateSnapshot>(ws.Snapshot());
+
+    const auto intrigueSubjects =
+        PerspectiveView::ForDashboard(worldSnap, spatialSnap, false).GetVisiblePersonalHistorySubjects();
+    MARAS_REQUIRE_EQ(intrigueSubjects.size(), std::size_t{ 1 });
+    MARAS_CHECK_EQ(intrigueSubjects[0], publicNpc);
+
+    const auto revealSubjects =
+        PerspectiveView::ForDashboard(worldSnap, spatialSnap, true).GetVisiblePersonalHistorySubjects();
+    MARAS_REQUIRE_EQ(revealSubjects.size(), std::size_t{ 3 });
+    MARAS_CHECK_EQ(revealSubjects[0], secretOnlyNpc);
+    MARAS_CHECK_EQ(revealSubjects[1], publicNpc);
+    MARAS_CHECK_EQ(revealSubjects[2], secretUnborn.AsActorId());
 }

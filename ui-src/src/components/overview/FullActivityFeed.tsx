@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { useMarasStore } from '../../store/useMarasStore'
 import { getStatusLabel, StatusBadge, StatusIcon } from '../shared/StatusBadge'
 import { SearchInput } from '../shared/SearchInput'
@@ -29,6 +29,7 @@ import { ChronicleMedallion, ChronicleSentence } from './ChronicleEventVisuals'
 
 type FilterCategory = 'all' | ChronicleCategory
 type ChronicleScope = 'all' | 'household' | 'npcSociety'
+const PAGE_SIZE = 50
 
 export const FullActivityFeed: React.FC = () => {
   const { t, tp, revision } = useTranslation()
@@ -43,6 +44,11 @@ export const FullActivityFeed: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedCategory, setSelectedCategory] = useState<FilterCategory>('all')
   const [scope, setScope] = useState<ChronicleScope>('all')
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
+
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE)
+  }, [searchTerm, selectedCategory, scope])
 
   const allEvents = useMemo(() => {
     void revision
@@ -96,9 +102,15 @@ export const FullActivityFeed: React.FC = () => {
     })
   }, [scopedEvents, selectedCategory, searchTerm])
 
+  const visibleEvents = useMemo(
+    () => filteredEvents.slice(0, visibleCount),
+    [filteredEvents, visibleCount],
+  )
+  const remainingCount = Math.max(0, filteredEvents.length - visibleEvents.length)
+
   const chapters = useMemo(
-    () => groupChronicleByDay(filteredEvents, currentGameDay, t),
-    [filteredEvents, currentGameDay, t],
+    () => groupChronicleByDay(visibleEvents, currentGameDay, t),
+    [visibleEvents, currentGameDay, t],
   )
 
   const renderEventBadges = (ev: ChronicleEvent) => {
@@ -196,7 +208,7 @@ export const FullActivityFeed: React.FC = () => {
       )
     }
     if (ev.kind === 'open_rel') {
-      const isOpened = ev.code === 'open_rel_opened'
+      const isOpened = ev.code === 'relationship_opened' || ev.code === 'open_rel_opened'
       return (
         <span
           className={`inline-flex items-center gap-[0.2rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.65rem] font-semibold uppercase tracking-wider border ${
@@ -447,6 +459,18 @@ export const FullActivityFeed: React.FC = () => {
                 </div>
               </section>
             ))}
+
+            {remainingCount > 0 && (
+              <div className="flex justify-center pt-[0.25rem]">
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((n) => n + PAGE_SIZE)}
+                  className="px-[0.875rem] py-[0.375rem] rounded-sm text-xs font-semibold border border-border-subtle bg-panel text-foreground-secondary hover:text-accent-bright hover:border-border-accent cursor-pointer transition-colors"
+                >
+                  {t('overview.fullActivity.showMore', { remaining: remainingCount })}
+                </button>
+              </div>
+            )}
           </div>
         )}
       </ScrollArea>

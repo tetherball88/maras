@@ -46,6 +46,15 @@ namespace MARAS::App {
             std::string_view secondaryText = {},
             State::PersonalHistorySecrecy secrecyOverride = State::PersonalHistorySecrecy::Public);
 
+        static void RecordLifeEventPair(
+            RE::FormID actorA,
+            std::string_view codeA,
+            std::string_view detailA,
+            RE::FormID actorB,
+            std::string_view codeB,
+            std::string_view detailB,
+            State::PersonalHistorySecrecy secrecyOverride = State::PersonalHistorySecrecy::Public);
+
         static void RecordRomanticMoment(
             RE::FormID npcId,
             std::string_view framework,
@@ -54,6 +63,10 @@ namespace MARAS::App {
         static void RecordAdultBereavement(
             RE::FormID deceasedId,
             const State::WorldStateSnapshot& preSnap);
+
+        static void RecordChildDeceased(
+            const State::ChildRecord& preDeathChild,
+            std::string_view resolvedName);
 
         static void RecordChildMilestone(
             RE::FormID childId,

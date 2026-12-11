@@ -24,4 +24,11 @@ namespace MARAS::Bridge::Ui {
     [[nodiscard]] nlohmann::json BuildWorldChronicleHistoryJson(
         const MARAS::Projection::PerspectiveView& view);
 
+    /**
+     * Strict read-only JSON object builder for diagnostic/sanity dumps (`root["personalHistory"]`),
+     * exporting visible per-actor histories and deduplicated world chronicle events via PerspectiveView.
+     */
+    [[nodiscard]] nlohmann::json BuildPersonalHistoryDumpJson(
+        const MARAS::Projection::PerspectiveView& view);
+
 }  // namespace MARAS::Bridge::Ui

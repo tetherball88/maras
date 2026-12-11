@@ -130,18 +130,6 @@ namespace MARAS {
         }
 
         const auto snap = State::WorldStore::GetSingleton().Snapshot();
-        const auto* childRec = (snap && snap->lineage)
-                                   ? snap->lineage->FindChild(State::ChildId{ destId })
-                                   : nullptr;
-        const bool isPlayerChild =
-            childRec != nullptr &&
-            childRec->stage == Foundation::ChildStage::Child &&
-            childRec->guardians.HasGuardian(State::ActorId::Player());
-
-        if (isPlayerChild) {
-            return;
-        }
-
         if (!snap || !Domain::Relationships::HasTrackedPlayerStatus(
                          *snap,
                          Foundation::ActorId{ destId },

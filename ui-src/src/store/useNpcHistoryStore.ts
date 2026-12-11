@@ -1,8 +1,7 @@
 import { create } from 'zustand'
 import { NpcHistoryPayload, PersonalHistoryEntryPayload, SkyrimNetMemoryItem } from '../types'
+import { isInGame } from '../lib/utils'
 import { sendMarasAction } from './uiBridge'
-
-const isGameBuild = typeof window !== 'undefined' && typeof (window as any).marasAction === 'function'
 
 function normalizeId(formId: string): string {
   return formId.replace(/^0x/i, '').toUpperCase().padStart(8, '0')
@@ -130,6 +129,8 @@ interface NpcHistoryStoreState {
   loadingSkyrimNetFormId: string | null
   setHistoryPayload: (payload: NpcHistoryPayload) => void
   fetchNpcHistory: (formId: string, includeSkyrimNetMemories?: boolean) => void
+  remapHistoryActor: (oldId: string, newId: string) => void
+  maskCachedSecrets: () => void
   clearAllHistory: () => void
 }
 
@@ -141,31 +142,42 @@ export const useNpcHistoryStore = create<NpcHistoryStoreState>((set) => ({
   setHistoryPayload: (payload) => {
     if (!payload || !payload.formId) return
     const key = normalizeId(payload.formId)
-    set((state) => ({
-      byFormId: {
-        ...state.byFormId,
-        [key]: {
-          ...payload,
-          formId: key,
-          entries: Array.isArray(payload.entries) ? payload.entries : [],
-          todayDailyAffection:
-            payload.todayDailyAffection && typeof payload.todayDailyAffection === 'object'
-              ? payload.todayDailyAffection
-              : {},
-          skyrimNetMemories: Array.isArray(payload.skyrimNetMemories)
-            ? payload.skyrimNetMemories
-            : [],
+    set((state) => {
+      const prev = state.byFormId[key]
+      const preserveSkyrimNet = Boolean(!payload.skyrimNetMemoriesLoaded && prev?.skyrimNetMemoriesLoaded)
+      return {
+        byFormId: {
+          ...state.byFormId,
+          [key]: {
+            ...payload,
+            formId: key,
+            entries: Array.isArray(payload.entries) ? payload.entries : [],
+            todayDailyAffection:
+              payload.todayDailyAffection && typeof payload.todayDailyAffection === 'object'
+                ? payload.todayDailyAffection
+                : {},
+            skyrimNetMemoriesLoaded: preserveSkyrimNet
+              ? true
+              : Boolean(payload.skyrimNetMemoriesLoaded),
+            skyrimNetMemories: preserveSkyrimNet
+              ? prev.skyrimNetMemories
+              : Array.isArray(payload.skyrimNetMemories)
+                ? payload.skyrimNetMemories
+                : [],
+          },
         },
-      },
-      loadingFormId: state.loadingFormId === key ? null : state.loadingFormId,
-      loadingSkyrimNetFormId:
-        state.loadingSkyrimNetFormId === key ? null : state.loadingSkyrimNetFormId,
-    }))
+        loadingFormId: state.loadingFormId === key ? null : state.loadingFormId,
+        loadingSkyrimNetFormId:
+          state.loadingSkyrimNetFormId === key ? null : state.loadingSkyrimNetFormId,
+      }
+    })
   },
 
   fetchNpcHistory: (formId, includeSkyrimNetMemories = false) => {
     const key = normalizeId(formId)
-    if (isGameBuild) {
+    const hasGameBridge =
+      typeof window !== 'undefined' && typeof (window as any).marasAction === 'function'
+    if (hasGameBridge) {
       set({
         loadingFormId: key,
         loadingSkyrimNetFormId: includeSkyrimNetMemories ? key : null,
@@ -174,7 +186,7 @@ export const useNpcHistoryStore = create<NpcHistoryStoreState>((set) => ({
         formId: key,
         includeSkyrimNetMemories,
       })
-    } else {
+    } else if (!isInGame()) {
       const mock = buildMockHistory(key, includeSkyrimNetMemories)
       set((state) => ({
         byFormId: { ...state.byFormId, [key]: mock },
@@ -183,6 +195,34 @@ export const useNpcHistoryStore = create<NpcHistoryStoreState>((set) => ({
       }))
     }
   },
+
+  remapHistoryActor: (oldId, newId) => {
+    const oldKey = normalizeId(oldId)
+    const newKey = normalizeId(newId)
+    if (!oldKey || !newKey || oldKey === newKey) return
+    set((state) => {
+      const existing = state.byFormId[oldKey]
+      if (!existing) return state
+      const next = { ...state.byFormId }
+      delete next[oldKey]
+      next[newKey] = { ...existing, formId: newKey }
+      return { byFormId: next }
+    })
+  },
+
+  maskCachedSecrets: () =>
+    set((state) => {
+      const next: Record<string, NpcHistoryPayload> = {}
+      for (const [key, payload] of Object.entries(state.byFormId)) {
+        next[key] = {
+          ...payload,
+          entries: payload.entries.filter((e) => !e.isSecret),
+          skyrimNetMemoriesLoaded: false,
+          skyrimNetMemories: [],
+        }
+      }
+      return { byFormId: next }
+    }),
 
   clearAllHistory: () =>
     set({

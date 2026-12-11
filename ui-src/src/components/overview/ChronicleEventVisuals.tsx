@@ -13,7 +13,8 @@ import {
   Unlock,
 } from 'lucide-react'
 import { StatusIcon } from '../shared/StatusBadge'
-import { ChronicleEvent } from './chronicleEvents'
+import { areSameFormId } from '../../utils/statusAvailability'
+import { ChronicleActorRef, ChronicleEvent } from './chronicleEvents'
 
 const TOKEN_SPLIT_RE = /(\{[A-Za-z0-9_.-]+\})/g
 
@@ -22,17 +23,32 @@ type TranslateFn = (
   vars?: Record<string, string | number | boolean | undefined | null>,
 ) => string
 
+export interface SentenceTemplateSource {
+  id: string
+  templateKey?: string
+  actorTokens?: Record<string, ChronicleActorRef>
+  textTokens?: Record<string, string>
+}
+
 export const ChronicleSentence: React.FC<{
-  ev: ChronicleEvent
+  ev: SentenceTemplateSource
   t: TranslateFn
   openNpcDetail: (npcId: string) => void
+  selfNpcId?: string
   className?: string
-}> = ({ ev, t, openNpcDetail, className = 'text-sm text-foreground-secondary leading-snug' }) => {
+}> = ({
+  ev,
+  t,
+  openNpcDetail,
+  selfNpcId,
+  className = 'text-sm text-foreground-secondary leading-snug',
+}) => {
+  if (!ev.templateKey) return null
   const rawTemplate = t(ev.templateKey)
   const parts = rawTemplate.split(TOKEN_SPLIT_RE)
 
   const renderActorLink = (actorId: string | undefined, name: string, key: string) => {
-    if (!actorId) {
+    if (!actorId || (selfNpcId && areSameFormId(actorId, selfNpcId))) {
       return (
         <span key={key} className="font-bold text-foreground-primary">
           {name}
@@ -66,7 +82,7 @@ export const ChronicleSentence: React.FC<{
       {parts.map((part, idx) => {
         if (part.startsWith('{') && part.endsWith('}')) {
           const token = part.slice(1, -1)
-          const actorRef = ev.actorTokens[token]
+          const actorRef = ev.actorTokens?.[token]
           if (actorRef) {
             return renderActorLink(actorRef.id, actorRef.name, `${ev.id}-tok-${idx}`)
           }
@@ -146,7 +162,7 @@ export const ChronicleMedallion: React.FC<{
     )
   }
   if (ev.kind === 'open_rel') {
-    const isOpened = ev.code === 'open_rel_opened'
+    const isOpened = ev.code === 'relationship_opened' || ev.code === 'open_rel_opened'
     return (
       <span className={`${baseClass} ${isOpened ? 'border-status-rose/50' : 'border-border-accent'}`}>
         {isOpened ? (

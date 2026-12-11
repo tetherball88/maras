@@ -3350,6 +3350,7 @@ namespace MARAS::Bridge::Ui {
             root["spouseHierarchy"] = relUses.DumpHierarchyJson();
             root["relationshipManager"] = relUses.DumpJson(view);
             root["affectionService"] = relUses.DumpAffectionJson();
+            root["personalHistory"] = BuildPersonalHistoryDumpJson(view);
             root["playerHouses"] = household.DumpHousesJson();
             root["spouseAssets"] = household.DumpSharedAssetsJson();
             root["playerChildrenService"] = lineage.DumpPlayerChildrenJson();

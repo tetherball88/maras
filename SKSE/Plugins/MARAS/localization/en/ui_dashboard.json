@@ -222,6 +222,7 @@
       "emptyFiltered": "No chronicle entries matching your current filter",
       "emptyAll": "No society chronicle events recorded yet",
       "resetFilters": "Reset filters",
+      "showMore": "Show more ({remaining} remaining)",
       "preExisting": "Pre-existing",
       "historical": "Historical",
       "dayNumber": "Day {day}",

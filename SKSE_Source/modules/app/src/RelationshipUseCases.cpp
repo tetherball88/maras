@@ -3314,9 +3314,10 @@ namespace MARAS::App {
         }
 
         if (outcome.changed) {
-            const std::string_view openCode = isOpen ? "relationship_opened" : "relationship_closed";
-            PersonalHistoryRecorder::RecordLifeEvent(actorA, openCode, actorB);
-            PersonalHistoryRecorder::RecordLifeEvent(actorB, openCode, actorA);
+            const std::string_view openCode = isOpen
+                ? State::PersonalHistoryCodes::kRelationshipOpened
+                : State::PersonalHistoryCodes::kRelationshipClosed;
+            PersonalHistoryRecorder::RecordLifeEventPair(actorA, openCode, {}, actorB, openCode, {});
         }
 
         if (!outcome.brokenLovers.empty()) {

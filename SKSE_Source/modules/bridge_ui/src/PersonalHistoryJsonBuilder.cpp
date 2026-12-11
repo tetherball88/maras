@@ -2,7 +2,9 @@
 
 #include "maras/app/AppContext.h"
 #include "maras/engine/ActorService.h"
+#include "maras/engine/LocalizationService.h"
 #include "maras/engine/SpatialWorldIndex.h"
+#include "maras/engine/TrainingCatalogLoader.h"
 #include "maras/foundation/StrongIds.h"
 
 #include <algorithm>
@@ -58,6 +60,35 @@ namespace MARAS::Bridge::Ui {
             return ActorSvc::GetName(id);
         }
 
+        [[nodiscard]] nlohmann::json SerializeHistoryEntryJson(
+            const State::PersonalHistoryEntry& entry,
+            const MARAS::Projection::PerspectiveView& view) {
+            nlohmann::json obj;
+            obj["seqId"] = entry.seqId;
+            obj["kind"] = KindToString(entry.kind);
+            obj["gameDay"] = (std::isnan(entry.gameDay) || entry.gameDay < 0.0f) ? -1.0f : entry.gameDay;
+            obj["code"] = entry.code;
+            obj["delta"] = std::round(entry.delta * 100.0) / 100.0;
+            obj["resultingScore"] = entry.resultingScore;
+            if (entry.kind == State::PersonalHistoryKind::ChildMilestone &&
+                entry.code == State::PersonalHistoryCodes::kChildDaedricBlessing &&
+                !entry.text.empty()) {
+                const auto* spec =
+                    Engine::TrainingCatalogLoader::GetSingleton().GetCatalog().FindDaedricBlessingById(entry.text);
+                obj["text"] = Engine::LocalizationService::GetSingleton().ResolveDaedricBlessingName(
+                    entry.text, spec ? std::string_view{ spec->name } : std::string_view{ entry.text });
+            } else {
+                obj["text"] = entry.text;
+            }
+            obj["secondaryText"] = entry.secondaryText;
+            obj["isSecret"] = (entry.secrecy != State::PersonalHistorySecrecy::Public);
+            if (!entry.relatedActor.IsNull() && !entry.relatedActor.IsUnknownFather()) {
+                obj["relatedActorId"] = FormatHexId(entry.relatedActor.raw());
+                obj["relatedActorName"] = ResolveDisplayName(entry.relatedActor.raw(), view);
+            }
+            return obj;
+        }
+
     }  // namespace
 
     nlohmann::json BuildPersonalHistoryJson(
@@ -70,21 +101,7 @@ namespace MARAS::Bridge::Ui {
         const auto visible = view.GetVisiblePersonalHistory(State::ActorId{ subjectFormId });
         nlohmann::json entriesArr = nlohmann::json::array();
         for (const auto& entry : visible) {
-            nlohmann::json obj;
-            obj["seqId"] = entry.seqId;
-            obj["kind"] = KindToString(entry.kind);
-            obj["gameDay"] = (std::isnan(entry.gameDay) || entry.gameDay < 0.0f) ? -1.0f : entry.gameDay;
-            obj["code"] = entry.code;
-            obj["delta"] = std::round(entry.delta * 100.0) / 100.0;
-            obj["resultingScore"] = entry.resultingScore;
-            obj["text"] = entry.text;
-            obj["secondaryText"] = entry.secondaryText;
-            obj["isSecret"] = (entry.secrecy != State::PersonalHistorySecrecy::Public);
-            if (!entry.relatedActor.IsNull() && !entry.relatedActor.IsUnknownFather()) {
-                obj["relatedActorId"] = FormatHexId(entry.relatedActor.raw());
-                obj["relatedActorName"] = ResolveDisplayName(entry.relatedActor.raw(), view);
-            }
-            entriesArr.push_back(std::move(obj));
+            entriesArr.push_back(SerializeHistoryEntryJson(entry, view));
         }
         root["entries"] = std::move(entriesArr);
 
@@ -160,6 +177,37 @@ namespace MARAS::Bridge::Ui {
             arr.push_back(std::move(obj));
         }
         return arr;
+    }
+
+    nlohmann::json BuildPersonalHistoryDumpJson(const MARAS::Projection::PerspectiveView& view) {
+        const auto subjects = view.GetVisiblePersonalHistorySubjects();
+        nlohmann::json actorsArr = nlohmann::json::array();
+        std::size_t totalEntries = 0;
+
+        for (const State::ActorId subject : subjects) {
+            const auto visible = view.GetVisiblePersonalHistory(subject);
+            if (visible.empty()) {
+                continue;
+            }
+            nlohmann::json entriesArr = nlohmann::json::array();
+            for (const auto& entry : visible) {
+                entriesArr.push_back(SerializeHistoryEntryJson(entry, view));
+            }
+            totalEntries += visible.size();
+
+            nlohmann::json actorObj;
+            actorObj["formId"] = FormatHexId(subject.raw());
+            actorObj["name"] = ResolveDisplayName(subject.raw(), view);
+            actorObj["entries"] = std::move(entriesArr);
+            actorsArr.push_back(std::move(actorObj));
+        }
+
+        nlohmann::json out;
+        out["actorCount"] = actorsArr.size();
+        out["totalVisibleEntries"] = totalEntries;
+        out["actors"] = std::move(actorsArr);
+        out["chronicleEvents"] = BuildWorldChronicleHistoryJson(view);
+        return out;
     }
 
 }  // namespace MARAS::Bridge::Ui

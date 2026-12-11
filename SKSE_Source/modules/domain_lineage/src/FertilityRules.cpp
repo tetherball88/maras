@@ -380,6 +380,9 @@ namespace MARAS::Domain::Lineage {
                 if (rec && rec->bioFather == bioFatherId) {
                     recordAffected(*rec);
                     if (ws.lineage.Write().EraseChild(uId)) {
+                        if (ws.personalHistory->HasActor(uId.AsActorId())) {
+                            ws.personalHistory.Write().EraseActor(uId.AsActorId());
+                        }
                         removed.push_back(uId);
                     }
                     break;
@@ -393,6 +396,9 @@ namespace MARAS::Domain::Lineage {
                 recordAffected(*rec);
             }
             if (ws.lineage.Write().EraseChild(uId)) {
+                if (ws.personalHistory->HasActor(uId.AsActorId())) {
+                    ws.personalHistory.Write().EraseActor(uId.AsActorId());
+                }
                 removed.push_back(uId);
             }
         }

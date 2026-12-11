@@ -547,14 +547,23 @@ EndFunction
 ;Reminder: Pets are player follower animals (dogs), Critters are kid animals (hares, foxes, etc.).
 
 
+;Resolve TransientCritter lazily so existing saves where 000C25 was already initialized still bind Alias 12.
+ReferenceAlias Function GetTransientCritterAlias()
+	if (TransientCritter == None)
+		TransientCritter = self.GetAliasByName("TransientCritter") as ReferenceAlias
+	endif
+	return TransientCritter
+EndFunction
+
 ;Spawn a new critter the child will ask to keep.
 Function SetupCritter(Actor child)
 	Actor newCritter = MARAS.SpawnChildTransientCritter(child, BYOHRelationshipAdoption_CrittersMale, BYOHRelationshipAdoption_CrittersFemale)
-	if (TransientCritter != None)
+	ReferenceAlias critterAlias = GetTransientCritterAlias()
+	if (critterAlias != None)
 		if (newCritter != None)
-			TransientCritter.ForceRefTo(newCritter)
+			critterAlias.ForceRefTo(newCritter)
 		else
-			TransientCritter.Clear()
+			critterAlias.Clear()
 		endif
 	endif
 	if (child)
@@ -569,8 +578,9 @@ EndFunction
 
 ;Adopt the critter under consideration into the family.
 Function AdoptCritter(Actor child)
-	if (TransientCritter != None)
-		TransientCritter.Clear()
+	ReferenceAlias critterAlias = GetTransientCritterAlias()
+	if (critterAlias != None)
+		critterAlias.Clear()
 	endif
 	MARAS.AdoptChildTransientCritter(child)
 EndFunction
@@ -580,8 +590,9 @@ Function RejectCritterForChild(Actor child)
 	if (!child)
 		return
 	endif
-	if (TransientCritter != None)
-		TransientCritter.Clear()
+	ReferenceAlias critterAlias = GetTransientCritterAlias()
+	if (critterAlias != None)
+		critterAlias.Clear()
 	endif
 	MARAS.RecordChildCritterRetry(child)
 	MARAS.DismissChildTransientCritter(child)
@@ -589,8 +600,9 @@ EndFunction
 
 ;Ban critter events for a specific child or globally.
 Function BanCritterForChild(Actor child, bool globalBan = false)
-	if (TransientCritter != None)
-		TransientCritter.Clear()
+	ReferenceAlias critterAlias = GetTransientCritterAlias()
+	if (critterAlias != None)
+		critterAlias.Clear()
 	endif
 	if (globalBan)
 		MARAS.SetGlobalCritterBanned(true)

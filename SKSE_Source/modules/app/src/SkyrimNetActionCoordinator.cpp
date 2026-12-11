@@ -193,6 +193,11 @@ namespace MARAS::App {
                     if (!IsModalAccepted(modalResult)) {
                         MARAS_LOG_DEBUG("[SkyrimNetActionCoordinator] ProposeRelationshipChange: '{}' declined/blocked (modalResult={})",
                                         suggestedStatus, modalResult);
+                        if ((modalResult == 1 || modalResult == 2) && akActorId != 0 && partnerId != 0) {
+                            PersonalHistoryRecorder::RecordLifeEventPair(
+                                partnerId, State::PersonalHistoryCodes::kProposalDeclined, suggestedStatus,
+                                akActorId, State::PersonalHistoryCodes::kProposalRejected, suggestedStatus);
+                        }
                         if (onComplete) {
                             onComplete(false);
                         }
@@ -357,8 +362,9 @@ namespace MARAS::App {
                     akActorId, -15.0f, "proposal_rejected_by_partner");
             }
             if (akActorId != 0 && partnerId != 0) {
-                PersonalHistoryRecorder::RecordLifeEvent(akActorId, "proposal_declined", partnerId, status);
-                PersonalHistoryRecorder::RecordLifeEvent(partnerId, "proposal_rejected", akActorId, status);
+                PersonalHistoryRecorder::RecordLifeEventPair(
+                    akActorId, State::PersonalHistoryCodes::kProposalDeclined, status,
+                    partnerId, State::PersonalHistoryCodes::kProposalRejected, status);
             }
             auto& skyrimNet = GetSkyrimNetGateway();
             if (skyrimNet.IsAvailable()) {

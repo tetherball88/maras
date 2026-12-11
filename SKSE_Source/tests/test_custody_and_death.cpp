@@ -777,4 +777,96 @@ namespace MARAS::Tests {
         }
     }
 
+    MARAS_TEST(CustodyAndDeath, PersonalHistoryMultiHopChildRemapAndMotherDeathUnbornCleanup) {
+        // Part A: Multi-hop child lifecycle RemapActorId chain (Unborn -> Child -> Training -> Adult)
+        {
+            const ActorId parent{ 0x0001A69Au };
+            const ActorId unbornSynth{ 0xFF700201u };
+            const ActorId childRef{ 0xFF801001u };
+            const ActorId trainingSynth{ 0xFF700202u };
+            const ActorId adultRef{ 0xFF801002u };
+
+            PersonalHistoryTable hist{};
+            auto addMilestone = [&](ActorId currentChild, float day, std::string code) {
+                for (const ActorId subj : { currentChild, parent }) {
+                    hist.Append(subj, PersonalHistoryEntry{
+                        .kind = PersonalHistoryKind::ChildMilestone,
+                        .gameDay = day,
+                        .relatedActor = currentChild,
+                        .code = code,
+                    });
+                }
+            };
+
+            addMilestone(unbornSynth, 1.0f, "expecting");
+            hist.RemapActorId(unbornSynth, childRef);
+            addMilestone(childRef, 5.0f, std::string(PersonalHistoryCodes::kGrewChild));
+            hist.RemapActorId(childRef, trainingSynth);
+            addMilestone(trainingSynth, 10.0f, "sent_to_training");
+            hist.RemapActorId(trainingSynth, adultRef);
+            addMilestone(adultRef, 20.0f, std::string(PersonalHistoryCodes::kBecameAdult));
+
+            MARAS_CHECK(!hist.HasActor(unbornSynth));
+            MARAS_CHECK(!hist.HasActor(childRef));
+            MARAS_CHECK(!hist.HasActor(trainingSynth));
+            const auto* childEntries = hist.FindForActor(adultRef);
+            const auto* parentEntries = hist.FindForActor(parent);
+            MARAS_REQUIRE(childEntries != nullptr);
+            MARAS_REQUIRE(parentEntries != nullptr);
+            MARAS_REQUIRE_EQ(childEntries->size(), std::size_t{ 4 });
+            MARAS_REQUIRE_EQ(parentEntries->size(), std::size_t{ 4 });
+
+            for (std::size_t i = 0; i < 4; ++i) {
+                MARAS_CHECK_EQ(childEntries->at(i).relatedActor, adultRef);
+                MARAS_CHECK_EQ(parentEntries->at(i).relatedActor, adultRef);
+                if (i > 0) {
+                    MARAS_CHECK(childEntries->at(i - 1).seqId < childEntries->at(i).seqId);
+                }
+            }
+            MARAS_CHECK_EQ(childEntries->at(0).code, "expecting");
+            MARAS_CHECK_EQ(childEntries->at(1).code, PersonalHistoryCodes::kGrewChild);
+            MARAS_CHECK_EQ(childEntries->at(2).code, "sent_to_training");
+            MARAS_CHECK_EQ(childEntries->at(3).code, PersonalHistoryCodes::kBecameAdult);
+        }
+
+        // Part B: Expecting mother death erases unborn fetus personalHistory while keeping living child history
+        {
+            WorldState ws{};
+            MockFormIdResolver meta{};
+            const ActorId mother{ 0x00013488u };
+            const ChildId unbornFetus{ 0xFF700209u };
+            const ChildId livingChild{ 0x0001A66Bu };
+            meta.names[mother] = "Mother";
+            meta.baseIds[mother] = BaseId{ 0x0001347Bu };
+
+            ChildRecord unborn{};
+            unborn.childId = unbornFetus;
+            unborn.name = "UnbornFetus";
+            unborn.stage = ChildStage::Unborn;
+            unborn.bioMother = mother;
+            unborn.isBiologicalChild = true;
+            ws.lineage.Write().UpsertChild(unborn);
+
+            ChildRecord living{};
+            living.childId = livingChild;
+            living.name = "LivingChild";
+            living.stage = ChildStage::Child;
+            living.bioMother = mother;
+            living.guardians.Assign(mother, ActorId{});
+            living.isBiologicalChild = true;
+            ws.lineage.Write().UpsertChild(living);
+
+            ws.personalHistory.Write().Append(unbornFetus.AsActorId(), PersonalHistoryEntry{
+                .kind = PersonalHistoryKind::ChildMilestone, .gameDay = 2.0f,
+                .relatedActor = unbornFetus.AsActorId(), .code = "expecting" });
+            ws.personalHistory.Write().Append(livingChild.AsActorId(), PersonalHistoryEntry{
+                .kind = PersonalHistoryKind::ChildMilestone, .gameDay = 3.0f,
+                .relatedActor = livingChild.AsActorId(), .code = std::string(PersonalHistoryCodes::kGrewChild) });
+
+            (void)ws.RecordActorDeath(mother, 25.0f, false, ActorId{}, meta);
+            MARAS_CHECK(!ws.personalHistory->HasActor(unbornFetus.AsActorId()));
+            MARAS_CHECK(ws.personalHistory->HasActor(livingChild.AsActorId()));
+        }
+    }
+
 }  // namespace MARAS::Tests

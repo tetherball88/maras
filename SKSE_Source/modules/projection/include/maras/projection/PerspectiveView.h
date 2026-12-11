@@ -300,6 +300,7 @@ namespace MARAS::Projection {
         [[nodiscard]] bool IsPersonalHistoryEntryVisible(
             State::ActorId subject,
             const State::PersonalHistoryEntry& entry) const;
+        [[nodiscard]] std::vector<State::ActorId> GetVisiblePersonalHistorySubjects() const;
         [[nodiscard]] std::vector<State::PersonalHistoryEntry> GetVisiblePersonalHistory(
             State::ActorId subject) const;
         [[nodiscard]] std::vector<WorldChronicleHistoryEvent> GetVisibleWorldChronicleEvents() const;

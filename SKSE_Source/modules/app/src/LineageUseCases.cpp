@@ -733,6 +733,10 @@ namespace MARAS::App {
                     ws.household.Write().EraseChildState(synthKey);
                     ws.household.Write().EraseChildFactionSnapshot(synthKey);
                     ws.household.Write().EraseAdultChildTravel(synthKey);
+                    if (!ws.personalHistory->IsEmpty()) {
+                        ws.personalHistory.Write().RemapActorId(
+                            State::ActorId{ synthFormID }, State::ActorId{ childID });
+                    }
                 }
             }
             lineageW.UpsertChild(rec);
@@ -1080,7 +1084,8 @@ namespace MARAS::App {
         const auto* existing = (preSnap && preSnap->lineage)
             ? preSnap->lineage->FindChild(State::ChildId{ childID })
             : nullptr;
-        if (!existing && (motherID == 0 || IsSyntheticId(childID))) {
+        if (!existing && (childID == kPlayerFormID || motherID == 0 || IsSyntheticId(childID) ||
+                          !RelationshipUseCases::GetSingleton().IsChildNPC(childID))) {
             return false;
         }
         if (motherID != 0) {
@@ -1130,7 +1135,8 @@ namespace MARAS::App {
         const auto* existing = (preSnap && preSnap->lineage)
             ? preSnap->lineage->FindChild(State::ChildId{ childID })
             : nullptr;
-        if (!existing && (fatherID == 0 || fatherID == kUnknownFatherFormID || IsSyntheticId(childID))) {
+        if (!existing && (childID == kPlayerFormID || fatherID == 0 || fatherID == kUnknownFatherFormID ||
+                          IsSyntheticId(childID) || !RelationshipUseCases::GetSingleton().IsChildNPC(childID))) {
             return false;
         }
         if (fatherID != 0 && fatherID != kUnknownFatherFormID) {
@@ -3285,6 +3291,10 @@ namespace MARAS::App {
                 rec.childId = State::ChildId{ targetChildID };
                 ws.lineage.Write().EraseChild(State::ChildId{ childID });
                 ws.lineage.Write().UpsertChild(rec);
+                if (!ws.personalHistory->IsEmpty()) {
+                    ws.personalHistory.Write().RemapActorId(
+                        State::ActorId{ childID }, State::ActorId{ targetChildID });
+                }
             });
 
             if (parkForMorwha) {
@@ -3298,7 +3308,6 @@ namespace MARAS::App {
                 UpdateSpouseChildrenFaction(rec.guardians.slotB.raw());
             }
             GetUiBridgeGateway().OnChildRemoved(childID);
-            PersonalHistoryRecorder::RemapActorId(childID, targetChildID);
             GetUiBridgeGateway().OnChildPromoted(childID, targetChildID);
             GetUiBridgeGateway().OnChildUpdated(rec);
             GetUiBridgeGateway().SendOverviewData();
@@ -3631,39 +3640,8 @@ namespace MARAS::App {
         // 3. Engine, SkyrimNet & UI cleanup outside lock
         if (newlyArchived && wasYoungChild && preSnap && preSnap->lineage) {
             if (const auto* preDeathChild = preSnap->lineage->FindChild(State::ChildId{ victimId })) {
-                const float curDay = PersonalHistoryRecorder::GetCurrentGameDay();
                 const std::string cName = preDeathChild->name.empty() ? ActorSvc::GetName(victimId) : preDeathChild->name;
-                std::unordered_set<RE::FormID> notifyIds{ victimId };
-                auto addNotify = [&](State::ActorId a) {
-                    if (!a.IsNull() && !a.IsUnknownFather()) {
-                        notifyIds.insert(a.raw());
-                    }
-                };
-                addNotify(preDeathChild->guardians.slotA);
-                addNotify(preDeathChild->guardians.slotB);
-                addNotify(preDeathChild->bioMother);
-                addNotify(preDeathChild->presumedFather);
-                addNotify(preDeathChild->bioFather);
-                State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) {
-                    auto& hist = ws.personalHistory.Write();
-                    for (const RE::FormID recId : notifyIds) {
-                        State::PersonalHistoryEntry e{};
-                        e.kind = State::PersonalHistoryKind::ChildMilestone;
-                        e.gameDay = curDay;
-                        e.relatedActor = State::ActorId{ victimId };
-                        e.code = "child_deceased";
-                        e.text = cName;
-                        if (recId != victimId &&
-                            State::ActorId{ recId } == preDeathChild->bioFather &&
-                            State::ActorId{ recId } != preDeathChild->bioMother &&
-                            !preDeathChild->guardians.HasGuardian(State::ActorId{ recId }) &&
-                            preDeathChild->paternitySecret.HasActiveSecret() &&
-                            !preDeathChild->paternitySecret.discovered) {
-                            e.secrecy = State::PersonalHistorySecrecy::SecretPaternity;
-                        }
-                        hist.Append(State::ActorId{ recId }, std::move(e));
-                    }
-                });
+                PersonalHistoryRecorder::RecordChildDeceased(*preDeathChild, cName);
             }
         }
         if (wasYoungChild) {

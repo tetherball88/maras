@@ -238,6 +238,9 @@ namespace MARAS::Domain::Lineage {
             ws.household.Write().EraseChildState(childId);
             ws.household.Write().EraseChildFactionSnapshot(childId);
             ws.household.Write().EraseAdultChildTravel(childId);
+            if (ws.personalHistory->HasActor(childId.AsActorId())) {
+                ws.personalHistory.Write().EraseActor(childId.AsActorId());
+            }
         }
         return out;
     }

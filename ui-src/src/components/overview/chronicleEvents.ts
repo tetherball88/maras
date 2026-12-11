@@ -62,11 +62,11 @@ export interface ChronicleDayChapter {
 
 type TranslateFn = (key: string, vars?: Record<string, string | number | boolean | undefined | null>) => string
 
-function isValidFormId(id?: string): id is string {
+export function isValidFormId(id?: string): id is string {
   return Boolean(id && id !== '00000000' && id !== '00700000')
 }
 
-function resolveActorRef(
+export function resolveActorRef(
   id: string | undefined,
   fallbackName: string | undefined,
   npcProfiles: Map<string, NPCProfile>,
@@ -472,20 +472,21 @@ export function buildChronicleEvents(params: {
           searchExtra = `${home} ${t('overview.fullActivity.badgeMovedHome')}`
           break
         }
+        case 'relationship_opened':
+        case 'relationship_closed':
         case 'open_rel_opened':
         case 'open_rel_closed': {
           if (!subjectRef || !relatedRef) return
+          const isOpened = code === 'relationship_opened' || code === 'open_rel_opened'
           kind = 'open_rel'
           category = 'romance'
-          templateKey =
-            code === 'open_rel_opened'
-              ? 'overview.fullActivity.entryOpenRelOpened'
-              : 'overview.fullActivity.entryOpenRelClosed'
+          templateKey = isOpened
+            ? 'overview.fullActivity.entryOpenRelOpened'
+            : 'overview.fullActivity.entryOpenRelClosed'
           actorTokens = { actorA: subjectRef, actorB: relatedRef }
-          searchExtra =
-            code === 'open_rel_opened'
-              ? t('overview.fullActivity.badgeOpenRelOpened')
-              : t('overview.fullActivity.badgeOpenRelClosed')
+          searchExtra = isOpened
+            ? t('overview.fullActivity.badgeOpenRelOpened')
+            : t('overview.fullActivity.badgeOpenRelClosed')
           break
         }
         case 'widowed':
@@ -573,8 +574,14 @@ export function buildChronicleEvents(params: {
       const actorSearch = Object.values(actorTokens)
         .map((r) => r.name)
         .join(' ')
+      const normalizedCode =
+        code === 'open_rel_opened'
+          ? 'relationship_opened'
+          : code === 'open_rel_closed'
+            ? 'relationship_closed'
+            : code
       events.push({
-        id: `hist-${item.seqId}-${code}-${item.subjectId || 'x'}`,
+        id: `hist-${item.seqId}-${normalizedCode}-${item.subjectId || 'x'}`,
         kind,
         category,
         timestamp: ts,
@@ -585,7 +592,7 @@ export function buildChronicleEvents(params: {
         actorTokens,
         textTokens,
         searchText: `${actorSearch} ${searchExtra}`.toLowerCase(),
-        code,
+        code: normalizedCode,
         isSecret: Boolean(item.isSecret),
       })
     })
@@ -593,11 +600,6 @@ export function buildChronicleEvents(params: {
 
   // Sort newest first; undated (0) at bottom before historical (-1).
   // Same-tick tie-breaker orders causal consequences (custody/moves) above their trigger (marriage/divorce/death).
-  const sortRank = (ts: number) => {
-    if (Number.isNaN(ts)) return -2000000
-    if (ts < 0) return -1000000 + ts
-    return ts
-  }
   const causalRank = (ev: ChronicleEvent) => {
     if (ev.kind === 'custody' || ev.kind === 'move') return 2
     if (ev.kind === 'status' || ev.kind === 'death') return 1
@@ -605,7 +607,7 @@ export function buildChronicleEvents(params: {
   }
 
   events.sort((a, b) => {
-    const diff = sortRank(b.timestamp) - sortRank(a.timestamp)
+    const diff = chronicleSortRank(b.timestamp) - chronicleSortRank(a.timestamp)
     if (Math.abs(diff) > 0.0001) return diff
     const cDiff = causalRank(b) - causalRank(a)
     if (cDiff !== 0) return cDiff
@@ -618,27 +620,35 @@ export function buildChronicleEvents(params: {
   return events
 }
 
-export function groupChronicleByDay(
-  events: ChronicleEvent[],
+export function chronicleSortRank(ts: number): number {
+  if (Number.isNaN(ts)) return -2000000
+  if (ts < 0) return -1000000 + ts
+  return ts
+}
+
+export function groupItemsByGameDay<T>(
+  items: T[],
+  getTimestamp: (item: T) => number,
   currentGameDay: number,
   t: TranslateFn,
-): ChronicleDayChapter[] {
-  const chapters: ChronicleDayChapter[] = []
-  const byKey = new Map<string, ChronicleDayChapter>()
+): Array<{ key: string; label: string; items: T[] }> {
+  const chapters: Array<{ key: string; label: string; items: T[] }> = []
+  const byKey = new Map<string, { key: string; label: string; items: T[] }>()
   const todayFloor = Math.floor(currentGameDay)
 
-  for (const ev of events) {
+  for (const item of items) {
+    const ts = getTimestamp(item)
     let key: string
     let label: string
 
-    if (Number.isNaN(ev.timestamp) || ev.timestamp === 0) {
+    if (Number.isNaN(ts) || ts === 0) {
       key = 'undated'
       label = t('overview.fullActivity.chapterUnknownDate')
-    } else if (ev.timestamp < 0) {
+    } else if (ts < 0) {
       key = 'historical'
       label = t('overview.fullActivity.chapterHistorical')
     } else {
-      const dayFloor = Math.floor(ev.timestamp)
+      const dayFloor = Math.floor(ts)
       key = `day-${dayFloor}`
       if (currentGameDay >= 0 && dayFloor === todayFloor) {
         label = t('overview.fullActivity.chapterToday', { day: dayFloor })
@@ -652,12 +662,24 @@ export function groupChronicleByDay(
 
     let chapter = byKey.get(key)
     if (!chapter) {
-      chapter = { key, label, events: [] }
+      chapter = { key, label, items: [] }
       byKey.set(key, chapter)
       chapters.push(chapter)
     }
-    chapter.events.push(ev)
+    chapter.items.push(item)
   }
 
   return chapters
+}
+
+export function groupChronicleByDay(
+  events: ChronicleEvent[],
+  currentGameDay: number,
+  t: TranslateFn,
+): ChronicleDayChapter[] {
+  return groupItemsByGameDay(events, (ev) => ev.timestamp, currentGameDay, t).map((ch) => ({
+    key: ch.key,
+    label: ch.label,
+    events: ch.items,
+  }))
 }

@@ -8,14 +8,16 @@ import {
   RelationshipStatus,
   SkyrimNetMemoryItem,
 } from '../../types'
-import { PLAYER_FORM_ID } from '../../data/mockData'
 import { areSameFormId } from '../../utils/statusAvailability'
 import { isActorChild } from '../../utils/childUtils'
-import { formatGameDay } from '../../utils/dateUtils'
+import { getStatusLabel } from '../shared/StatusBadge'
 import {
   buildChronicleEvents,
   ChronicleActorRef,
   ChronicleEvent,
+  chronicleSortRank,
+  groupItemsByGameDay,
+  resolveActorRef,
 } from '../overview/chronicleEvents'
 
 export type PersonalHistoryCategory =
@@ -79,31 +81,19 @@ type TranslateFn = (
   vars?: Record<string, string | number | boolean | undefined | null>,
 ) => string
 
-function isValidFormId(id?: string): id is string {
-  return Boolean(id && id !== '00000000' && id !== '00700000')
-}
-
-function resolveActorRef(
-  id: string | undefined,
-  fallbackName: string | undefined,
-  npcProfiles: Map<string, NPCProfile>,
-  t: TranslateFn,
-): ChronicleActorRef | null {
-  if (!isValidFormId(id)) {
-    return fallbackName ? { name: fallbackName } : null
-  }
-  if (areSameFormId(id, PLAYER_FORM_ID)) {
-    return {
-      id: PLAYER_FORM_ID,
-      name: npcProfiles.get(PLAYER_FORM_ID)?.name || t('shared.playerFallback'),
-    }
-  }
-  const profile = npcProfiles.get(id)
-  const rawName = profile?.name && !profile.name.startsWith('NPC_') ? profile.name : undefined
-  const cleanFallback = fallbackName && !fallbackName.startsWith('NPC_') ? fallbackName : undefined
-  return {
-    id,
-    name: rawName || cleanFallback || profile?.name || t('shared.npcWithId', { id }),
+function formatProposalStatusLabel(raw: string): string {
+  const norm = (raw || '').toLowerCase().trim()
+  switch (norm) {
+    case 'dating':
+      return getStatusLabel(RelationshipStatus.Dating)
+    case 'lover':
+      return getStatusLabel(RelationshipStatus.Lover)
+    case 'engaged':
+      return getStatusLabel(RelationshipStatus.Engaged)
+    case 'married':
+      return getStatusLabel(RelationshipStatus.Married)
+    default:
+      return raw
   }
 }
 
@@ -210,24 +200,28 @@ function buildLifeEventTemplate(
         templateKey: 'npcDetail.history.lifeRelationshipClosed',
         actorTokens: { actor: otherRef },
       }
-    case 'proposal_declined':
+    case 'proposal_declined': {
+      const statusLabel = detailText ? formatProposalStatusLabel(detailText) : ''
       return {
         category: 'relationship',
-        templateKey: detailText
+        templateKey: statusLabel
           ? 'npcDetail.history.lifeProposalDeclinedStatus'
           : 'npcDetail.history.lifeProposalDeclined',
         actorTokens: { actor: otherRef },
-        textTokens: detailText ? { status: detailText } : undefined,
+        textTokens: statusLabel ? { status: statusLabel } : undefined,
       }
-    case 'proposal_rejected':
+    }
+    case 'proposal_rejected': {
+      const statusLabel = detailText ? formatProposalStatusLabel(detailText) : ''
       return {
         category: 'relationship',
-        templateKey: detailText
+        templateKey: statusLabel
           ? 'npcDetail.history.lifeProposalRejectedStatus'
           : 'npcDetail.history.lifeProposalRejected',
         actorTokens: { actor: otherRef },
-        textTokens: detailText ? { status: detailText } : undefined,
+        textTokens: statusLabel ? { status: statusLabel } : undefined,
       }
+    }
     case 'hierarchy_promoted':
       return {
         category: 'relationship',
@@ -693,12 +687,6 @@ export function buildPersonalHistoryTimeline(params: {
     })
   }
 
-  const sortRank = (ts: number) => {
-    if (Number.isNaN(ts)) return -2000000
-    if (ts < 0) return -1000000 + ts
-    return ts
-  }
-
   // Causal tie-breaker for events recorded on the exact same game tick (higher = newer/later effect)
   const sameTickRank = (kind: PersonalHistoryItemKind): number => {
     switch (kind) {
@@ -723,7 +711,7 @@ export function buildPersonalHistoryTimeline(params: {
   }
 
   items.sort((a, b) => {
-    const diff = sortRank(b.timestamp) - sortRank(a.timestamp)
+    const diff = chronicleSortRank(b.timestamp) - chronicleSortRank(a.timestamp)
     if (Math.abs(diff) > 1e-6) return diff
     const rankDiff = sameTickRank(b.kind) - sameTickRank(a.kind)
     if (rankDiff !== 0) return rankDiff
@@ -738,41 +726,5 @@ export function groupPersonalHistoryByDay(
   currentGameDay: number,
   t: TranslateFn,
 ): PersonalHistoryDayChapter[] {
-  const chapters: PersonalHistoryDayChapter[] = []
-  const byKey = new Map<string, PersonalHistoryDayChapter>()
-  const todayFloor = Math.floor(currentGameDay)
-
-  for (const item of items) {
-    let key: string
-    let label: string
-
-    if (Number.isNaN(item.timestamp) || item.timestamp === 0) {
-      key = 'undated'
-      label = t('overview.fullActivity.chapterUnknownDate')
-    } else if (item.timestamp < 0) {
-      key = 'historical'
-      label = t('overview.fullActivity.chapterHistorical')
-    } else {
-      const dayFloor = Math.floor(item.timestamp)
-      key = `day-${dayFloor}`
-      if (currentGameDay >= 0 && dayFloor === todayFloor) {
-        label = t('overview.fullActivity.chapterToday', { day: dayFloor })
-      } else {
-        label = t('overview.fullActivity.chapterDay', {
-          day: dayFloor,
-          relative: formatGameDay(dayFloor, currentGameDay),
-        })
-      }
-    }
-
-    let chapter = byKey.get(key)
-    if (!chapter) {
-      chapter = { key, label, items: [] }
-      byKey.set(key, chapter)
-      chapters.push(chapter)
-    }
-    chapter.items.push(item)
-  }
-
-  return chapters
+  return groupItemsByGameDay(items, (item) => item.timestamp, currentGameDay, t)
 }

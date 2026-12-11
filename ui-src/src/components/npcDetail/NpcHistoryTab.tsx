@@ -36,9 +36,10 @@ import {
   PersonalHistoryCategory,
   PersonalHistoryTimelineItem,
 } from './personalHistoryEvents'
+import { ChronicleSentence } from '../overview/ChronicleEventVisuals'
 
 type FilterCategory = 'all' | PersonalHistoryCategory
-const TOKEN_SPLIT_RE = /(\{[A-Za-z0-9_.-]+\})/g
+const PAGE_SIZE = 50
 
 function normalizeId(formId: string): string {
   return formId.replace(/^0x/i, '').toUpperCase().padStart(8, '0')
@@ -82,6 +83,11 @@ export const NpcHistoryTab: React.FC<NpcHistoryTabProps> = ({ npcId }) => {
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedCategory, setSelectedCategory] = useState<FilterCategory>('all')
   const [includeSkyrimNet, setIncludeSkyrimNet] = useState(true)
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
+
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE)
+  }, [npcId, searchTerm, selectedCategory])
 
   const isPlayer = areSameFormId(npcId, PLAYER_FORM_ID)
   const isSyntheticChild = normId.startsWith('FF7')
@@ -142,9 +148,15 @@ export const NpcHistoryTab: React.FC<NpcHistoryTabProps> = ({ npcId }) => {
     })
   }, [allItems, selectedCategory, searchTerm])
 
+  const visibleItems = useMemo(
+    () => filteredItems.slice(0, visibleCount),
+    [filteredItems, visibleCount],
+  )
+  const remainingCount = Math.max(0, filteredItems.length - visibleItems.length)
+
   const chapters = useMemo(
-    () => groupPersonalHistoryByDay(filteredItems, currentGameDay, t),
-    [filteredItems, currentGameDay, t],
+    () => groupPersonalHistoryByDay(visibleItems, currentGameDay, t),
+    [visibleItems, currentGameDay, t],
   )
 
   const todayDailyEntries = useMemo(() => {
@@ -152,64 +164,9 @@ export const NpcHistoryTab: React.FC<NpcHistoryTabProps> = ({ npcId }) => {
     return Object.entries(raw).filter(([, val]) => Math.abs(val) >= 0.01)
   }, [historyPayload?.todayDailyAffection])
 
-  const renderActorLink = (actorId: string | undefined, name: string, key: string) => {
-    if (!actorId || areSameFormId(actorId, npcId)) {
-      return (
-        <span key={key} className="font-bold text-foreground-primary">
-          {name}
-        </span>
-      )
-    }
-    return (
-      <span
-        key={key}
-        role="button"
-        tabIndex={0}
-        onClick={(e) => {
-          e.stopPropagation()
-          openNpcDetail(actorId)
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault()
-            openNpcDetail(actorId)
-          }
-        }}
-        className="font-bold text-foreground-primary hover:text-accent-bright hover:underline cursor-pointer transition-colors"
-      >
-        {name}
-      </span>
-    )
-  }
-
-  const renderTemplateSentence = (item: PersonalHistoryTimelineItem) => {
-    if (!item.templateKey) return null
-    const rawTemplate = t(item.templateKey)
-    const parts = rawTemplate.split(TOKEN_SPLIT_RE)
-
-    return (
-      <div className="text-sm text-foreground-secondary leading-snug">
-        {parts.map((part, idx) => {
-          if (part.startsWith('{') && part.endsWith('}')) {
-            const token = part.slice(1, -1)
-            const actorRef = item.actorTokens?.[token]
-            if (actorRef) {
-              return renderActorLink(actorRef.id, actorRef.name, `${item.id}-tok-${idx}`)
-            }
-            const textVal = item.textTokens?.[token]
-            if (textVal !== undefined) {
-              return (
-                <span key={`${item.id}-tok-${idx}`} className="font-semibold text-accent-bright">
-                  {textVal}
-                </span>
-              )
-            }
-          }
-          return <React.Fragment key={`${item.id}-txt-${idx}`}>{part}</React.Fragment>
-        })}
-      </div>
-    )
-  }
+  const renderTemplateSentence = (item: PersonalHistoryTimelineItem) => (
+    <ChronicleSentence ev={item} t={t} openNpcDetail={openNpcDetail} selfNpcId={npcId} />
+  )
 
   const renderMedallion = (item: PersonalHistoryTimelineItem) => {
     if (item.kind === 'status' && item.status !== undefined) {
@@ -719,15 +676,17 @@ export const NpcHistoryTab: React.FC<NpcHistoryTabProps> = ({ npcId }) => {
             {tp('overview.fullActivity.totalEvents', filteredItems.length)}
           </span>
           <AppTooltip content={t('npcDetail.history.refreshTooltip')}>
-            <button
-              type="button"
-              onClick={() => fetchNpcHistory(npcId, effectiveIncludeSkyrimNet)}
-              disabled={isLoading}
-              className="inline-flex items-center gap-[0.25rem] px-[0.5rem] py-[0.25rem] rounded-sm text-xs font-semibold border border-border-subtle bg-panel text-foreground-secondary hover:text-accent-bright hover:border-border-accent disabled:opacity-50 cursor-pointer transition-colors"
-            >
-              <RefreshCw className={`w-[0.875em] h-[0.875em] ${isLoading ? 'animate-spin' : ''}`} />
-              <span>{t('npcDetail.history.refreshButton')}</span>
-            </button>
+            <span className="inline-flex">
+              <button
+                type="button"
+                onClick={() => fetchNpcHistory(npcId, effectiveIncludeSkyrimNet)}
+                disabled={isLoading}
+                className="inline-flex items-center gap-[0.25rem] px-[0.5rem] py-[0.25rem] rounded-sm text-xs font-semibold border border-border-subtle bg-panel text-foreground-secondary hover:text-accent-bright hover:border-border-accent disabled:opacity-50 cursor-pointer transition-colors"
+              >
+                <RefreshCw className={`w-[0.875em] h-[0.875em] ${isLoading ? 'animate-spin' : ''}`} />
+                <span>{t('npcDetail.history.refreshButton')}</span>
+              </button>
+            </span>
           </AppTooltip>
           {canQuerySkyrimNet && (
             <AppTooltip content={t('npcDetail.history.skyrimNetToggleTooltip')}>
@@ -865,6 +824,18 @@ export const NpcHistoryTab: React.FC<NpcHistoryTabProps> = ({ npcId }) => {
               </div>
             </section>
           ))}
+
+          {remainingCount > 0 && (
+            <div className="flex justify-center pt-[0.25rem]">
+              <button
+                type="button"
+                onClick={() => setVisibleCount((n) => n + PAGE_SIZE)}
+                className="px-[0.875rem] py-[0.375rem] rounded-sm text-xs font-semibold border border-border-subtle bg-panel text-foreground-secondary hover:text-accent-bright hover:border-border-accent cursor-pointer transition-colors"
+              >
+                {t('overview.fullActivity.showMore', { remaining: remainingCount })}
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

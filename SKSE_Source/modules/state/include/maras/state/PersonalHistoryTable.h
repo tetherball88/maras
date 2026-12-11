@@ -6,10 +6,30 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 
 namespace MARAS::State {
+
+    namespace PersonalHistoryCodes {
+        inline constexpr std::string_view kRelationshipOpened = "relationship_opened";
+        inline constexpr std::string_view kRelationshipClosed = "relationship_closed";
+        inline constexpr std::string_view kMovedHome = "moved_home";
+        inline constexpr std::string_view kChildMovedHome = "child_moved_home";
+        inline constexpr std::string_view kCustodyTransferred = "custody_transferred";
+        inline constexpr std::string_view kChildOrphaned = "child_orphaned";
+        inline constexpr std::string_view kGrewChild = "grew_child";
+        inline constexpr std::string_view kBecameAdult = "became_adult";
+        inline constexpr std::string_view kChildDeceased = "child_deceased";
+        inline constexpr std::string_view kParentDeceased = "parent_deceased";
+        inline constexpr std::string_view kWidowed = "widowed";
+        inline constexpr std::string_view kPartnerDeceased = "partner_deceased";
+        inline constexpr std::string_view kPregnancyLost = "pregnancy_lost";
+        inline constexpr std::string_view kProposalDeclined = "proposal_declined";
+        inline constexpr std::string_view kProposalRejected = "proposal_rejected";
+        inline constexpr std::string_view kChildDaedricBlessing = "child_daedric_blessing";
+    }  // namespace PersonalHistoryCodes
 
     enum class PersonalHistoryKind : std::uint8_t {
         AffectionChange = 0,

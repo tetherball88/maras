@@ -479,6 +479,7 @@ export function initializeUIBridge() {
     if (resolvedOldId && resolvedNewId) {
       console.log(`[UIBridge] onChildPromoted: ${resolvedOldId} -> ${resolvedNewId}`)
       useMarasStore.getState().handleChildPromoted(resolvedOldId, resolvedNewId)
+      useNpcHistoryStore.getState().remapHistoryActor(resolvedOldId, resolvedNewId)
     }
   }
 

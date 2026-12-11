@@ -1365,6 +1365,35 @@ namespace MARAS::Projection {
         return out;
     }
 
+    std::vector<State::ActorId> PerspectiveView::GetVisiblePersonalHistorySubjects() const {
+        std::vector<State::ActorId> out{};
+        if (!world_ || !world_->personalHistory || world_->personalHistory->IsEmpty()) {
+            return out;
+        }
+        out.reserve(world_->personalHistory->ActorCount());
+        for (const auto& [subject, entries] : world_->personalHistory->AllEntries()) {
+            if (subject.IsNull() || entries.empty()) {
+                continue;
+            }
+            if (world_->lineage &&
+                world_->lineage->FindChild(State::ChildId{ subject.raw() }) != nullptr &&
+                !IsChildVisible(State::ChildId{ subject.raw() })) {
+                continue;
+            }
+            const bool hasVisible = std::any_of(
+                entries.begin(),
+                entries.end(),
+                [&](const State::PersonalHistoryEntry& e) {
+                    return IsPersonalHistoryEntryVisible(subject, e);
+                });
+            if (hasVisible) {
+                out.push_back(subject);
+            }
+        }
+        std::sort(out.begin(), out.end());
+        return out;
+    }
+
     std::vector<WorldChronicleHistoryEvent> PerspectiveView::GetVisibleWorldChronicleEvents() const {
         std::vector<WorldChronicleHistoryEvent> out{};
         if (!world_ || !world_->personalHistory || world_->personalHistory->IsEmpty()) {
@@ -1415,10 +1444,11 @@ namespace MARAS::Projection {
                     pe.code == "custody_retained_divorce" || pe.code == "custody_lost" ||
                     pe.code == "custody_lost_divorce") {
                     playerCustodyChildren.insert(cidRaw);
-                } else if (pe.code == "child_deceased") {
+                } else if (pe.code == State::PersonalHistoryCodes::kChildDeceased) {
                     playerDeceasedChildren.insert(cidRaw);
-                } else if (pe.code == "grew_child" || pe.code == "became_adult" ||
-                           pe.code == "child_moved_home") {
+                } else if (pe.code == State::PersonalHistoryCodes::kGrewChild ||
+                           pe.code == State::PersonalHistoryCodes::kBecameAdult ||
+                           pe.code == State::PersonalHistoryCodes::kChildMovedHome) {
                     playerMilestoneChildren.insert(cidRaw);
                 }
             }
@@ -1486,7 +1516,8 @@ namespace MARAS::Projection {
                 const bool isSecret = (entry.secrecy != State::PersonalHistorySecrecy::Public);
 
                 if (entry.kind == State::PersonalHistoryKind::ChildMilestone) {
-                    if (entry.code == "custody_transferred" || entry.code == "child_orphaned") {
+                    if (entry.code == State::PersonalHistoryCodes::kCustodyTransferred ||
+                        entry.code == State::PersonalHistoryCodes::kChildOrphaned) {
                         const State::ActorId childActor =
                             !entry.relatedActor.IsNull() ? entry.relatedActor : subject;
                         if (childActor.IsNull()) {
@@ -1515,22 +1546,23 @@ namespace MARAS::Projection {
                                 .isCanonicalSubject = canonical,
                             };
                         }
-                    } else if (entry.code == "child_moved_home" ||
-                               entry.code == "grew_child" ||
-                               entry.code == "became_adult" ||
-                               entry.code == "child_deceased") {
+                    } else if (entry.code == State::PersonalHistoryCodes::kChildMovedHome ||
+                               entry.code == State::PersonalHistoryCodes::kGrewChild ||
+                               entry.code == State::PersonalHistoryCodes::kBecameAdult ||
+                               entry.code == State::PersonalHistoryCodes::kChildDeceased) {
                         const State::ActorId childActor =
                             !entry.relatedActor.IsNull() ? entry.relatedActor : subject;
                         if (childActor.IsNull()) {
                             continue;
                         }
-                        const std::int64_t dedupBucket = (entry.code == "child_deceased") ? 0 : bucket;
+                        const std::int64_t dedupBucket =
+                            (entry.code == State::PersonalHistoryCodes::kChildDeceased) ? 0 : bucket;
                         const PairTimeKey key{ childActor.raw(), 0u, dedupBucket, entry.code };
                         const bool canonical = (subject == childActor);
                         auto it = childEvents.find(key);
                         const bool involvesPlayer =
                             isChildInvolvingPlayer(childActor) ||
-                            (entry.code == "child_deceased"
+                            (entry.code == State::PersonalHistoryCodes::kChildDeceased
                                 ? playerDeceasedChildren.contains(childActor.raw())
                                 : playerMilestoneChildren.contains(childActor.raw()));
                         if (it == childEvents.end()) {
@@ -1570,7 +1602,7 @@ namespace MARAS::Projection {
                                 it->second.isCanonicalSubject = true;
                             }
                         }
-                    } else if (entry.code == "parent_deceased" && !entry.relatedActor.IsNull()) {
+                    } else if (entry.code == State::PersonalHistoryCodes::kParentDeceased && !entry.relatedActor.IsNull()) {
                         const std::uint32_t deadRaw = entry.relatedActor.raw();
                         const bool childInvolvesPlayer = isChildInvolvingPlayer(subject);
                         auto it = parentDeceasedFallback.find(deadRaw);
@@ -1581,7 +1613,7 @@ namespace MARAS::Projection {
                                 .subject = entry.relatedActor,
                                 .relatedActor = State::ActorId{},
                                 .gameDay = entry.gameDay,
-                                .code = "parent_deceased",
+                                .code = std::string(State::PersonalHistoryCodes::kParentDeceased),
                                 .text = entry.text,
                                 .secondaryText = {},
                                 .involvesPlayer = childInvolvesPlayer,
@@ -1598,7 +1630,7 @@ namespace MARAS::Projection {
                     continue;
                 }
 
-                if (entry.code == "moved_home") {
+                if (entry.code == State::PersonalHistoryCodes::kMovedHome) {
                     const bool isPlayerTenant =
                         world_->household && !world_->household->GetTenantHouse(subject.raw()).IsNull();
                     const bool isPlayerPartner =
@@ -1617,10 +1649,19 @@ namespace MARAS::Projection {
                         .involvesPlayer = subject.IsPlayer() || isPlayerTenant || isPlayerPartner,
                         .isSecret = isSecret,
                     });
-                } else if ((entry.code == "open_rel_opened" || entry.code == "open_rel_closed") &&
+                } else if ((entry.code == State::PersonalHistoryCodes::kRelationshipOpened ||
+                            entry.code == State::PersonalHistoryCodes::kRelationshipClosed ||
+                            entry.code == "open_rel_opened" ||
+                            entry.code == "open_rel_closed") &&
                            !entry.relatedActor.IsNull() && entry.relatedActor != subject) {
+                    const bool isOpened =
+                        entry.code == State::PersonalHistoryCodes::kRelationshipOpened ||
+                        entry.code == "open_rel_opened";
+                    const std::string normalizedCode(
+                        isOpened ? State::PersonalHistoryCodes::kRelationshipOpened
+                                 : State::PersonalHistoryCodes::kRelationshipClosed);
                     const State::CanonicalPairKey pair{ subject, entry.relatedActor };
-                    const PairTimeKey key{ pair.first.raw(), pair.second.raw(), bucket, entry.code };
+                    const PairTimeKey key{ pair.first.raw(), pair.second.raw(), bucket, normalizedCode };
                     if (!seenOpenRel.insert(key).second) {
                         continue;
                     }
@@ -1635,13 +1676,14 @@ namespace MARAS::Projection {
                         .subject = actorA,
                         .relatedActor = actorB,
                         .gameDay = entry.gameDay,
-                        .code = entry.code,
+                        .code = normalizedCode,
                         .text = entry.text,
                         .secondaryText = entry.secondaryText,
                         .involvesPlayer = actorA.IsPlayer() || actorB.IsPlayer(),
                         .isSecret = isSecret,
                     });
-                } else if ((entry.code == "widowed" || entry.code == "partner_deceased") &&
+                } else if ((entry.code == State::PersonalHistoryCodes::kWidowed ||
+                            entry.code == State::PersonalHistoryCodes::kPartnerDeceased) &&
                            !entry.relatedActor.IsNull()) {
                     const PairTimeKey key{ subject.raw(), entry.relatedActor.raw(), 0, entry.code };
                     if (!seenWidowed.insert(key).second) {
@@ -1660,7 +1702,7 @@ namespace MARAS::Projection {
                         .involvesPlayer = subject.IsPlayer() || entry.relatedActor.IsPlayer(),
                         .isSecret = isSecret,
                     });
-                } else if (entry.code == "pregnancy_lost") {
+                } else if (entry.code == State::PersonalHistoryCodes::kPregnancyLost) {
                     const bool isPartnerEntry = !entry.relatedActor.IsNull() && entry.relatedActor != subject;
                     const State::ActorId mother = isPartnerEntry ? entry.relatedActor : subject;
                     const State::ActorId partner = isPartnerEntry ? subject : State::ActorId{};
@@ -1741,7 +1783,9 @@ namespace MARAS::Projection {
         }
         for (const auto& entry : *rawEntries) {
             if (entry.kind == State::PersonalHistoryKind::MarasMemory &&
-                entry.text == content &&
+                (entry.text == content ||
+                 (entry.text.size() == State::PersonalHistoryTable::kMaxTextLen &&
+                  content.starts_with(entry.text))) &&
                 !IsPersonalHistoryEntryVisible(subject, entry)) {
                 return true;
             }

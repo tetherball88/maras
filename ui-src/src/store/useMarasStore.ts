@@ -36,6 +36,7 @@ import {
   PLAYER_FORM_ID,
 } from '../data/mockData'
 import { sendMarasAction } from './uiBridge'
+import { useNpcHistoryStore } from './useNpcHistoryStore'
 import { isInGame as checkIsInGame } from '../lib/utils'
 import { areSameFormId } from '../utils/statusAvailability'
 import { maskChildrenMap, maskCheatingAndRelationships } from '../utils/childUtils'
@@ -2162,15 +2163,22 @@ export const useMarasStore = create<MarasState>((set, get) => ({
         }
       }
       if (key === 'revealSecretsInUI') {
+        const reveal = Boolean(newSettings.revealSecretsInUI)
+        if (!reveal) {
+          useNpcHistoryStore.getState().maskCachedSecrets()
+        }
         return {
           settings: newSettings,
           ...computeVisibleSecretsState(
             state.rawRelationships,
             state.rawChildren,
             state.rawCheatingRecords,
-            Boolean(newSettings.revealSecretsInUI),
+            reveal,
             state.npcProfiles,
           ),
+          chronicleEvents: reveal
+            ? state.chronicleEvents
+            : state.chronicleEvents.filter((e) => !e.isSecret),
           statusMsg: normalizedValue
             ? t('store.status.secretsRevealed')
             : t('store.status.secretsHiddenIntrigue'),
@@ -2304,6 +2312,7 @@ export const useMarasStore = create<MarasState>((set, get) => ({
         Boolean(state.settings.revealSecretsInUI),
         emptyProfiles,
       ),
+      chronicleEvents: [],
       affectionData: new Map<string, AffectionData>(),
       hierarchyRanks: ['', '', ''],
       playerHomes: [],

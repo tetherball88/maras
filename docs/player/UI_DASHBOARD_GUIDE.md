@@ -41,11 +41,12 @@ The **Overview** tab gives you a bird's-eye view of both your personal love life
 - **Affection Health Overview**: A quick-glance health monitor for all of your partners' mood bars—perfect for spotting who hasn't seen you in 5 days before they slide into *Estranged*!
 - **Recent Activity Feed**: Shows the 5 newest relationship events across Skyrim.
 
-### 📜 Activity Feed (The Gossip Column)
-- Want the full tea? 🍵 This sub-page logs **every relationship change across Skyrim in chronological order**—who started dating whom, who got engaged, who broke up, who got divorced, and when it happened!
+### 📜 Activity Feed (Society Chronicle)
+- Want the full tea? 🍵 This sub-page logs **every major relationship, family, housing, custody, open-relationship, graduation, and bereavement milestone across Skyrim in chronological order**—filterable by scope (*All*, *My Household*, *NPC Society*), category, and search, with Intrigue Mode secret masking!
 
-### 🔍 Browse NPCs & All Pairs
-- **Browse NPCs**: A split-screen inspector! Search or filter any NPC on the left, and click them to see their entire relationship tree, secret affairs, exes, and children on the right.
+### 🔍 Browse NPCs, NPC History Tab & All Pairs
+- **Browse NPCs**: A split-screen inspector! Search or filter any NPC on the left, and click them to open their full sheet with their relationship tree, housing/family details, and technical rules.
+- **NPC History Tab**: Every NPC (and your Player sheet!) has a dedicated **History** tab showing their personal day-by-day timeline: affection gains/drains (plus today's pending daily breakdown), relationship & proposal events, home moves, spouse hierarchy shifts, child milestones & custody changes, OStim/SexLab/Awww intimate moments, MARAS-generated memories, and (when SkyrimNet is installed) an optional chronological toggle for general SkyrimNet memories—all respecting Intrigue Mode secret masking!
 - **All Pairs**: A master table of every couple in the game (both yours and NPC-to-NPC), complete with badges showing their status (`Married`, `Dating`, `Lover`, etc.), whether they're in an **Open Relationship**, or if someone is **Cheating**!
 
 ---

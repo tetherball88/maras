@@ -1630,6 +1630,27 @@ namespace MARAS::Tests {
             MARAS_REQUIRE(ApplyEnsureChildRecord(ws, luciaId, "OtherName", 99));
             MARAS_CHECK_EQ(ws.lineage.Read().FindChild(luciaId)->name, "Lucia");
             MARAS_CHECK_EQ(ws.lineage.Read().FindChild(luciaId)->timestamp, 42);
+
+            // 5. Removing a child or unborn record erases its PersonalHistoryTable subject entries
+            ws.personalHistory.Write().Append(luciaId.AsActorId(), PersonalHistoryEntry{
+                .kind = PersonalHistoryKind::ChildMilestone, .gameDay = 43.0f, .code = "adopted" });
+            MARAS_REQUIRE(ws.personalHistory->HasActor(luciaId.AsActorId()));
+            MARAS_REQUIRE(ApplyRemoveChild(ws, luciaId).changed);
+            MARAS_CHECK(!ws.personalHistory->HasActor(luciaId.AsActorId()));
+
+            const ActorId motherId{ 0x0001A69Au };
+            const ChildId unbornId{ 0xFF700111u };
+            ChildRecord unborn{};
+            unborn.childId = unbornId;
+            unborn.stage = ChildStage::Unborn;
+            unborn.bioMother = motherId;
+            ws.lineage.Write().UpsertChild(unborn);
+            ws.personalHistory.Write().Append(unbornId.AsActorId(), PersonalHistoryEntry{
+                .kind = PersonalHistoryKind::ChildMilestone, .gameDay = 44.0f, .code = "expecting" });
+            MARAS_REQUIRE(ws.personalHistory->HasActor(unbornId.AsActorId()));
+            const auto removedUnborn = ApplyRemoveUnbornChild(ws, motherId, ActorId{}, nullptr);
+            MARAS_REQUIRE_EQ(removedUnborn.size(), std::size_t{ 1 });
+            MARAS_CHECK(!ws.personalHistory->HasActor(unbornId.AsActorId()));
         }
     }
 
