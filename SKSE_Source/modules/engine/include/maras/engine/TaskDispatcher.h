@@ -95,6 +95,12 @@ namespace MARAS {
 
     void QueueHUDMessage(std::string msg);
 
+    /// Submits a task to SKSE's TaskInterface. On SE/AE this calls AddTask() directly; on Skyrim VR
+    /// it relays through a dedicated worker thread so main-thread engine sinks (MenuOpenCloseEvent,
+    /// InputEvent, Present/Magelight callbacks) never block on SKSEVR's task-queue lock while a
+    /// draining job thread waits on the main-thread frame.
+    [[nodiscard]] bool SubmitSkseTask(std::function<void()> task);
+
     template <class Fn>
     bool AddEpochTask(SessionEpoch expectedEpoch, const char* contextTag, Fn&& fn) {
         if (!IsSessionEpochCurrent(expectedEpoch)) {
@@ -103,15 +109,14 @@ namespace MARAS {
             return false;
         }
 
-        auto* taskIf = SKSE::GetTaskInterface();
-        if (!taskIf) {
+        if (!SKSE::GetTaskInterface()) {
             MARAS_LOG_ERROR("[TaskDispatcher] SKSE::GetTaskInterface() unavailable for '{}'",
                             contextTag ? contextTag : "Task");
             return false;
         }
 
         std::string tagStr = contextTag ? contextTag : "Task";
-        taskIf->AddTask([expectedEpoch, tagStr = std::move(tagStr), fn = std::forward<Fn>(fn)]() mutable {
+        return SubmitSkseTask([expectedEpoch, tagStr = std::move(tagStr), fn = std::forward<Fn>(fn)]() mutable {
             ScopedMainThreadTask mainScope;
             if (!IsSessionEpochCurrent(expectedEpoch)) {
                 MARAS_LOG_DEBUG("[TaskDispatcher] Dropped stale '{}' task on execution (expected={}, current={})",
@@ -128,7 +133,6 @@ namespace MARAS {
                                 tagStr);
             }
         });
-        return true;
     }
 
     template <class Fn>

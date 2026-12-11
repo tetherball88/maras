@@ -4,6 +4,11 @@
 #include "maras/engine/EngineEventHooks.h"
 
 #include <atomic>
+#include <condition_variable>
+#include <deque>
+#include <memory>
+#include <mutex>
+#include <thread>
 #include <vector>
 
 namespace MARAS {
@@ -24,6 +29,93 @@ namespace MARAS {
         }
 
         constinit std::atomic<void (*)() noexcept> g_pluginEventSinksResetter{ nullptr };
+
+        // Dedicated off-thread SKSE::TaskInterface::AddTask relay used strictly on Skyrim VR.
+        // Shared state outlives the static singleton and the destructor detaches (never joins)
+        // to avoid Windows LdrpLoaderLock deadlocks at ExitProcess.
+        class VrSkseTaskRelay {
+        public:
+            static VrSkseTaskRelay& GetSingleton() {
+                static VrSkseTaskRelay instance;
+                return instance;
+            }
+
+            ~VrSkseTaskRelay() {
+                if (state_) {
+                    state_->shuttingDown.store(true, std::memory_order_release);
+                    {
+                        std::lock_guard lock(state_->mutex);
+                        state_->queue.clear();
+                    }
+                    state_->cv.notify_all();
+                }
+                if (worker_.joinable()) {
+                    worker_.detach();
+                }
+            }
+
+            [[nodiscard]] bool Enqueue(std::function<void()> task) {
+                if (!task || !state_ || state_->shuttingDown.load(std::memory_order_acquire)) {
+                    return false;
+                }
+                bool startedNow = false;
+                {
+                    std::lock_guard lock(state_->mutex);
+                    if (state_->shuttingDown.load(std::memory_order_acquire)) {
+                        return false;
+                    }
+                    if (!state_->workerStarted) {
+                        state_->workerStarted = true;
+                        startedNow = true;
+                        auto shared = state_;
+                        worker_ = std::thread([shared = std::move(shared)]() {
+                            while (true) {
+                                std::function<void()> nextTask;
+                                {
+                                    std::unique_lock lock(shared->mutex);
+                                    shared->cv.wait(lock, [&shared]() {
+                                        return shared->shuttingDown.load(std::memory_order_acquire) ||
+                                               !shared->queue.empty();
+                                    });
+                                    if (shared->shuttingDown.load(std::memory_order_acquire)) {
+                                        break;
+                                    }
+                                    nextTask = std::move(shared->queue.front());
+                                    shared->queue.pop_front();
+                                }
+                                if (nextTask) {
+                                    if (auto* taskIf = SKSE::GetTaskInterface()) {
+                                        taskIf->AddTask(std::move(nextTask));
+                                    }
+                                }
+                            }
+                        });
+                    }
+                    state_->queue.push_back(std::move(task));
+                }
+                state_->cv.notify_one();
+                if (startedNow) {
+                    MARAS_LOG_INFO("[TaskDispatcher] Started Skyrim VR async SKSE task relay thread");
+                }
+                return true;
+            }
+
+        private:
+            struct RelayState {
+                std::mutex mutex;
+                std::condition_variable cv;
+                std::deque<std::function<void()>> queue;
+                std::atomic<bool> shuttingDown{ false };
+                bool workerStarted{ false };
+            };
+
+            VrSkseTaskRelay() : state_(std::make_shared<RelayState>()) {}
+            VrSkseTaskRelay(const VrSkseTaskRelay&) = delete;
+            VrSkseTaskRelay& operator=(const VrSkseTaskRelay&) = delete;
+
+            std::shared_ptr<RelayState> state_;
+            std::thread worker_;
+        };
 
         void RunPostLockItem(PostLockTask& item) noexcept {
             const char* tag = item.contextTag ? item.contextTag : "PostLock";
@@ -174,6 +266,21 @@ namespace MARAS {
                 src->SendEvent(&ev);
             },
             "EmitModCallbackEvent");
+    }
+
+    bool SubmitSkseTask(std::function<void()> task) {
+        if (!task) {
+            return false;
+        }
+        auto* taskIf = SKSE::GetTaskInterface();
+        if (!taskIf) {
+            return false;
+        }
+        if (REL::Module::IsVR()) {
+            return VrSkseTaskRelay::GetSingleton().Enqueue(std::move(task));
+        }
+        taskIf->AddTask(std::move(task));
+        return true;
     }
 
     void QueueHUDMessage(std::string msg) {

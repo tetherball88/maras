@@ -55,6 +55,7 @@ namespace MARAS::App {
             ui->IsMenuOpen(RE::LoadingMenu::MENU_NAME) ||
             ui->IsMenuOpen(RE::RaceSexMenu::MENU_NAME) ||
             ui->IsMenuOpen(RE::FaderMenu::MENU_NAME) ||
+            ui->IsMenuOpen(RE::MessageBoxMenu::MENU_NAME) ||
             ui->IsMenuOpen(RE::DialogueMenu::MENU_NAME) ||
             ui->IsMenuOpen(RE::BookMenu::MENU_NAME) ||
             ui->IsMenuOpen(RE::Console::MENU_NAME) ||

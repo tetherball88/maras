@@ -399,6 +399,8 @@ namespace MARAS::Bridge::Ui {
         return ui->IsMenuOpen(RE::LoadingMenu::MENU_NAME) ||
                ui->IsMenuOpen(RE::MainMenu::MENU_NAME) ||
                ui->IsMenuOpen(RE::RaceSexMenu::MENU_NAME) ||
+               ui->IsMenuOpen(RE::FaderMenu::MENU_NAME) ||
+               ui->IsMenuOpen(RE::MessageBoxMenu::MENU_NAME) ||
                ui->IsMenuOpen(RE::Console::MENU_NAME) ||
                ui->IsMenuOpen("Pause Menu") ||
                ui->IsMenuOpen(RE::JournalMenu::MENU_NAME) ||
@@ -427,9 +429,7 @@ namespace MARAS::Bridge::Ui {
             }
         }
 
-        if (auto* taskIF = SKSE::GetTaskInterface()) {
-            taskIF->AddTask([fn]() { UIManager::GameTaskTrampoline(fn); });
-        } else {
+        if (!MARAS::SubmitSkseTask([fn]() { UIManager::GameTaskTrampoline(fn); })) {
             delete fn;
         }
     }
@@ -498,9 +498,10 @@ namespace MARAS::Bridge::Ui {
             return;
         }
 
+        const bool domReady = isDomReady_.load(std::memory_order_acquire);
         const bool hasModal = ModalManager::GetSingleton().HasActiveModal();
         const bool modalBlocked = IsModalDisplayBlocked();
-        const bool modalActive = hasModal && !modalBlocked;
+        const bool modalActive = hasModal && !modalBlocked && domReady;
         const bool dashboardVisible = isVisible_.load(std::memory_order_acquire);
         const bool wantActive = modalActive || dashboardVisible;
         const bool wantPause = modalActive ? true : isPaused_.load(std::memory_order_acquire);
@@ -759,7 +760,9 @@ namespace MARAS::Bridge::Ui {
             case MAGELIGHT_API::Event::UIModeEntered:
                 if (ev->view == self->view_) {
                     const bool modalActive =
-                        ModalManager::GetSingleton().HasActiveModal() && !self->IsModalDisplayBlocked();
+                        ModalManager::GetSingleton().HasActiveModal() &&
+                        !self->IsModalDisplayBlocked() &&
+                        self->isDomReady_.load(std::memory_order_acquire);
                     const bool shouldKeep = modalActive || self->isVisible_.load(std::memory_order_acquire);
                     const auto action = self->modeState_.OnUIModeEntered(shouldKeep);
                     self->SyncModeAtomicMirrors();
@@ -773,7 +776,9 @@ namespace MARAS::Bridge::Ui {
 
             case MAGELIGHT_API::Event::UIModeExited: {
                 const bool modalActive =
-                    ModalManager::GetSingleton().HasActiveModal() && !self->IsModalDisplayBlocked();
+                    ModalManager::GetSingleton().HasActiveModal() &&
+                    !self->IsModalDisplayBlocked() &&
+                    self->isDomReady_.load(std::memory_order_acquire);
                 const bool dashboardVisible = self->isVisible_.load(std::memory_order_acquire);
                 const auto plan = self->modeState_.OnUIModeExited(modalActive, dashboardVisible);
                 self->SyncModeAtomicMirrors();
@@ -784,6 +789,7 @@ namespace MARAS::Bridge::Ui {
                         std::lock_guard lock(MARAS::GetPapyrusMutex());
                         if (ModalManager::GetSingleton().HasActiveModal() &&
                             !self->IsModalDisplayBlocked() &&
+                            self->isDomReady_.load(std::memory_order_acquire) &&
                             !self->IsFocusOwned()) {
                             self->SyncViewVisibilityAndFocus();
                         }
@@ -814,7 +820,9 @@ namespace MARAS::Bridge::Ui {
                     ev->view,
                     ev->detail ? ev->detail : "");
                 const bool modalActive =
-                    ModalManager::GetSingleton().HasActiveModal() && !self->IsModalDisplayBlocked();
+                    ModalManager::GetSingleton().HasActiveModal() &&
+                    !self->IsModalDisplayBlocked() &&
+                    self->isDomReady_.load(std::memory_order_acquire);
                 const bool dashboardVisible = self->isVisible_.load(std::memory_order_acquire);
                 const auto plan = self->modeState_.OnUIModeRefused(modalActive, dashboardVisible);
                 self->SyncModeAtomicMirrors();
@@ -825,6 +833,7 @@ namespace MARAS::Bridge::Ui {
                             std::lock_guard lock(MARAS::GetPapyrusMutex());
                             if (ModalManager::GetSingleton().HasActiveModal() &&
                                 !self->IsModalDisplayBlocked() &&
+                                self->isDomReady_.load(std::memory_order_acquire) &&
                                 !self->IsFocusOwned()) {
                                 self->SyncViewVisibilityAndFocus();
                             }

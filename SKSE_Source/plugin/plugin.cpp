@@ -91,6 +91,7 @@ namespace {
 
         void Reset() noexcept {
             pollTaskQueued_.store(false, std::memory_order_release);
+            deferredSpeakerTaskQueued_.store(false, std::memory_order_release);
             lastInputTick_ = {};
         }
 
@@ -107,10 +108,14 @@ namespace {
 
         RE::BSEventNotifyControl ProcessEvent(RE::InputEvent* const*,
                                               RE::BSTEventSource<RE::InputEvent*>*) override {
-            if (MARAS::DialogueEventSink::GetSingleton()->IsWaitingForSpeaker()) {
-                MARAS::AddCurrentEpochTask("UpdateEventSink::ResolveDeferredSpeaker", []() {
-                    MARAS::DialogueEventSink::GetSingleton()->TryResolveDeferredSpeaker();
-                });
+            if (MARAS::DialogueEventSink::GetSingleton()->IsWaitingForSpeaker() &&
+                !deferredSpeakerTaskQueued_.exchange(true, std::memory_order_acq_rel)) {
+                if (!MARAS::AddCurrentEpochTask("UpdateEventSink::ResolveDeferredSpeaker", [this]() {
+                        deferredSpeakerTaskQueued_.store(false, std::memory_order_release);
+                        MARAS::DialogueEventSink::GetSingleton()->TryResolveDeferredSpeaker();
+                    })) {
+                    deferredSpeakerTaskQueued_.store(false, std::memory_order_release);
+                }
             }
             const auto now = std::chrono::steady_clock::now();
             if (now - lastInputTick_ >= std::chrono::milliseconds(500)) {
@@ -131,30 +136,28 @@ namespace {
             if (pollTaskQueued_.exchange(true, std::memory_order_acq_rel)) {
                 return;
             }
-            const auto* taskIF = SKSE::GetTaskInterface();
-            if (!taskIF) {
-                pollTaskQueued_.store(false, std::memory_order_release);
-                return;
-            }
             const MARAS::SessionEpoch expectedEpoch = MARAS::GetSessionEpoch();
-            taskIF->AddTask([this, expectedEpoch]() {
-                MARAS::ScopedMainThreadTask mainScope;
+            if (!MARAS::SubmitSkseTask([this, expectedEpoch]() {
+                    MARAS::ScopedMainThreadTask mainScope;
+                    pollTaskQueued_.store(false, std::memory_order_release);
+                    if (!MARAS::IsSessionEpochCurrent(expectedEpoch)) {
+                        return;
+                    }
+                    try {
+                        MARAS::PollingService::GetSingleton().Update();
+                    } catch (const std::exception& e) {
+                        MARAS_LOG_ERROR("UpdateEventSink: exception in PollingService::Update: {}", e.what());
+                    } catch (...) {
+                        MARAS_LOG_ERROR("UpdateEventSink: unknown exception in PollingService::Update");
+                    }
+                })) {
                 pollTaskQueued_.store(false, std::memory_order_release);
-                if (!MARAS::IsSessionEpochCurrent(expectedEpoch)) {
-                    return;
-                }
-                try {
-                    MARAS::PollingService::GetSingleton().Update();
-                } catch (const std::exception& e) {
-                    MARAS_LOG_ERROR("UpdateEventSink: exception in PollingService::Update: {}", e.what());
-                } catch (...) {
-                    MARAS_LOG_ERROR("UpdateEventSink: unknown exception in PollingService::Update");
-                }
-            });
+            }
         }
 
         std::chrono::steady_clock::time_point lastInputTick_{};
         std::atomic<bool> pollTaskQueued_{ false };
+        std::atomic<bool> deferredSpeakerTaskQueued_{ false };
     };
 
     class ActorInitLoadedEventSink : public RE::BSTEventSink<RE::TESInitScriptEvent>,
@@ -254,37 +257,34 @@ namespace {
                 }
                 return;
             }
-            const auto* taskIF = SKSE::GetTaskInterface();
-            if (!taskIF) {
+            if (!MARAS::SubmitSkseTask([this, expectedEpoch]() {
+                    MARAS::ScopedMainThreadTask mainScope;
+                    std::vector<RE::FormID> initIDs;
+                    std::vector<RE::FormID> loadedIDs;
+                    {
+                        std::lock_guard<std::mutex> lock(mutex_);
+                        if (queuedEpoch_ != expectedEpoch || !MARAS::IsSessionEpochCurrent(expectedEpoch)) {
+                            return;
+                        }
+                        initIDs.swap(pendingInitActors_);
+                        loadedIDs.swap(pendingLoadedForms_);
+                        drainQueued_ = false;
+                    }
+                    try {
+                        if (auto* hooks = MARAS::Engine::GetEngineEventHooks()) {
+                            hooks->OnActorLoadedBatch(initIDs, loadedIDs);
+                        }
+                    } catch (const std::exception& e) {
+                        MARAS_LOG_ERROR("ActorInitLoadedEventSink: exception draining queued events: {}", e.what());
+                    } catch (...) {
+                        MARAS_LOG_ERROR("ActorInitLoadedEventSink: unknown exception draining queued events");
+                    }
+                })) {
                 std::lock_guard<std::mutex> lock(mutex_);
                 if (queuedEpoch_ == expectedEpoch) {
                     drainQueued_ = false;
                 }
-                return;
             }
-            taskIF->AddTask([this, expectedEpoch]() {
-                MARAS::ScopedMainThreadTask mainScope;
-                std::vector<RE::FormID> initIDs;
-                std::vector<RE::FormID> loadedIDs;
-                {
-                    std::lock_guard<std::mutex> lock(mutex_);
-                    if (queuedEpoch_ != expectedEpoch || !MARAS::IsSessionEpochCurrent(expectedEpoch)) {
-                        return;
-                    }
-                    initIDs.swap(pendingInitActors_);
-                    loadedIDs.swap(pendingLoadedForms_);
-                    drainQueued_ = false;
-                }
-                try {
-                    if (auto* hooks = MARAS::Engine::GetEngineEventHooks()) {
-                        hooks->OnActorLoadedBatch(initIDs, loadedIDs);
-                    }
-                } catch (const std::exception& e) {
-                    MARAS_LOG_ERROR("ActorInitLoadedEventSink: exception draining queued events: {}", e.what());
-                } catch (...) {
-                    MARAS_LOG_ERROR("ActorInitLoadedEventSink: unknown exception draining queued events");
-                }
-            });
         }
 
         std::mutex mutex_;
@@ -355,43 +355,40 @@ namespace {
                 }
                 return;
             }
-            const auto* taskIF = SKSE::GetTaskInterface();
-            if (!taskIF) {
+            if (!MARAS::SubmitSkseTask([this, expectedEpoch]() {
+                    MARAS::ScopedMainThreadTask mainScope;
+                    std::vector<RE::FormID> cellIDs;
+                    {
+                        std::lock_guard<std::mutex> lock(mutex_);
+                        if (queuedEpoch_ != expectedEpoch || !MARAS::IsSessionEpochCurrent(expectedEpoch)) {
+                            return;
+                        }
+                        cellIDs.swap(pendingCells_);
+                        drainQueued_ = false;
+                    }
+                    try {
+                        std::lock_guard papyrusLock(MARAS::GetPapyrusMutex());
+                        auto* player = RE::PlayerCharacter::GetSingleton();
+                        const RE::FormID playerCellId =
+                            (player && player->GetParentCell()) ? player->GetParentCell()->GetFormID() : 0;
+                        for (const RE::FormID cellID : cellIDs) {
+                            MARAS::BedOwnershipReconciler::GetSingleton().OnCellFullyLoaded(cellID);
+                            MARAS::Engine::PropertyInspector::GetSingleton().OnCellFullyLoaded(cellID);
+                        }
+                        if (playerCellId != 0) {
+                            MARAS::App::PropertyCoordinator::GetSingleton().OnPlayerCellChanged(playerCellId);
+                        }
+                    } catch (const std::exception& e) {
+                        MARAS_LOG_ERROR("CellFullyLoadedEventSink: exception draining queued cells: {}", e.what());
+                    } catch (...) {
+                        MARAS_LOG_ERROR("CellFullyLoadedEventSink: unknown exception draining queued cells");
+                    }
+                })) {
                 std::lock_guard<std::mutex> lock(mutex_);
                 if (queuedEpoch_ == expectedEpoch) {
                     drainQueued_ = false;
                 }
-                return;
             }
-            taskIF->AddTask([this, expectedEpoch]() {
-                MARAS::ScopedMainThreadTask mainScope;
-                std::vector<RE::FormID> cellIDs;
-                {
-                    std::lock_guard<std::mutex> lock(mutex_);
-                    if (queuedEpoch_ != expectedEpoch || !MARAS::IsSessionEpochCurrent(expectedEpoch)) {
-                        return;
-                    }
-                    cellIDs.swap(pendingCells_);
-                    drainQueued_ = false;
-                }
-                try {
-                    std::lock_guard papyrusLock(MARAS::GetPapyrusMutex());
-                    auto* player = RE::PlayerCharacter::GetSingleton();
-                    const RE::FormID playerCellId =
-                        (player && player->GetParentCell()) ? player->GetParentCell()->GetFormID() : 0;
-                    for (const RE::FormID cellID : cellIDs) {
-                        MARAS::BedOwnershipReconciler::GetSingleton().OnCellFullyLoaded(cellID);
-                        MARAS::Engine::PropertyInspector::GetSingleton().OnCellFullyLoaded(cellID);
-                    }
-                    if (playerCellId != 0) {
-                        MARAS::App::PropertyCoordinator::GetSingleton().OnPlayerCellChanged(playerCellId);
-                    }
-                } catch (const std::exception& e) {
-                    MARAS_LOG_ERROR("CellFullyLoadedEventSink: exception draining queued cells: {}", e.what());
-                } catch (...) {
-                    MARAS_LOG_ERROR("CellFullyLoadedEventSink: unknown exception draining queued cells");
-                }
-            });
         }
 
         std::mutex mutex_;
