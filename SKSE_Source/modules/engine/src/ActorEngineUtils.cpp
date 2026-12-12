@@ -476,6 +476,10 @@ namespace MARAS::Utils {
         auto* player = RE::PlayerCharacter::GetSingleton();
         if (!player) return false;
 
+        if (actor->IsPlayerTeammate()) {
+            return true;
+        }
+
         auto* currentFollowerFaction = FormCache::GetSingleton().GetCurrentFollowerFaction();
         if (currentFollowerFaction && actor->IsInFaction(currentFollowerFaction)) {
             return true;

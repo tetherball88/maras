@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.10.0 - 2026-12-11
+
+### Added
+- **Per-NPC & Player Personal History Timelines (`History` Tab)**: Added a dedicated **History** tab on every NPC and Player detail sheet (persisted per save in a bounded 50-entry log) tracking chronological relationship transitions, daily and permanent affection changes (with a live *"Today's Affection"* breakdown), child milestones (expecting, births, adoptions, custody transfers, growth, academy training, Daedric blessings, pets, critters, and bereavements), **OStim / SexLab / AWWW!** intimate moments, spouse hierarchy promotions and demotions (including automatic shifts on divorce or death), house moves, open/closed relationship agreements, declined proposals, and M.A.R.A.S-generated memories—with optional on-demand chronological **SkyrimNet** memories, category filters, and spoiler-free **Intrigue Mode** masking (automatically clearing `"Secret"` badges once an affair or paternity secret is revealed).
+- **Expanded Province Chronicle & Activity Feed**: Expanded the Overview **Activity Feed** (and home widget) to surface deduplicated world-wide life events including house moves, child custody transfers, open/closed relationship agreements, child growth and academy graduations, pregnancy losses, and widowhood/bereavements.
+- **Built-In Compatibility Patch — *Ashe - Crystal Heart***: Added bundled archetype overrides and romance-quest synchronization (`Ashe - Fire and Blood.esp`) for **Ashe**, automatically transitioning to `Dating` when her romance path completes while protecting her personal questline from premature generic proposals.
+- **Biological Parent Assignment for Unadopted Children**: Assigning a Biological Mother or Biological Father in the Dashboard to an unregistered child NPC now automatically creates a biological-only child record without forcing guardianship or marking them adopted.
+
+### Fixed
+- **Skyrim VR SKSE Task Deadlock & Modal Focus Hardening**: Replaced blocking main-thread SKSE task queuing on Skyrim VR with a lock-free ring queue to prevent deadlocks during `Main::Update`, and hardened standalone modal DOM and blocking-menu guards.
+- **Child Clothing Gifts, Allowances & Single-Parent Move-Home Dialogue**: Fixed Hearthfire clothing gifts given via *"I have something for you"* equipping immediately (persisting across sleep and save reloads while moving old outfits and non-gift items to the child chest), fixed child allowance gold condition checks, and fixed single-parent *"Time to move to a new home"* dialogue failing due to an invalid `QuestAlias 0` condition.
+- **Child Pets, Existing-Save Critter Prompts & Spouse Hellos**: Fixed stray pet rehire dialogue after dismissing a pet, pet ForceGreet ordering and bailout cleanup, missing critter name prompts (`"A rabbit?"`, `"A fox?"`, etc.) on existing saves, and spouse hello dialogue conditions.
+- **Custom Follower Teammate Tracking**: Fixed custom-framework followers (such as Serana) repeatedly toggling teammate status, follower buffs, and package overrides whenever they temporarily switched from following to sandboxing or idle packages.
+
 ## 2.9.2 - 2026-12-10
 
 ### Added

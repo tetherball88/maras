@@ -526,11 +526,18 @@ namespace MARAS {
             return;
         }
 
-        process->SetRunOncePackage(basePkg, actor);
-        actor->EvaluatePackage(false, false);
+        // Clear any stale run-once sandbox package (e.g. from older saves) and let PackageStartHook
+        // arbitrate normal package evaluation so PackageOverrides.ini whitelists (Whitelist,
+        // AllowedPlugins, QuestWhitelist) are respected instead of being clobbered by a sticky
+        // run-once package.
+        if (auto* midHigh = process->middleHigh; midHigh && midHigh->runOncePackage.package == basePkg) {
+            process->SetRunOncePackage(nullptr, actor);
+        }
+        InvalidateHookEvalActor(actor->GetFormID());
+        actor->EvaluatePackage(false, true);
 
-        MARAS_LOG_DEBUG("PackageReconciler: reasserted base package {:08X} on actor {:08X}",
-                        basePkg->GetFormID(), actor->GetFormID());
+        MARAS_LOG_DEBUG("PackageReconciler: re-evaluated packages for actor {:08X} (base {:08X})",
+                        actor->GetFormID(), basePkg->GetFormID());
     }
 
     void PackageReconciler::ReconcileLoadedActor(RE::Actor* actor) {

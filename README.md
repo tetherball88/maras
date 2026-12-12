@@ -58,7 +58,7 @@ Want the complete shortcut cheat sheet and step-by-step walkthrough? Start here:
 ### 🖥️ The In-Game Dashboard (`Alt + B`)
 Forget digging through ten layers of slow menus! Press **`Alt + B`** anytime during gameplay to pause the world and open the **M.A.R.A.S Dashboard**:
 - Inspect your **Household**, **Spouse Hierarchy**, **Homes**, **Children**, and live **Household Buffs**.
-- Browse a searchable directory of **every NPC in Skyrim**, view their relationship tree, check their mood, or teleport straight to a lost spouse or kid.
+- Browse a searchable directory of **every NPC in Skyrim**, view their relationship tree, inspect their personal history timeline, check their mood, or teleport straight to a lost spouse or kid.
 - Play Cupid in the **Matchmaking** tab—pair up any two NPCs manually or let the AI suggest matches!
 - 📖 **Read more:** **[UI Dashboard Guide](docs/player/UI_DASHBOARD_GUIDE.md)**
 
