@@ -122,8 +122,14 @@ Function FinishQuest(bool abComplete)
         if (self.IsObjectiveDisplayed(20))
             self.SetObjectiveCompleted(20)
         endif
+        self.SetStage(100)
     else
         self.FailAllObjectives()
+        self.SetStage(110)
+    endif
+
+    if (!self.IsCompleted())
+        self.CompleteQuest()
     endif
 
     Alias_Partner.Clear()
@@ -132,10 +138,18 @@ Function FinishQuest(bool abComplete)
     Alias_TavernLocation.Clear()
     ActiveScenario = ""
 
-    self.SetStage(100)
-    self.Stop()
+    if (self.IsRunning())
+        self.Stop()
+    endif
 
     if (partner)
         partner.EvaluatePackage()
+    endif
+EndFunction
+
+Function CleanupStaleJournalEntry()
+    if (!self.IsRunning() && !self.IsCompleted() && self.GetStage() >= 100)
+        TTM_Debug.info("TTM_QuestPartnerAway: Completing stale stopped journal entry from previous save")
+        self.CompleteQuest()
     endif
 EndFunction

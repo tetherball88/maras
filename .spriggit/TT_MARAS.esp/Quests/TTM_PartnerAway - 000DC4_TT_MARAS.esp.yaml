@@ -48,7 +48,14 @@ Stages:
   Flags:
   - ShutDownStage
   LogEntries:
-  - Flags: []
+  - Flags:
+    - CompleteQuest
+- Index: 110
+  Flags:
+  - ShutDownStage
+  LogEntries:
+  - Flags:
+    - FailQuest
 Objectives:
 - Index: 10
   Flags: []

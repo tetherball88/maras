@@ -86,6 +86,11 @@ Function Maintenance()
         npcScenesOnLoad.ReassertActiveSceneOnLoad()
     endif
 
+    TTM_QuestPartnerAway partnerAwayOnLoad = TTM_Data.GetMarasPartnerAwayQuest() as TTM_QuestPartnerAway
+    if (partnerAwayOnLoad)
+        partnerAwayOnLoad.CleanupStaleJournalEntry()
+    endif
+
     int fertilityEngine = TTM_ServiceFertility.GetActiveEngine()
     if (fertilityEngine == 1)
         RegisterForModEvent("FMR_Conception", "OnFMRConception")
