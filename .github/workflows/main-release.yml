@@ -39,6 +39,7 @@ jobs:
       translations_nexus_version: ${{ steps.changelog.outputs.translations_nexus_version }}
       is_prerelease: ${{ steps.changelog.outputs.is_prerelease }}
       changelog_text: ${{ steps.changelog.outputs.changelog_text }}
+      translations_changed: ${{ steps.translations_check.outputs.changed }}
     steps:
       - name: Check out
         uses: actions/checkout@v4
@@ -143,7 +144,27 @@ jobs:
             SKSE/Plugins/MARAS/localization/en/ \
             -x "*_todo.json" -x "*.todo.json"
 
+      - name: Detect translation pack changes
+        id: translations_check
+        run: |
+          PREV_TAG="$(git describe --tags --abbrev=0 --match "v*" --match "translations-*" HEAD^ 2>/dev/null || true)"
+          if [ -z "${PREV_TAG}" ]; then
+            echo "No previous release tag found; marking translations as changed."
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            CHANGED_FILES="$(git diff --name-only "${PREV_TAG}" HEAD -- localization/packs/ localization/scripts/package_translations_fomod.py)"
+            if [ -n "${CHANGED_FILES}" ]; then
+              echo "Translation changes detected since ${PREV_TAG}:"
+              printf '%s\n' "${CHANGED_FILES}"
+              echo "changed=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "No translation changes since ${PREV_TAG}; skipping translations build and upload."
+              echo "changed=false" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+
       - name: Build Translations FOMOD zip
+        if: ${{ steps.translations_check.outputs.changed == 'true' }}
         env:
           TAG: ${{ steps.changelog.outputs.tag }}
         run: |
@@ -158,6 +179,7 @@ jobs:
           path: out/MARAS_${{ steps.changelog.outputs.tag }}.zip
 
       - name: Upload translations release artifact
+        if: ${{ steps.translations_check.outputs.changed == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: translations-zip
@@ -196,7 +218,7 @@ jobs:
           body: ${{ steps.changelog.outputs.changelog_md }}
           files: |
             out/MARAS_${{ steps.changelog.outputs.tag }}.zip
-            out/MARAS_Translations_${{ steps.changelog.outputs.tag }}.zip
+            ${{ steps.translations_check.outputs.changed == 'true' && format('out/MARAS_Translations_{0}.zip', steps.changelog.outputs.tag) || '' }}
 
   publish-nexus:
     name: Publish to Nexus Mods
@@ -211,6 +233,7 @@ jobs:
           path: out
 
       - name: Download translations release artifact
+        if: ${{ needs.make-release.outputs.translations_changed == 'true' }}
         uses: actions/download-artifact@v4
         with:
           name: translations-zip
@@ -222,7 +245,9 @@ jobs:
           CLEAN_VERSION="${{ needs.make-release.outputs.clean_version }}"
           if [ "${TAG}" != "${CLEAN_VERSION}" ]; then
             mv "out/MARAS_${TAG}.zip" "out/MARAS_${CLEAN_VERSION}.zip"
-            mv "out/MARAS_Translations_${TAG}.zip" "out/MARAS_Translations_${CLEAN_VERSION}.zip"
+            if [ -f "out/MARAS_Translations_${TAG}.zip" ]; then
+              mv "out/MARAS_Translations_${TAG}.zip" "out/MARAS_Translations_${CLEAN_VERSION}.zip"
+            fi
           fi
 
       - name: Resolve Nexus Mods metadata
@@ -266,6 +291,7 @@ jobs:
           NEXUS_MOD_ID: ${{ vars.NEXUSMODS_MOD_ID || secrets.NEXUSMODS_MOD_ID }}
           NEXUS_FILE_ID: ${{ vars.NEXUSMODS_FILE_ID || secrets.NEXUSMODS_FILE_ID }}
           NEXUS_TRANSLATIONS_FILE_ID: ${{ vars.NEXUSMODS_TRANSLATIONS_FILE_ID || secrets.NEXUSMODS_TRANSLATIONS_FILE_ID }}
+          TRANSLATIONS_CHANGED: ${{ needs.make-release.outputs.translations_changed }}
         run: |
           if [ -n "${NEXUS_API_KEY}" ] && [ -n "${NEXUS_MOD_ID}" ] && [ -n "${NEXUS_FILE_ID}" ]; then
             echo "main_ready=true" >> "$GITHUB_OUTPUT"
@@ -273,7 +299,10 @@ jobs:
             echo "main_ready=false" >> "$GITHUB_OUTPUT"
             echo "Nexus Mods Main file credentials/IDs are not configured yet; skipping Main Nexus upload."
           fi
-          if [ -n "${NEXUS_API_KEY}" ] && [ -n "${NEXUS_MOD_ID}" ] && [ -n "${NEXUS_TRANSLATIONS_FILE_ID}" ]; then
+          if [ "${TRANSLATIONS_CHANGED}" != "true" ]; then
+            echo "translations_ready=false" >> "$GITHUB_OUTPUT"
+            echo "No translation changes in this release; skipping Translations Nexus upload."
+          elif [ -n "${NEXUS_API_KEY}" ] && [ -n "${NEXUS_MOD_ID}" ] && [ -n "${NEXUS_TRANSLATIONS_FILE_ID}" ]; then
             echo "translations_ready=true" >> "$GITHUB_OUTPUT"
           else
             echo "translations_ready=false" >> "$GITHUB_OUTPUT"
@@ -290,6 +319,7 @@ jobs:
           DRY_TRANS_VERSION: ${{ needs.make-release.outputs.translations_nexus_version }}
           DRY_TRANS_DESCRIPTION: ${{ steps.nexus_meta.outputs.translations_description }}
           DRY_CHANGELOG: ${{ needs.make-release.outputs.changelog_text }}
+          TRANSLATIONS_CHANGED: ${{ needs.make-release.outputs.translations_changed }}
         run: |
           echo "=== DRY RUN: Nexus Mods upload skipped ==="
           echo "[Main]"
@@ -299,12 +329,16 @@ jobs:
           echo "--- main description ---"
           printf '%s\n' "${DRY_MAIN_DESCRIPTION}"
           echo ""
-          echo "[Translations]"
-          ls -lh "${DRY_TRANS_FILENAME}"
-          echo "version: ${DRY_TRANS_VERSION}"
-          echo "display_name: M.A.R.A.S - Translations"
-          echo "--- translations description ---"
-          printf '%s\n' "${DRY_TRANS_DESCRIPTION}"
+          if [ "${TRANSLATIONS_CHANGED}" = "true" ]; then
+            echo "[Translations]"
+            ls -lh "${DRY_TRANS_FILENAME}"
+            echo "version: ${DRY_TRANS_VERSION}"
+            echo "display_name: M.A.R.A.S - Translations"
+            echo "--- translations description ---"
+            printf '%s\n' "${DRY_TRANS_DESCRIPTION}"
+          else
+            echo "[Translations] skipped (no translation changes)"
+          fi
           echo ""
           echo "--- changelog ---"
           printf '%s\n' "${DRY_CHANGELOG}"
