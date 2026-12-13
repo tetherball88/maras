@@ -3876,6 +3876,7 @@ namespace MARAS::State {
                 staged.language = prev.language;
                 staged.suppressIntroOnNewSaves = prev.suppressIntroOnNewSaves;
                 staged.dashboardTourCompleted = prev.dashboardTourCompleted;
+                staged.defaultNewGamePreset = prev.defaultNewGamePreset;
             }
 
             bool isFirstField = true;

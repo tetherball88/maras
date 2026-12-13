@@ -8915,6 +8915,7 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
     searchActiveHint: "Filtering across all categories",
     groups: {
       general: "General & Confirmations",
+      presets: "Presets & Sharing",
       agency: "Relationships & Agency",
       family: "Family & Fertility",
       ai: "AI & SkyrimNet",
@@ -9414,6 +9415,75 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       sourceSpid: "External / SPID",
       sourceAutoExpansion: "Auto: Dialogue Expansion",
       sourceAutoCustomVoice: "Auto: Custom Voice"
+    },
+    presets: {
+      saveShareTitle: "Export, Share & Import Settings",
+      saveShareSubtitle: "Save named presets to transfer across saves, MO2 profiles, or share with other players",
+      saveFormLabel: "Save Current Settings as Named Preset",
+      saveFormDesc: "Exports all portable gameplay, agency, family, scenes, AI, and UI preferences to a standalone JSON file. Machine-local hotkeys, language, and diagnostic flags are excluded.",
+      namePlaceholder: "Preset name (e.g. High Drama Polygamy)",
+      descriptionPlaceholder: "Optional note (e.g. Polygamy ON, active partner agency)",
+      saveBtn: "Save Preset",
+      quickTransferLabel: "Quick Share & Transfer (Cross-MO2 / Discord)",
+      quickTransferDesc: "Copy your active settings JSON to the Windows clipboard, import shared JSON from clipboard/paste, or reset all portable settings back to mod defaults.",
+      copyCurrentBtn: "Copy Current JSON",
+      copyCurrentTooltip: "Copy your current active settings as a portable JSON preset to the Windows clipboard.",
+      importToggleBtn: "Import JSON",
+      importToggleTooltip: "Paste or pull a shared preset JSON from the Windows clipboard to save or apply.",
+      resetDefaultsBtn: "Reset to Defaults",
+      resetDefaultsTooltip: "Reset all portable gameplay and UI settings on this save back to M.A.R.A.S defaults.",
+      importPanelTitle: "Import Shared Preset JSON",
+      pullClipboardBtn: "Read from Clipboard",
+      pullClipboardTooltip: "Read a shared M.A.R.A.S preset JSON directly from your Windows clipboard.",
+      pastePlaceholder: "Paste a M.A.R.A.S preset JSON here, or click 'Read from Clipboard'...",
+      importSaveNameLabel: "Save As Name",
+      importSaveNamePlaceholder: "Name for your preset library",
+      importDescriptionLabel: "Note (Optional)",
+      importSaveOption: "Save to preset library",
+      importApplyOption: "Apply to current save immediately",
+      importConfirmBtn: "Import Preset",
+      importCancelBtn: "Cancel",
+      previewBadgeValid: "Valid preset ({count} settings)",
+      previewVersion: "M.A.R.A.S v{version}",
+      previewIgnored: "{count} unknown key(s) will be skipped safely",
+      libraryTitle: "Saved Presets Library",
+      librarySubtitle: "Files in {path} — drop shared .json files here and click Refresh",
+      refreshBtn: "Refresh",
+      refreshTooltip: "Rescan the presets folder for newly added or edited .json files.",
+      emptyTitle: "No saved presets yet",
+      emptyDesc: "Save your current configuration above, import a shared JSON from your clipboard, or drop preset .json files into {path}.",
+      defaultBadge: "New-Game Default",
+      invalidBadge: "Invalid JSON",
+      settingCount: "{count} settings",
+      loadBtn: "Load",
+      loadTooltip: "Apply all settings from this preset to the current save.",
+      pinDefaultTooltip: "Automatically apply this preset on new games and first-time saves (saved in MARAS.ini).",
+      unpinDefaultTooltip: "Stop auto-applying this preset on new games.",
+      copyPresetTooltip: "Copy this preset's JSON to the Windows clipboard to share or move to another MO2 instance.",
+      deleteTooltip: "Delete this preset file from disk.",
+      modalOverwriteTitle: "Overwrite Existing Preset?",
+      modalOverwriteMessage: 'A preset named "{name}" already exists. Do you want to replace it with your current settings?',
+      modalOverwriteConfirm: "Overwrite",
+      modalLoadTitle: "Apply Settings Preset?",
+      modalLoadMessage: 'Load "{name}" ({count} settings) onto your current save? Your active portable gameplay and UI settings will be updated immediately.',
+      modalLoadConfirm: "Apply Preset",
+      modalDeleteTitle: "Delete Preset?",
+      modalDeleteMessage: 'Permanently delete preset "{name}" ({fileName}) from disk?',
+      modalDeleteConfirm: "Delete",
+      modalResetTitle: "Reset Settings to Mod Defaults?",
+      modalResetMessage: "Reset all portable gameplay, agency, family, scenes, AI, and UI settings on this save back to M.A.R.A.S defaults? Your hotkey, language, and saved presets will not be affected.",
+      modalResetConfirm: "Reset to Defaults",
+      modalCancel: "Cancel",
+      resultExported: 'Saved preset "{name}" ({count} settings) to {path}.',
+      resultApplied: 'Applied preset "{name}" ({count} settings).',
+      resultImported: 'Imported preset "{name}" ({count} settings).',
+      resultDeleted: 'Deleted preset "{name}".',
+      resultPinnedDefault: 'Set "{name}" as the automatic New-Game Default in MARAS.ini.',
+      resultClearedDefault: "Cleared automatic New-Game Default preset.",
+      resultCopied: 'Copied "{name}" JSON to clipboard — ready to paste into another MO2 instance or share.',
+      resultReset: "Reset portable settings to M.A.R.A.S defaults.",
+      resultIgnoredSuffix: " ({count} unrecognized key(s) skipped)",
+      resultFailed: "Preset operation failed: {error}"
     }
   };
   const enSettings = {
@@ -13758,6 +13828,103 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       }
     };
   });
+  const useSettingsPresetsStore = create((set, get) => ({
+    presets: [],
+    defaultPresetId: "",
+    presetsDir: "Data/SKSE/Plugins/MARAS/presets",
+    isLoading: false,
+    isBusy: false,
+    lastResult: null,
+    clipboardPreview: null,
+    clipboardPreviewSeq: 0,
+    applyPresetsPayload: (payload) => set({
+      presets: Array.isArray(payload.presets) ? payload.presets : [],
+      defaultPresetId: payload.defaultPresetId || "",
+      presetsDir: payload.presetsDir || "Data/SKSE/Plugins/MARAS/presets",
+      isLoading: false
+    }),
+    applyPresetResult: (result) => set({
+      lastResult: result,
+      isBusy: false
+    }),
+    applyClipboardPreview: (preview) => set((state) => ({
+      clipboardPreview: preview,
+      clipboardPreviewSeq: state.clipboardPreviewSeq + 1,
+      isBusy: false
+    })),
+    clearLastResult: () => set({ lastResult: null }),
+    clearClipboardPreview: () => set({ clipboardPreview: null }),
+    fetchPresets: () => {
+      set({ isLoading: true });
+      {
+        sendMarasAction("listSettingsPresets");
+        return;
+      }
+    },
+    exportPreset: (name, description, overwrite = false) => {
+      set({ isBusy: true });
+      {
+        sendMarasAction("exportSettingsPreset", { name, description, overwrite });
+        return;
+      }
+    },
+    applyPreset: (presetId) => {
+      set({ isBusy: true });
+      {
+        sendMarasAction("applySettingsPreset", { presetId });
+        return;
+      }
+    },
+    deletePreset: (presetId) => {
+      set({ isBusy: true });
+      {
+        sendMarasAction("deleteSettingsPreset", { presetId });
+        return;
+      }
+    },
+    setDefaultPreset: (presetId) => {
+      set({ isBusy: true });
+      {
+        sendMarasAction("setDefaultSettingsPreset", { presetId });
+        return;
+      }
+    },
+    copyPresetToClipboard: (presetId = "") => {
+      set({ isBusy: true });
+      {
+        sendMarasAction("copySettingsPreset", { presetId });
+        return;
+      }
+    },
+    readClipboardPreview: () => {
+      set({ isBusy: true });
+      {
+        sendMarasAction("readSettingsClipboard");
+        return;
+      }
+    },
+    importPresetJson: ({ rawJson, saveAsName, description, saveToLibrary, applyNow, overwrite = false }) => {
+      set({ isBusy: true });
+      {
+        sendMarasAction("importSettingsJson", {
+          rawJson,
+          saveAsName,
+          description,
+          saveToLibrary,
+          applyNow,
+          overwrite
+        });
+        return;
+      }
+    },
+    resetToModDefaults: () => {
+      set({ isBusy: true });
+      {
+        sendMarasAction("resetSettingsToDefaults");
+        return;
+      }
+    }
+  }));
   function parsePayload(raw) {
     if (typeof raw === "string") {
       const trimmed = raw.trim();
@@ -14219,6 +14386,21 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       console.log("[UIBridge] receiveGeneratedMemories:", data);
       const store2 = useMarasStore.getState();
       store2.receiveGeneratedMemories(data);
+    };
+    window.receiveSettingsPresets = (raw) => {
+      const data = parsePayload(raw);
+      if (!data || typeof data !== "object") return;
+      useSettingsPresetsStore.getState().applyPresetsPayload(data);
+    };
+    window.onSettingsPresetResult = (raw) => {
+      const data = parsePayload(raw);
+      if (!data || typeof data !== "object") return;
+      useSettingsPresetsStore.getState().applyPresetResult(data);
+    };
+    window.receiveSettingsClipboardPreview = (raw) => {
+      const data = parsePayload(raw);
+      if (!data || typeof data !== "object") return;
+      useSettingsPresetsStore.getState().applyClipboardPreview(data);
     };
     console.log("[UIBridge] Window callbacks initialized successfully");
   }
@@ -20928,6 +21110,15 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
    * This source code is licensed under the ISC license.
    * See the LICENSE file in the root directory of this source tree.
    */
+  const Bookmark = createLucideIcon("Bookmark", [
+    ["path", { d: "m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z", key: "1fy3hk" }]
+  ]);
+  /**
+   * @license lucide-react v0.460.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   */
   const Bot = createLucideIcon("Bot", [
     ["path", { d: "M12 8V4H8", key: "hb8ula" }],
     ["rect", { width: "16", height: "12", x: "4", y: "8", rx: "2", key: "enze0r" }],
@@ -21130,6 +21321,39 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
     ["path", { d: "m6.2 5.3 3.1 3.9", key: "iuk76l" }],
     ["path", { d: "m12.4 3.4 3.1 4", key: "6hsd6n" }],
     ["path", { d: "M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z", key: "ltgou9" }]
+  ]);
+  /**
+   * @license lucide-react v0.460.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   */
+  const ClipboardCopy = createLucideIcon("ClipboardCopy", [
+    ["rect", { width: "8", height: "4", x: "8", y: "2", rx: "1", ry: "1", key: "tgr4d6" }],
+    ["path", { d: "M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2", key: "4jdomd" }],
+    ["path", { d: "M16 4h2a2 2 0 0 1 2 2v4", key: "3hqy98" }],
+    ["path", { d: "M21 14H11", key: "1bme5i" }],
+    ["path", { d: "m15 10-4 4 4 4", key: "5dvupr" }]
+  ]);
+  /**
+   * @license lucide-react v0.460.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   */
+  const ClipboardPaste = createLucideIcon("ClipboardPaste", [
+    [
+      "path",
+      { d: "M15 2H9a1 1 0 0 0-1 1v2c0 .6.4 1 1 1h6c.6 0 1-.4 1-1V3c0-.6-.4-1-1-1Z", key: "1pp7kr" }
+    ],
+    [
+      "path",
+      {
+        d: "M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2M16 4h2a2 2 0 0 1 2 2v2M11 14h10",
+        key: "2ik1ml"
+      }
+    ],
+    ["path", { d: "m17 10 4 4-4 4", key: "vp2hj1" }]
   ]);
   /**
    * @license lucide-react v0.460.0 - ISC
@@ -21402,6 +21626,21 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       {
         d: "M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z",
         key: "96xj49"
+      }
+    ]
+  ]);
+  /**
+   * @license lucide-react v0.460.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   */
+  const FolderOpen = createLucideIcon("FolderOpen", [
+    [
+      "path",
+      {
+        d: "m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2",
+        key: "usdka0"
       }
     ]
   ]);
@@ -21898,6 +22137,23 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
    * This source code is licensed under the ISC license.
    * See the LICENSE file in the root directory of this source tree.
    */
+  const Save = createLucideIcon("Save", [
+    [
+      "path",
+      {
+        d: "M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",
+        key: "1c8476"
+      }
+    ],
+    ["path", { d: "M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7", key: "1ydtos" }],
+    ["path", { d: "M7 3v4a1 1 0 0 0 1 1h7", key: "t51u73" }]
+  ]);
+  /**
+   * @license lucide-react v0.460.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   */
   const ScrollText = createLucideIcon("ScrollText", [
     ["path", { d: "M15 12h-5", key: "r7krc0" }],
     ["path", { d: "M15 8h-5", key: "1khuty" }],
@@ -22069,6 +22325,21 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
    * This source code is licensed under the ISC license.
    * See the LICENSE file in the root directory of this source tree.
    */
+  const Star = createLucideIcon("Star", [
+    [
+      "path",
+      {
+        d: "M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z",
+        key: "r04s7s"
+      }
+    ]
+  ]);
+  /**
+   * @license lucide-react v0.460.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   */
   const Store = createLucideIcon("Store", [
     ["path", { d: "m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7", key: "ztvudi" }],
     ["path", { d: "M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8", key: "1b2hhj" }],
@@ -22212,6 +22483,17 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
     ["line", { x1: "2", x2: "5", y1: "8", y2: "8", key: "14m1p5" }],
     ["line", { x1: "16", x2: "16", y1: "19", y2: "22", key: "rzdirn" }],
     ["line", { x1: "19", x2: "22", y1: "16", y2: "16", key: "ox905f" }]
+  ]);
+  /**
+   * @license lucide-react v0.460.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   */
+  const Upload = createLucideIcon("Upload", [
+    ["path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", key: "ih7n3h" }],
+    ["polyline", { points: "17 8 12 3 7 8", key: "t8dd8p" }],
+    ["line", { x1: "12", x2: "12", y1: "3", y2: "15", key: "widbto" }]
   ]);
   /**
    * @license lucide-react v0.460.0 - ISC
@@ -33265,7 +33547,7 @@ Defaulting to \`null\`.`;
     ] });
   };
   const PropertiesPage$2 = React$2.lazy(
-    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-C171CDHE.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
+    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-XVKKehlS.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
   );
   const MyHouseholdPage = () => {
     const { t: t2 } = useTranslation();
@@ -43175,11 +43457,766 @@ Defaulting to \`null\`.`;
       ] })
     ] });
   };
+  function formatPresetDate(iso) {
+    if (!iso) return "";
+    try {
+      const dt = new Date(iso);
+      if (Number.isNaN(dt.getTime())) return iso;
+      return dt.toLocaleString(void 0, {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    } catch {
+      return iso;
+    }
+  }
+  function parseClientJsonPreview(raw) {
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+    try {
+      const doc = JSON.parse(trimmed);
+      if (!doc || typeof doc !== "object" || Array.isArray(doc)) {
+        return {
+          valid: false,
+          name: "",
+          description: "",
+          marasVersion: "",
+          settingCount: 0,
+          error: "Preset root must be a JSON object"
+        };
+      }
+      if (doc.format !== void 0 && doc.format !== "maras-settings-preset") {
+        return {
+          valid: false,
+          name: "",
+          description: "",
+          marasVersion: "",
+          settingCount: 0,
+          error: "Unrecognized preset format identifier"
+        };
+      }
+      if (!doc.settings || typeof doc.settings !== "object" || Array.isArray(doc.settings)) {
+        return {
+          valid: false,
+          name: "",
+          description: "",
+          marasVersion: "",
+          settingCount: 0,
+          error: "Missing or invalid 'settings' object"
+        };
+      }
+      const count2 = Object.keys(doc.settings).length;
+      if (count2 === 0) {
+        return {
+          valid: false,
+          name: "",
+          description: "",
+          marasVersion: "",
+          settingCount: 0,
+          error: "Preset contains no settings"
+        };
+      }
+      return {
+        valid: true,
+        name: typeof doc.name === "string" ? doc.name.trim() : "",
+        description: typeof doc.description === "string" ? doc.description.trim() : "",
+        marasVersion: typeof doc.marasVersion === "string" ? doc.marasVersion.trim() : "",
+        settingCount: count2,
+        error: ""
+      };
+    } catch (err) {
+      return {
+        valid: false,
+        name: "",
+        description: "",
+        marasVersion: "",
+        settingCount: 0,
+        error: (err == null ? void 0 : err.message) || "Invalid JSON syntax"
+      };
+    }
+  }
+  const SettingsPresetsSection = () => {
+    const { t: t2 } = useTranslation();
+    const presets = useSettingsPresetsStore((s) => s.presets);
+    const presetsDir = useSettingsPresetsStore((s) => s.presetsDir);
+    const isLoading = useSettingsPresetsStore((s) => s.isLoading);
+    const isBusy = useSettingsPresetsStore((s) => s.isBusy);
+    const lastResult = useSettingsPresetsStore((s) => s.lastResult);
+    const clipboardPreview = useSettingsPresetsStore((s) => s.clipboardPreview);
+    const clipboardPreviewSeq = useSettingsPresetsStore((s) => s.clipboardPreviewSeq);
+    const fetchPresets = useSettingsPresetsStore((s) => s.fetchPresets);
+    const exportPreset = useSettingsPresetsStore((s) => s.exportPreset);
+    const applyPreset = useSettingsPresetsStore((s) => s.applyPreset);
+    const deletePreset = useSettingsPresetsStore((s) => s.deletePreset);
+    const setDefaultPreset = useSettingsPresetsStore((s) => s.setDefaultPreset);
+    const copyPresetToClipboard = useSettingsPresetsStore((s) => s.copyPresetToClipboard);
+    const readClipboardPreview = useSettingsPresetsStore((s) => s.readClipboardPreview);
+    const importPresetJson = useSettingsPresetsStore((s) => s.importPresetJson);
+    const resetToModDefaults = useSettingsPresetsStore((s) => s.resetToModDefaults);
+    const clearLastResult = useSettingsPresetsStore((s) => s.clearLastResult);
+    const clearClipboardPreview = useSettingsPresetsStore((s) => s.clearClipboardPreview);
+    const [exportName, setExportName] = reactExports.useState("");
+    const [exportDesc, setExportDesc] = reactExports.useState("");
+    const [showImportPanel, setShowImportPanel] = reactExports.useState(false);
+    const [importJsonText, setImportJsonText] = reactExports.useState("");
+    const [importSaveName, setImportSaveName] = reactExports.useState("");
+    const [importDesc, setImportDesc] = reactExports.useState("");
+    const [importSaveToLibrary, setImportSaveToLibrary] = reactExports.useState(true);
+    const [importApplyNow, setImportApplyNow] = reactExports.useState(true);
+    reactExports.useEffect(() => {
+      fetchPresets();
+    }, [fetchPresets]);
+    reactExports.useEffect(() => {
+      if (clipboardPreviewSeq === 0 || !clipboardPreview) return;
+      setShowImportPanel(true);
+      if (clipboardPreview.rawJson) {
+        setImportJsonText(clipboardPreview.rawJson);
+      }
+      if (clipboardPreview.valid) {
+        if (clipboardPreview.name) {
+          setImportSaveName(clipboardPreview.name);
+        }
+        if (clipboardPreview.description) {
+          setImportDesc(clipboardPreview.description);
+        }
+      }
+    }, [clipboardPreview, clipboardPreviewSeq]);
+    reactExports.useEffect(() => {
+      if (!lastResult || !lastResult.alreadyExists) return;
+      const targetName = lastResult.presetName || lastResult.presetId;
+      const op = lastResult.operation;
+      useModalStore.getState().showModal(
+        {
+          modalId: `preset_overwrite_${Date.now()}`,
+          title: t2("settings.presets.modalOverwriteTitle"),
+          message: t2("settings.presets.modalOverwriteMessage", { name: targetName }),
+          tone: "warning",
+          buttons: [
+            { id: "confirm", label: t2("settings.presets.modalOverwriteConfirm"), variant: "default" },
+            { id: "cancel", label: t2("settings.presets.modalCancel"), variant: "secondary" }
+          ]
+        },
+        (buttonId) => {
+          if (buttonId !== "confirm") {
+            clearLastResult();
+            return;
+          }
+          if (op === "export") {
+            exportPreset(exportName.trim() || targetName, exportDesc.trim(), true);
+          } else if (op === "import") {
+            importPresetJson({
+              rawJson: importJsonText,
+              saveAsName: importSaveName.trim() || targetName,
+              description: importDesc.trim(),
+              saveToLibrary: importSaveToLibrary,
+              applyNow: importApplyNow,
+              overwrite: true
+            });
+          }
+        }
+      );
+    }, [
+      lastResult,
+      t2,
+      clearLastResult,
+      exportPreset,
+      exportName,
+      exportDesc,
+      importPresetJson,
+      importJsonText,
+      importSaveName,
+      importDesc,
+      importSaveToLibrary,
+      importApplyNow
+    ]);
+    const liveClientPreview = reactExports.useMemo(() => parseClientJsonPreview(importJsonText), [importJsonText]);
+    const handleImportTextareaChange = (nextRaw) => {
+      setImportJsonText(nextRaw);
+      const parsed = parseClientJsonPreview(nextRaw);
+      if (parsed == null ? void 0 : parsed.valid) {
+        if (!importSaveName.trim() && parsed.name) {
+          setImportSaveName(parsed.name);
+        }
+        if (!importDesc.trim() && parsed.description) {
+          setImportDesc(parsed.description);
+        }
+      }
+    };
+    const handleExportSubmit = (e) => {
+      e.preventDefault();
+      const cleanName = exportName.trim();
+      if (!cleanName || isBusy) return;
+      exportPreset(cleanName, exportDesc.trim(), false);
+    };
+    const handleConfirmLoad = (preset) => {
+      useModalStore.getState().showModal(
+        {
+          modalId: `preset_load_${preset.id}`,
+          title: t2("settings.presets.modalLoadTitle"),
+          message: t2("settings.presets.modalLoadMessage", {
+            name: preset.name,
+            count: preset.settingCount
+          }),
+          tone: "default",
+          buttons: [
+            { id: "confirm", label: t2("settings.presets.modalLoadConfirm"), variant: "default" },
+            { id: "cancel", label: t2("settings.presets.modalCancel"), variant: "secondary" }
+          ]
+        },
+        (buttonId) => {
+          if (buttonId === "confirm") {
+            applyPreset(preset.id);
+          }
+        }
+      );
+    };
+    const handleConfirmDelete = (preset) => {
+      useModalStore.getState().showModal(
+        {
+          modalId: `preset_delete_${preset.id}`,
+          title: t2("settings.presets.modalDeleteTitle"),
+          message: t2("settings.presets.modalDeleteMessage", {
+            name: preset.name,
+            fileName: preset.fileName
+          }),
+          tone: "danger",
+          buttons: [
+            { id: "confirm", label: t2("settings.presets.modalDeleteConfirm"), variant: "danger" },
+            { id: "cancel", label: t2("settings.presets.modalCancel"), variant: "secondary" }
+          ]
+        },
+        (buttonId) => {
+          if (buttonId === "confirm") {
+            deletePreset(preset.id);
+          }
+        }
+      );
+    };
+    const handleConfirmResetDefaults = () => {
+      useModalStore.getState().showModal(
+        {
+          modalId: "preset_reset_defaults",
+          title: t2("settings.presets.modalResetTitle"),
+          message: t2("settings.presets.modalResetMessage"),
+          tone: "danger",
+          buttons: [
+            { id: "confirm", label: t2("settings.presets.modalResetConfirm"), variant: "danger" },
+            { id: "cancel", label: t2("settings.presets.modalCancel"), variant: "secondary" }
+          ]
+        },
+        (buttonId) => {
+          if (buttonId === "confirm") {
+            resetToModDefaults();
+          }
+        }
+      );
+    };
+    const handleImportConfirm = () => {
+      if (!(liveClientPreview == null ? void 0 : liveClientPreview.valid) || isBusy) return;
+      if (!importSaveToLibrary && !importApplyNow) return;
+      const effectiveName = importSaveName.trim() || liveClientPreview.name || "Imported Preset";
+      importPresetJson({
+        rawJson: importJsonText,
+        saveAsName: effectiveName,
+        description: importDesc.trim() || liveClientPreview.description,
+        saveToLibrary: importSaveToLibrary,
+        applyNow: importApplyNow,
+        overwrite: false
+      });
+    };
+    const formatResultMessage = (res) => {
+      var _a2;
+      if (!res.success) {
+        return t2("settings.presets.resultFailed", { error: res.error || "Unknown error" });
+      }
+      const ignoredSuffix = res.ignoredKeys > 0 ? t2("settings.presets.resultIgnoredSuffix", { count: res.ignoredKeys }) : "";
+      switch (res.operation) {
+        case "export":
+          return t2("settings.presets.resultExported", {
+            name: res.presetName,
+            count: res.appliedCount,
+            path: res.filePath || presetsDir
+          });
+        case "apply":
+          return t2("settings.presets.resultApplied", {
+            name: res.presetName,
+            count: res.appliedCount
+          }) + ignoredSuffix;
+        case "import":
+          return t2("settings.presets.resultImported", {
+            name: res.presetName,
+            count: res.appliedCount
+          }) + ignoredSuffix;
+        case "delete":
+          return t2("settings.presets.resultDeleted", { name: res.presetName || res.presetId });
+        case "setDefault":
+          return res.presetId ? t2("settings.presets.resultPinnedDefault", {
+            name: ((_a2 = presets.find((p2) => p2.id === res.presetId)) == null ? void 0 : _a2.name) || res.presetId
+          }) : t2("settings.presets.resultClearedDefault");
+        case "copy":
+          return t2("settings.presets.resultCopied", { name: res.presetName });
+        case "reset":
+          return t2("settings.presets.resultReset");
+        default:
+          return res.presetName || "";
+      }
+    };
+    const canConfirmImport = Boolean(liveClientPreview == null ? void 0 : liveClientPreview.valid) && (importSaveToLibrary || importApplyNow) && (!importSaveToLibrary || Boolean((importSaveName.trim() || (liveClientPreview == null ? void 0 : liveClientPreview.name) || "").trim())) && !isBusy;
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        SettingsSectionCard,
+        {
+          title: t2("settings.presets.saveShareTitle"),
+          subtitle: t2("settings.presets.saveShareSubtitle"),
+          icon: Bookmark,
+          searchKeywords: "preset export import share clipboard backup profile mo2 default reset",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              SearchableSettingBlock,
+              {
+                searchText: `${t2("settings.presets.saveFormLabel")} ${t2("settings.presets.saveFormDesc")} export save preset`,
+                children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                  "form",
+                  {
+                    onSubmit: handleExportSubmit,
+                    className: "px-[0.75rem] py-[0.75rem] border-b border-border-divider space-y-[0.5rem]",
+                    children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs font-semibold text-foreground-primary", children: t2("settings.presets.saveFormLabel") }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-foreground-muted mt-[0.125rem]", children: t2("settings.presets.saveFormDesc") })
+                      ] }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-[0.5rem] pt-[0.25rem]", children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(
+                          "input",
+                          {
+                            type: "text",
+                            value: exportName,
+                            onChange: (e) => setExportName(e.target.value),
+                            maxLength: 80,
+                            placeholder: t2("settings.presets.namePlaceholder"),
+                            className: "flex-1 min-w-[12rem] h-[2rem] px-[0.625rem] rounded-sm bg-panel-inset border border-border-subtle text-xs text-foreground-primary placeholder:text-foreground-muted focus:outline-none focus:border-border-accent"
+                          }
+                        ),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(
+                          "input",
+                          {
+                            type: "text",
+                            value: exportDesc,
+                            onChange: (e) => setExportDesc(e.target.value),
+                            maxLength: 300,
+                            placeholder: t2("settings.presets.descriptionPlaceholder"),
+                            className: "flex-[1.3] min-w-[14rem] h-[2rem] px-[0.625rem] rounded-sm bg-panel-inset border border-border-subtle text-xs text-foreground-primary placeholder:text-foreground-muted focus:outline-none focus:border-border-accent"
+                          }
+                        ),
+                        /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                          Button,
+                          {
+                            type: "submit",
+                            variant: "default",
+                            size: "sm",
+                            disabled: !exportName.trim() || isBusy,
+                            className: "gap-[0.375rem] text-xs",
+                            children: [
+                              /* @__PURE__ */ jsxRuntimeExports.jsx(Save, { className: "w-[0.95em] h-[0.95em]" }),
+                              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.presets.saveBtn") })
+                            ]
+                          }
+                        )
+                      ] })
+                    ]
+                  }
+                )
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              SettingRow,
+              {
+                label: t2("settings.presets.quickTransferLabel"),
+                description: t2("settings.presets.quickTransferDesc"),
+                children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-end gap-[0.375rem]", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("settings.presets.copyCurrentTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                    Button,
+                    {
+                      type: "button",
+                      variant: "secondary",
+                      size: "sm",
+                      disabled: isBusy,
+                      onClick: () => copyPresetToClipboard(""),
+                      className: "gap-[0.375rem] text-xs",
+                      children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(ClipboardCopy, { className: "w-[0.95em] h-[0.95em]" }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.presets.copyCurrentBtn") })
+                      ]
+                    }
+                  ) }) }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("settings.presets.importToggleTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                    Button,
+                    {
+                      type: "button",
+                      variant: showImportPanel ? "default" : "secondary",
+                      size: "sm",
+                      disabled: isBusy,
+                      onClick: () => setShowImportPanel((prev) => !prev),
+                      className: "gap-[0.375rem] text-xs",
+                      children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(Upload, { className: "w-[0.95em] h-[0.95em]" }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.presets.importToggleBtn") })
+                      ]
+                    }
+                  ) }) }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("settings.presets.resetDefaultsTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                    Button,
+                    {
+                      type: "button",
+                      variant: "danger",
+                      size: "sm",
+                      disabled: isBusy,
+                      onClick: handleConfirmResetDefaults,
+                      className: "gap-[0.375rem] text-xs",
+                      children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(RotateCcw, { className: "w-[0.95em] h-[0.95em]" }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.presets.resetDefaultsBtn") })
+                      ]
+                    }
+                  ) }) })
+                ] })
+              }
+            ),
+            showImportPanel && /* @__PURE__ */ jsxRuntimeExports.jsx(
+              SearchableSettingBlock,
+              {
+                searchText: `${t2("settings.presets.importPanelTitle")} clipboard paste import json`,
+                children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-[0.75rem] my-[0.75rem] p-[0.75rem] rounded-sm bg-panel-inset border border-border-strong space-y-[0.625rem]", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-[0.5rem]", children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "text-xs font-semibold text-accent-bright flex items-center gap-[0.375rem]", children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(ClipboardPaste, { className: "w-[1em] h-[1em]" }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.presets.importPanelTitle") })
+                    ] }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.375rem]", children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("settings.presets.pullClipboardTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                        Button,
+                        {
+                          type: "button",
+                          variant: "secondary",
+                          size: "sm",
+                          disabled: isBusy,
+                          onClick: () => readClipboardPreview(),
+                          className: "gap-[0.375rem] text-xs h-[1.75rem]",
+                          children: [
+                            /* @__PURE__ */ jsxRuntimeExports.jsx(ClipboardPaste, { className: "w-[0.95em] h-[0.95em]" }),
+                            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.presets.pullClipboardBtn") })
+                          ]
+                        }
+                      ) }) }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("shared.close"), children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                        "button",
+                        {
+                          type: "button",
+                          onClick: () => {
+                            setShowImportPanel(false);
+                            clearClipboardPreview();
+                          },
+                          "aria-label": t2("shared.close"),
+                          className: "h-[1.75rem] w-[1.75rem] inline-flex items-center justify-center rounded-sm bg-panel-raised border border-border-subtle text-foreground-muted hover:text-accent-bright hover:border-border-accent transition-colors cursor-pointer",
+                          children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "w-[0.9em] h-[0.9em]" })
+                        }
+                      ) })
+                    ] })
+                  ] }),
+                  clipboardPreview && !clipboardPreview.valid && clipboardPreview.error && !importJsonText.trim() && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.5rem] rounded-sm bg-status-danger-soft border border-status-danger/40 text-status-danger text-xs flex items-center gap-[0.375rem]", children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(CircleAlert, { className: "w-[1em] h-[1em] shrink-0" }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: clipboardPreview.error })
+                  ] }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    "textarea",
+                    {
+                      value: importJsonText,
+                      onChange: (e) => handleImportTextareaChange(e.target.value),
+                      rows: 5,
+                      placeholder: t2("settings.presets.pastePlaceholder"),
+                      className: "w-full p-[0.5rem] rounded-sm bg-panel-raised border border-border-subtle text-xs font-mono text-foreground-primary placeholder:text-foreground-muted focus:outline-none focus:border-border-accent resize-y"
+                    }
+                  ),
+                  liveClientPreview && /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    "div",
+                    {
+                      className: `px-[0.625rem] py-[0.4375rem] rounded-sm text-xs border flex flex-wrap items-center gap-[0.5rem] ${liveClientPreview.valid ? "bg-status-married/10 border-status-married/35 text-foreground-primary" : "bg-status-danger-soft border-status-danger/40 text-status-danger"}`,
+                      children: liveClientPreview.valid ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "w-[1em] h-[1em] text-status-married shrink-0" }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold", children: t2("settings.presets.previewBadgeValid", {
+                          count: liveClientPreview.settingCount
+                        }) }),
+                        liveClientPreview.marasVersion && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-foreground-muted", children: [
+                          "• ",
+                          t2("settings.presets.previewVersion", { version: liveClientPreview.marasVersion })
+                        ] })
+                      ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(CircleAlert, { className: "w-[1em] h-[1em] shrink-0" }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: liveClientPreview.error })
+                      ] })
+                    }
+                  ),
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-1 sm:grid-cols-2 gap-[0.5rem]", children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[0.25rem]", children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: "text-xs text-foreground-secondary font-medium block", children: t2("settings.presets.importSaveNameLabel") }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(
+                        "input",
+                        {
+                          type: "text",
+                          value: importSaveName,
+                          onChange: (e) => setImportSaveName(e.target.value),
+                          maxLength: 80,
+                          disabled: !importSaveToLibrary,
+                          placeholder: t2("settings.presets.importSaveNamePlaceholder"),
+                          className: "w-full h-[2rem] px-[0.625rem] rounded-sm bg-panel-raised border border-border-subtle text-xs text-foreground-primary placeholder:text-foreground-muted focus:outline-none focus:border-border-accent disabled:opacity-50"
+                        }
+                      )
+                    ] }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[0.25rem]", children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: "text-xs text-foreground-secondary font-medium block", children: t2("settings.presets.importDescriptionLabel") }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(
+                        "input",
+                        {
+                          type: "text",
+                          value: importDesc,
+                          onChange: (e) => setImportDesc(e.target.value),
+                          maxLength: 300,
+                          disabled: !importSaveToLibrary,
+                          placeholder: t2("settings.presets.descriptionPlaceholder"),
+                          className: "w-full h-[2rem] px-[0.625rem] rounded-sm bg-panel-raised border border-border-subtle text-xs text-foreground-primary placeholder:text-foreground-muted focus:outline-none focus:border-border-accent disabled:opacity-50"
+                        }
+                      )
+                    ] })
+                  ] }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-[0.75rem] pt-[0.25rem]", children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-[1rem]", children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "inline-flex items-center gap-[0.375rem] text-xs text-foreground-primary cursor-pointer select-none", children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(
+                          "input",
+                          {
+                            type: "checkbox",
+                            checked: importSaveToLibrary,
+                            onChange: (e) => setImportSaveToLibrary(e.target.checked),
+                            className: "accent-accent cursor-pointer"
+                          }
+                        ),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.presets.importSaveOption") })
+                      ] }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "inline-flex items-center gap-[0.375rem] text-xs text-foreground-primary cursor-pointer select-none", children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(
+                          "input",
+                          {
+                            type: "checkbox",
+                            checked: importApplyNow,
+                            onChange: (e) => setImportApplyNow(e.target.checked),
+                            className: "accent-accent cursor-pointer"
+                          }
+                        ),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.presets.importApplyOption") })
+                      ] })
+                    ] }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.375rem]", children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(
+                        Button,
+                        {
+                          type: "button",
+                          variant: "secondary",
+                          size: "sm",
+                          onClick: () => {
+                            setShowImportPanel(false);
+                            clearClipboardPreview();
+                          },
+                          className: "text-xs",
+                          children: t2("settings.presets.importCancelBtn")
+                        }
+                      ),
+                      /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                        Button,
+                        {
+                          type: "button",
+                          variant: "default",
+                          size: "sm",
+                          disabled: !canConfirmImport,
+                          onClick: handleImportConfirm,
+                          className: "gap-[0.375rem] text-xs",
+                          children: [
+                            /* @__PURE__ */ jsxRuntimeExports.jsx(Download, { className: "w-[0.95em] h-[0.95em]" }),
+                            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.presets.importConfirmBtn") })
+                          ]
+                        }
+                      )
+                    ] })
+                  ] })
+                ] })
+              }
+            ),
+            lastResult && !lastResult.alreadyExists && /* @__PURE__ */ jsxRuntimeExports.jsx(SearchableSettingBlock, { searchText: "preset status result", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "div",
+              {
+                className: `mx-[0.75rem] my-[0.625rem] p-[0.625rem] rounded-sm text-xs border flex items-start justify-between gap-[0.5rem] ${lastResult.success ? "bg-status-married/10 border-status-married/35 text-foreground-primary" : "bg-status-danger-soft border-status-danger/40 text-status-danger"}`,
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start gap-[0.5rem] min-w-0", children: [
+                    lastResult.success ? /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "w-[1.05em] h-[1.05em] text-status-married shrink-0 mt-[0.1rem]" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(CircleAlert, { className: "w-[1.05em] h-[1.05em] shrink-0 mt-[0.1rem]" }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "break-words", children: formatResultMessage(lastResult) })
+                  ] }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("shared.close"), children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    "button",
+                    {
+                      type: "button",
+                      onClick: clearLastResult,
+                      "aria-label": t2("shared.close"),
+                      className: "text-foreground-muted hover:text-foreground-primary shrink-0 cursor-pointer",
+                      children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "w-[0.95em] h-[0.95em]" })
+                    }
+                  ) })
+                ]
+              }
+            ) })
+          ]
+        }
+      ),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        SettingsSectionCard,
+        {
+          title: t2("settings.presets.libraryTitle"),
+          subtitle: t2("settings.presets.librarySubtitle", { path: presetsDir }),
+          icon: FolderOpen,
+          searchKeywords: "saved presets library list load default new game",
+          actionSlot: /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("settings.presets.refreshTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            Button,
+            {
+              type: "button",
+              variant: "secondary",
+              size: "sm",
+              disabled: isLoading || isBusy,
+              onClick: () => fetchPresets(),
+              className: "gap-[0.375rem] text-xs h-[1.75rem]",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: "w-[0.9em] h-[0.9em]" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.presets.refreshBtn") })
+              ]
+            }
+          ) }) }),
+          children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+            SearchableSettingBlock,
+            {
+              searchText: `${t2("settings.presets.libraryTitle")} ${presets.map((p2) => `${p2.name} ${p2.description} ${p2.fileName}`).join(" ")}`,
+              children: presets.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "px-[1rem] py-[1.5rem] text-center space-y-[0.375rem]", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs font-semibold text-foreground-secondary", children: t2("settings.presets.emptyTitle") }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-foreground-muted max-w-[34rem] mx-auto", children: t2("settings.presets.emptyDesc", { path: presetsDir }) })
+              ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "divide-y divide-border-divider", children: presets.map((preset) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "div",
+                {
+                  className: "px-[0.75rem] py-[0.6875rem] flex flex-wrap items-center justify-between gap-[0.625rem]",
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1 space-y-[0.1875rem]", children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-[0.4375rem]", children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-semibold text-foreground-primary truncate", children: preset.name }),
+                        preset.isDefaultForNewGames && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.25rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.6875rem] font-semibold bg-accent-soft text-accent-bright border border-border-strong", children: [
+                          /* @__PURE__ */ jsxRuntimeExports.jsx(Star, { className: "w-[0.85em] h-[0.85em] fill-current" }),
+                          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.presets.defaultBadge") })
+                        ] }),
+                        !preset.valid && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.25rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.6875rem] font-semibold bg-status-danger-soft text-status-danger border border-status-danger/45", children: [
+                          /* @__PURE__ */ jsxRuntimeExports.jsx(CircleAlert, { className: "w-[0.85em] h-[0.85em]" }),
+                          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.presets.invalidBadge") })
+                        ] })
+                      ] }),
+                      preset.description && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-foreground-secondary line-clamp-2", children: preset.description }),
+                      !preset.valid && preset.error && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-status-danger", children: preset.error }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-x-[0.625rem] gap-y-[0.125rem] text-[0.6875rem] text-foreground-muted", children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono", children: preset.fileName }),
+                        preset.valid && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.presets.settingCount", { count: preset.settingCount }) }),
+                        preset.marasVersion && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.presets.previewVersion", { version: preset.marasVersion }) }),
+                        preset.savedAt && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: formatPresetDate(preset.savedAt) })
+                      ] })
+                    ] }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.3125rem] shrink-0", children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("settings.presets.loadTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                        Button,
+                        {
+                          type: "button",
+                          variant: "default",
+                          size: "sm",
+                          disabled: !preset.valid || isBusy,
+                          onClick: () => handleConfirmLoad(preset),
+                          className: "gap-[0.3125rem] text-xs h-[1.875rem]",
+                          children: [
+                            /* @__PURE__ */ jsxRuntimeExports.jsx(Download, { className: "w-[0.9em] h-[0.9em]" }),
+                            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.presets.loadBtn") })
+                          ]
+                        }
+                      ) }) }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(
+                        AppTooltip,
+                        {
+                          content: preset.isDefaultForNewGames ? t2("settings.presets.unpinDefaultTooltip") : t2("settings.presets.pinDefaultTooltip"),
+                          children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                            Button,
+                            {
+                              type: "button",
+                              variant: preset.isDefaultForNewGames ? "secondary" : "outline",
+                              size: "sm",
+                              disabled: !preset.valid || isBusy,
+                              onClick: () => setDefaultPreset(preset.isDefaultForNewGames ? "" : preset.id),
+                              "aria-label": preset.isDefaultForNewGames ? t2("settings.presets.unpinDefaultTooltip") : t2("settings.presets.pinDefaultTooltip"),
+                              className: `h-[1.875rem] px-[0.5rem] ${preset.isDefaultForNewGames ? "text-accent-bright border-border-strong" : ""}`,
+                              children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                                Star,
+                                {
+                                  className: `w-[0.95em] h-[0.95em] ${preset.isDefaultForNewGames ? "fill-current" : ""}`
+                                }
+                              )
+                            }
+                          ) })
+                        }
+                      ),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("settings.presets.copyPresetTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                        Button,
+                        {
+                          type: "button",
+                          variant: "outline",
+                          size: "sm",
+                          disabled: !preset.valid || isBusy,
+                          onClick: () => copyPresetToClipboard(preset.id),
+                          "aria-label": t2("settings.presets.copyPresetTooltip"),
+                          className: "h-[1.875rem] px-[0.5rem]",
+                          children: /* @__PURE__ */ jsxRuntimeExports.jsx(ClipboardCopy, { className: "w-[0.95em] h-[0.95em]" })
+                        }
+                      ) }) }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("settings.presets.deleteTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                        Button,
+                        {
+                          type: "button",
+                          variant: "danger",
+                          size: "sm",
+                          disabled: isBusy,
+                          onClick: () => handleConfirmDelete(preset),
+                          "aria-label": t2("settings.presets.deleteTooltip"),
+                          className: "h-[1.875rem] px-[0.5rem]",
+                          children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "w-[0.95em] h-[0.95em]" })
+                        }
+                      ) }) })
+                    ] })
+                  ]
+                },
+                preset.id
+              )) })
+            }
+          )
+        }
+      )
+    ] });
+  };
   function resolveDomainId(subSection) {
     switch (subSection) {
       case "general":
       case "confirmations":
         return "general";
+      case "presets":
+        return "presets";
       case "agency":
       case "matchmaking":
       case "partnerAgency":
@@ -43228,6 +44265,11 @@ Defaulting to \`null\`.`;
         icon: SlidersVertical
       },
       {
+        id: "presets",
+        label: t2("settings.groups.presets"),
+        icon: Bookmark
+      },
+      {
         id: "agency",
         label: t2("settings.groups.agency"),
         icon: HeartHandshake
@@ -43255,6 +44297,8 @@ Defaulting to \`null\`.`;
             /* @__PURE__ */ jsxRuntimeExports.jsx(GeneralSettings, {}),
             /* @__PURE__ */ jsxRuntimeExports.jsx(ConfirmationSettings, {})
           ] });
+        case "presets":
+          return /* @__PURE__ */ jsxRuntimeExports.jsx(SettingsPresetsSection, {});
         case "agency":
           return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(MatchmakingSettings, {}),
@@ -43340,6 +44384,7 @@ Defaulting to \`null\`.`;
           /* @__PURE__ */ jsxRuntimeExports.jsx("div", { ref: resultsRef, className: "space-y-[1rem]", children: isSearching ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(GeneralSettings, {}),
             /* @__PURE__ */ jsxRuntimeExports.jsx(ConfirmationSettings, {}),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(SettingsPresetsSection, {}),
             /* @__PURE__ */ jsxRuntimeExports.jsx(MatchmakingSettings, {}),
             /* @__PURE__ */ jsxRuntimeExports.jsx(PartnerAgencySettings, {}),
             /* @__PURE__ */ jsxRuntimeExports.jsx(ScenesSettings, {}),

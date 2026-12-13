@@ -8,6 +8,7 @@ import { useLocaleStore } from './useLocaleStore'
 import { useCompatibilityStore } from './useCompatibilityStore'
 import { useNpcHistoryStore } from './useNpcHistoryStore'
 import { usePropertyStore } from './usePropertyStore'
+import { useSettingsPresetsStore } from './useSettingsPresetsStore'
 import { t } from '../i18n'
 import {
   NPCProfile,
@@ -65,6 +66,9 @@ declare global {
     onDataDumpCompleted?: (data: { success: boolean; fileName?: string; filePath?: string; absolutePath?: string; timestamp?: string; error?: string } | string) => void
     onNPCIndexDumpCompleted?: (data: { success: boolean; fileName?: string; filePath?: string; absolutePath?: string; timestamp?: string; totalNPCs?: number; error?: string } | string) => void
     onActionRejected?: (data: { action: string; actorA?: string; actorB?: string; status?: number; reason?: string } | string) => void
+    receiveSettingsPresets?: (data: any) => void
+    onSettingsPresetResult?: (data: any) => void
+    receiveSettingsClipboardPreview?: (data: any) => void
   }
 }
 
@@ -621,6 +625,25 @@ export function initializeUIBridge() {
     console.log('[UIBridge] receiveGeneratedMemories:', data)
     const store = useMarasStore.getState()
     store.receiveGeneratedMemories(data)
+  }
+
+  // 15. Receive Named Settings Presets Library, Operation Results & Clipboard Preview
+  window.receiveSettingsPresets = (raw: any) => {
+    const data = parsePayload(raw)
+    if (!data || typeof data !== 'object') return
+    useSettingsPresetsStore.getState().applyPresetsPayload(data)
+  }
+
+  window.onSettingsPresetResult = (raw: any) => {
+    const data = parsePayload(raw)
+    if (!data || typeof data !== 'object') return
+    useSettingsPresetsStore.getState().applyPresetResult(data)
+  }
+
+  window.receiveSettingsClipboardPreview = (raw: any) => {
+    const data = parsePayload(raw)
+    if (!data || typeof data !== 'object') return
+    useSettingsPresetsStore.getState().applyClipboardPreview(data)
   }
 
   console.log('[UIBridge] Window callbacks initialized successfully')

@@ -1,8 +1,14 @@
 #include "TestHarness.h"
 
 #include "maras/foundation/UIHostStateMachine.h"
+#include "maras/state/CoSaveCodec.h"
+#include "maras/state/CoSaveStream.h"
 #include "maras/state/ModalQueueStateMachine.h"
 #include "maras/state/SettingsKeyParser.h"
+#include "maras/state/SettingsPresetSchema.h"
+
+#include <limits>
+#include <unordered_set>
 
 namespace MARAS::Tests {
 
@@ -225,6 +231,142 @@ namespace MARAS::Tests {
         MARAS_CHECK(TryGetIntSetting(s, "childTrainingCost", iVal) && iVal == 0);
         MARAS_CHECK_EQ(TrySetIntSetting(s, "matchmakingOrientation", 99), SettingWriteStatus::OutOfRange);
         MARAS_CHECK_EQ(TrySetIntSetting(s, "nonexistentKey", 1), SettingWriteStatus::UnknownKey);
+    }
+
+    MARAS_TEST(SettingsPresetSchema, SlugSanitizationValidationAndReservedNames) {
+        MARAS_CHECK_EQ(SanitizePresetId("High Drama Polygamy!"), std::string("high_drama_polygamy"));
+        MARAS_CHECK_EQ(SanitizePresetId("  Cozy -- Run 2.11  "), std::string("cozy_run_2_11"));
+        MARAS_CHECK_EQ(SanitizePresetId("Cozy-Run 2.11"), std::string("cozy-run_2_11"));
+        MARAS_CHECK_EQ(SanitizePresetId("../evil/../../path"), std::string("evil_path"));
+        MARAS_CHECK_EQ(SanitizePresetId("CON"), std::string("preset_con"));
+        MARAS_CHECK_EQ(SanitizePresetId("lpt1"), std::string("preset_lpt1"));
+        MARAS_CHECK_EQ(SanitizePresetId("   !!!...   "), std::string(""));
+
+        const std::string longName(120, 'A');
+        const std::string longSlug = SanitizePresetId(longName);
+        MARAS_CHECK_EQ(longSlug.size(), kMaxPresetIdLength);
+        MARAS_CHECK(IsValidPresetId(longSlug));
+
+        MARAS_CHECK(IsValidPresetId("high_drama-1"));
+        MARAS_CHECK(!IsValidPresetId(""));
+        MARAS_CHECK(!IsValidPresetId("UpperCase"));
+        MARAS_CHECK(!IsValidPresetId("../escape"));
+        MARAS_CHECK(!IsValidPresetId("a/b"));
+        MARAS_CHECK(!IsValidPresetId("con"));
+        MARAS_CHECK(!IsValidPresetId("nul"));
+        MARAS_CHECK(!IsValidPresetId("com4"));
+        MARAS_CHECK(!IsValidPresetId("_leading"));
+        MARAS_CHECK(!IsValidPresetId("trailing-"));
+    }
+
+    MARAS_TEST(SettingsPresetSchema, AutomaticFieldDiscoveryClampingPatchIsolationAndReset) {
+        // Every persisted setting field is either automatically visited or explicitly excluded
+        std::unordered_set<std::string> portableNames;
+        ForEachPortableSettingField([&](const char* key, auto) {
+            portableNames.insert(key);
+        });
+
+        std::size_t persistedCount = 0;
+        std::size_t excludedCount = 0;
+        ForEachPersistedSettingField([&](const char* key, auto, bool) {
+            ++persistedCount;
+            if (IsExcludedFromSettingsPreset(key)) {
+                ++excludedCount;
+                MARAS_CHECK(!portableNames.contains(key));
+            } else {
+                MARAS_CHECK(portableNames.contains(key));
+            }
+        });
+        MARAS_CHECK(persistedCount > 50u);
+        MARAS_CHECK_EQ(excludedCount, std::size_t{ 6 });
+        MARAS_CHECK(portableNames.contains("enablePolygamy"));
+        MARAS_CHECK(portableNames.contains("enableConfirmationModal"));
+
+        // Clamping rejects NaN/Inf and enforces bounds on ints, floats, enums, and globals
+        SettingsData src{};
+        src.skipWedding = true;
+        src.enablePlayerPolygamy = true;
+        src.disablePolygamyQuest = true;
+        src.lonelinessThresholdDays = 99;
+        src.uiScale = std::numeric_limits<float>::quiet_NaN();
+        src.scenesCooldownHours = -5.0f;
+        src.childTrainingCost = 999999;
+        src.autoPauseOnOpen = true;
+        src.revealSecretsInUI = true;
+        src.matchmakingOrientation = static_cast<MatchmakingOrientation>(77);
+        // Attempt to sneak excluded/INI/internal fields into source
+        src.toggleUIKey = 0x1E;
+        src.language = "de";
+        src.logLevel = 0;
+        src.logDestination = 2;
+        src.simulateNoSkyrimNet = true;
+        src.migratedFromStorageUtil = true;
+        src.initialRelationshipScanDone = true;
+        src.introModalShown = true;
+        src.defaultNewGamePreset = "hijacked";
+
+        SettingsData target{};
+        target.toggleUIKey = 0x43;
+        target.language = "ru";
+        target.logLevel = 3;
+        target.logDestination = 1;
+        target.simulateNoSkyrimNet = false;
+        target.migratedFromStorageUtil = false;
+        target.initialRelationshipScanDone = true;
+        target.introModalShown = true;
+        target.defaultNewGamePreset = "my_default";
+
+        const SettingsApplyDiff diff = ApplyPortableSettingsPatch(target, src);
+        MARAS_CHECK(diff.changedCount >= 6u);
+        MARAS_CHECK(diff.polygamyChanged && diff.polygamyBecameTrue);
+        MARAS_CHECK(diff.disablePolygamyQuestBecameTrue);
+        MARAS_CHECK(diff.scenesCooldownChanged && diff.autoPauseChanged && diff.revealSecretsChanged);
+        MARAS_CHECK(target.skipWedding && target.enablePlayerPolygamy);
+        MARAS_CHECK_EQ(target.lonelinessThresholdDays, 14);
+        MARAS_CHECK(target.uiScale >= 0.99f && target.uiScale <= 1.01f);
+        MARAS_CHECK(target.scenesCooldownHours >= 0.0f && target.scenesCooldownHours <= 0.001f);
+        MARAS_CHECK_EQ(target.childTrainingCost, 10000);
+        MARAS_CHECK_EQ(target.matchmakingOrientation, MatchmakingOrientation::Heterosexual);
+
+        // Excluded INI, debug, and save-lifecycle fields MUST remain untouched
+        MARAS_CHECK_EQ(target.toggleUIKey, std::uint32_t{ 0x43 });
+        MARAS_CHECK_EQ(target.language, std::string("ru"));
+        MARAS_CHECK_EQ(target.logLevel, 3);
+        MARAS_CHECK_EQ(target.logDestination, 1);
+        MARAS_CHECK(!target.simulateNoSkyrimNet);
+        MARAS_CHECK(!target.migratedFromStorageUtil);
+        MARAS_CHECK(target.initialRelationshipScanDone);
+        MARAS_CHECK(target.introModalShown);
+        MARAS_CHECK_EQ(target.defaultNewGamePreset, std::string("my_default"));
+
+        // Reset restores portable fields to defaults while preserving INI & save-lifecycle fields
+        const SettingsApplyDiff resetDiff = ResetPortableSettingsToDefaults(target);
+        MARAS_CHECK(resetDiff.changedCount >= 6u);
+        MARAS_CHECK(resetDiff.polygamyChanged && !resetDiff.polygamyBecameTrue);
+        MARAS_CHECK(!target.skipWedding && !target.enablePlayerPolygamy);
+        MARAS_CHECK_EQ(target.language, std::string("ru"));
+        MARAS_CHECK_EQ(target.defaultNewGamePreset, std::string("my_default"));
+        MARAS_CHECK(target.initialRelationshipScanDone);
+
+        PortableGlobalSettings globals{ .startDialGender = 9, .minRelRankForDial = -99 };
+        ClampPortableGlobalSettings(globals);
+        MARAS_CHECK_EQ(globals.startDialGender, 2);
+        MARAS_CHECK_EQ(globals.minRelRankForDial, -4);
+
+        // CoSave 'CNFG' load preserves INI-only defaultNewGamePreset without changing stream layout
+        WorldState saved{};
+        saved.settings.Write().skipWedding = true;
+        InMemoryCoSaveWriter writer;
+        MARAS_REQUIRE(SaveWorldState(saved, writer, "2.11.0"));
+
+        WorldState loaded{};
+        loaded.settings.Write().defaultNewGamePreset = "pinned_preset";
+        InMemoryCoSaveReader reader(writer.Records());
+        IdentityFormIdResolver resolver;
+        const CoSaveLoadReport report = LoadWorldState(loaded, reader, resolver);
+        MARAS_REQUIRE(report.cnfgPresent && report.failedChunkCount == 0u);
+        MARAS_CHECK(loaded.settings.Read().skipWedding);
+        MARAS_CHECK_EQ(loaded.settings.Read().defaultNewGamePreset, std::string("pinned_preset"));
     }
 
 }  // namespace MARAS::Tests

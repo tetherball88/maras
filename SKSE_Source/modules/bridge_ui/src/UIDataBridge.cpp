@@ -20,6 +20,7 @@
 #include "maras/bridge_ui/PersonalHistoryJsonBuilder.h"
 #include "maras/bridge_ui/PropertyJsonBuilder.h"
 #include "maras/bridge_ui/SanityEngineProbe.h"
+#include "maras/bridge_ui/SettingsPresetBridge.h"
 #include "maras/bridge_ui/UIManager.h"
 #include "maras/domain/lineage/FertilityLifecycleRules.h"
 #include "maras/domain/lineage/TrainingCatalog.h"
@@ -845,6 +846,11 @@ namespace MARAS::Bridge::Ui {
             ProcessGenerateMatchMemories(payload);
         } else if (type == "updateMatchmakingSettings") {
             ProcessUpdateMatchmakingSettings(payload);
+        } else if (SettingsPresetBridge::HandleAction(
+                       type,
+                       payload,
+                       lastRequestedDetailNpcID_.load(std::memory_order_relaxed))) {
+            return;
         } else {
             MARAS_LOG_WARN("[UIDataBridge] Unknown action '{}'", type);
         }

@@ -12,6 +12,7 @@
 #include "maras/engine/TaskDispatcher.h"
 #include "maras/foundation/StringUtils.h"
 #include "maras/state/SettingsKeyParser.h"
+#include "maras/state/SettingsPresetSchema.h"
 #include "maras/state/WorldTables.h"
 
 #include <Windows.h>
@@ -77,6 +78,13 @@ namespace MARAS::App {
         baseline.dashboardTourCompleted =
             GetPrivateProfileIntA("Onboarding", "DashboardTourCompleted", 0, iniPath.string().c_str()) != 0;
 
+        char presetBuffer[128] = {};
+        GetPrivateProfileStringA("Presets", "DefaultNewGamePreset", "", presetBuffer, sizeof(presetBuffer), iniPath.string().c_str());
+        const std::string iniDefaultPreset = Foundation::StringUtils::ToLowerStd(Foundation::StringUtils::TrimStd(presetBuffer));
+        if (!iniDefaultPreset.empty() && State::IsValidPresetId(iniDefaultPreset)) {
+            baseline.defaultNewGamePreset = iniDefaultPreset;
+        }
+
         Engine::ApplyLogLevel(iniLogLevel);
 
         auto& store = State::WorldStore::GetSingleton();
@@ -90,6 +98,7 @@ namespace MARAS::App {
             s.language = baseline.language;
             s.suppressIntroOnNewSaves = baseline.suppressIntroOnNewSaves;
             s.dashboardTourCompleted = baseline.dashboardTourCompleted;
+            s.defaultNewGamePreset = baseline.defaultNewGamePreset;
             s.defaultLogLevel = iniLogLevel;
             s.logLevel = iniLogLevel;
         });

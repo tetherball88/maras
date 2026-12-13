@@ -17,6 +17,7 @@
 #include "maras/app/RelationshipInteractionCoordinator.h"
 #include "maras/app/RelationshipUseCases.h"
 #include "maras/app/SettingsCoordinator.h"
+#include "maras/app/SettingsPresetService.h"
 #include "maras/app/SkyrimNetActionCoordinator.h"
 #include "maras/app/SpouseOutingCoordinator.h"
 #include "maras/domain/household/HouseholdRules.h"
@@ -175,6 +176,7 @@ namespace MARAS::App {
         NpcCompatibilityCoordinator::GetSingleton().ReconcileAllKeywordsOnLoad();
         if (!hasCoSave) {
             GlobalVarReconciler::GetSingleton().SyncExternalPolygamyGlobalToStore();
+            (void)SettingsPresetService::GetSingleton().ApplyDefaultNewGamePresetIfConfigured();
         }
         GlobalVarReconciler::GetSingleton().ReconcileGlobals();
         if (hasCoSave) {

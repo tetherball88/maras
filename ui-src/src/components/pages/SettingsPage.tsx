@@ -11,21 +11,24 @@ import { AIDialogueSettings } from '../settings/AIDialogueSettings'
 import { SkyrimNetSettings } from '../settings/SkyrimNetSettings'
 import { CompatibilitySettings } from '../settings/CompatibilitySettings'
 import { CheatsSettings } from '../settings/CheatsSettings'
+import { SettingsPresetsSection } from '../settings/SettingsPresetsSection'
 import { SettingsSearchProvider } from '../settings/SettingsSearchContext'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { SearchInput } from '../shared/SearchInput'
 import { AppTooltip } from '../shared/AppTooltip'
 import { useWindowLayout } from '../layout/WindowLayoutContext'
-import { Sliders, HeartHandshake, Baby, Bot, Wrench, Search, X } from 'lucide-react'
+import { Sliders, Bookmark, HeartHandshake, Baby, Bot, Wrench, Search, X } from 'lucide-react'
 import { useTranslation } from '@/i18n'
 
-type SettingsDomainId = 'general' | 'agency' | 'family' | 'ai' | 'debug'
+type SettingsDomainId = 'general' | 'presets' | 'agency' | 'family' | 'ai' | 'debug'
 
 function resolveDomainId(subSection: string | null): SettingsDomainId {
   switch (subSection) {
     case 'general':
     case 'confirmations':
       return 'general'
+    case 'presets':
+      return 'presets'
     case 'agency':
     case 'matchmaking':
     case 'partnerAgency':
@@ -81,6 +84,11 @@ export const SettingsPage: React.FC = () => {
       icon: Sliders,
     },
     {
+      id: 'presets',
+      label: t('settings.groups.presets'),
+      icon: Bookmark,
+    },
+    {
       id: 'agency',
       label: t('settings.groups.agency'),
       icon: HeartHandshake,
@@ -111,6 +119,8 @@ export const SettingsPage: React.FC = () => {
             <ConfirmationSettings />
           </>
         )
+      case 'presets':
+        return <SettingsPresetsSection />
       case 'agency':
         return (
           <>
@@ -228,6 +238,7 @@ export const SettingsPage: React.FC = () => {
                   <>
                     <GeneralSettings />
                     <ConfirmationSettings />
+                    <SettingsPresetsSection />
                     <MatchmakingSettings />
                     <PartnerAgencySettings />
                     <ScenesSettings />

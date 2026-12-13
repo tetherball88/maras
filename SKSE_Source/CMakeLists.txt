@@ -77,6 +77,7 @@ add_library(maras_state STATIC
     modules/state/src/MigrationReportFormatter.cpp
     modules/state/src/ModalQueueStateMachine.cpp
     modules/state/src/SettingsKeyParser.cpp
+    modules/state/src/SettingsPresetSchema.cpp
     modules/state/src/SpatialActorSnapshot.cpp
     modules/state/src/EngineSyncPlan.cpp
     modules/state/src/SessionEpoch.cpp
@@ -316,6 +317,7 @@ add_library(maras_app OBJECT
     modules/app/src/RelationshipInteractionCoordinator.cpp
     modules/app/src/RelationshipUseCases.cpp
     modules/app/src/SettingsCoordinator.cpp
+    modules/app/src/SettingsPresetService.cpp
     modules/app/src/SkyrimNetActionCoordinator.cpp
     modules/app/src/SpouseOutingCoordinator.cpp
     modules/app/src/VanillaChildScanImporter.cpp
@@ -360,6 +362,7 @@ add_library(maras_bridge_ui OBJECT
     modules/bridge_ui/src/PersonalHistoryJsonBuilder.cpp
     modules/bridge_ui/src/PropertyJsonBuilder.cpp
     modules/bridge_ui/src/SanityEngineProbe.cpp
+    modules/bridge_ui/src/SettingsPresetBridge.cpp
     modules/bridge_ui/src/UIDataBridge.cpp
     modules/bridge_ui/src/UIManager.cpp
 )
