@@ -43,11 +43,17 @@ namespace MARAS::Bridge::SkyrimNet {
         }
 
         std::string GetModelSlotDisplayName(std::string_view llmVariant) {
-            if (llmVariant == "memory") {
+            if (llmVariant == MARAS::App::kLlmVariantMemory) {
                 return MARAS::Tr("modal.llm_guidance.slot_memory");
             }
-            if (llmVariant == "decisions") {
+            if (llmVariant == MARAS::App::kLlmVariantDecisions) {
                 return MARAS::Tr("modal.llm_guidance.slot_decisions");
+            }
+            if (llmVariant == MARAS::App::kLlmVariantMatchmaking) {
+                return MARAS::Tr("modal.llm_guidance.slot_maras_matchmaking");
+            }
+            if (llmVariant == MARAS::App::kLlmVariantEvaluations) {
+                return MARAS::Tr("modal.llm_guidance.slot_maras_evaluations");
             }
             return MARAS::Tr("modal.llm_guidance.slot_gamemaster");
         }
@@ -698,14 +704,14 @@ namespace MARAS::Bridge::SkyrimNet {
 
             std::string GetLLMFailureGuidance(
                 MARAS::App::LLMFailureType failureType,
-                std::string_view llmVariant = "gamemaster_evaluation") const override {
+                std::string_view llmVariant = MARAS::App::kLlmVariantEvaluations) const override {
                 return MARAS::Bridge::SkyrimNet::GetLLMFailureGuidance(failureType, llmVariant);
             }
 
             std::string GetLLMBatchFailureGuidance(
                 bool hasRequestFailure,
                 bool hasInvalidJson,
-                std::string_view llmVariant = "gamemaster_evaluation") const override {
+                std::string_view llmVariant = MARAS::App::kLlmVariantEvaluations) const override {
                 return MARAS::Bridge::SkyrimNet::GetLLMBatchFailureGuidance(
                     hasRequestFailure, hasInvalidJson, llmVariant);
             }

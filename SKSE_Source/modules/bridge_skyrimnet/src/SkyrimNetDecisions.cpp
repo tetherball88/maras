@@ -56,7 +56,7 @@ namespace MARAS::Bridge::SkyrimNet::Decisions {
             const std::string promptName = "maras_evaluations/maras_step_in_evaluation";
             return MARAS::Bridge::SkyrimNet::SendCustomPromptToLLM(
                 promptName,
-                "gamemaster_evaluation",
+                std::string(MARAS::App::kLlmVariantEvaluations),
                 contextJson,
                 [expectedEpoch, cb = std::move(callback)](const char* response, int success) {
                     if (!MARAS::IsSessionEpochCurrent(expectedEpoch)) {
@@ -107,7 +107,7 @@ namespace MARAS::Bridge::SkyrimNet::Decisions {
             const std::string promptName = "maras_evaluations/maras_paternity_evaluation";
             return MARAS::Bridge::SkyrimNet::SendCustomPromptToLLM(
                 promptName,
-                "gamemaster_evaluation",
+                std::string(MARAS::App::kLlmVariantEvaluations),
                 contextJson,
                 [expectedEpoch, cb = std::move(callback)](const char* response, int success) {
                     if (!MARAS::IsSessionEpochCurrent(expectedEpoch)) {
@@ -151,7 +151,7 @@ namespace MARAS::Bridge::SkyrimNet::Decisions {
             const std::string promptName = "maras_evaluations/maras_player_partner_cheating";
             return MARAS::Bridge::SkyrimNet::SendCustomPromptToLLM(
                 promptName,
-                "gamemaster_evaluation",
+                std::string(MARAS::App::kLlmVariantEvaluations),
                 contextJson,
                 [expectedEpoch, cb = std::move(callback)](const char* response, int success) {
                     if (!MARAS::IsSessionEpochCurrent(expectedEpoch)) {
@@ -192,7 +192,7 @@ namespace MARAS::Bridge::SkyrimNet::Decisions {
             const std::string promptName = "maras_evaluations/maras_matchmaking_verify";
             return MARAS::Bridge::SkyrimNet::SendCustomPromptToLLM(
                 promptName,
-                "gamemaster_evaluation",
+                std::string(MARAS::App::kLlmVariantEvaluations),
                 contextJson,
                 [expectedEpoch, cb = std::move(callback)](const char* response, int success) {
                     if (!MARAS::IsSessionEpochCurrent(expectedEpoch)) {

@@ -85,6 +85,12 @@ Behind the scenes, M.A.R.A.S uses SkyrimNet's Game Master and **Jev Decisions** 
 7. 🦸‍♂️ **Biological Father Step-In Evaluation**: If a deceived husband divorces a mother over a paternity scandal, the AI evaluates whether the **true biological father steps up** to marry her and take in his child!
 
 > [!NOTE]
+> **Dedicated Model Slots in SkyrimNet (`AI > LLMs`)**
+> M.A.R.A.S registers two dedicated LLM rows in SkyrimNet's **AI > LLMs** page so you can assign separate (e.g., faster, cheaper, or local) models without changing SkyrimNet's main dialogue or Game Master slots:
+> - **`maras_matchmaking`** — Scheduled daily, global, and manual matchmaking batches.
+> - **`maras_evaluations`** — Chat LLM fallback for matchmaking verification, player-partner agency, paternity secrets, and bio-father step-in (used when SkyrimNet's Jev `decisions` route is disabled or unconfigured).
+> - Episodic relationship memories continue using SkyrimNet's built-in **`memory`** slot. Leaving either M.A.R.A.S row blank inherits SkyrimNet's **`default`** model.
+>
 > **What If an AI Request Times Out?**
 > If your local LLM or API connection hiccups during a matchmaking or evaluation batch, M.A.R.A.S won't corrupt your game or silently lose data—it pops up a clean in-game **Retry / Cancel** box telling you which pair failed so you can retry just that step!
 

@@ -128,6 +128,6 @@ namespace MARAS::App {
                            LLMFailureType failureType,
                            std::function<void()> onRetry,
                            std::function<void()> onIgnore,
-                           std::string_view llmVariant = "gamemaster_evaluation");
+                           std::string_view llmVariant = kLlmVariantEvaluations);
 
 }  // namespace MARAS::App

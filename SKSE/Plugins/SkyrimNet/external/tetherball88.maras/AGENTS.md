@@ -1,12 +1,13 @@
 # AGENTS.md — SkyrimNet External Bundle (`tetherball88.maras`)
 
-Applies to `SKSE/Plugins/SkyrimNet/external/tetherball88.maras/` (`manifest.json`, `actions/`, `triggers/`, `prompts/`). Supplements root `AGENTS.md`.
+Applies to `SKSE/Plugins/SkyrimNet/external/tetherball88.maras/` (`manifest.json`, `settings/`, `actions/`, `triggers/`, `prompts/`). Supplements root `AGENTS.md`.
 
 ---
 
 ## 1. Bundle Structure & YAML Parity (SkyrimNet Beta 25+)
 
 - **`manifest.json`**: Must remain valid JSON at the bundle root.
+- **`settings/MARAS.yaml`**: Declares M.A.R.A.S's custom SkyrimNet **AI > LLMs** variants (`maras_matchmaking`, `maras_evaluations`). Keep variant names synchronized with `kLlmVariantMatchmaking` / `kLlmVariantEvaluations` in `SkyrimNetGateway.h`.
 - **`actions/*.yaml` (18 files)**: Filename **must** match internal `name:` (case-sensitive, e.g., `ProposeLover.yaml` $\to$ `name: ProposeLover`), pointing `scriptName` + `executionFunctionName` to valid `TTM_Actions.psc` handlers (which delegate to `MARAS.Execute*Action`; `ManageRelationships.yaml` uses `dynamic`).
 - **`triggers/*.yaml` (25 files)**: Filename **must** match internal `name:` (e.g., `ttm_cheating_caught.yaml` $\to$ `name: ttm_cheating_caught`), listening on `eventType: ttm_event` and filtering `event_json.type` serialized in C++ by `SkyrimNetEventPayloads`.
 - **Event-Side Secrecy Parity**: Child birth (`ChildBirth`), growth (`ChildGrewUp`), training (`ChildSentToTraining`), adulthood (`ChildBecameAdult`), and paternity-resolution (`PaternitySecretResolved`) events planned in C++ by `Projection::EventDispatchPlan` and dispatched by `SkyrimNetEventService` check both `isSecretForPartner` and `isSecretForBioFather` using `exactAudience = true` and `DispatchMaskMode` (`MaskForPartner` / `MaskForChildOnly`) splits—never weaken prompt isolation assuming all targets are `Nearby`.

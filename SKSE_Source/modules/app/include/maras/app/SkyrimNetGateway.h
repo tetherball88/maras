@@ -12,6 +12,11 @@
 
 namespace MARAS::App {
 
+    inline constexpr std::string_view kLlmVariantMatchmaking = "maras_matchmaking";
+    inline constexpr std::string_view kLlmVariantEvaluations = "maras_evaluations";
+    inline constexpr std::string_view kLlmVariantDecisions = "decisions";
+    inline constexpr std::string_view kLlmVariantMemory = "memory";
+
     struct StepInEvalResult {
         bool success{ false };
         bool usedDecisions{ false };
@@ -113,10 +118,10 @@ namespace MARAS::App {
         virtual std::string SanitizeKey(std::string_view rawKey) const = 0;
         virtual std::string GetLLMFailureGuidanceTitle(LLMFailureType failureType) const = 0;
         virtual std::string GetLLMFailureGuidance(LLMFailureType failureType,
-                                                  std::string_view llmVariant = "gamemaster_evaluation") const = 0;
+                                                  std::string_view llmVariant = kLlmVariantEvaluations) const = 0;
         virtual std::string GetLLMBatchFailureGuidance(bool hasRequestFailure,
                                                        bool hasInvalidJson,
-                                                       std::string_view llmVariant = "gamemaster_evaluation") const = 0;
+                                                       std::string_view llmVariant = kLlmVariantEvaluations) const = 0;
 
         // Memory episode tracking and suppress scopes
         virtual void TickMemories() = 0;

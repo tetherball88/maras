@@ -1250,7 +1250,7 @@ namespace MARAS::Bridge::SkyrimNet {
                                 res.failureType,
                                 std::move(retryAction),
                                 std::move(ignoreAction),
-                                res.usedDecisions ? "decisions" : "gamemaster_evaluation");
+                                res.usedDecisions ? MARAS::App::kLlmVariantDecisions : MARAS::App::kLlmVariantEvaluations);
                             return;
                         }
 

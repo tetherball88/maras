@@ -555,7 +555,7 @@ namespace MARAS::App {
         callbacks.submitTask = [](ScheduledPayload& payload, auto reportDone) -> bool {
             return GetSkyrimNetGateway().SendCustomPromptToLLM(
                 "maras_evaluations/maras_matchmaking_scheduled",
-                "gamemaster_evaluation",
+                std::string(kLlmVariantMatchmaking),
                 payload.contextJson.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace),
                 [reportDone = std::move(reportDone)](const char* rawResp, int success) {
                     if (!success || !rawResp) {
@@ -617,7 +617,7 @@ namespace MARAS::App {
 
         RunLlmBatch<ScheduledPayload>(
             Tr("modal.llm_retry.batch_scheduled_matchmaking"),
-            "gamemaster_evaluation",
+            std::string(kLlmVariantMatchmaking),
             { ScheduledPayload{ std::move(ctx), {} } },
             std::move(callbacks),
             GetSessionEpoch());
@@ -751,7 +751,7 @@ namespace MARAS::App {
         callbacks.submitTask = [](ManualTask& task, auto reportDone) -> bool {
             return GetSkyrimNetGateway().SendCustomPromptToLLM(
                 "maras_evaluations/maras_matchmaking_manual",
-                "gamemaster_evaluation",
+                std::string(kLlmVariantMatchmaking),
                 task.contextJson.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace),
                 [targetName = task.targetName, reportDone = std::move(reportDone)](const char* rawResp, int success) {
                     if (!success || !rawResp) {
@@ -832,7 +832,7 @@ namespace MARAS::App {
 
         RunLlmBatch<ManualTask>(
             Tr("modal.llm_retry.batch_manual_matchmaking"),
-            "gamemaster_evaluation",
+            std::string(kLlmVariantMatchmaking),
             std::move(payloads),
             std::move(callbacks),
             GetSessionEpoch());
@@ -887,7 +887,7 @@ namespace MARAS::App {
         callbacks.submitTask = [](GlobalTask& task, auto reportDone) -> bool {
             return GetSkyrimNetGateway().SendCustomPromptToLLM(
                 "maras_evaluations/maras_matchmaking_scheduled",
-                "gamemaster_evaluation",
+                std::string(kLlmVariantMatchmaking),
                 task.contextJson.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace),
                 [reportDone = std::move(reportDone)](const char* rawResp, int success) {
                     if (!success || !rawResp) {
@@ -955,7 +955,7 @@ namespace MARAS::App {
 
         RunLlmBatch<GlobalTask>(
             Tr("modal.llm_retry.batch_global_matchmaking"),
-            "gamemaster_evaluation",
+            std::string(kLlmVariantMatchmaking),
             { GlobalTask{ std::move(ctx), {} } },
             std::move(callbacks),
             GetSessionEpoch());
@@ -1168,8 +1168,8 @@ namespace MARAS::App {
             ProceedAfterVerification(std::move(verified), opts);
         };
 
-        const std::string llmVariant =
-            GetSkyrimNetGateway().ShouldUseDecisions() ? "decisions" : "gamemaster_evaluation";
+        const std::string llmVariant = std::string(
+            GetSkyrimNetGateway().ShouldUseDecisions() ? kLlmVariantDecisions : kLlmVariantEvaluations);
         RunLlmBatch<VerifyTask>(
             Tr("modal.llm_retry.batch_matchmaking_verify"),
             llmVariant,
@@ -2159,8 +2159,8 @@ namespace MARAS::App {
             FinalizePartnerAgencyMatches(std::move(matches), currentGameDay);
         };
 
-        const std::string llmVariant =
-            GetSkyrimNetGateway().ShouldUseDecisions() ? "decisions" : "gamemaster_evaluation";
+        const std::string llmVariant = std::string(
+            GetSkyrimNetGateway().ShouldUseDecisions() ? kLlmVariantDecisions : kLlmVariantEvaluations);
         RunLlmBatch<PartnerAgencyBatchItem>(
             Tr("modal.llm_retry.batch_partner_agency"),
             llmVariant,

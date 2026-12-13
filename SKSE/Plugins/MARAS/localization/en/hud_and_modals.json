@@ -260,6 +260,8 @@
       "slot_memory": "Memory",
       "slot_decisions": "Decisions",
       "slot_gamemaster": "GameMaster",
+      "slot_maras_matchmaking": "maras_matchmaking",
+      "slot_maras_evaluations": "maras_evaluations",
       "title_invalid_json": "What Does This Mean? (Broken JSON Response)",
       "title_request_failed": "What Does This Mean? (HTTP / Connection Failure)",
       "body_invalid_json": "Your AI model replied, but its response was formatted incorrectly (broken JSON) and could not be read.\n\n• Why this happens: M.A.R.A.S requires the AI to reply in a strict structured data format. Even good models occasionally make a formatting mistake, and clicking Retry usually fixes it.\n• Seeing this error too often? If this happens frequently, the AI model assigned to your '{slot}' slot in SkyrimNet is incapable of returning valid JSON reliably most of the time. Consider switching that slot in SkyrimNet to a more capable model.",

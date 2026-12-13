@@ -1,0 +1,12 @@
+plugin:
+  name: "M.A.R.A.S"
+  version: "2.10.0"
+  description: "Configure M.A.R.A.S gameplay settings in-game via the M.A.R.A.S Dashboard (Alt + B). Dedicated LLM model slots (maras_matchmaking, maras_evaluations) can be assigned under AI > LLMs; unconfigured slots inherit SkyrimNet's default model."
+  icon: "heart"
+
+variants:
+  - name: maras_matchmaking
+  - name: maras_evaluations
+
+schema:
+  fields: []

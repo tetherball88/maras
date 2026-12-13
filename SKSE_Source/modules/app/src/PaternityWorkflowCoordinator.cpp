@@ -263,7 +263,7 @@ namespace MARAS::App {
                                 skyrimNet.GetLLMFailureGuidanceTitle(res.failureType),
                                 skyrimNet.GetLLMFailureGuidance(
                                     res.failureType,
-                                    res.usedDecisions ? "decisions" : "gamemaster_evaluation"),
+                                    res.usedDecisions ? kLlmVariantDecisions : kLlmVariantEvaluations),
                                 ModalTone::Default));
 
                             req.buttons.push_back(ModalButton::Make("retry", Tr("modal.paternity_step_in.btn_retry"), ModalButtonVariant::Primary));

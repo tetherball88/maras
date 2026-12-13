@@ -95,9 +95,9 @@ namespace MARAS::Bridge::SkyrimNet {
     // User-facing failure guidance copy for LLM retry modals.
     [[nodiscard]] std::string GetLLMFailureGuidanceTitle(MARAS::App::LLMFailureType failureType);
     [[nodiscard]] std::string GetLLMFailureGuidance(MARAS::App::LLMFailureType failureType,
-                                                    std::string_view llmVariant = "gamemaster_evaluation");
+                                                    std::string_view llmVariant = MARAS::App::kLlmVariantEvaluations);
     [[nodiscard]] std::string GetLLMBatchFailureGuidance(bool hasRequestFailure,
                                                          bool hasInvalidJson,
-                                                         std::string_view llmVariant = "gamemaster_evaluation");
+                                                         std::string_view llmVariant = MARAS::App::kLlmVariantEvaluations);
 
 }  // namespace MARAS::Bridge::SkyrimNet

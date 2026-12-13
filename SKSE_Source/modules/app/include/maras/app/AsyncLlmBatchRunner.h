@@ -29,7 +29,7 @@ namespace MARAS::App {
         std::string description;
         bool hasRequestFailure{ false };
         bool hasInvalidJson{ false };
-        std::string llmVariant{ "gamemaster_evaluation" };
+        std::string llmVariant{ std::string(kLlmVariantEvaluations) };
         std::function<void()> onRetry;
         std::function<void()> onIgnore;
     };
@@ -46,7 +46,7 @@ namespace MARAS::App {
                                   bool hasInvalidJson,
                                   std::function<void()> onRetry,
                                   std::function<void()> onIgnore,
-                                  std::string llmVariant = "gamemaster_evaluation",
+                                  std::string llmVariant = std::string(kLlmVariantEvaluations),
                                   SessionEpoch expectedEpoch = GetSessionEpoch());
 
     /// Internal non-template completion dispatcher used by `RunLlmBatch<PayloadT>`.
@@ -72,7 +72,7 @@ namespace MARAS::App {
     struct LlmBatchState {
         SessionEpoch epoch{ 0 };
         std::string batchTypeName;
-        std::string llmVariant{ "gamemaster_evaluation" };
+        std::string llmVariant{ std::string(kLlmVariantEvaluations) };
         std::vector<LlmBatchTaskItem<PayloadT>> tasks;
         std::atomic<std::size_t> remaining{ 0 };
         std::mutex mutex;
@@ -266,7 +266,7 @@ namespace MARAS::App {
         auto state = std::make_shared<LlmBatchState<PayloadT>>();
         state->epoch = expectedEpoch;
         state->batchTypeName = std::move(batchTypeName);
-        state->llmVariant = llmVariant.empty() ? std::string("gamemaster_evaluation") : std::move(llmVariant);
+        state->llmVariant = llmVariant.empty() ? std::string(kLlmVariantEvaluations) : std::move(llmVariant);
         state->tasks.reserve(payloads.size());
         for (auto& payload : payloads) {
             LlmBatchTaskItem<PayloadT> item;

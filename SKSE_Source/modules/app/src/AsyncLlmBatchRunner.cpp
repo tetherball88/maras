@@ -49,7 +49,7 @@ namespace MARAS::App {
         const LLMFailureType primaryFailureType =
             request.hasRequestFailure ? LLMFailureType::RequestFailed : LLMFailureType::InvalidJson;
         const std::string variant =
-            request.llmVariant.empty() ? std::string("gamemaster_evaluation") : request.llmVariant;
+            request.llmVariant.empty() ? std::string(kLlmVariantEvaluations) : request.llmVariant;
         const std::string guidanceTitle = skyrimNet.GetLLMFailureGuidanceTitle(primaryFailureType);
         const std::string guidanceBody =
             skyrimNet.GetLLMBatchFailureGuidance(request.hasRequestFailure, request.hasInvalidJson, variant);
