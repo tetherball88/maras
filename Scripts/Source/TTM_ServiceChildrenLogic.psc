@@ -1347,7 +1347,7 @@ Function SpawnSyntheticChild(int syntheticID)
         ActorBase childBase = None
 
         ; 1. Fallback: Resolve young child base from Fertility Mode Reloaded (FMR) if loaded
-        if (Game.GetModByName("Fertility Mode.esm") != 255)
+        if (TTM_ServiceFertility.IsFertilityModeReloadedInstalled())
             Quest storageQuest = Game.GetFormFromFile(0xd62, "Fertility Mode.esm") as Quest
             if (storageQuest != None)
                 _JSW_BB_Storage fmrStorage = storageQuest as _JSW_BB_Storage
@@ -1484,7 +1484,7 @@ Function SpawnAdultChild(int syntheticID)
         ActorBase bfBase = None
 
         ; 1. Fallback: Resolve trained adult child base from Fertility Mode Reloaded (FMR) if loaded
-        if (Game.GetModByName("Fertility Mode.esm") != 255)
+        if (TTM_ServiceFertility.IsFertilityModeReloadedInstalled())
             Quest storageQuest = Game.GetFormFromFile(0xd62, "Fertility Mode.esm") as Quest
             if (storageQuest != None)
                 _JSW_BB_Storage fmrStorage = storageQuest as _JSW_BB_Storage

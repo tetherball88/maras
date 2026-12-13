@@ -8,12 +8,24 @@
 Scriptname TTM_ServiceFertility
 
 ;/
+  IsFertilityModeReloadedInstalled: Distinguishes Fertility Mode Reloaded (FMR) from
+  classic Fertility Mode v3 (and v3 Fixes & Tweaks), which share Fertility Mode.esm
+  and the legacy quests but lack FMR's training globals (0x01C32F / 0x01C330).
+/;
+bool Function IsFertilityModeReloadedInstalled() global
+    if (Game.GetModByName("Fertility Mode.esm") == 255)
+        return false
+    endif
+    return Game.GetFormFromFile(0x01C32F, "Fertility Mode.esm") != None && Game.GetFormFromFile(0x01C330, "Fertility Mode.esm") != None
+EndFunction
+
+;/
   GetActiveEngine: Detects which fertility framework is active.
 /;
 int Function GetActiveEngine() global
     if (Game.GetModByName("BeeingFemale.esm") != 255)
         return 2 ; Beeing Female NG
-    elseif (Game.GetModByName("Fertility Mode.esm") != 255)
+    elseif (IsFertilityModeReloadedInstalled())
         return 1 ; Fertility Mode Reloaded
     endif
     return 0 ; None
@@ -28,8 +40,10 @@ Function Maintenance() global
         TTM_Debug.info("TTM_ServiceFertility: BeeingFemale.esm detected as active fertility provider.")
         TTM_ServiceFertilityBF.Maintenance()
     elseif (engine == 1)
-        TTM_Debug.info("TTM_ServiceFertility: Fertility Mode.esm detected as active fertility provider.")
+        TTM_Debug.info("TTM_ServiceFertility: Fertility Mode Reloaded (Fertility Mode.esm) detected as active fertility provider.")
         TTM_ServiceFertilityFMR.Maintenance()
+    elseif (Game.GetModByName("Fertility Mode.esm") != 255)
+        TTM_Debug.info("TTM_ServiceFertility: Legacy Fertility Mode.esm detected without FMR training globals (0x01C32F/0x01C330) - not Fertility Mode Reloaded; fertility integration disabled.")
     else
         TTM_Debug.info("TTM_ServiceFertility: No supported fertility mod detected (neither FMR nor Beeing Female).")
     endif

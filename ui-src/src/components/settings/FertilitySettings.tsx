@@ -6,7 +6,7 @@ import { SettingsSectionCard, SearchableSettingBlock } from './SettingsSectionCa
 import { ToggleSwitch } from '../shared/ToggleSwitch'
 import { SliderInput } from '../shared/SliderInput'
 import { AppTooltip } from '../shared/AppTooltip'
-import { Eye, Dices, Bot } from 'lucide-react'
+import { Eye, Dices, Bot, AlertTriangle } from 'lucide-react'
 
 export const FertilitySettings: React.FC = () => {
   const { t, tp } = useTranslation()
@@ -21,6 +21,19 @@ export const FertilitySettings: React.FC = () => {
 
   return (
     <>
+      {settings.hasLegacyFertilityMode && !settings.hasFmr && (
+        <div className="p-[0.875rem] rounded-md border border-status-warning bg-status-warning-soft flex items-start gap-[0.625rem]">
+          <AlertTriangle className="w-[1.125em] h-[1.125em] text-status-warning shrink-0 mt-[0.125rem]" />
+          <div className="space-y-[0.25rem]">
+            <div className="text-xs font-bold text-status-warning">
+              {t('integrationWarnings.legacyFertilityTitle')}
+            </div>
+            <p className="text-xs text-foreground-primary leading-relaxed">
+              {t('integrationWarnings.legacyFertilityDetails')}
+            </p>
+          </div>
+        </div>
+      )}
       <SettingsSectionCard
         title={t('settings.fertility.formulasTitle')}
         icon={Eye}

@@ -338,11 +338,11 @@ namespace MARAS::PapyrusInterface {
                 (settingsSnap && settingsSnap->simulateNoSkyrimNet) ? "true" : "false");
 
             auto& fc = FormCache::GetSingleton();
-            const bool hasFmr = (fc.GetFmrMcmQuest() != nullptr || fc.GetFmrHandlerQuest() != nullptr);
-            const bool hasBf = (fc.GetBeeingFemaleMcmQuest() != nullptr);
+            const bool hasFmr = fc.HasFmr();
+            const bool hasBf = fc.HasBeeingFemale();
             os << std::format(
                 "Fertility Providers:  FMR={} ({}) | BeeingFemale={}\n",
-                hasFmr ? "true" : "false",
+                hasFmr ? "true" : (fc.HasLegacyFertilityMode() ? "false (legacy FM v3)" : "false"),
                 DescribeModFileState("Fertility Mode.esm"),
                 hasBf ? "true" : "false");
             os << std::format(
@@ -511,8 +511,8 @@ namespace MARAS::PapyrusInterface {
             const auto uiStatus = App::GetUiBridgeGateway().GetUiDiagnosticStatus();
             const auto& skyrimNet = App::GetSkyrimNetGateway();
             auto& fc = FormCache::GetSingleton();
-            const bool hasFmr = (fc.GetFmrMcmQuest() != nullptr || fc.GetFmrHandlerQuest() != nullptr);
-            const bool hasBf = (fc.GetBeeingFemaleMcmQuest() != nullptr);
+            const bool hasFmr = fc.HasFmr();
+            const bool hasBf = fc.HasBeeingFemale();
             const char* runtimeFlavor = REL::Module::IsVR() ? "VR" : (REL::Module::IsAE() ? "AE" : "SE");
 
             std::ostringstream os;
@@ -536,7 +536,7 @@ namespace MARAS::PapyrusInterface {
                << " | Awww=" << (AwwwIntegrationService::GetSingleton().HasApi() ? "OK" : (fc.HasAwww() ? "ESP-only" : "OFF")) << "\n";
 
             const auto& idePatchStatus = Engine::IdeHearthfireRuntimePatch::GetSingleton();
-            os << "  Mods:    FMR=" << (hasFmr ? "YES" : "no")
+            os << "  Mods:    FMR=" << (hasFmr ? "YES" : (fc.HasLegacyFertilityMode() ? "LEGACY_FM_V3" : "no"))
                << " | BeeingFemale=" << (hasBf ? "YES" : "no")
                << " | OStim=" << (fc.HasOStim() ? "YES" : "no")
                << " | SexLab=" << (fc.HasSexLab() ? "YES" : "no")

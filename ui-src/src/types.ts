@@ -368,6 +368,7 @@ export interface MarasSettings {
   language?: string
   resolvedLanguage?: string
   hasFmr?: boolean
+  hasLegacyFertilityMode?: boolean
   hasBeeingFemale?: boolean
   hasOStim?: boolean
   hasSexLab?: boolean

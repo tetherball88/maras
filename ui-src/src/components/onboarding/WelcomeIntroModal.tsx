@@ -28,6 +28,7 @@ export const WelcomeIntroModal: React.FC<CustomModalTemplateProps> = ({ modal, o
   )
   const hasSkyrimNet = Boolean(data.hasSkyrimNet)
   const hasFmr = Boolean(data.hasFmr)
+  const hasLegacyFertilityMode = Boolean(data.hasLegacyFertilityMode)
   const hasBeeingFemale = Boolean(data.hasBeeingFemale)
   const hasFertilityMod = hasFmr || hasBeeingFemale
   const hasOStim = Boolean(data.hasOStim)
@@ -156,6 +157,21 @@ export const WelcomeIntroModal: React.FC<CustomModalTemplateProps> = ({ modal, o
               </p>
               <p className="text-xs text-foreground-secondary leading-relaxed">
                 {t('onboarding.welcome.fertilityVersionNote')}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Conditional Legacy Fertility Mode v3 Unsupported Warning */}
+        {hasLegacyFertilityMode && !hasFmr && (
+          <div className="p-[0.875rem] rounded-md border border-status-warning bg-status-warning-soft flex items-start gap-[0.625rem]">
+            <AlertTriangle className="w-[1.125em] h-[1.125em] text-status-warning shrink-0 mt-[0.125rem]" />
+            <div className="space-y-[0.25rem]">
+              <div className="text-xs font-bold text-status-warning">
+                {t('onboarding.welcome.legacyFertilityWarningTitle')}
+              </div>
+              <p className="text-xs text-foreground-primary leading-relaxed">
+                {t('onboarding.welcome.legacyFertilityWarningDesc')}
               </p>
             </div>
           </div>

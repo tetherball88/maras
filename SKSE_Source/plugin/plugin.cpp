@@ -685,15 +685,25 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse) {
                             MARAS_LOG_ERROR("Failed to get ScriptEventSourceHolder for event sink registration");
                         }
 
-                        // Register UI polling, dialogue menu, gift menu & fertility MCM click sinks
+                        // Register UI polling, dialogue menu, gift menu & fertility MCM/naming sinks
                         if (auto* ui = RE::UI::GetSingleton()) {
                             ui->AddEventSink<RE::MenuOpenCloseEvent>(UpdateEventSink::GetSingleton());
                             ui->AddEventSink<RE::MenuOpenCloseEvent>(MARAS::DialogueEventSink::GetSingleton());
                             ui->AddEventSink<RE::MenuOpenCloseEvent>(MARAS::GiftMenuEventSink::GetSingleton());
-                            ui->AddEventSink<RE::MenuOpenCloseEvent>(MARAS::FertilityMcmClickSink::GetSingleton());
-                            ui->AddEventSink<RE::MenuOpenCloseEvent>(MARAS::FertilityNamingMenuSink::GetSingleton());
+                            const auto& formCache = MARAS::FormCache::GetSingleton();
+                            const bool hasFertilityMcmSink = formCache.HasSupportedFertilityMod();
+                            const bool hasFertilityNamingSink = formCache.HasFmr();
+                            if (hasFertilityMcmSink) {
+                                ui->AddEventSink<RE::MenuOpenCloseEvent>(MARAS::FertilityMcmClickSink::GetSingleton());
+                            }
+                            if (hasFertilityNamingSink) {
+                                ui->AddEventSink<RE::MenuOpenCloseEvent>(MARAS::FertilityNamingMenuSink::GetSingleton());
+                            }
                             MARAS_LOG_INFO("Registered polling service update event sink");
-                            MARAS_LOG_INFO("Registered dialogue, gift menu, and fertility MCM/naming event sinks");
+                            MARAS_LOG_INFO(
+                                "Registered dialogue & gift menu sinks (fertilityMcmSink={}, fertilityNamingSink={})",
+                                hasFertilityMcmSink,
+                                hasFertilityNamingSink);
                         } else {
                             MARAS_LOG_ERROR("Failed to get UI singleton for event sink registration");
                         }

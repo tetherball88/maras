@@ -496,7 +496,8 @@ namespace MARAS {
         const RE::MenuOpenCloseEvent* a_event,
         RE::BSTEventSource<RE::MenuOpenCloseEvent>* /*a_eventSource*/) {
         if (!a_event || !a_event->opening ||
-            std::string_view(a_event->menuName.c_str()) != kCustomMenuName) {
+            std::string_view(a_event->menuName.c_str()) != kCustomMenuName ||
+            !FormCache::GetSingleton().HasFmr()) {
             return RE::BSEventNotifyControl::kContinue;
         }
 

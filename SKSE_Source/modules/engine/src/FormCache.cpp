@@ -302,13 +302,33 @@ namespace MARAS {
                     skyUiConfigManagerQuest_ = Utils::LookupForm<RE::TESQuest>(
                         0x000802, SKYUI_ESP, "SKI_ConfigManagerInstance");
                 }
-                if (dataHandler->LookupModByName(FERTILITY_MODE_ESM) != nullptr) {
-                    fmrMcmQuest_ = Utils::LookupForm<RE::TESQuest>(
-                        0x0115C8, FERTILITY_MODE_ESM, "_JSW_BB_ConfigQuest");
-                    fmrHandlerQuest_ = Utils::LookupForm<RE::TESQuest>(
-                        0x000D62, FERTILITY_MODE_ESM, "_JSW_BB_HandlerQuest");
+                if (dataHandler->LookupLoadedModByName(FERTILITY_MODE_ESM) != nullptr ||
+                    dataHandler->LookupLoadedLightModByName(FERTILITY_MODE_ESM) != nullptr) {
+                    // Classic Fertility Mode v3 (and v3 Fixes & Tweaks) shares Fertility Mode.esm and
+                    // legacy quests (0x0115C8 / 0x000D62), but lacks FMR's training globals
+                    // (TrainingDuration 0x01C32F, TrainingCost 0x01C330).
+                    const auto* fmrTrainingDuration =
+                        dataHandler->LookupForm<RE::TESGlobal>(0x01C32F, FERTILITY_MODE_ESM);
+                    const auto* fmrTrainingCost =
+                        dataHandler->LookupForm<RE::TESGlobal>(0x01C330, FERTILITY_MODE_ESM);
+                    if (fmrTrainingDuration != nullptr && fmrTrainingCost != nullptr) {
+                        fmrMcmQuest_ = Utils::LookupForm<RE::TESQuest>(
+                            0x0115C8, FERTILITY_MODE_ESM, "_JSW_BB_ConfigQuest");
+                        fmrHandlerQuest_ = Utils::LookupForm<RE::TESQuest>(
+                            0x000D62, FERTILITY_MODE_ESM, "_JSW_BB_HandlerQuest");
+                        hasFmr_ = (fmrMcmQuest_ != nullptr || fmrHandlerQuest_ != nullptr);
+                        MARAS_LOG_INFO(
+                            "FormCache: detected Fertility Mode Reloaded (Fertility Mode.esm; mcmQuest={:08X}, handlerQuest={:08X})",
+                            fmrMcmQuest_ ? fmrMcmQuest_->GetFormID() : 0u,
+                            fmrHandlerQuest_ ? fmrHandlerQuest_->GetFormID() : 0u);
+                    } else {
+                        hasLegacyFertilityMode_ = true;
+                        MARAS_LOG_INFO(
+                            "FormCache: detected legacy Fertility Mode.esm without FMR training globals (0x01C32F/0x01C330) — not Fertility Mode Reloaded; FMR integration disabled");
+                    }
                 }
-                if (dataHandler->LookupModByName(BEEING_FEMALE_ESM) != nullptr) {
+                if (dataHandler->LookupLoadedModByName(BEEING_FEMALE_ESM) != nullptr ||
+                    dataHandler->LookupLoadedLightModByName(BEEING_FEMALE_ESM) != nullptr) {
                     beeingFemaleMcmQuest_ = Utils::LookupForm<RE::TESQuest>(
                         0x001828, BEEING_FEMALE_ESM, "FWSystemConfig");
                 }

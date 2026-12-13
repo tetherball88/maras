@@ -126,8 +126,9 @@ namespace MARAS::App {
         }
 
         auto& cache = FormCache::GetSingleton();
-        const bool hasFmr = (cache.GetFmrMcmQuest() != nullptr || cache.GetFmrHandlerQuest() != nullptr);
-        const bool hasBeeingFemale = (cache.GetBeeingFemaleMcmQuest() != nullptr);
+        const bool hasFmr = cache.HasFmr();
+        const bool hasLegacyFertilityMode = cache.HasLegacyFertilityMode();
+        const bool hasBeeingFemale = cache.HasBeeingFemale();
         const bool hasOStim = cache.HasOStim();
         const bool hasSexLab = cache.HasSexLab();
         const bool hasSkyrimNet = GetSkyrimNetGateway().IsAvailable();
@@ -152,6 +153,7 @@ namespace MARAS::App {
             { "toggleUIModAlt", settings->toggleUIModAlt },
             { "hasSkyrimNet", hasSkyrimNet },
             { "hasFmr", hasFmr },
+            { "hasLegacyFertilityMode", hasLegacyFertilityMode },
             { "hasBeeingFemale", hasBeeingFemale },
             { "hasOStim", hasOStim },
             { "hasSexLab", hasSexLab },
@@ -159,8 +161,8 @@ namespace MARAS::App {
         };
 
         const State::SessionEpoch expectedEpoch = State::GetSessionEpoch();
-        MARAS_LOG_INFO("[OnboardingCoordinator] Showing first-load welcome modal (hasSkyrimNet={}, hasFmr={}, hasBeeingFemale={})",
-                       hasSkyrimNet, hasFmr, hasBeeingFemale);
+        MARAS_LOG_INFO("[OnboardingCoordinator] Showing first-load welcome modal (hasSkyrimNet={}, hasFmr={}, hasLegacyFM={}, hasBeeingFemale={})",
+                       hasSkyrimNet, hasFmr, hasLegacyFertilityMode, hasBeeingFemale);
 
         GetModalGateway().ShowModal(
             std::move(req),

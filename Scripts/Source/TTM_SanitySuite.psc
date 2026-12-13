@@ -112,7 +112,7 @@ EndFunction
 Function SetupDynamicChildrenPreSave(Actor bioMother, Actor bioFather) global
     ActorBase adultTemplate = None
     ActorBase childTemplate = None
-    if Game.GetModByName("Fertility Mode.esm") != 255
+    if TTM_ServiceFertility.IsFertilityModeReloadedInstalled()
         Quest storageQuest = Game.GetFormFromFile(0x00000D62, "Fertility Mode.esm") as Quest
         if storageQuest
             _JSW_BB_Storage fmrStorage = storageQuest as _JSW_BB_Storage

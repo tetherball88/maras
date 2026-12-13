@@ -227,10 +227,15 @@ namespace MARAS {
                 const std::string_view scriptName =
                     rawScriptName ? std::string_view(rawScriptName) : std::string_view{};
 
-                if (!Foundation::StringUtils::CaseInsensitiveEquals(scriptName, kFmrMcmScriptName) &&
-                    !Foundation::StringUtils::CaseInsensitiveEquals(scriptName, kBfMcmScriptName)) {
-                    MARAS_LOG_DEBUG(
-                        "[FertilityMcmClickSink] SKICP_optionSelected optionIndex={} activeConfig='{}' (not FMR/BF)",
+                const auto& cache = FormCache::GetSingleton();
+                const bool isFmrMcm =
+                    cache.HasFmr() && Foundation::StringUtils::CaseInsensitiveEquals(scriptName, kFmrMcmScriptName);
+                const bool isBfMcm =
+                    cache.HasBeeingFemale() &&
+                    Foundation::StringUtils::CaseInsensitiveEquals(scriptName, kBfMcmScriptName);
+                if (!isFmrMcm && !isBfMcm) {
+                    MARAS_LOG_TRACE(
+                        "[FertilityMcmClickSink] SKICP_optionSelected optionIndex={} activeConfig='{}' (not active FMR/BF)",
                         optionIndex,
                         scriptName);
                     ForwardOriginalSendModEvent(a_params);
@@ -327,7 +332,7 @@ namespace MARAS {
     }
 
     bool FertilityMcmClickSink::RegisterScaleformCallback(RE::GFxMovieView* a_view, RE::GFxValue* /*a_root*/) {
-        if (!a_view) {
+        if (!a_view || !FormCache::GetSingleton().HasSupportedFertilityMod()) {
             return true;
         }
         const auto* def = a_view->GetMovieDef();
@@ -340,7 +345,7 @@ namespace MARAS {
     }
 
     void FertilityMcmClickSink::InstallOnJournalMovie(RE::GFxMovieView* movie) {
-        if (!movie) {
+        if (!movie || !FormCache::GetSingleton().HasSupportedFertilityMod()) {
             return;
         }
 
@@ -370,14 +375,15 @@ namespace MARAS {
             wrappedFn.SetMember(kWrappedMarkerMember, true);
         }
         if (skseObj.SetMember("SendModEvent", wrappedFn)) {
-            MARAS_LOG_DEBUG("[FertilityMcmClickSink] Installed MCM click interceptor on Journal Menu movie");
+            MARAS_LOG_TRACE("[FertilityMcmClickSink] Installed MCM click interceptor on Journal Menu movie");
         }
     }
 
     RE::BSEventNotifyControl FertilityMcmClickSink::ProcessEvent(
         const RE::MenuOpenCloseEvent* a_event,
         RE::BSTEventSource<RE::MenuOpenCloseEvent>* /*a_eventSource*/) {
-        if (!a_event || !a_event->opening || a_event->menuName != RE::JournalMenu::MENU_NAME) {
+        if (!a_event || !a_event->opening || a_event->menuName != RE::JournalMenu::MENU_NAME ||
+            !FormCache::GetSingleton().HasSupportedFertilityMod()) {
             return RE::BSEventNotifyControl::kContinue;
         }
 

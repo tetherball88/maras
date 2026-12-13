@@ -1332,6 +1332,8 @@
       "fertilityWarningTitle": "Important: {mods} Detected",
       "fertilityWarningDesc": "Do NOT use the child spawning, adoption, training, or grow-up buttons inside your fertility mod's MCM. Manage all biological children (Spawn Child, Send to Training, Spawn Adult, relocation, pets) directly inside the M.A.R.A.S Dashboard (My Household -> Children).",
       "fertilityVersionNote": "Requires Fertility Mode Reloaded v1.0.7+ or Beeing Female NG v3.6.4+ for full lifecycle integration.",
+      "legacyFertilityWarningTitle": "Unsupported Fertility Mod Detected (Legacy Fertility Mode v3)",
+      "legacyFertilityWarningDesc": "You have classic Fertility Mode v3 (or v3 Fixes and Tweaks) installed. M.A.R.A.S fertility integration is disabled for this version because it lacks Fertility Mode Reloaded's lifecycle events and child storage. Switch to Fertility Mode Reloaded v1.0.7+ (or Beeing Female NG v3.6.4+) if you want biological pregnancies and children integrated with M.A.R.A.S.",
       "adultFrameworkDetectedTitle": "{mods} Integration Active",
       "adultFrameworkDetectedDesc": "Intimate scenes automatically award partner affection, detect infidelity and walk-ins (respecting Open Relationships & Polygamy), send nearby children out of the cell, and allow autonomous NPC couple scenes (configurable under Settings -> NPC Scenes).",
       "skyrimNetDetectedTitle": "SkyrimNet AI Integration Active",
@@ -1691,6 +1693,9 @@
     "showDetails": "Details",
     "hideDetails": "Hide",
     "dismissTooltip": "Dismiss for this session",
-    "logHint": "Check MARAS.log or report this mod version so M.A.R.A.S can be updated."
+    "logHint": "Check MARAS.log or report this mod version so M.A.R.A.S can be updated.",
+    "legacyFertilityTitle": "Legacy Fertility Mode v3 detected (unsupported)",
+    "legacyFertilitySubtitle": "M.A.R.A.S fertility integration is disabled — requires Fertility Mode Reloaded v1.0.7+ or Beeing Female NG v3.6.4+.",
+    "legacyFertilityDetails": "Classic Fertility Mode v3 / v3 Fixes and Tweaks shares the Fertility Mode.esm plugin name but lacks Fertility Mode Reloaded's lifecycle ModEvents and child training data. Replace it with Fertility Mode Reloaded v1.0.7+ (or use Beeing Female NG v3.6.4+) to enable pregnancy and biological child tracking."
   }
 }

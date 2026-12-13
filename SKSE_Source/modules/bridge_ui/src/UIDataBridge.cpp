@@ -1629,8 +1629,9 @@ namespace MARAS::Bridge::Ui {
             j["suppressIntroOnNewSaves"] = settings.suppressIntroOnNewSaves;
             j["dashboardTourCompleted"] = settings.dashboardTourCompleted;
             auto& formCache = MARAS::FormCache::GetSingleton();
-            j["hasFmr"] = (formCache.GetFmrMcmQuest() != nullptr || formCache.GetFmrHandlerQuest() != nullptr);
-            j["hasBeeingFemale"] = (formCache.GetBeeingFemaleMcmQuest() != nullptr);
+            j["hasFmr"] = formCache.HasFmr();
+            j["hasLegacyFertilityMode"] = formCache.HasLegacyFertilityMode();
+            j["hasBeeingFemale"] = formCache.HasBeeingFemale();
             j["hasOStim"] = formCache.HasOStim();
             j["hasSexLab"] = formCache.HasSexLab();
             j["resolvedLanguage"] =

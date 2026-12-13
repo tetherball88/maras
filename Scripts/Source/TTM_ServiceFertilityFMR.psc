@@ -11,12 +11,12 @@ Scriptname TTM_ServiceFertilityFMR
   Soft-gates against Fertility Mode.esm.
 /;
 Function Maintenance() global
-    if (Game.GetModByName("Fertility Mode.esm") == 255)
-        TTM_Debug.info("TTM_ServiceFertilityFMR: Fertility Mode.esm not detected, FMR listener disabled.")
+    if (!TTM_ServiceFertility.IsFertilityModeReloadedInstalled())
+        TTM_Debug.info("TTM_ServiceFertilityFMR: Fertility Mode Reloaded not detected, FMR listener disabled.")
         return
     endif
 
-    TTM_Debug.info("TTM_ServiceFertilityFMR: Fertility Mode.esm detected, registering listeners.")
+    TTM_Debug.info("TTM_ServiceFertilityFMR: Fertility Mode Reloaded detected, registering listeners.")
 EndFunction
 
 ;/
@@ -194,8 +194,8 @@ Function Migrate() global
         return
     endif
     TTM_Debug.info("TTM_ServiceFertilityFMR: Starting one-time migration from FMR storage")
-    if (Game.GetModByName("Fertility Mode.esm") == 255)
-        TTM_Debug.debug("TTM_ServiceFertilityFMR: Fertility Mode.esm not found")
+    if (!TTM_ServiceFertility.IsFertilityModeReloadedInstalled())
+        TTM_Debug.debug("TTM_ServiceFertilityFMR: Fertility Mode Reloaded not found")
         return
     endif
     Quest storageQuest = Game.GetFormFromFile(0xd62, "Fertility Mode.esm") as Quest

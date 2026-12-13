@@ -212,6 +212,12 @@ namespace MARAS {
         [[nodiscard]] RE::TESQuest* GetFmrHandlerQuest();
         [[nodiscard]] RE::TESQuest* GetBeeingFemaleMcmQuest();
         [[nodiscard]] RE::TESQuest* GetUiExtListMenuQuest();
+        [[nodiscard]] bool HasFmr() const noexcept { return hasFmr_; }
+        [[nodiscard]] bool HasLegacyFertilityMode() const noexcept { return hasLegacyFertilityMode_; }
+        [[nodiscard]] bool HasBeeingFemale() const noexcept { return beeingFemaleMcmQuest_ != nullptr; }
+        [[nodiscard]] bool HasSupportedFertilityMod() const noexcept {
+            return hasFmr_ || beeingFemaleMcmQuest_ != nullptr;
+        }
         [[nodiscard]] bool HasOStim() const noexcept { return hasOStim_; }
         [[nodiscard]] bool HasSexLab() const noexcept { return hasSexLab_; }
         RE::SpellItem* GetLoversRadianceAbility();
@@ -451,6 +457,8 @@ namespace MARAS {
         RE::TESQuest* fmrHandlerQuest_{ nullptr };
         RE::TESQuest* beeingFemaleMcmQuest_{ nullptr };
         RE::TESQuest* uiExtListMenuQuest_{ nullptr };
+        bool hasFmr_{ false };
+        bool hasLegacyFertilityMode_{ false };
         bool hasOStim_{ false };
         bool hasSexLab_{ false };
         bool optionalMcmQuestsProbed_{ false };

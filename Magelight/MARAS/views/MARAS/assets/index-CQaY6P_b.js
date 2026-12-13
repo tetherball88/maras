@@ -8530,6 +8530,8 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       fertilityWarningTitle: "Important: {mods} Detected",
       fertilityWarningDesc: "Do NOT use the child spawning, adoption, training, or grow-up buttons inside your fertility mod's MCM. Manage all biological children (Spawn Child, Send to Training, Spawn Adult, relocation, pets) directly inside the M.A.R.A.S Dashboard (My Household -> Children).",
       fertilityVersionNote: "Requires Fertility Mode Reloaded v1.0.7+ or Beeing Female NG v3.6.4+ for full lifecycle integration.",
+      legacyFertilityWarningTitle: "Unsupported Fertility Mod Detected (Legacy Fertility Mode v3)",
+      legacyFertilityWarningDesc: "You have classic Fertility Mode v3 (or v3 Fixes and Tweaks) installed. M.A.R.A.S fertility integration is disabled for this version because it lacks Fertility Mode Reloaded's lifecycle events and child storage. Switch to Fertility Mode Reloaded v1.0.7+ (or Beeing Female NG v3.6.4+) if you want biological pregnancies and children integrated with M.A.R.A.S.",
       adultFrameworkDetectedTitle: "{mods} Integration Active",
       adultFrameworkDetectedDesc: "Intimate scenes automatically award partner affection, detect infidelity and walk-ins (respecting Open Relationships & Polygamy), send nearby children out of the cell, and allow autonomous NPC couple scenes (configurable under Settings -> NPC Scenes).",
       skyrimNetDetectedTitle: "SkyrimNet AI Integration Active",
@@ -8889,7 +8891,10 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
     showDetails: "Details",
     hideDetails: "Hide",
     dismissTooltip: "Dismiss for this session",
-    logHint: "Check MARAS.log or report this mod version so M.A.R.A.S can be updated."
+    logHint: "Check MARAS.log or report this mod version so M.A.R.A.S can be updated.",
+    legacyFertilityTitle: "Legacy Fertility Mode v3 detected (unsupported)",
+    legacyFertilitySubtitle: "M.A.R.A.S fertility integration is disabled — requires Fertility Mode Reloaded v1.0.7+ or Beeing Female NG v3.6.4+.",
+    legacyFertilityDetails: "Classic Fertility Mode v3 / v3 Fixes and Tweaks shares the Fertility Mode.esm plugin name but lacks Fertility Mode Reloaded's lifecycle ModEvents and child training data. Replace it with Fertility Mode Reloaded v1.0.7+ (or use Beeing Female NG v3.6.4+) to enable pregnancy and biological child tracking."
   };
   const enDashboard = {
     bridge,
@@ -24743,69 +24748,114 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       }
     );
   };
+  const LEGACY_FERTILITY_WARNING_ID = "legacy_fertility_mode";
   const IntegrationWarningsBanner = () => {
     const { t: t2, tp: tp2 } = useTranslation();
     const integrationWarnings2 = useMarasStore((s) => s.integrationWarnings);
+    const hasLegacyFertilityMode = useMarasStore(
+      (s) => Boolean(s.settings.hasLegacyFertilityMode) && !s.settings.hasFmr
+    );
     const dismissedIds = useMarasStore((s) => s.dismissedIntegrationWarningIds);
     const dismissWarning = useMarasStore((s) => s.dismissIntegrationWarning);
     const [expandedId, setExpandedId] = reactExports.useState(null);
     const visibleWarnings = integrationWarnings2.filter(
       (w2) => w2.details.length > 0 && !dismissedIds.includes(w2.id)
     );
-    if (visibleWarnings.length === 0) {
+    const showLegacyFertilityWarning = hasLegacyFertilityMode && !dismissedIds.includes(LEGACY_FERTILITY_WARNING_ID);
+    if (visibleWarnings.length === 0 && !showLegacyFertilityWarning) {
       return null;
     }
-    return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "shrink-0 px-[1.25rem] pt-[0.5rem] flex flex-col gap-[0.375rem]", children: visibleWarnings.map((warn) => {
-      const isExpanded = expandedId === warn.id;
-      const issueCount = warn.details.length;
-      return /* @__PURE__ */ jsxRuntimeExports.jsxs(
-        "div",
-        {
-          className: "rounded-sm border border-accent-amber/55 bg-accent-amber/10 px-[0.75rem] py-[0.5rem] text-text-primary",
-          children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-[0.75rem]", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.5rem] min-w-0", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "h-[1em] w-[1em] shrink-0 text-accent-amber" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 text-[0.8125rem] leading-snug", children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-accent-amber", children: t2("integrationWarnings.title", { mod: warn.modName }) }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-text-secondary", children: " — " }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-text-secondary", children: tp2("integrationWarnings.subtitle", issueCount, { count: issueCount }) })
+    const isLegacyExpanded = expandedId === LEGACY_FERTILITY_WARNING_ID;
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "shrink-0 px-[1.25rem] pt-[0.5rem] flex flex-col gap-[0.375rem]", children: [
+      showLegacyFertilityWarning && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-sm border border-accent-amber/55 bg-accent-amber/10 px-[0.75rem] py-[0.5rem] text-text-primary", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-[0.75rem]", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.5rem] min-w-0", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "h-[1em] w-[1em] shrink-0 text-accent-amber" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 text-[0.8125rem] leading-snug", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-accent-amber", children: t2("integrationWarnings.legacyFertilityTitle") }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-text-secondary", children: " — " }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-text-secondary", children: t2("integrationWarnings.legacyFertilitySubtitle") })
+            ] })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.375rem] shrink-0", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "button",
+              {
+                type: "button",
+                onClick: () => setExpandedId(isLegacyExpanded ? null : LEGACY_FERTILITY_WARNING_ID),
+                className: "inline-flex items-center gap-[0.25rem] rounded-sm border border-accent-amber/40 bg-panel/60 px-[0.5rem] py-[0.1875rem] text-[0.75rem] text-text-primary hover:border-accent-amber/80 transition-opacity",
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isLegacyExpanded ? t2("integrationWarnings.hideDetails") : t2("integrationWarnings.showDetails") }),
+                  isLegacyExpanded ? /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronUp, { className: "h-[0.875em] w-[0.875em]" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronDown, { className: "h-[0.875em] w-[0.875em]" })
+                ]
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("integrationWarnings.dismissTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "button",
+              {
+                type: "button",
+                "aria-label": t2("integrationWarnings.dismissTooltip"),
+                onClick: () => dismissWarning(LEGACY_FERTILITY_WARNING_ID),
+                className: "inline-flex items-center justify-center rounded-sm p-[0.25rem] text-text-secondary hover:text-text-primary transition-opacity",
+                children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-[0.95em] w-[0.95em]" })
+              }
+            ) })
+          ] })
+        ] }),
+        isLegacyExpanded && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-[0.5rem] border-t border-accent-amber/25 pt-[0.5rem] text-[0.75rem] text-text-primary/90 leading-relaxed", children: t2("integrationWarnings.legacyFertilityDetails") })
+      ] }),
+      visibleWarnings.map((warn) => {
+        const isExpanded = expandedId === warn.id;
+        const issueCount = warn.details.length;
+        return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "div",
+          {
+            className: "rounded-sm border border-accent-amber/55 bg-accent-amber/10 px-[0.75rem] py-[0.5rem] text-text-primary",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-[0.75rem]", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.5rem] min-w-0", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "h-[1em] w-[1em] shrink-0 text-accent-amber" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 text-[0.8125rem] leading-snug", children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-accent-amber", children: t2("integrationWarnings.title", { mod: warn.modName }) }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-text-secondary", children: " — " }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-text-secondary", children: tp2("integrationWarnings.subtitle", issueCount, { count: issueCount }) })
+                  ] })
+                ] }),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.375rem] shrink-0", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                    "button",
+                    {
+                      type: "button",
+                      onClick: () => setExpandedId(isExpanded ? null : warn.id),
+                      className: "inline-flex items-center gap-[0.25rem] rounded-sm border border-accent-amber/40 bg-panel/60 px-[0.5rem] py-[0.1875rem] text-[0.75rem] text-text-primary hover:border-accent-amber/80 transition-opacity",
+                      children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isExpanded ? t2("integrationWarnings.hideDetails") : t2("integrationWarnings.showDetails") }),
+                        isExpanded ? /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronUp, { className: "h-[0.875em] w-[0.875em]" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronDown, { className: "h-[0.875em] w-[0.875em]" })
+                      ]
+                    }
+                  ),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("integrationWarnings.dismissTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    "button",
+                    {
+                      type: "button",
+                      "aria-label": t2("integrationWarnings.dismissTooltip"),
+                      onClick: () => dismissWarning(warn.id),
+                      className: "inline-flex items-center justify-center rounded-sm p-[0.25rem] text-text-secondary hover:text-text-primary transition-opacity",
+                      children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-[0.95em] w-[0.95em]" })
+                    }
+                  ) })
                 ] })
               ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.375rem] shrink-0", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                  "button",
-                  {
-                    type: "button",
-                    onClick: () => setExpandedId(isExpanded ? null : warn.id),
-                    className: "inline-flex items-center gap-[0.25rem] rounded-sm border border-accent-amber/40 bg-panel/60 px-[0.5rem] py-[0.1875rem] text-[0.75rem] text-text-primary hover:border-accent-amber/80 transition-opacity",
-                    children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isExpanded ? t2("integrationWarnings.hideDetails") : t2("integrationWarnings.showDetails") }),
-                      isExpanded ? /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronUp, { className: "h-[0.875em] w-[0.875em]" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronDown, { className: "h-[0.875em] w-[0.875em]" })
-                    ]
-                  }
-                ),
-                /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("integrationWarnings.dismissTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx(
-                  "button",
-                  {
-                    type: "button",
-                    "aria-label": t2("integrationWarnings.dismissTooltip"),
-                    onClick: () => dismissWarning(warn.id),
-                    className: "inline-flex items-center justify-center rounded-sm p-[0.25rem] text-text-secondary hover:text-text-primary transition-opacity",
-                    children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-[0.95em] w-[0.95em]" })
-                  }
-                ) })
+              isExpanded && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-[0.5rem] border-t border-accent-amber/25 pt-[0.5rem] text-[0.75rem] text-text-secondary space-y-[0.25rem]", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "list-disc pl-[1.125rem] space-y-[0.1875rem]", children: warn.details.map((detail, idx) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { className: "text-text-primary/90", children: detail }, `${warn.id}-${idx}`)) }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "pt-[0.25rem] text-text-muted", children: t2("integrationWarnings.logHint") })
               ] })
-            ] }),
-            isExpanded && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-[0.5rem] border-t border-accent-amber/25 pt-[0.5rem] text-[0.75rem] text-text-secondary space-y-[0.25rem]", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "list-disc pl-[1.125rem] space-y-[0.1875rem]", children: warn.details.map((detail, idx) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { className: "text-text-primary/90", children: detail }, `${warn.id}-${idx}`)) }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "pt-[0.25rem] text-text-muted", children: t2("integrationWarnings.logHint") })
-            ] })
-          ]
-        },
-        warn.id
-      );
-    }) });
+            ]
+          },
+          warn.id
+        );
+      })
+    ] });
   };
   const DashboardLayout = ({ children, style }) => {
     const { t: t2 } = useTranslation();
@@ -28577,6 +28627,7 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
     );
     const hasSkyrimNet = Boolean(data.hasSkyrimNet);
     const hasFmr = Boolean(data.hasFmr);
+    const hasLegacyFertilityMode = Boolean(data.hasLegacyFertilityMode);
     const hasBeeingFemale = Boolean(data.hasBeeingFemale);
     const hasFertilityMod = hasFmr || hasBeeingFemale;
     const hasOStim = Boolean(data.hasOStim);
@@ -28649,6 +28700,13 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
             /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs font-bold text-status-warning", children: t2("onboarding.welcome.fertilityWarningTitle", { mods: fertilityModNames }) }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-foreground-primary leading-relaxed", children: t2("onboarding.welcome.fertilityWarningDesc") }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-foreground-secondary leading-relaxed", children: t2("onboarding.welcome.fertilityVersionNote") })
+          ] })
+        ] }),
+        hasLegacyFertilityMode && !hasFmr && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.875rem] rounded-md border border-status-warning bg-status-warning-soft flex items-start gap-[0.625rem]", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "w-[1.125em] h-[1.125em] text-status-warning shrink-0 mt-[0.125rem]" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[0.25rem]", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs font-bold text-status-warning", children: t2("onboarding.welcome.legacyFertilityWarningTitle") }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-foreground-primary leading-relaxed", children: t2("onboarding.welcome.legacyFertilityWarningDesc") })
           ] })
         ] }),
         hasAdultFramework && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.75rem] rounded-md border border-border-accent bg-accent-faint flex items-start gap-[0.625rem]", children: [
@@ -33547,7 +33605,7 @@ Defaulting to \`null\`.`;
     ] });
   };
   const PropertiesPage$2 = React$2.lazy(
-    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-XVKKehlS.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
+    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-CQaY6P_b.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
   );
   const MyHouseholdPage = () => {
     const { t: t2 } = useTranslation();
@@ -42175,6 +42233,13 @@ Defaulting to \`null\`.`;
     const unitPercent = t2("settings.fertility.unitPercent");
     const unitPercentPerDay = t2("settings.fertility.unitPercentPerDay");
     return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+      settings2.hasLegacyFertilityMode && !settings2.hasFmr && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.875rem] rounded-md border border-status-warning bg-status-warning-soft flex items-start gap-[0.625rem]", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "w-[1.125em] h-[1.125em] text-status-warning shrink-0 mt-[0.125rem]" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[0.25rem]", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs font-bold text-status-warning", children: t2("integrationWarnings.legacyFertilityTitle") }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-foreground-primary leading-relaxed", children: t2("integrationWarnings.legacyFertilityDetails") })
+        ] })
+      ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs(
         SettingsSectionCard,
         {
