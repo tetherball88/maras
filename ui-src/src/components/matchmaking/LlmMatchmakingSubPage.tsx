@@ -11,6 +11,7 @@ import { useWindowLayout } from '../layout/WindowLayoutContext'
 import { getStatusLabel, StatusIcon } from '../shared/StatusBadge'
 import { getAvailableStatuses } from '../../utils/statusAvailability'
 import {
+  Baby,
   Bot,
   Sparkles,
   User,
@@ -21,25 +22,33 @@ import {
   Globe,
 } from 'lucide-react'
 import { useTranslation } from '../../i18n'
+import { FamilyLifecycleResultsList } from './FamilyLifecycleResultsList'
 
 export const LlmMatchmakingSubPage: React.FC = () => {
   const { t } = useTranslation()
   const { isNarrow } = useWindowLayout()
   const [narrowPane, setNarrowPane] = useState<'setup' | 'results'>('setup')
   const settings = useMarasStore((s) => s.settings)
+  const matchmakingSettings = useMarasStore((s) => s.matchmakingSettings)
   const setActiveTab = useMarasStore((s) => s.setActiveTab)
   const setActiveSubSection = useMarasStore((s) => s.setActiveSubSection)
   const npcProfiles = useMarasStore((s) => s.npcProfiles)
 
   const aiSuggestions = useMarasStore((s) => s.aiSuggestions)
+  const familySuggestions = useMarasStore((s) => s.familySuggestions)
+  const familyScanCompletedEmpty = useMarasStore((s) => s.familyScanCompletedEmpty)
   const matchmakingScanType = useMarasStore((s) => s.matchmakingScanType)
   const isGeneratingAi = useMarasStore((s) => s.isGeneratingAiSuggestions)
   const generateAiSuggestions = useMarasStore((s) => s.generateAiSuggestions)
   const generateGlobalAiSuggestions = useMarasStore((s) => s.generateGlobalAiSuggestions)
+  const runFamilyLifecycleScan = useMarasStore((s) => s.runFamilyLifecycleScan)
   const generateMatchMemories = useMarasStore((s) => s.generateMatchMemories)
   const toggleAiSuggestionSelected = useMarasStore((s) => s.toggleAiSuggestionSelected)
+  const toggleFamilySuggestionSelected = useMarasStore((s) => s.toggleFamilySuggestionSelected)
   const updateAiSuggestionStatus = useMarasStore((s) => s.updateAiSuggestionStatus)
   const applyAiSuggestions = useMarasStore((s) => s.applyAiSuggestions)
+  const applyFamilySuggestions = useMarasStore((s) => s.applyFamilySuggestions)
+  const applySingleFamilySuggestion = useMarasStore((s) => s.applySingleFamilySuggestion)
   const assignRelationshipStatus = useMarasStore((s) => s.assignRelationshipStatus)
   const removeRelationship = useMarasStore((s) => s.removeRelationship)
   const setPairIsOpen = useMarasStore((s) => s.setPairIsOpen)
@@ -53,6 +62,7 @@ export const LlmMatchmakingSubPage: React.FC = () => {
   const [targetSearch, setTargetSearch] = useState('')
 
   const isSkyrimNetEnabled = Boolean(settings.hasSkyrimNet)
+  const usesFamilyLlm = Boolean(settings.hasSkyrimNet && (matchmakingSettings.useLLM ?? true))
 
   const filteredTargetNpcs = allNpcs.filter(
     (n) =>
@@ -64,9 +74,10 @@ export const LlmMatchmakingSubPage: React.FC = () => {
 
   const targetProfile = npcProfiles.get(targetNpcId) || allNpcs.find((n) => n.formId === targetNpcId)
 
+  const isFamilyScan = matchmakingScanType === 'family'
   const isGlobalScan =
     matchmakingScanType === 'global' ||
-    (matchmakingScanType !== 'target' &&
+    (matchmakingScanType === 'target' &&
       aiSuggestions.length > 0 &&
       aiSuggestions.some((s) => s.actorAFormId && s.actorAFormId !== targetNpcId))
 
@@ -77,6 +88,14 @@ export const LlmMatchmakingSubPage: React.FC = () => {
   }
 
   const handleSelectAll = (selected: boolean) => {
+    if (isFamilyScan) {
+      familySuggestions.forEach((s) => {
+        if (s.selected !== selected) {
+          toggleFamilySuggestionSelected(s.id)
+        }
+      })
+      return
+    }
     aiSuggestions.forEach((s) => {
       if (s.selected !== selected) {
         toggleAiSuggestionSelected(s.formId)
@@ -275,6 +294,30 @@ export const LlmMatchmakingSubPage: React.FC = () => {
             <Globe className="w-[1em] h-[1em] text-accent" />
             <span>{t('matchmaking.llm.scanAnyNpcs')}</span>
           </button>
+
+          <AppTooltip
+            content={
+              usesFamilyLlm
+                ? t('matchmaking.llm.scanWorldFamiliesTooltipLlm')
+                : t('matchmaking.llm.scanWorldFamiliesTooltipDeterministic')
+            }
+          >
+            <button
+              type="button"
+              onClick={() => {
+                runFamilyLifecycleScan(false)
+                if (isNarrow) setNarrowPane('results')
+              }}
+              disabled={isGeneratingAi}
+              className={`w-full py-[0.5rem] px-[0.75rem] rounded-sm font-semibold text-xs flex items-center justify-center gap-[0.375rem] transition-colors cursor-pointer border ${isGeneratingAi
+                  ? 'bg-accent/50 text-accent-bright cursor-wait border-border-accent'
+                  : 'bg-panel-inset hover:bg-accent-faint text-foreground-primary border-border-subtle hover:border-border-accent'
+                }`}
+            >
+              <Baby className="w-[1em] h-[1em] text-accent" />
+              <span>{t('matchmaking.llm.scanWorldFamilies')}</span>
+            </button>
+          </AppTooltip>
         </div>
 
         {/* Quick hint for Settings */}
@@ -305,7 +348,21 @@ export const LlmMatchmakingSubPage: React.FC = () => {
                 {t('matchmaking.llm.recommendationsTitle')}
               </h2>
               <p className="text-[0.6875rem] text-foreground-muted truncate">
-                {isGlobalScan ? (
+                {isFamilyScan ? (
+                  <span>
+                    {t('matchmaking.llm.showingWorldScan', { scanType: '[[SCAN]]' })
+                      .split(/(\[\[SCAN\]\])/g)
+                      .map((part, idx) =>
+                        part === '[[SCAN]]' ? (
+                          <span key={idx} className="font-semibold text-foreground-primary">
+                            {t('matchmaking.llm.worldFamilyScan')}
+                          </span>
+                        ) : (
+                          <React.Fragment key={idx}>{part}</React.Fragment>
+                        ),
+                      )}
+                  </span>
+                ) : isGlobalScan ? (
                   <span>
                     {t('matchmaking.llm.showingWorldScan', { scanType: '[[SCAN]]' })
                       .split(/(\[\[SCAN\]\])/g)
@@ -338,21 +395,33 @@ export const LlmMatchmakingSubPage: React.FC = () => {
             </div>
           </div>
 
-          {aiSuggestions.length > 0 && (
+          {((isFamilyScan && familySuggestions.length > 0) || (!isFamilyScan && aiSuggestions.length > 0)) && (
             <div className="flex items-center gap-[0.5rem] flex-shrink-0">
               <button
                 type="button"
-                onClick={() => handleSelectAll(aiSuggestions.some((s) => !s.selected))}
+                onClick={() =>
+                  handleSelectAll(
+                    isFamilyScan
+                      ? familySuggestions.some((s) => !s.selected)
+                      : aiSuggestions.some((s) => !s.selected),
+                  )
+                }
                 className="px-[0.625rem] py-[0.25rem] bg-panel-inset hover:bg-interactive-hover border border-border-subtle rounded text-xs text-foreground-secondary cursor-pointer transition-colors whitespace-nowrap flex-shrink-0"
               >
-                {aiSuggestions.every((s) => s.selected)
+                {(isFamilyScan
+                  ? familySuggestions.every((s) => s.selected)
+                  : aiSuggestions.every((s) => s.selected))
                   ? t('matchmaking.llm.deselectAll')
                   : t('matchmaking.llm.selectAll')}
               </button>
               <button
                 type="button"
-                onClick={() => applyAiSuggestions(targetNpcId)}
-                disabled={!aiSuggestions.some((s) => s.selected)}
+                onClick={() => (isFamilyScan ? applyFamilySuggestions() : applyAiSuggestions(targetNpcId))}
+                disabled={
+                  isFamilyScan
+                    ? !familySuggestions.some((s) => s.selected)
+                    : !aiSuggestions.some((s) => s.selected)
+                }
                 className="px-[0.75rem] py-[0.25rem] bg-accent hover:bg-accent-bright disabled:opacity-50 text-panel font-semibold text-xs rounded transition-colors flex items-center gap-[0.25rem] cursor-pointer whitespace-nowrap flex-shrink-0"
               >
                 <Check className="w-[0.875em] h-[0.875em]" />
@@ -389,6 +458,28 @@ export const LlmMatchmakingSubPage: React.FC = () => {
               </button>
             </div>
           </div>
+        ) : isFamilyScan ? (
+          familySuggestions.length === 0 ? (
+            <div className="flex-1 flex flex-col items-center justify-center p-[2rem] text-center gap-[0.75rem] bg-panel-inset border border-border-subtle rounded-lg text-foreground-muted">
+              <Baby className="w-[2.5em] h-[2.5em] text-accent/50" />
+              <div>
+                <div className="text-sm font-semibold text-foreground-primary">
+                  {familyScanCompletedEmpty
+                    ? t('matchmaking.llm.familyScanEmptyTitle')
+                    : t('matchmaking.llm.emptyAnalysisTitle')}
+                </div>
+                <div className="text-xs max-w-[22rem] mt-[0.25rem]">
+                  {t('matchmaking.llm.familyScanEmptyDesc')}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <FamilyLifecycleResultsList
+              suggestions={familySuggestions}
+              onToggleSelected={toggleFamilySuggestionSelected}
+              onApplySingle={applySingleFamilySuggestion}
+            />
+          )
         ) : aiSuggestions.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center p-[2rem] text-center gap-[0.75rem] bg-panel-inset border border-border-subtle rounded-lg text-foreground-muted">
             <Sparkles className="w-[2.5em] h-[2.5em] text-accent/50" />
@@ -729,7 +820,9 @@ export const LlmMatchmakingSubPage: React.FC = () => {
             <HeartHandshake className="w-[0.95em] h-[0.95em]" />
             <span className="truncate">
               {t('matchmaking.llm.recommendationsTitle')}
-              {aiSuggestions.length > 0 ? ` (${aiSuggestions.length})` : ''}
+              {(isFamilyScan ? familySuggestions.length : aiSuggestions.length) > 0
+                ? ` (${isFamilyScan ? familySuggestions.length : aiSuggestions.length})`
+                : ''}
             </span>
           </button>
         </div>

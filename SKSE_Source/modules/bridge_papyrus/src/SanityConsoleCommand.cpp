@@ -6,19 +6,24 @@
 #include "RE/Skyrim.h"
 
 #include "maras/app/AppContext.h"
+#include "maras/app/FamilyLifecycleCoordinator.h"
 #include "maras/app/LineageUseCases.h"
 #include "maras/app/MigrationDiagnosticsCoordinator.h"
+#include "maras/app/RelationshipUseCases.h"
 #include "maras/engine/ChildSpawnService.h"
 #include "maras/engine/EngineLogging.h"
 #include "maras/engine/FormCache.h"
 #include "maras/engine/TaskDispatcher.h"
+#include "maras/foundation/DomainEnums.h"
 #include "maras/foundation/StrongIds.h"
 #include "maras/foundation/StringUtils.h"
 #include "maras/state/SessionEpoch.h"
 #include "maras/state/WorldStore.h"
 
+#include <algorithm>
 #include <array>
 #include <atomic>
+#include <cmath>
 #include <cstdint>
 #include <format>
 #include <functional>
@@ -108,7 +113,8 @@ namespace MARAS::PapyrusInterface {
             for (const auto& [cid, rec] : snap->lineage->AllChildren()) {
                 if (rec.name == "SanityAdultFF" || rec.name == "SanityOrphanFF" || rec.name == "SanityTrainee" ||
                     rec.name == "SanityBornFF" || rec.name == "SanityFollowFF" ||
-                    rec.name == "SanityUnpersistedFollowFF" || rec.name == "SanityThirdKidFF") {
+                    rec.name == "SanityUnpersistedFollowFF" || rec.name == "SanityThirdKidFF" ||
+                    rec.name == "SanityNativeChild" || rec.name == "SanityNativeInfant") {
                     toRemove.push_back(cid.raw());
                 }
             }
@@ -117,6 +123,75 @@ namespace MARAS::PapyrusInterface {
                 if (Foundation::IsDynamicRuntimeActorRawId(rawId)) {
                     (void)ChildSpawnService::GetSingleton().DisableAndDeleteActor(rawId);
                 }
+            }
+        }
+
+        void SeedScenario4NativeFamilyPreSave() {
+            constexpr RE::FormID kAmrenRefId = 0x0001A66Au;
+            constexpr RE::FormID kSaffirRefId = 0x0001A66Cu;
+
+            std::lock_guard<MARAS::PapyrusDomainMutex> lock(MARAS::GetPapyrusMutex());
+            App::GetSkyrimNetGateway().PushSuppressMemories();
+            struct MemoryPopGuard {
+                ~MemoryPopGuard() { App::GetSkyrimNetGateway().PopSuppressMemories(); }
+            } popOnExit;
+
+            for (const RE::FormID actorId : { kAmrenRefId, kSaffirRefId }) {
+                if (auto* actor = RE::TESForm::LookupByID<RE::Actor>(actorId)) {
+                    if (actor->IsDisabled()) {
+                        actor->Enable(false);
+                    }
+                    if (actor->IsDead()) {
+                        actor->Resurrect(false, true);
+                    }
+                }
+            }
+
+            const auto initSnap = State::WorldStore::GetSingleton().Snapshot();
+            const bool prevSimNoSn = (initSnap && initSnap->settings) ? initSnap->settings->simulateNoSkyrimNet : false;
+            State::WorldStore::GetSingleton().Modify([](State::WorldState& ws) {
+                ws.settings.Write().simulateNoSkyrimNet = true;
+            });
+
+            auto& rel = App::RelationshipUseCases::GetSingleton();
+            (void)rel.UnregisterNPC(kAmrenRefId);
+            (void)rel.UnregisterNPC(kSaffirRefId);
+            (void)rel.RegisterCandidate(kAmrenRefId);
+            (void)rel.RegisterCandidate(kSaffirRefId);
+            (void)rel.PromoteToMarried(kAmrenRefId, kSaffirRefId, /*sendEvent=*/false);
+
+            App::ManualChildCreationRequest req{};
+            req.parentA = kSaffirRefId;
+            req.parentB = kAmrenRefId;
+            req.gender = 0;
+            req.stage = Foundation::ChildStage::Infant;
+            req.customName = "SanityNativeInfant";
+            const auto created = App::FamilyLifecycleCoordinator::GetSingleton().CreateChildFromDashboard(req);
+
+            float calDay = 12.25f;
+            if (auto* cal = RE::Calendar::GetSingleton()) {
+                calDay = std::max(cal->GetDaysPassed(), 12.25f);
+            }
+            const float seedDay = std::round(calDay * 4.0f) / 4.0f;
+
+            State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) {
+                if (created.success && created.childId != 0) {
+                    if (auto* rec = ws.lineage.Write().FindChildMutable(State::ChildId{ created.childId })) {
+                        rec->conceptionTimestamp = std::max(0.25f, seedDay - 7.0f);
+                        rec->birthTimestamp = seedDay;
+                        rec->isNativeAutoAging = true;
+                    }
+                }
+                auto& cd = ws.cooldowns.Write();
+                cd.lastFamilyLifecycleDay = seedDay;
+                cd.npcLastConceptionDay[State::ActorId{ kSaffirRefId }] = seedDay;
+                ws.settings.Write().simulateNoSkyrimNet = prevSimNoSn;
+            });
+
+            if (!created.success || created.childId == 0) {
+                MARAS_LOG_ERROR(
+                    "[SanityConsoleCommand] SeedScenario4NativeFamilyPreSave failed to create SanityNativeInfant: {}",
+                    created.errorMessage);
             }
         }
 
@@ -459,6 +534,7 @@ namespace MARAS::PapyrusInterface {
                             if (!s8.ok) {
                                 PrintConsoleLine("MARAS Sanity ERROR: S8 children/persistence/IDE checks failed before RunAllPreSave (check MARAS.log).");
                             }
+                            SeedScenario4NativeFamilyPreSave();
                             (void)DispatchPapyrusSanityFunction(expectedEpoch, "RunAllPreSave", stepOwned);
                         });
                     if (sandboxQ->Start()) {
@@ -470,7 +546,7 @@ namespace MARAS::PapyrusInterface {
                 }
             }
 
-            if (fnName == "PrepEnvironment" || fnName == "RunAllPreSave") {
+            if (fnName == "PrepEnvironment" || fnName == "RunAllPreSave" || fnName == "RunScenario4PreSave") {
                 CleanupPreviousDynamicSanityChildren();
             }
             if (fnName == "RunAllPreSave") {
@@ -486,6 +562,9 @@ namespace MARAS::PapyrusInterface {
                 if (!s8.ok) {
                     PrintConsoleLine("MARAS Sanity ERROR: S8 children/persistence/IDE checks failed before RunAllPreSave (check MARAS.log).");
                 }
+            }
+            if (fnName == "RunScenario4PreSave" || fnName == "RunAllPreSave") {
+                SeedScenario4NativeFamilyPreSave();
             }
 
             if (DispatchPapyrusSanityFunction(expectedEpoch, fnName, step)) {

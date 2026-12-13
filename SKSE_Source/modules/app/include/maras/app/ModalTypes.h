@@ -229,4 +229,29 @@ namespace MARAS::App {
         std::string skipReason;
     };
 
+    struct FamilyLifecycleSuggestion {
+        std::string id;
+        std::string kind;  // "birth" or "training"
+        // Birth proposal fields
+        std::uint32_t motherFormID{ 0 };
+        std::string motherName;
+        std::uint32_t fatherFormID{ 0 };
+        std::string fatherName;
+        std::uint32_t presumedFatherFormID{ 0 };
+        bool isPlayerPartnerSideRelation{ false };
+        bool isPhysicalAffair{ false };
+        bool isOpenLover{ false };
+        std::string relationshipStatus;
+        // Training proposal fields
+        std::uint32_t childFormID{ 0 };
+        std::string childName;
+        std::string parentNames;
+        std::int32_t trainingClassIndex{ -1 };
+        std::string trainingClassId;
+        std::string trainingClassName;
+        std::string trainingLocationName;
+        // Shared
+        std::string reason;
+    };
+
 }  // namespace MARAS::App

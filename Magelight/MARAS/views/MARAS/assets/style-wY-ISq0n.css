@@ -1162,6 +1162,10 @@ video {
   margin-left: 0.125rem;
   margin-right: 0.125rem;
 }
+.mx-\[0\.75rem\] {
+  margin-left: 0.75rem;
+  margin-right: 0.75rem;
+}
 .mx-auto {
   margin-left: auto;
   margin-right: auto;
@@ -1534,6 +1538,12 @@ video {
 .max-h-\[36rem\] {
   max-height: 36rem;
 }
+.max-h-\[7\.5rem\] {
+  max-height: 7.5rem;
+}
+.max-h-\[75vh\] {
+  max-height: 75vh;
+}
 .max-h-\[82vh\] {
   max-height: 82vh;
 }
@@ -1845,6 +1855,9 @@ video {
 }
 .max-w-\[28rem\] {
   max-width: 28rem;
+}
+.max-w-\[30rem\] {
+  max-width: 30rem;
 }
 .max-w-\[32rem\] {
   max-width: 32rem;

@@ -5,7 +5,8 @@ import { SettingRow } from './SettingRow'
 import { ToggleSwitch } from '../shared/ToggleSwitch'
 import { SliderInput } from '../shared/SliderInput'
 import { SettingsSectionCard } from './SettingsSectionCard'
-import { Baby, GraduationCap } from 'lucide-react'
+import { SettingsFamilyScanBlock } from './SettingsFamilyScanBlock'
+import { Baby, GraduationCap, Sparkles } from 'lucide-react'
 
 export const ChildrenSettings: React.FC = () => {
   const { t, tp } = useTranslation()
@@ -13,9 +14,118 @@ export const ChildrenSettings: React.FC = () => {
   const updateSetting = useMarasStore((s) => s.updateSetting)
   const trainingDays = settings.childTrainingDurationDays ?? 14
   const trainingCost = settings.childTrainingCost ?? 2000
+  const familyEnabled = settings.enableAutonomousFamilyLifecycle ?? true
+  const familyIntervalDays = settings.familyLifecycleIntervalDays ?? 14
+  const maxChildrenPerCouple = settings.maxChildrenPerNpcCouple ?? 2
+  const nativePregDays = settings.nativePregnancyDays ?? 7
+  const nativeInfDays = settings.nativeInfancyDays ?? 7
+  const minTrainingAgeDays = settings.minChildDaysBeforeAutonomousTraining ?? 21
 
   return (
     <>
+      <SettingsSectionCard title={t('settings.children.autonomousFamilyTitle')} icon={Sparkles}>
+        <SettingRow
+          label={t('settings.children.enableAutonomousFamilyLabel')}
+          description={t('settings.children.enableAutonomousFamilyDesc')}
+        >
+          <ToggleSwitch
+            checked={familyEnabled}
+            onChange={(val) => updateSetting('enableAutonomousFamilyLifecycle', val)}
+          />
+        </SettingRow>
+
+        <SettingRow
+          label={t('settings.children.allowPlayerPartnerSideChildrenLabel')}
+          description={t('settings.children.allowPlayerPartnerSideChildrenDesc')}
+        >
+          <ToggleSwitch
+            checked={settings.autonomousFamilyAllowPlayerPartnerSideChildren ?? true}
+            onChange={(val) => updateSetting('autonomousFamilyAllowPlayerPartnerSideChildren', val)}
+          />
+        </SettingRow>
+
+        <SettingRow
+          label={t('settings.children.allowAutonomousTrainingLabel')}
+          description={t('settings.children.allowAutonomousTrainingDesc')}
+        >
+          <ToggleSwitch
+            checked={settings.autonomousFamilyAllowTraining ?? true}
+            onChange={(val) => updateSetting('autonomousFamilyAllowTraining', val)}
+          />
+        </SettingRow>
+
+        <SettingRow
+          label={t('settings.children.familyIntervalLabel')}
+          description={tp('settings.children.familyIntervalDesc', familyIntervalDays)}
+        >
+          <SliderInput
+            value={familyIntervalDays}
+            min={3}
+            max={90}
+            step={1}
+            unit={t('settings.children.unitDaysShort')}
+            onChange={(val) => updateSetting('familyLifecycleIntervalDays', Math.round(val))}
+          />
+        </SettingRow>
+
+        <SettingRow
+          label={t('settings.children.maxChildrenPerCoupleLabel')}
+          description={tp('settings.children.maxChildrenPerCoupleDesc', maxChildrenPerCouple)}
+        >
+          <SliderInput
+            value={maxChildrenPerCouple}
+            min={1}
+            max={6}
+            step={1}
+            onChange={(val) => updateSetting('maxChildrenPerNpcCouple', Math.round(val))}
+          />
+        </SettingRow>
+
+        <SettingRow
+          label={t('settings.children.nativePregnancyDaysLabel')}
+          description={tp('settings.children.nativePregnancyDaysDesc', nativePregDays)}
+        >
+          <SliderInput
+            value={nativePregDays}
+            min={1}
+            max={60}
+            step={1}
+            unit={t('settings.children.unitDaysShort')}
+            onChange={(val) => updateSetting('nativePregnancyDays', Math.round(val))}
+          />
+        </SettingRow>
+
+        <SettingRow
+          label={t('settings.children.nativeInfancyDaysLabel')}
+          description={tp('settings.children.nativeInfancyDaysDesc', nativeInfDays)}
+        >
+          <SliderInput
+            value={nativeInfDays}
+            min={1}
+            max={60}
+            step={1}
+            unit={t('settings.children.unitDaysShort')}
+            onChange={(val) => updateSetting('nativeInfancyDays', Math.round(val))}
+          />
+        </SettingRow>
+
+        <SettingRow
+          label={t('settings.children.minDaysBeforeAutonomousTrainingLabel')}
+          description={tp('settings.children.minDaysBeforeAutonomousTrainingDesc', minTrainingAgeDays)}
+        >
+          <SliderInput
+            value={minTrainingAgeDays}
+            min={1}
+            max={120}
+            step={1}
+            unit={t('settings.children.unitDaysShort')}
+            onChange={(val) => updateSetting('minChildDaysBeforeAutonomousTraining', Math.round(val))}
+          />
+        </SettingRow>
+
+        <SettingsFamilyScanBlock />
+      </SettingsSectionCard>
+
       <SettingsSectionCard title={t('settings.children.trainingTitle')} icon={GraduationCap}>
         <SettingRow
           label={t('settings.children.trainingDurationLabel')}

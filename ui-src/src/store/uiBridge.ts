@@ -59,6 +59,7 @@ declare global {
     receiveNPCSearchResults?: (data: { query: string; side: string; results: any[] } | string) => void
     receiveAllSkyrimNPCs?: (data: { npcs: any[] } | string) => void
     receiveMatchmakingResults?: (resultsOrPayload: any[] | { results: any[]; isGlobal?: boolean } | string, isGlobal?: boolean) => void
+    receiveFamilyLifecycleResults?: (payload: { results: any[]; usedLlm?: boolean } | string) => void
     receiveMatchmakingSettings?: (settings: any) => void
     receiveGeneratedMemories?: (data: { partnerFormId: string; memories: any[] } | string) => void
     onDataDumpCompleted?: (data: { success: boolean; fileName?: string; filePath?: string; absolutePath?: string; timestamp?: string; error?: string } | string) => void
@@ -571,6 +572,38 @@ export function initializeUIBridge() {
       synergyTags: item.synergyTags || ['#AIContext', '#SkyrimLore'],
     }))
     store.setAiSuggestions(formatted)
+  }
+
+  // 12b. Receive Autonomous World Family Lifecycle Results
+  window.receiveFamilyLifecycleResults = (rawPayload: { results: any[]; usedLlm?: boolean } | string) => {
+    const parsed = parsePayload<{ results?: any[]; usedLlm?: boolean }>(rawPayload)
+    const results = Array.isArray(parsed) ? parsed : (parsed?.results || [])
+    console.log('[UIBridge] receiveFamilyLifecycleResults:', results)
+    const store = useMarasStore.getState()
+    store.setMatchmakingScanType('family')
+    const formatted = (results || []).map((item, idx) => ({
+      id: item.id || `${item.kind || 'birth'}_${idx}`,
+      kind: item.kind === 'training' ? ('training' as const) : ('birth' as const),
+      selected: item.selected ?? true,
+      motherFormId: item.motherFormId,
+      motherName: item.motherName,
+      fatherFormId: item.fatherFormId,
+      fatherName: item.fatherName,
+      isPlayerPartnerSideRelation: Boolean(item.isPlayerPartnerSideRelation),
+      isPhysicalAffair: Boolean(item.isPhysicalAffair),
+      isOpenLover: Boolean(item.isOpenLover),
+      isMaskedSecret: Boolean(item.isMaskedSecret),
+      relationshipStatus: item.relationshipStatus,
+      childFormId: item.childFormId,
+      childName: item.childName,
+      parentNames: item.parentNames,
+      trainingClassIndex: item.trainingClassIndex,
+      trainingClassId: item.trainingClassId,
+      trainingClassName: item.trainingClassName,
+      trainingLocationName: item.trainingLocationName,
+      reason: item.reason || '',
+    }))
+    store.setFamilySuggestions(formatted)
   }
 
   // 13. Receive Matchmaking Settings

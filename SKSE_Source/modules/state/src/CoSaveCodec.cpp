@@ -657,6 +657,27 @@ namespace MARAS::State {
                 }
             }
 
+            // 6i. Optional Inline Extension Block 'NAG1' (omitted when no children carry MARAS-native auto-aging)
+            std::uint32_t nagCount = 0;
+            for (const ChildId cId : sortedChildren) {
+                if (lineage.FindChild(cId)->isNativeAutoAging) {
+                    ++nagCount;
+                }
+            }
+            if (nagCount > 0) {
+                if (!writer.WritePod(CoSaveConstants::kExtChildNativeAgingNAG1) ||
+                    !writer.WritePod(nagCount)) {
+                    return false;
+                }
+                for (const ChildId cId : sortedChildren) {
+                    if (lineage.FindChild(cId)->isNativeAutoAging) {
+                        if (!writer.WritePod(cId.raw())) {
+                            return false;
+                        }
+                    }
+                }
+            }
+
             return true;
         }
 
@@ -1136,6 +1157,28 @@ namespace MARAS::State {
                 }
                 for (const ActorId id : incomeIds) {
                     if (!writer.WritePod(id.raw()) || !writer.WritePod(cd.npcLastTimeSharedIncome.at(id))) {
+                        return false;
+                    }
+                }
+            }
+
+            if (cd.HasAnyFam1State()) {
+                if (!writer.WritePod(CoSaveConstants::kExtFamilyLifecycleFAM1) ||
+                    !writer.WritePod(cd.lastFamilyLifecycleDay)) {
+                    return false;
+                }
+                std::vector<ActorId> conceptionIds;
+                conceptionIds.reserve(cd.npcLastConceptionDay.size());
+                for (const auto& [id, day] : cd.npcLastConceptionDay) {
+                    (void)day;
+                    conceptionIds.push_back(id);
+                }
+                std::sort(conceptionIds.begin(), conceptionIds.end());
+                if (!writer.WritePod(static_cast<std::uint32_t>(conceptionIds.size()))) {
+                    return false;
+                }
+                for (const ActorId id : conceptionIds) {
+                    if (!writer.WritePod(id.raw()) || !writer.WritePod(cd.npcLastConceptionDay.at(id))) {
                         return false;
                     }
                 }
@@ -2445,6 +2488,31 @@ namespace MARAS::State {
                                                                 }
                                                             }
                                                         }
+                                                        if (nextExtMagic == CoSaveConstants::kExtChildNativeAgingNAG1) {
+                                                            std::uint32_t nagCount = 0;
+                                                            if (!chunk.ReadValue(nagCount) || nagCount > kMaxSerializedEntries) {
+                                                                return false;
+                                                            }
+                                                            for (std::uint32_t nIdx = 0; nIdx < nagCount; ++nIdx) {
+                                                                std::uint32_t oldChild = 0;
+                                                                if (!chunk.ReadValue(oldChild)) {
+                                                                    return false;
+                                                                }
+                                                                std::uint32_t newChild = 0;
+                                                                if (ResolveActorOrSpecialRaw(resolver, oldChild, newChild, false, false, true, true)) {
+                                                                    if (auto* c = stagedLineage.FindChildMutable(ChildId{ newChild })) {
+                                                                        c->isNativeAutoAging = true;
+                                                                    }
+                                                                }
+                                                            }
+
+                                                            nextExtMagic = 0;
+                                                            if (chunk.HasRemaining(sizeof(std::uint32_t))) {
+                                                                if (!chunk.ReadValue(nextExtMagic)) {
+                                                                    return false;
+                                                                }
+                                                            }
+                                                        }
                                                         if (nextExtMagic != 0) {
                                                             return false;
                                                         }
@@ -3228,11 +3296,11 @@ namespace MARAS::State {
             }
 
             if (chunk.HasRemaining(1u)) {
-                std::uint32_t relMagic = 0;
-                if (!chunk.ReadValue(relMagic)) {
+                std::uint32_t extMagic = 0;
+                if (!chunk.ReadValue(extMagic)) {
                     return false;
                 }
-                if (relMagic == CoSaveConstants::kExtRelationshipStateREL1) {
+                if (extMagic == CoSaveConstants::kExtRelationshipStateREL1) {
                     if (!chunk.ReadValue(staged.lastTimePaidDivorceFee) ||
                         !chunk.ReadValue(staged.playerKiller) ||
                         !chunk.ReadValue(staged.playerHadWedding) ||
@@ -3275,7 +3343,40 @@ namespace MARAS::State {
                             staged.npcLastTimeSharedIncome[ActorId{ resolvedId }] = day;
                         }
                     }
-                } else {
+
+                    extMagic = 0;
+                    if (chunk.HasRemaining(1u)) {
+                        if (!chunk.ReadValue(extMagic)) {
+                            return false;
+                        }
+                    }
+                }
+
+                if (extMagic == CoSaveConstants::kExtFamilyLifecycleFAM1) {
+                    if (!chunk.ReadValue(staged.lastFamilyLifecycleDay)) {
+                        return false;
+                    }
+                    std::uint32_t conceptionCount = 0;
+                    if (!chunk.ReadValue(conceptionCount) || conceptionCount > kMaxSerializedEntries) {
+                        return false;
+                    }
+                    for (std::uint32_t i = 0; i < conceptionCount; ++i) {
+                        std::uint32_t savedId = 0;
+                        float day = -1.0f;
+                        if (!chunk.ReadValue(savedId) || !chunk.ReadValue(day)) {
+                            return false;
+                        }
+                        std::uint32_t resolvedId = 0;
+                        if (!Foundation::IsSyntheticChildRawId(savedId) &&
+                            ResolveActorOrSpecialRaw(resolver, savedId, resolvedId, false, false, false, true) &&
+                            resolvedId != 0) {
+                            staged.npcLastConceptionDay[ActorId{ resolvedId }] = day;
+                        }
+                    }
+                    extMagic = 0;
+                }
+
+                if (extMagic != 0) {
                     return false;
                 }
             }
@@ -3797,6 +3898,17 @@ namespace MARAS::State {
                     }
                 }
                 if (subVersion < 5u && key == "introModalShown") {
+                    return;
+                }
+                if (subVersion < 6u &&
+                    (key == "enableAutonomousFamilyLifecycle" ||
+                     key == "autonomousFamilyAllowPlayerPartnerSideChildren" ||
+                     key == "autonomousFamilyAllowTraining" ||
+                     key == "familyLifecycleIntervalDays" ||
+                     key == "maxChildrenPerNpcCouple" ||
+                     key == "nativePregnancyDays" ||
+                     key == "nativeInfancyDays" ||
+                     key == "minChildDaysBeforeAutonomousTraining")) {
                     return;
                 }
 
@@ -4357,6 +4469,7 @@ namespace MARAS::State {
             collectDeadCooldownActors(state.cooldowns->npcLastMatchmakingChangeDay);
             collectDeadCooldownActors(state.cooldowns->npcBrokeupTime);
             collectDeadCooldownActors(state.cooldowns->npcLastTimeSharedIncome);
+            collectDeadCooldownActors(state.cooldowns->npcLastConceptionDay);
             for (const auto& [actor, marker] : state.cooldowns->movedSceneActors) {
                 if (isStaleCooldownActor(actor)) {
                     deadCooldownActors.insert(actor);

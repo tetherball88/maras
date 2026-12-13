@@ -190,6 +190,12 @@ namespace MARAS::State {
                 { "enablescenes_loctypefarm", MakeBoolEntry<&SettingsData::enableScenes_LocTypeFarm>() },
 
                 { "childtrainingrequirefaction", MakeBoolEntry<&SettingsData::childTrainingRequireFaction>() },
+                { "enableautonomousfamilylifecycle",
+                  MakeBoolEntry<&SettingsData::enableAutonomousFamilyLifecycle>() },
+                { "autonomousfamilyallowplayerpartnersidechildren",
+                  MakeBoolEntry<&SettingsData::autonomousFamilyAllowPlayerPartnerSideChildren>() },
+                { "autonomousfamilyallowtraining",
+                  MakeBoolEntry<&SettingsData::autonomousFamilyAllowTraining>() },
 
                 { "bglobalbancritter", MakeBoolEntry<&SettingsData::bGlobalBanCritter>() },
                 { "globalbancritter", MakeBoolEntry<&SettingsData::bGlobalBanCritter>() },
@@ -266,7 +272,17 @@ namespace MARAS::State {
 
                 { "childtrainingdurationdays",
                   MakeClampedIntEntry<&SettingsData::childTrainingDurationDays, 1, 120>() },
-                { "childtrainingcost", MakeClampedIntEntry<&SettingsData::childTrainingCost, 0, 10000>() }
+                { "childtrainingcost", MakeClampedIntEntry<&SettingsData::childTrainingCost, 0, 10000>() },
+                { "familylifecycleintervaldays",
+                  MakeClampedIntEntry<&SettingsData::familyLifecycleIntervalDays, 3, 90>() },
+                { "maxchildrenpernpccouple",
+                  MakeClampedIntEntry<&SettingsData::maxChildrenPerNpcCouple, 1, 6>() },
+                { "nativepregnancydays",
+                  MakeClampedIntEntry<&SettingsData::nativePregnancyDays, 1, 60>() },
+                { "nativeinfancydays",
+                  MakeClampedIntEntry<&SettingsData::nativeInfancyDays, 1, 60>() },
+                { "minchilddaysbeforeautonomoustraining",
+                  MakeClampedIntEntry<&SettingsData::minChildDaysBeforeAutonomousTraining, 1, 120>() }
             };
             return kMap;
         }

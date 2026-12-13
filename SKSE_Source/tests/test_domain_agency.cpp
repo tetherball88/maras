@@ -2,6 +2,7 @@
 
 #include "maras/domain/agency/BanterPlanner.h"
 #include "maras/domain/agency/EncounterTemplate.h"
+#include "maras/domain/agency/FamilyLifecycleRules.h"
 #include "maras/domain/agency/MatchmakingRules.h"
 #include "maras/domain/agency/MatchmakingValidationRules.h"
 #include "maras/domain/agency/NpcCandidateRules.h"
@@ -1683,6 +1684,182 @@ namespace MARAS::Tests {
         MARAS_CHECK_EQ(
             SelectBanterInterruptPromptKey(BanterSceneKind::Lover, false, false),
             std::string_view("maras_banter_interrupt_partner"));
+    }
+
+    MARAS_TEST(DomainAgency, FamilyLifecycleBirthCapsPlayerPartnerSideRulesAndTraining) {
+        struct SexMeta final : IActorMetadataProvider {
+            std::unordered_map<std::uint32_t, ActorSex> sexes;
+            ActorSex GetSex(ActorId a) const noexcept override {
+                auto it = sexes.find(a.raw());
+                return (it != sexes.end()) ? it->second : ActorSex::Unknown;
+            }
+        } meta;
+
+        const ActorId npcWife{ 0x00056001u };
+        const ActorId npcHusb{ 0x00056002u };
+        const ActorId playerSpouse{ 0x00056003u };
+        const ActorId physicalParamour{ 0x00056004u };
+        const ActorId talkingParamour{ 0x00056005u };
+        const ActorId openSpouse{ 0x00056006u };
+        const ActorId openLover{ 0x00056007u };
+        meta.sexes[ActorId::Player().raw()] = ActorSex::Male;
+        meta.sexes[npcWife.raw()] = ActorSex::Female;
+        meta.sexes[npcHusb.raw()] = ActorSex::Male;
+        meta.sexes[playerSpouse.raw()] = ActorSex::Female;
+        meta.sexes[physicalParamour.raw()] = ActorSex::Male;
+        meta.sexes[talkingParamour.raw()] = ActorSex::Male;
+        meta.sexes[openSpouse.raw()] = ActorSex::Female;
+        meta.sexes[openLover.raw()] = ActorSex::Male;
+
+        WorldState ws{};
+        ws.settings.Write().initialRelationshipScanDone = true;
+        ws.settings.Write().enableAutonomousFamilyLifecycle = true;
+        ws.settings.Write().autonomousFamilyAllowPlayerPartnerSideChildren = true;
+        ws.settings.Write().maxChildrenPerNpcCouple = 2;
+        ws.settings.Write().minChildDaysBeforeAutonomousTraining = 21;
+        ws.cooldowns.Write().lastFamilyLifecycleDay = 10.0f;
+
+        for (ActorId id : { npcWife, npcHusb, playerSpouse, physicalParamour, talkingParamour, openSpouse, openLover }) {
+            AddAdult(ws, id);
+        }
+
+        (void)ws.PromoteToMarried(npcWife, npcHusb, 1.0f, npcWife, meta);
+        (void)ws.PromoteToMarried(ActorId::Player(), playerSpouse, 1.0f, ActorId::Player(), meta);
+        (void)ws.PromoteToMarried(ActorId::Player(), openSpouse, 1.0f, ActorId::Player(), meta);
+        ws.relationships.Write().GetOrCreateEdge(ActorId::Player(), openSpouse).isOpen = true;
+        (void)ws.TransitionRelationship(openSpouse, openLover, RelationshipStatus::Lover, 2.0f, openSpouse, meta);
+        (void)ws.affairs.Write().RecordIncident(
+            playerSpouse, ActorId::Player(), physicalParamour, true, AffairType::Casual, AffairStatus::Ongoing, AffairStage::Physical, 2.0f);
+        (void)ws.affairs.Write().RecordIncident(
+            playerSpouse, ActorId::Player(), talkingParamour, true, AffairType::Casual, AffairStatus::Ongoing, AffairStage::Talking, 2.0f);
+
+        // 1. Gate respects interval and enable toggle
+        MARAS_CHECK_EQ(EvaluateScheduledFamilyLifecycleGate(ws.Snapshot(), 20.0f), ScheduledFamilyLifecycleGate::SkipCooldown);
+        MARAS_CHECK_EQ(EvaluateScheduledFamilyLifecycleGate(ws.Snapshot(), 25.0f), ScheduledFamilyLifecycleGate::Run);
+
+        // 2. Direct Player pairs excluded; open-lover & Physical affair allowed; Talking affair excluded
+        const auto cands = FilterEligibleBirthCouples(ws.Snapshot(), 30.0f, meta);
+        auto hasPair = [&](ActorId m, ActorId f) {
+            return std::any_of(cands.begin(), cands.end(), [&](const FamilyBirthCandidate& c) {
+                return c.motherId == m && c.fatherId == f;
+            });
+        };
+        MARAS_CHECK(hasPair(npcWife, npcHusb));
+        MARAS_CHECK(hasPair(playerSpouse, physicalParamour));
+        MARAS_CHECK(hasPair(openSpouse, openLover));
+        MARAS_CHECK(!hasPair(playerSpouse, talkingParamour));
+        MARAS_CHECK(!hasPair(playerSpouse, ActorId::Player()));
+
+        // Disabling autonomousFamilyAllowPlayerPartnerSideChildren excludes both side pairs,
+        // while an NPC married couple where one spouse is merely a non-exclusive Lover of Player stays eligible.
+        const ActorId loverNpcWife{ 0x0002A008u };
+        const ActorId loverNpcHusb{ 0x0002A009u };
+        meta.sexes[loverNpcWife.raw()] = ActorSex::Female;
+        meta.sexes[loverNpcHusb.raw()] = ActorSex::Male;
+        AddAdult(ws, loverNpcWife);
+        AddAdult(ws, loverNpcHusb);
+        (void)ws.PromoteToMarried(loverNpcWife, loverNpcHusb, 1.0f, loverNpcWife, meta);
+        (void)ws.TransitionRelationship(ActorId::Player(), loverNpcWife, RelationshipStatus::Lover, 2.0f, ActorId::Player(), meta);
+
+        ws.settings.Write().autonomousFamilyAllowPlayerPartnerSideChildren = false;
+        const auto noSideCands = FilterEligibleBirthCouples(ws.Snapshot(), 30.0f, meta);
+        MARAS_REQUIRE_EQ(noSideCands.size(), std::size_t{ 2 });
+        MARAS_CHECK(std::any_of(noSideCands.begin(), noSideCands.end(), [&](const auto& c) {
+            return c.motherId == loverNpcWife && c.fatherId == loverNpcHusb;
+        }));
+
+        // 3. maxChildrenPerNpcCouple counts existing shared living children
+        ChildRecord existing1{};
+        existing1.childId = ChildId{ 0xFF700101u };
+        existing1.name = "NpcKid1";
+        existing1.bioMother = npcWife;
+        existing1.bioFather = npcHusb;
+        existing1.guardians.Assign(npcWife, npcHusb);
+        existing1.stage = ChildStage::Child;
+        existing1.birthTimestamp = 5.0f;
+        ws.lineage.Write().UpsertChild(existing1);
+
+        ChildRecord existing2 = existing1;
+        existing2.childId = ChildId{ 0xFF700102u };
+        existing2.name = "NpcKid2";
+        ws.lineage.Write().UpsertChild(existing2);
+        const auto postCapCands = FilterEligibleBirthCouples(ws.Snapshot(), 30.0f, meta);
+        MARAS_CHECK(!std::any_of(postCapCands.begin(), postCapCands.end(), [&](const auto& c) {
+            return c.motherId == npcWife && c.fatherId == npcHusb;
+        }));
+
+        // 4. Training filter includes synthetic Stage 2 NPC kids >= 21d in Stage 2,
+        //    excludes vanilla town kids, player-lineage kids, recent Stage 2 promotions,
+        //    and deduplicates single-guardian parents without leaking secret bioFather.
+        ChildRecord vanillaKid = existing1;
+        vanillaKid.childId = ChildId{ 0x0001B141u };
+        vanillaKid.name = "Lucia";
+        ws.lineage.Write().UpsertChild(vanillaKid);
+
+        ChildRecord playerKid = existing1;
+        playerKid.childId = ChildId{ 0xFF700103u };
+        playerKid.name = "PlayerKid";
+        playerKid.guardians.Assign(ActorId::Player(), playerSpouse);
+        ws.lineage.Write().UpsertChild(playerKid);
+
+        ChildRecord playerBioKid = existing1;
+        playerBioKid.childId = ChildId{ 0xFF700104u };
+        playerBioKid.name = "PlayerBioKid";
+        playerBioKid.bioFather = ActorId::Player();
+        playerBioKid.guardians.Assign(npcWife, ActorId{});
+        ws.lineage.Write().UpsertChild(playerBioKid);
+
+        ChildRecord freshStage2Kid = existing1;
+        freshStage2Kid.childId = ChildId{ 0xFF700105u };
+        freshStage2Kid.name = "JustGrewKid";
+        freshStage2Kid.birthTimestamp = 5.0f;
+        freshStage2Kid.timestamp = 25;  // Entered Stage 2 on day 25 -> only 5d in Stage 2 at day 30
+        ws.lineage.Write().UpsertChild(freshStage2Kid);
+
+        ChildRecord soleMotherKid{};
+        soleMotherKid.childId = ChildId{ 0xFF700106u };
+        soleMotherKid.name = "SoleMotherKid";
+        soleMotherKid.bioMother = loverNpcWife;
+        soleMotherKid.bioFather = physicalParamour;
+        soleMotherKid.paternitySecret.isSecret = true;
+        soleMotherKid.paternitySecret.isSecretForBioFather = true;
+        soleMotherKid.guardians.Assign(ActorId{}, loverNpcWife);  // Sole guardian in slotB
+        soleMotherKid.stage = ChildStage::Child;
+        soleMotherKid.birthTimestamp = 2.0f;
+        soleMotherKid.timestamp = 8;
+        ws.lineage.Write().UpsertChild(soleMotherKid);
+
+        Domain::Lineage::TrainingCatalog catalog{};
+        Domain::Lineage::TrainingClassSpec warrior{};
+        warrior.index = 0;
+        warrior.id = "vanguard";
+        warrior.mappedSkillType = SkillType::Warrior;
+        Domain::Lineage::TrainingClassSpec pack{};
+        pack.index = 1;
+        pack.id = "pack_hunter";
+        pack.requiresBeastblood = true;
+        catalog.SetData({ warrior, pack }, {});
+
+        const auto trainCands = FilterEligibleTrainingChildren(ws.Snapshot(), 30.0f, catalog, meta);
+        MARAS_REQUIRE_EQ(trainCands.size(), std::size_t{ 3 });
+        MARAS_CHECK_EQ(trainCands[0].eligibleClassIndices.size(), std::size_t{ 1 });
+        MARAS_CHECK_EQ(trainCands[0].bestAffinityClassIndex, 0);
+        const auto soleIt = std::find_if(trainCands.begin(), trainCands.end(), [&](const auto& t) {
+            return t.childId == soleMotherKid.childId;
+        });
+        MARAS_REQUIRE(soleIt != trainCands.end());
+        MARAS_CHECK_EQ(soleIt->parentAId, loverNpcWife);
+        MARAS_CHECK(soleIt->parentBId.IsNull());
+
+        // 5. Deterministic non-SkyrimNet roll produces bounded proposals
+        DeterministicRng rng{ 7u };
+        const auto rollPlan = RollAutonomousFamilyEvents(cands, trainCands, rng);
+        if (rollPlan.birth.has_value()) {
+            MARAS_CHECK(!rollPlan.birth->motherId.IsNull());
+        }
+        if (rollPlan.training.has_value()) {
+            MARAS_CHECK_EQ(rollPlan.training->trainingClassIndex, 0);
+        }
     }
 
 }  // namespace MARAS::Tests

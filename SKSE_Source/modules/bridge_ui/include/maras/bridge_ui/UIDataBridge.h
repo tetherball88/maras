@@ -47,6 +47,9 @@ namespace MARAS::Bridge::Ui {
         void SendMatchmakingResults(
             const std::vector<MARAS::App::MatchmakingResult>& results,
             bool isGlobal = false);
+        void SendFamilyLifecycleResults(
+            const std::vector<MARAS::App::FamilyLifecycleSuggestion>& results,
+            bool usedLlm = false);
         void SendGeneratedMemories(RE::FormID partnerFormId, const nlohmann::json& memoriesArray);
         void SendMatchmakingSettings();
         void SendHouseholdBuffs();
@@ -90,6 +93,9 @@ namespace MARAS::Bridge::Ui {
         void SendMatchmakingResultsOnMainThread(
             const std::vector<MARAS::App::MatchmakingResult>& results,
             bool isGlobal);
+        void SendFamilyLifecycleResultsOnMainThread(
+            const std::vector<MARAS::App::FamilyLifecycleSuggestion>& results,
+            bool usedLlm);
         void SendGeneratedMemoriesOnMainThread(
             RE::FormID partnerFormId,
             const nlohmann::json& memoriesArray);
@@ -151,6 +157,7 @@ namespace MARAS::Bridge::Ui {
         void ProcessDismissChildCritter(const nlohmann::json& payload);
         void ProcessDismissChildPet(const nlohmann::json& payload);
         void ProcessAddChild(const nlohmann::json& payload);
+        void ProcessCreateChild(const nlohmann::json& payload);
         void ProcessRemoveChild(const nlohmann::json& payload);
         void ProcessUpdateChild(const nlohmann::json& payload);
         void ProcessSpawnChild(const nlohmann::json& payload);
@@ -164,6 +171,8 @@ namespace MARAS::Bridge::Ui {
         void ProcessSetNPCStayAtHome(const nlohmann::json& payload);
         void ProcessSkyrimNetMatchSuggest(const nlohmann::json& payload);
         void ProcessSkyrimNetGlobalMatchSuggest(const nlohmann::json& payload);
+        void ProcessRunFamilyLifecycleScan(const nlohmann::json& payload);
+        void ProcessApplyFamilyLifecycleSuggestion(const nlohmann::json& payload);
         void ProcessGenerateMatchMemories(const nlohmann::json& payload);
         std::string DumpStoredDataImpl(std::string_view tag, bool notifyUi);
         void ProcessDumpData(const nlohmann::json& payload);

@@ -49,6 +49,8 @@ namespace MARAS::App {
         virtual void SendCompatibilityData() = 0;
         virtual void SendMatchmakingResults(const std::vector<MatchmakingResult>& results,
                                             bool isGlobal = false) = 0;
+        virtual void SendFamilyLifecycleResults(const std::vector<FamilyLifecycleSuggestion>& results,
+                                                bool usedLlm = false) = 0;
         virtual void SendGeneratedMemories(std::uint32_t partnerFormId,
                                            const nlohmann::json& memoriesArray) = 0;
 

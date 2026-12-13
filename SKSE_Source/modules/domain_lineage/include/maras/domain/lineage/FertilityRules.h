@@ -15,6 +15,7 @@ namespace MARAS::Domain::Lineage {
 
     using Foundation::ActorId;
     using Foundation::ChildId;
+    using Foundation::ChildStage;
     using Foundation::FormRawId;
     using Foundation::PhenotypeTier;
 
@@ -29,6 +30,12 @@ namespace MARAS::Domain::Lineage {
         bool motherIsWerewolf{ false };
         bool bioFatherIsWerewolf{ false };
         float conceptionTimestamp{ 0.0f };
+        ChildStage initialStage{ ChildStage::Unborn };
+        std::string customName{};
+        std::uint8_t gender{ 2 };
+        std::uint8_t savedRaceIndex{ 255 };
+        bool isNativeAutoAging{ false };
+        std::optional<bool> secretFromPartnerOverride{};
     };
 
     struct UnbornChildRegistrationOutcome {
@@ -36,6 +43,7 @@ namespace MARAS::Domain::Lineage {
         ActorId presumedFather{};
         bool hasSecret{ false };
         bool hasPhenotypeMismatch{ false };
+        bool evaluateAtBirth{ false };
         std::vector<ActorId> dirtyActors{};
     };
 
@@ -96,7 +104,8 @@ namespace MARAS::Domain::Lineage {
     UnbornChildRegistrationOutcome ApplyRegisterUnbornChild(
         State::WorldState& ws,
         const UnbornChildRegistrationInput& input,
-        const State::IActorMetadataProvider& meta);
+        const State::IActorMetadataProvider& meta,
+        Foundation::IRng* rng = nullptr);
 
     PromoteUnbornOutcome ApplyPromoteUnbornToInfant(
         State::WorldState& ws,
@@ -107,7 +116,8 @@ namespace MARAS::Domain::Lineage {
         bool motherIsWerewolf,
         bool fatherIsWerewolf,
         const State::IActorMetadataProvider& meta,
-        Foundation::IRng& rng);
+        Foundation::IRng& rng,
+        ChildId targetChildId = {});
 
     std::vector<ChildId> ApplyRemoveUnbornChild(
         State::WorldState& ws,

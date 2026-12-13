@@ -7,6 +7,7 @@ import { AppTooltip } from '../shared/AppTooltip'
 import { TechnicalBadge } from '../shared/TechnicalBadge'
 import { useWindowLayout } from '../layout/WindowLayoutContext'
 import { HouseSelectionModal, HouseOccupantInfo } from './HouseSelectionModal'
+import { CreateChildModal } from '../npcDetail/CreateChildModal'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import {
   Baby,
@@ -39,6 +40,7 @@ export const AdoptionSubPage: React.FC = () => {
   const [searchChildQuery, setSearchChildQuery] = useState('')
   const [filterStatus, setFilterStatus] = useState<'all' | 'available' | 'adopted' | 'biological'>('all')
   const [searchParentQuery, setSearchParentQuery] = useState('')
+  const [createChildOpen, setCreateChildOpen] = useState(false)
 
   const [houseModalState, setHouseModalState] = useState<{
     isOpen: boolean
@@ -567,14 +569,26 @@ export const AdoptionSubPage: React.FC = () => {
   const childrenPane = (
     <div className="w-full h-full min-h-0 flex flex-col gap-[0.625rem] obs-plate p-[0.875rem] overflow-hidden">
         {/* Header */}
-        <div className="flex items-center gap-[0.5rem] pb-[0.5rem] border-b border-border-divider shrink-0">
-          <span className="medallion w-[2rem] h-[2rem] border-status-rose/40">
-            <Baby className="w-[1rem] h-[1rem] text-status-rose" />
-          </span>
-          <div className="min-w-0">
-            <h2 className="rpg-title text-xs text-accent-bright truncate">{t('matchmaking.adoption.childrenHeader')}</h2>
-            <p className="text-[0.6875rem] text-foreground-muted truncate">{t('matchmaking.adoption.childrenSubheader')}</p>
+        <div className="flex items-center justify-between gap-[0.5rem] pb-[0.5rem] border-b border-border-divider shrink-0">
+          <div className="flex items-center gap-[0.5rem] min-w-0">
+            <span className="medallion w-[2rem] h-[2rem] border-status-rose/40 shrink-0">
+              <Baby className="w-[1rem] h-[1rem] text-status-rose" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="rpg-title text-xs text-accent-bright truncate">{t('matchmaking.adoption.childrenHeader')}</h2>
+              <p className="text-[0.6875rem] text-foreground-muted truncate">{t('matchmaking.adoption.childrenSubheader')}</p>
+            </div>
           </div>
+          <AppTooltip content={t('matchmaking.adoption.makeChildTooltip')}>
+            <button
+              type="button"
+              onClick={() => setCreateChildOpen(true)}
+              className="px-[0.5625rem] py-[0.3125rem] rounded-sm border border-border-accent/60 bg-accent-soft text-accent-bright hover:bg-accent/25 text-[0.6875rem] font-semibold inline-flex items-center gap-[0.3125rem] shrink-0 cursor-pointer transition-colors"
+            >
+              <PlusCircle className="w-[0.95em] h-[0.95em]" />
+              <span>{t('matchmaking.adoption.makeChildBtn')}</span>
+            </button>
+          </AppTooltip>
         </div>
 
         {/* Search + Compact Wrapping Filter Pills */}
@@ -1072,6 +1086,7 @@ export const AdoptionSubPage: React.FC = () => {
           {narrowPane === 'children' ? childrenPane : parentsPane}
         </div>
         {houseModal}
+        <CreateChildModal isOpen={createChildOpen} onClose={() => setCreateChildOpen(false)} />
       </div>
     )
   }
@@ -1081,6 +1096,7 @@ export const AdoptionSubPage: React.FC = () => {
       {childrenPane}
       {parentsPane}
       {houseModal}
+      <CreateChildModal isOpen={createChildOpen} onClose={() => setCreateChildOpen(false)} />
     </div>
   )
 }

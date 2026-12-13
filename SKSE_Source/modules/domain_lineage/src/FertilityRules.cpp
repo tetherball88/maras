@@ -147,56 +147,93 @@ namespace MARAS::Domain::Lineage {
     UnbornChildRegistrationOutcome ApplyRegisterUnbornChild(
         State::WorldState& ws,
         const UnbornChildRegistrationInput& input,
-        const State::IActorMetadataProvider& meta) {
+        const State::IActorMetadataProvider& meta,
+        Foundation::IRng* rng) {
         UnbornChildRegistrationOutcome out{};
         if (input.bioMother.IsNull()) {
             return out;
         }
 
         const std::size_t existingCount = ws.lineage.Read().GetUnbornOfMother(input.bioMother).size();
-        const ActorId presumedPartner = ws.relationships.Read().GetPrimaryPartner(input.bioMother);
         const ActorId resolvedBioFather = !input.bioFather.IsNull()
                                               ? input.bioFather
                                               : ActorId::UnknownFather();
+        const auto& relRead = ws.relationships.Read();
+        const auto& deceasedRead = ws.deceased.Read();
+        const auto relWithBioFather = (!resolvedBioFather.IsNull() && !resolvedBioFather.IsUnknownFather())
+                                          ? relRead.GetStatus(input.bioMother, resolvedBioFather)
+                                          : Foundation::RelationshipStatus::Candidate;
+        const bool hasMainBondWithBioFather =
+            relWithBioFather == Foundation::RelationshipStatus::Married ||
+            relWithBioFather == Foundation::RelationshipStatus::Engaged ||
+            relWithBioFather == Foundation::RelationshipStatus::Dating;
+        const ActorId otherCommittedPartner =
+            relRead.FindOtherCommittedPartner(input.bioMother, resolvedBioFather, &deceasedRead);
 
         const auto synId = ws.lineage.Write().AllocateSyntheticChildId();
+        if (synId.IsNull()) {
+            return out;
+        }
         const ChildId childId{ synId.raw() };
         out.childId = childId;
-        out.presumedFather = presumedPartner;
+        out.presumedFather = hasMainBondWithBioFather ? resolvedBioFather : otherCommittedPartner;
 
         const std::string motherName = meta.GetActorName(input.bioMother);
         const std::string childName =
-            std::format("{}'s Unborn Child #{}", motherName.empty() ? "Mother" : motherName, existingCount + 1);
+            !input.customName.empty()
+                ? input.customName
+                : std::format("{}'s Unborn Child #{}", motherName.empty() ? "Mother" : motherName, existingCount + 1);
 
         EnsureAdultRegistered(ws, input.bioMother, meta);
-        EnsureAdultRegistered(ws, presumedPartner, meta);
+        EnsureAdultRegistered(ws, otherCommittedPartner, meta);
         EnsureAdultRegistered(ws, resolvedBioFather, meta);
+
+        const ChildStage stage =
+            (input.initialStage == ChildStage::Unborn ||
+             input.initialStage == ChildStage::Infant ||
+             input.initialStage == ChildStage::Child)
+                ? input.initialStage
+                : ChildStage::Unborn;
+        const float pregDays = static_cast<float>(std::clamp(ws.settings.Read().nativePregnancyDays, 1, 60));
 
         State::ChildRecord rec{};
         rec.childId = childId;
         rec.name = childName;
-        rec.stage = ChildStage::Unborn;
+        rec.timestamp = static_cast<std::int32_t>(input.conceptionTimestamp);
+        rec.stage = stage;
         rec.isAdopted = false;
         rec.isBiologicalChild = true;
         rec.bioMother = input.bioMother;
         rec.bioFather = resolvedBioFather;
-        rec.conceptionTimestamp = input.conceptionTimestamp;
-        rec.gender = 2;
+        rec.conceptionTimestamp = (stage == ChildStage::Unborn)
+                                      ? input.conceptionTimestamp
+                                      : std::max(0.0f, input.conceptionTimestamp - pregDays);
+        rec.birthTimestamp = (stage == ChildStage::Unborn) ? 0.0f : input.conceptionTimestamp;
+        rec.gender = input.gender;
+        rec.savedRaceIndex = input.savedRaceIndex;
+        rec.isNativeAutoAging = input.isNativeAutoAging &&
+                                (stage == ChildStage::Unborn || stage == ChildStage::Infant);
 
-        const ActorId guardianB =
-            (!presumedPartner.IsNull() && ws.IsMarried(input.bioMother, presumedPartner))
-                ? presumedPartner
-                : ActorId{};
+        ActorId guardianB{};
+        if (!resolvedBioFather.IsNull() && !resolvedBioFather.IsUnknownFather() &&
+            ws.IsMarried(input.bioMother, resolvedBioFather)) {
+            guardianB = resolvedBioFather;
+        } else if (!otherCommittedPartner.IsNull() && ws.IsMarried(input.bioMother, otherCommittedPartner)) {
+            guardianB = otherCommittedPartner;
+        }
         rec.guardians.Assign(input.bioMother, guardianB);
 
-        if (!presumedPartner.IsNull() &&
+        const bool shouldMarkSecret =
+            !otherCommittedPartner.IsNull() &&
             !resolvedBioFather.IsNull() &&
-            presumedPartner != resolvedBioFather) {
-            rec.presumedFather = presumedPartner;
+            otherCommittedPartner != resolvedBioFather &&
+            input.secretFromPartnerOverride.value_or(true);
+        if (shouldMarkSecret) {
+            rec.presumedFather = otherCommittedPartner;
             rec.paternitySecret.isSecret = true;
             rec.paternitySecret.isSecretForPartner = true;
             rec.paternitySecret.isSecretForBioFather = !resolvedBioFather.IsUnknownFather();
-            rec.paternitySecret.isPregnancySecretForPartner = true;
+            rec.paternitySecret.isPregnancySecretForPartner = (stage == ChildStage::Unborn);
             rec.paternitySecret.lastCheckTimestamp = input.conceptionTimestamp;
             if (!resolvedBioFather.IsUnknownFather()) {
                 rec.paternitySecret.bioFatherName =
@@ -214,10 +251,24 @@ namespace MARAS::Domain::Lineage {
         }
 
         EvaluateChildBeastbloodInheritance(rec, input.motherIsWerewolf, input.bioFatherIsWerewolf);
+        const ActorId storedPresumed = rec.presumedFather;
         ws.lineage.Write().UpsertChild(std::move(rec));
 
         MarkUnique(out.dirtyActors, input.bioMother);
         MarkUnique(out.dirtyActors, guardianB);
+
+        if (stage != ChildStage::Unborn && rng != nullptr) {
+            const auto birthMut = ws.ApplyBirthCustodyRules(
+                childId, input.bioMother, storedPresumed, resolvedBioFather, meta, *rng);
+            for (const ActorId d : birthMut.dirtyActors) {
+                MarkUnique(out.dirtyActors, d);
+            }
+            if (out.hasSecret && out.hasPhenotypeMismatch) {
+                const float birthChance =
+                    static_cast<float>(ws.settings.Read().paternityPhenotypeBirthChance);
+                out.evaluateAtBirth = rng->RollPercent(birthChance);
+            }
+        }
         return out;
     }
 
@@ -230,7 +281,8 @@ namespace MARAS::Domain::Lineage {
         bool motherIsWerewolf,
         bool fatherIsWerewolf,
         const State::IActorMetadataProvider& meta,
-        Foundation::IRng& rng) {
+        Foundation::IRng& rng,
+        ChildId targetChildId) {
         PromoteUnbornOutcome out{};
         if (motherId.IsNull()) {
             return out;
@@ -242,7 +294,18 @@ namespace MARAS::Domain::Lineage {
         }
 
         ChildId chosenId{};
-        if (!bioFatherId.IsNull()) {
+        if (!targetChildId.IsNull()) {
+            for (ChildId candidate : unbornIds) {
+                if (candidate == targetChildId) {
+                    chosenId = candidate;
+                    break;
+                }
+            }
+            if (chosenId.IsNull()) {
+                return out;
+            }
+        }
+        if (chosenId.IsNull() && !bioFatherId.IsNull()) {
             for (ChildId candidate : unbornIds) {
                 const auto* rec = ws.lineage.Read().FindChild(candidate);
                 if (rec && rec->bioFather == bioFatherId) {
@@ -267,11 +330,12 @@ namespace MARAS::Domain::Lineage {
             rec->bioFather = bioFatherId;
             fatherUpdatedAtBirth = true;
 
-            const ActorId partnerId = ws.relationships.Read().GetPrimaryPartner(motherId);
-            if (!partnerId.IsNull() && partnerId == bioFatherId) {
+            const ActorId partnerId = ws.relationships.Read().FindOtherCommittedPartner(
+                motherId, bioFatherId, &ws.deceased.Read());
+            if (partnerId.IsNull()) {
                 rec->presumedFather = ActorId{};
                 rec->paternitySecret = State::PaternitySecretState{};
-            } else if (!partnerId.IsNull() && partnerId != bioFatherId) {
+            } else {
                 rec->presumedFather = partnerId;
                 rec->paternitySecret.isSecret = true;
                 rec->paternitySecret.isSecretForPartner = !rec->paternitySecret.discoveredByPartner;
@@ -288,21 +352,26 @@ namespace MARAS::Domain::Lineage {
         rec->stage = ChildStage::Infant;
         rec->birthTimestamp = birthTime;
         rec->timestamp = static_cast<std::int32_t>(birthTime);
-        rec->name = name.empty() ? "Newborn" : std::string(name);
+        if (!name.empty()) {
+            rec->name = std::string(name);
+        } else if (rec->name.empty()) {
+            rec->name = "Newborn";
+        }
+        if (rec->gender > 1u && rec->isNativeAutoAging) {
+            rec->gender = static_cast<std::uint8_t>(rng.NextInt(0, 1));
+        }
         rec->paternitySecret.isPregnancySecretForPartner = false;
 
         if (!rec->paternitySecret.isSecret && !rec->paternitySecret.discovered) {
             rec->presumedFather = ActorId{};
-        } else if (rec->presumedFather.IsNull() ||
-                   rec->presumedFather == motherId ||
-                   (!rec->bioFather.IsNull() && rec->presumedFather == rec->bioFather)) {
-            const ActorId partnerId = ws.relationships.Read().GetPrimaryPartner(motherId);
-            if (!partnerId.IsNull() &&
-                partnerId != motherId &&
-                (rec->bioFather.IsNull() || partnerId != rec->bioFather)) {
-                rec->presumedFather = partnerId;
-            } else {
-                rec->presumedFather = ActorId{};
+        } else {
+            const ActorId activeOtherPartner = ws.relationships.Read().FindOtherCommittedPartner(
+                motherId, rec->bioFather, &ws.deceased.Read());
+            if (rec->presumedFather.IsNull() ||
+                rec->presumedFather == motherId ||
+                (!rec->bioFather.IsNull() && rec->presumedFather == rec->bioFather) ||
+                activeOtherPartner != rec->presumedFather) {
+                rec->presumedFather = activeOtherPartner;
             }
         }
 

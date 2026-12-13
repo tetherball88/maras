@@ -5,6 +5,7 @@
 #include "maras/app/AgencyWorkflowCoordinator.h"
 #include "maras/app/AppContext.h"
 #include "maras/app/AppLifecycleCoordinator.h"
+#include "maras/app/FamilyLifecycleCoordinator.h"
 #include "maras/app/LineageUseCases.h"
 #include "maras/app/RelationshipUseCases.h"
 #include "maras/engine/EngineEventHooks.h"
@@ -15,7 +16,9 @@
 #include "maras/state/WorldStore.h"
 
 #include <algorithm>
+#include <memory>
 #include <mutex>
+#include <unordered_map>
 
 namespace MARAS::PapyrusInterface {
 
@@ -27,8 +30,8 @@ namespace MARAS::PapyrusInterface {
         constexpr RE::FormID kAmrenRefId = 0x0001A66Au;     // AmrenREF (father of Braith, married to Saffir)
         constexpr RE::FormID kSaffirRefId = 0x0001A66Cu;    // SaffirREF (mother of Braith, married to Amren)
         constexpr RE::FormID kBraithRefId = 0x0001A66Bu;    // BraithREF
-        constexpr RE::FormID kMikaelRefId = 0x0001A671u;    // Mikael (Engaged -> Married auto-marriage check)
-        constexpr RE::FormID kYsoldaRefId = 0x0001A69Au;    // Ysolda (Engaged -> Married auto-marriage check)
+        constexpr RE::FormID kMikaelRefId = 0x0001A671u;    // Mikael (Engaged -> Married + native child check)
+        constexpr RE::FormID kYsoldaRefId = 0x0001A69Au;    // Ysolda (Engaged -> Married + native child check)
 
         class ScopedMemoryMute {
         public:
@@ -42,18 +45,33 @@ namespace MARAS::PapyrusInterface {
         struct SavedS6Settings {
             bool matchmakingEnabled{ true };
             int matchmakingIntervalDays{ 3 };
+            bool enableAutonomousFamilyLifecycle{ true };
+            bool autonomousFamilyAllowPlayerPartnerSideChildren{ false };
+            bool autonomousFamilyAllowTraining{ true };
+            int familyLifecycleIntervalDays{ 14 };
+            int maxChildrenPerNpcCouple{ 2 };
+            int nativePregnancyDays{ 7 };
+            int nativeInfancyDays{ 14 };
+            int minChildDaysBeforeAutonomousTraining{ 14 };
             bool simulateNoSkyrimNet{ false };
             bool initialRelationshipScanDone{ false };
             bool revealSecretsInUI{ false };
             float lastMatchmakingDay{ -1.0f };
+            float lastFamilyLifecycleDay{ -1.0f };
+            std::unordered_map<State::ActorId, float> npcLastConceptionDay{};
+            std::shared_ptr<const State::PersonalHistoryTable> personalHistory{};
         };
 
         class ScopedS6Restore {
         public:
-            explicit ScopedS6Restore(SavedS6Settings saved) noexcept : saved_(saved) {}
+            explicit ScopedS6Restore(SavedS6Settings saved) noexcept : saved_(std::move(saved)) {}
 
             ~ScopedS6Restore() {
                 App::AppLifecycleCoordinator::GetSingleton().ResetPendingDailyAgency();
+                App::FamilyLifecycleCoordinator::GetSingleton().Revert();
+                if (createdChildId_ != 0) {
+                    (void)App::LineageUseCases::GetSingleton().RemoveChild(createdChildId_);
+                }
                 auto& rel = App::RelationshipUseCases::GetSingleton();
                 (void)rel.UnregisterNPC(kMikaelRefId);
                 (void)rel.UnregisterNPC(kYsoldaRefId);
@@ -62,18 +80,37 @@ namespace MARAS::PapyrusInterface {
                     auto& settings = ws.settings.Write();
                     settings.matchmakingEnabled = saved_.matchmakingEnabled;
                     settings.matchmakingIntervalDays = saved_.matchmakingIntervalDays;
+                    settings.enableAutonomousFamilyLifecycle = saved_.enableAutonomousFamilyLifecycle;
+                    settings.autonomousFamilyAllowPlayerPartnerSideChildren =
+                        saved_.autonomousFamilyAllowPlayerPartnerSideChildren;
+                    settings.autonomousFamilyAllowTraining = saved_.autonomousFamilyAllowTraining;
+                    settings.familyLifecycleIntervalDays = saved_.familyLifecycleIntervalDays;
+                    settings.maxChildrenPerNpcCouple = saved_.maxChildrenPerNpcCouple;
+                    settings.nativePregnancyDays = saved_.nativePregnancyDays;
+                    settings.nativeInfancyDays = saved_.nativeInfancyDays;
+                    settings.minChildDaysBeforeAutonomousTraining = saved_.minChildDaysBeforeAutonomousTraining;
                     settings.simulateNoSkyrimNet = saved_.simulateNoSkyrimNet;
                     settings.initialRelationshipScanDone = saved_.initialRelationshipScanDone;
                     settings.revealSecretsInUI = saved_.revealSecretsInUI;
-                    ws.cooldowns.Write().lastMatchmakingDay = saved_.lastMatchmakingDay;
+
+                    auto& cd = ws.cooldowns.Write();
+                    cd.lastMatchmakingDay = saved_.lastMatchmakingDay;
+                    cd.lastFamilyLifecycleDay = saved_.lastFamilyLifecycleDay;
+                    cd.npcLastConceptionDay = saved_.npcLastConceptionDay;
+                    if (saved_.personalHistory) {
+                        ws.personalHistory.Write() = *saved_.personalHistory;
+                    }
                 });
             }
+
+            void SetCreatedChildId(RE::FormID id) noexcept { createdChildId_ = id; }
 
             ScopedS6Restore(const ScopedS6Restore&) = delete;
             ScopedS6Restore& operator=(const ScopedS6Restore&) = delete;
 
         private:
             SavedS6Settings saved_;
+            RE::FormID createdChildId_{ 0 };
         };
 
         [[nodiscard]] float GetSimDayForAutoMarriage() noexcept {
@@ -101,18 +138,33 @@ namespace MARAS::PapyrusInterface {
         if (initSnap && initSnap->settings) {
             saved.matchmakingEnabled = initSnap->settings->matchmakingEnabled;
             saved.matchmakingIntervalDays = initSnap->settings->matchmakingIntervalDays;
+            saved.enableAutonomousFamilyLifecycle = initSnap->settings->enableAutonomousFamilyLifecycle;
+            saved.autonomousFamilyAllowPlayerPartnerSideChildren =
+                initSnap->settings->autonomousFamilyAllowPlayerPartnerSideChildren;
+            saved.autonomousFamilyAllowTraining = initSnap->settings->autonomousFamilyAllowTraining;
+            saved.familyLifecycleIntervalDays = initSnap->settings->familyLifecycleIntervalDays;
+            saved.maxChildrenPerNpcCouple = initSnap->settings->maxChildrenPerNpcCouple;
+            saved.nativePregnancyDays = initSnap->settings->nativePregnancyDays;
+            saved.nativeInfancyDays = initSnap->settings->nativeInfancyDays;
+            saved.minChildDaysBeforeAutonomousTraining = initSnap->settings->minChildDaysBeforeAutonomousTraining;
             saved.simulateNoSkyrimNet = initSnap->settings->simulateNoSkyrimNet;
             saved.initialRelationshipScanDone = initSnap->settings->initialRelationshipScanDone;
             saved.revealSecretsInUI = initSnap->settings->revealSecretsInUI;
         }
         if (initSnap && initSnap->cooldowns) {
             saved.lastMatchmakingDay = initSnap->cooldowns->lastMatchmakingDay;
+            saved.lastFamilyLifecycleDay = initSnap->cooldowns->lastFamilyLifecycleDay;
+            saved.npcLastConceptionDay = initSnap->cooldowns->npcLastConceptionDay;
         }
-        ScopedS6Restore restoreOnExit(saved);
+        if (initSnap && initSnap->personalHistory) {
+            saved.personalHistory = initSnap->personalHistory;
+        }
+        ScopedS6Restore restoreOnExit(std::move(saved));
 
         auto& rel = App::RelationshipUseCases::GetSingleton();
         auto& lineage = App::LineageUseCases::GetSingleton();
         auto& agency = App::AgencyWorkflowCoordinator::GetSingleton();
+        auto& family = App::FamilyLifecycleCoordinator::GetSingleton();
         auto& ui = App::GetUiBridgeGateway();
         const float simDay = GetSimDayForAutoMarriage();
 
@@ -150,41 +202,87 @@ namespace MARAS::PapyrusInterface {
                 edge.statusHistory.push_back(entry);
             }
 
-            // Configure pre-scan startup state for Matchmaking Startup Gate check #1
+            // Configure pre-scan startup state for Matchmaking & Family Lifecycle Startup Gate checks
             auto& settings = ws.settings.Write();
             settings.matchmakingEnabled = true;
             settings.matchmakingIntervalDays = 3;
+            settings.enableAutonomousFamilyLifecycle = true;
+            settings.familyLifecycleIntervalDays = 14;
+            settings.nativePregnancyDays = 2;
+            settings.nativeInfancyDays = 2;
             settings.simulateNoSkyrimNet = true;
             settings.revealSecretsInUI = false;
             settings.initialRelationshipScanDone = false;
-            ws.cooldowns.Write().lastMatchmakingDay = -1.0f;
+
+            auto& cd = ws.cooldowns.Write();
+            cd.lastMatchmakingDay = -1.0f;
+            cd.lastFamilyLifecycleDay = -1.0f;
+            cd.npcLastConceptionDay.clear();
         });
 
-        // 2. Exercise Matchmaking Startup Gate #1 (must NOT fire while initialRelationshipScanDone == false)
+        // 2. Exercise Matchmaking & Family Lifecycle Startup Gates (neither may fire while initialRelationshipScanDone == false)
         agency.TryScheduledMatchmaking(simDay);
+        family.TryScheduledFamilyLifecycle(simDay);
         result.gateDumpPath = ui.DumpStoredData("s6_matchmaking_gate");
 
         // 3. Exercise real Vanilla Parent-Child Scan Import (suppressing audit modal for modded load orders)
         rel.ScanExistingRelationships(/*isNewGame=*/true, /*suppressAuditModal=*/true);
 
-        // Seed post-scan matchmaking baseline 1 day before simDay (interval == 3 -> 1.0 < 3.0 must stay gated)
-        // so any regression that fires matchmaking on simDay visibly jumps lastMatchmakingDay from simDay-1 to simDay.
-        const float seededMatchmakingDay = simDay - 1.0f;
-        State::WorldStore::GetSingleton().Modify([seededMatchmakingDay](State::WorldState& ws) {
+        // Seed post-scan schedule baselines 1 day before simDay (1.0 < 3.0 & 1.0 < 14.0 -> both must stay gated)
+        const float seededScheduleDay = simDay - 1.0f;
+        State::WorldStore::GetSingleton().Modify([seededScheduleDay](State::WorldState& ws) {
             ws.settings.Write().initialRelationshipScanDone = true;
-            ws.cooldowns.Write().lastMatchmakingDay = seededMatchmakingDay;
+            auto& cd = ws.cooldowns.Write();
+            cd.lastMatchmakingDay = seededScheduleDay;
+            cd.lastFamilyLifecycleDay = seededScheduleDay;
         });
 
-        // 4. Exercise real EngineEventHooks::OnPollingDayChanged + staggered OnPollingFastTick:
-        //    - Must auto-marry backdated Engaged pair (Mikael <-> Ysolda) via ProcessPollingAutoMarriageTick
-        //    - Must NOT fire scheduled matchmaking while elapsed < matchmakingIntervalDays (lastMatchmakingDay stays simDay - 1)
-        if (auto* hooks = Engine::GetEngineEventHooks()) {
+        // 4. Exercise real EngineEventHooks::OnPollingDayChanged + all 3 staggered OnPollingFastTick agency steps:
+        //    - Auto-marries backdated Engaged pair (Mikael <-> Ysolda) via ProcessPollingAutoMarriageTick
+        //    - Keeps both scheduled matchmaking (step 1) & scheduled family lifecycle (step 3) gated within interval
+        auto* hooks = Engine::GetEngineEventHooks();
+        if (hooks) {
             hooks->OnPollingDayChanged(simDay);
+            hooks->OnPollingFastTick(0.0f);
+            hooks->OnPollingFastTick(0.0f);
             hooks->OnPollingFastTick(0.0f);
         } else {
             MARAS_LOG_ERROR("[SanityScenario6] Engine::GetEngineEventHooks() is null");
         }
         App::AppLifecycleCoordinator::GetSingleton().ResetPendingDailyAgency();
+
+        // 5. Exercise Dashboard Child Creation (CreateChildFromDashboard) + Native Auto-Aging (Unborn -> Infant -> Child)
+        //    + non-SkyrimNet deterministic manual family lifecycle scan
+        App::ManualChildCreationRequest childReq{};
+        childReq.parentA = kYsoldaRefId;
+        childReq.parentB = kMikaelRefId;
+        childReq.gender = 1;
+        childReq.stage = Foundation::ChildStage::Unborn;
+        childReq.customName = "SanityNativeChild";
+        const auto created = family.CreateChildFromDashboard(childReq);
+        if (created.success && created.childId != 0) {
+            restoreOnExit.SetCreatedChildId(created.childId);
+            State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) {
+                if (auto* rec = ws.lineage.Write().FindChildMutable(State::ChildId{ created.childId })) {
+                    rec->conceptionTimestamp = simDay;
+                }
+                ws.cooldowns.Write().npcLastConceptionDay[State::ActorId{ kYsoldaRefId }] = simDay;
+            });
+
+            if (hooks) {
+                // +2.5 days (>= nativePregnancyDays=2): Unborn -> Infant
+                hooks->OnPollingDayChanged(simDay + 2.5f);
+                App::AppLifecycleCoordinator::GetSingleton().ResetPendingDailyAgency();
+                // +5.0 days (>= birthTimestamp + nativeInfancyDays=2): Infant -> Child (isNativeAutoAging -> false)
+                hooks->OnPollingDayChanged(simDay + 5.0f);
+                App::AppLifecycleCoordinator::GetSingleton().ResetPendingDailyAgency();
+            }
+        } else {
+            MARAS_LOG_ERROR("[SanityScenario6] CreateChildFromDashboard failed for SanityNativeChild: {}",
+                            created.errorMessage);
+        }
+
+        (void)family.RunManualFamilyLifecycleScan(/*autoApply=*/false);
 
         result.lifecycleDumpPath = ui.DumpStoredData("s6_lifecycle");
         result.ok = (!result.gateDumpPath.empty() && !result.lifecycleDumpPath.empty());

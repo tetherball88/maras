@@ -309,6 +309,53 @@ namespace MARAS::State {
         return bestPartner;
     }
 
+    ActorId RelationshipEdgeTable::FindOtherCommittedPartner(
+        ActorId actor,
+        ActorId coParent,
+        const DeceasedTable* deceased) const noexcept {
+        if (actor.IsNull()) {
+            return ActorId{};
+        }
+        auto priorityOf = [](RelationshipStatus st) noexcept -> int {
+            switch (st) {
+                case RelationshipStatus::Married:
+                    return 0;
+                case RelationshipStatus::Engaged:
+                    return 1;
+                case RelationshipStatus::Dating:
+                    return 2;
+                default:
+                    return 99;
+            }
+        };
+        // If actor already shares a committed main relationship (Married/Engaged/Dating)
+        // with coParent (including polygamous co-spouses), there is no deceived other main partner.
+        if (!coParent.IsNull() && !coParent.IsUnknownFather() && priorityOf(GetStatus(actor, coParent)) < 99) {
+            return ActorId{};
+        }
+
+        ActorId bestPartner{};
+        int bestPriority = 99;
+        for (const CanonicalPairKey& key : GetAdjacentPairs(actor)) {
+            const auto* edge = FindEdge(key);
+            if (!edge) {
+                continue;
+            }
+            const ActorId other = key.Other(actor);
+            if (other.IsNull() || other == coParent || (deceased && deceased->IsDeceased(other))) {
+                continue;
+            }
+            const int prio = priorityOf(edge->status);
+            if (prio < bestPriority) {
+                bestPriority = prio;
+                bestPartner = other;
+            } else if (prio == bestPriority && prio < 99 && other < bestPartner) {
+                bestPartner = other;
+            }
+        }
+        return bestPartner;
+    }
+
     void RelationshipEdgeTable::SetPendingIntent(ActorId partner, PendingPartnerIntentRecord intent) {
         if (partner.IsNull()) {
             return;
@@ -1732,6 +1779,7 @@ namespace MARAS::State {
         npcLastMatchmakingChangeDay.erase(actor);
         npcBrokeupTime.erase(actor);
         npcLastTimeSharedIncome.erase(actor);
+        npcLastConceptionDay.erase(actor);
         movedSceneActors.erase(actor);
         EraseValue(skyrimNetMutedActors, actor);
         for (auto it = banterCoupleCooldowns.begin(); it != banterCoupleCooldowns.end();) {

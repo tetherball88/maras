@@ -36,6 +36,7 @@ namespace MARAS::App {
             void SendPropertiesData() override {}
             void SendCompatibilityData() override {}
             void SendMatchmakingResults(const std::vector<MatchmakingResult>&, bool) override {}
+            void SendFamilyLifecycleResults(const std::vector<FamilyLifecycleSuggestion>&, bool) override {}
             void SendGeneratedMemories(std::uint32_t, const nlohmann::json&) override {}
             void OnAffectionChanged(std::uint32_t, int) override {}
             void OnStatusChanged(std::uint32_t, std::uint32_t, std::uint8_t) override {}

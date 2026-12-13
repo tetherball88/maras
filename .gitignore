@@ -25,6 +25,7 @@ cmake-build*/
 *.userosscache
 *.sln.docstates
 *.7z
+*.bak
 tag-push.bat
 patches/scripts
 /ui-src/node_modules

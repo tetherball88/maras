@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import React, { useMemo, useState } from 'react'
 import { useTranslation } from '../../i18n'
 import { useMarasStore } from '../../store/useMarasStore'
 import { confirmRemoveRelationship, confirmRemoveChild } from '../../store/useModalStore'
@@ -27,6 +27,7 @@ import {
   ExternalLink,
   Crown,
   Baby,
+  PlusCircle,
   Trash2,
   Flame,
   Lock,
@@ -37,6 +38,7 @@ import { formatGameDay } from '../../utils/dateUtils'
 import { getChildRelationshipStatus } from '../../utils/childUtils'
 import { useAvailableStatuses, areSameFormId } from '../../utils/statusAvailability'
 import { getPlayerProfileFallback } from '../../utils/playerUtils'
+import { CreateChildModal } from './CreateChildModal'
 
 interface NpcDetailPartnerPanelProps {
   docked?: boolean
@@ -64,10 +66,17 @@ export const NpcDetailPartnerPanel: React.FC<NpcDetailPartnerPanelProps> = ({
   const assignRelationshipStatus = useMarasStore((s) => s.assignRelationshipStatus)
   const removeRelationship = useMarasStore((s) => s.removeRelationship)
   const removeChild = useMarasStore((s) => s.removeChild)
+  const [makeChildOpen, setMakeChildOpen] = useState(false)
 
   const isOpen = Boolean(partnerId)
   const isPlayerPartner = partnerId === PLAYER_FORM_ID
   const availableStatusOptions = useAvailableStatuses(currentNpcId, partnerId)
+
+  const currentNpcProfile = currentNpcId
+    ? currentNpcId === PLAYER_FORM_ID
+      ? getPlayerProfileFallback(npcProfiles)
+      : npcProfiles.get(currentNpcId)
+    : null
 
   const currentNpcName = currentNpcId
     ? currentNpcId === PLAYER_FORM_ID
@@ -503,12 +512,48 @@ export const NpcDetailPartnerPanel: React.FC<NpcDetailPartnerPanelProps> = ({
           )}
 
           {/* Children & Offspring Section */}
-          {currentRel && (
+          {currentRel && (() => {
+            const isActiveRomantic =
+              currentRel.status === RelationshipStatus.Married ||
+              currentRel.status === RelationshipStatus.Engaged ||
+              currentRel.status === RelationshipStatus.Dating ||
+              currentRel.status === RelationshipStatus.Lover
+            const isTalkingOnlyAffair = cheatingRecords.some(
+              (cr) =>
+                ((areSameFormId(cr.cheaterId, currentNpcId) && areSameFormId(cr.affairPartnerId, partnerId)) ||
+                  (areSameFormId(cr.cheaterId, partnerId) && areSameFormId(cr.affairPartnerId, currentNpcId))) &&
+                (cr.affairStatus === undefined || cr.affairStatus === AffairStatus.Ongoing) &&
+                cr.affairStage === AffairStage.Talking,
+            )
+            const canMakeChildForPair =
+              Boolean(currentNpcId && partnerId) &&
+              isActiveRomantic &&
+              !isTalkingOnlyAffair &&
+              !currentNpcProfile?.isChild &&
+              !partnerProfile?.isChild &&
+              ((currentNpcProfile?.gender === 'female' && partnerProfile?.gender === 'male') ||
+                (currentNpcProfile?.gender === 'male' && partnerProfile?.gender === 'female'))
+
+            return (
             <SectionCard
               title={t('npcDetail.partnerPanel.childrenSectionTitle', {
                 count: sharedChildren.length,
               })}
               icon={Baby}
+              actionSlot={
+                canMakeChildForPair ? (
+                  <AppTooltip content={t('npcDetail.partnerGroup.makeChildTooltip')}>
+                    <button
+                      type="button"
+                      onClick={() => setMakeChildOpen(true)}
+                      className="px-[0.5625rem] py-[0.25rem] rounded-sm border border-border-accent/60 bg-accent-soft text-accent-bright hover:bg-accent/25 text-[0.6875rem] font-semibold inline-flex items-center gap-[0.3125rem] shrink-0 cursor-pointer transition-colors"
+                    >
+                      <PlusCircle className="w-[0.95em] h-[0.95em]" />
+                      <span>{t('matchmaking.adoption.makeChildBtn')}</span>
+                    </button>
+                  </AppTooltip>
+                ) : undefined
+              }
             >
               <div className="text-xs pt-[0.25rem] space-y-[0.375rem]">
                 {sharedChildren.length > 0 ? (
@@ -579,7 +624,8 @@ export const NpcDetailPartnerPanel: React.FC<NpcDetailPartnerPanelProps> = ({
                 )}
               </div>
             </SectionCard>
-          )}
+            )
+          })()}
 
           {/* Partner's Other Relationships Summary */}
           {partnerCategorized && (
@@ -617,6 +663,12 @@ export const NpcDetailPartnerPanel: React.FC<NpcDetailPartnerPanelProps> = ({
           )}
         </div>
       </ScrollArea>
+      <CreateChildModal
+        isOpen={makeChildOpen}
+        onClose={() => setMakeChildOpen(false)}
+        initialParentA={currentNpcId ?? null}
+        initialParentB={partnerId ?? null}
+      />
     </>
   )
 

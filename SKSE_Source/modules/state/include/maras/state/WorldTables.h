@@ -116,6 +116,8 @@ namespace MARAS::State {
         bool operator==(const PendingPartnerIntentRecord&) const = default;
     };
 
+    class DeceasedTable;
+
     class RelationshipEdgeTable {
     public:
         [[nodiscard]] const RelationshipEdgeRecord* FindEdge(ActorId a, ActorId b) const noexcept;
@@ -134,6 +136,10 @@ namespace MARAS::State {
         [[nodiscard]] std::vector<ActorId> GetPartnersWithStatus(ActorId actor, RelationshipStatus status) const;
         [[nodiscard]] std::vector<std::pair<ActorId, RelationshipStatus>> GetActivePartners(ActorId actor) const;
         [[nodiscard]] ActorId GetPrimaryPartner(ActorId actor) const noexcept;
+        [[nodiscard]] ActorId FindOtherCommittedPartner(
+            ActorId actor,
+            ActorId coParent,
+            const DeceasedTable* deceased = nullptr) const noexcept;
 
         // Pending partner agency intents ('AGN1')
         void SetPendingIntent(ActorId partner, PendingPartnerIntentRecord intent);
@@ -479,6 +485,9 @@ namespace MARAS::State {
         bool isMorwhaManaged{ false };
         FormRawId trainingSourceChildId{};
         FormRawId trainingSourceBaseNpcId{};
+
+        // 'NAG1' MARAS-native auto-aging flag (Unborn -> Infant -> Child without FMR/BF)
+        bool isNativeAutoAging{ false };
 
         bool operator==(const ChildRecord&) const = default;
     };
@@ -1036,6 +1045,10 @@ namespace MARAS::State {
         bool playerHadWedding{ false };
         bool dontShowSkipWeddingMessage{ false };
 
+        // Autonomous world family lifecycle ('MKMK' + 'FAM1')
+        float lastFamilyLifecycleDay{ -1.0f };
+        std::unordered_map<ActorId, float> npcLastConceptionDay{};
+
         [[nodiscard]] float GetBrokeupTime(ActorId npc) const noexcept {
             const auto it = npcBrokeupTime.find(npc);
             return (it != npcBrokeupTime.end()) ? it->second : -1.0f;
@@ -1067,6 +1080,10 @@ namespace MARAS::State {
                    dontShowSkipWeddingMessage;
         }
 
+        [[nodiscard]] bool HasAnyFam1State() const noexcept {
+            return lastFamilyLifecycleDay >= 0.0f || !npcLastConceptionDay.empty();
+        }
+
         void ClearMatchmaking() noexcept {
             lastMatchmakingDay = -1.0f;
             lastPlayerPartnerCheatingDay = -1.0f;
@@ -1078,6 +1095,8 @@ namespace MARAS::State {
             playerKiller = false;
             playerHadWedding = false;
             dontShowSkipWeddingMessage = false;
+            lastFamilyLifecycleDay = -1.0f;
+            npcLastConceptionDay.clear();
         }
 
         void ClearBanter(float defaultCooldownHours = 24.0f) noexcept {
@@ -1255,6 +1274,16 @@ namespace MARAS::State {
         std::int32_t childTrainingDurationDays{ 14 };
         std::int32_t childTrainingCost{ 2000 };
         bool childTrainingRequireFaction{ true };
+
+        // Autonomous world family lifecycle & native child auto-aging ('CNFG' subVersion 6+)
+        bool enableAutonomousFamilyLifecycle{ true };
+        bool autonomousFamilyAllowPlayerPartnerSideChildren{ true };
+        bool autonomousFamilyAllowTraining{ true };
+        std::int32_t familyLifecycleIntervalDays{ 14 };
+        std::int32_t maxChildrenPerNpcCouple{ 2 };
+        std::int32_t nativePregnancyDays{ 7 };
+        std::int32_t nativeInfancyDays{ 7 };
+        std::int32_t minChildDaysBeforeAutonomousTraining{ 21 };
 
         // Optional runtime mirror of enablePolygamy TESGlobal (matches 000006:TT_MARAS.esp default 0)
         bool enablePlayerPolygamy{ false };
@@ -1445,6 +1474,14 @@ namespace MARAS::State {
         visit("childTrainingCost", &SettingsData::childTrainingCost, false);
         visit("childTrainingRequireFaction", &SettingsData::childTrainingRequireFaction, false);
         visit("introModalShown", &SettingsData::introModalShown, false);
+        visit("enableAutonomousFamilyLifecycle", &SettingsData::enableAutonomousFamilyLifecycle, false);
+        visit("autonomousFamilyAllowPlayerPartnerSideChildren", &SettingsData::autonomousFamilyAllowPlayerPartnerSideChildren, false);
+        visit("autonomousFamilyAllowTraining", &SettingsData::autonomousFamilyAllowTraining, false);
+        visit("familyLifecycleIntervalDays", &SettingsData::familyLifecycleIntervalDays, false);
+        visit("maxChildrenPerNpcCouple", &SettingsData::maxChildrenPerNpcCouple, false);
+        visit("nativePregnancyDays", &SettingsData::nativePregnancyDays, false);
+        visit("nativeInfancyDays", &SettingsData::nativeInfancyDays, false);
+        visit("minChildDaysBeforeAutonomousTraining", &SettingsData::minChildDaysBeforeAutonomousTraining, false);
     }
 
 }  // namespace MARAS::State

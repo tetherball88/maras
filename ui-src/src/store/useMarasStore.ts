@@ -13,6 +13,7 @@ import {
   CompactNPC,
   DataDumpResult,
   AiMatchSuggestion,
+  FamilyLifecycleSuggestion,
   MatchmakingSettings,
   MatchmakingOrientation,
   NpcMemoryEntry,
@@ -59,8 +60,10 @@ interface MarasState {
   // Matchmaking Modal State
   matchmakingModalOpen: boolean
   matchmakingTargetNpcId: string | null
-  matchmakingScanType: 'target' | 'global'
+  matchmakingScanType: 'target' | 'global' | 'family'
   aiSuggestions: AiMatchSuggestion[]
+  familySuggestions: FamilyLifecycleSuggestion[]
+  familyScanCompletedEmpty: boolean
   isGeneratingAiSuggestions: boolean
 
   // Legacy Selection & UI states (retained for compatibility)
@@ -113,10 +116,15 @@ interface MarasState {
 
   // Matchmaking Modal & AI Suggestions Actions
   setMatchmakingModalOpen: (open: boolean, targetNpcId?: string | null) => void
-  setMatchmakingScanType: (type: 'target' | 'global') => void
+  setMatchmakingScanType: (type: 'target' | 'global' | 'family') => void
   setAiSuggestions: (suggestions: AiMatchSuggestion[]) => void
+  setFamilySuggestions: (suggestions: FamilyLifecycleSuggestion[]) => void
   generateAiSuggestions: (npcId: string) => void
   generateGlobalAiSuggestions: (autoApply?: boolean) => void
+  runFamilyLifecycleScan: (autoApply?: boolean) => void
+  toggleFamilySuggestionSelected: (id: string) => void
+  applyFamilySuggestions: () => void
+  applySingleFamilySuggestion: (id: string) => void
   generateMatchMemories: (targetFormId: string, partnerFormId: string, targetStatus: string, action?: string) => void
   receiveGeneratedMemories: (data: { partnerFormId: string; memories: NpcMemoryEntry[] }) => void
   toggleAiSuggestionSelected: (formId: string) => void
@@ -198,6 +206,14 @@ interface MarasState {
     },
     skipBridge?: boolean
   ) => void
+  createChild: (payload: {
+    parentA: string
+    parentB: string
+    gender: 0 | 1 | 2
+    stage: 0 | 1 | 2
+    name?: string
+    secretFromPartner?: boolean
+  }) => void
   removeChild: (childId: string, skipBridge?: boolean) => void
   updateChild: (childId: string, updates: Partial<ChildRecord>, skipBridge?: boolean) => void
   relocateFamilyUnit: (params: { childId: string; home: string; coParentId?: string; siblingIds?: string[] }) => void
@@ -375,6 +391,8 @@ export const useMarasStore = create<MarasState>((set, get) => ({
   matchmakingTargetNpcId: null,
   matchmakingScanType: 'target',
   aiSuggestions: [],
+  familySuggestions: [],
+  familyScanCompletedEmpty: false,
   isGeneratingAiSuggestions: false,
 
   selectedNpcId: null,
@@ -526,12 +544,20 @@ export const useMarasStore = create<MarasState>((set, get) => ({
     })
   },
 
-  setMatchmakingScanType: (type: 'target' | 'global') => {
+  setMatchmakingScanType: (type: 'target' | 'global' | 'family') => {
     set({ matchmakingScanType: type })
   },
 
   setAiSuggestions: (suggestions: AiMatchSuggestion[]) => {
     set({ aiSuggestions: suggestions, isGeneratingAiSuggestions: false })
+  },
+
+  setFamilySuggestions: (suggestions: FamilyLifecycleSuggestion[]) => {
+    set({
+      familySuggestions: suggestions,
+      familyScanCompletedEmpty: suggestions.length === 0,
+      isGeneratingAiSuggestions: false,
+    })
   },
 
   setMatchmakingSettings: (settings: Partial<MatchmakingSettings>) => {
@@ -698,6 +724,104 @@ export const useMarasStore = create<MarasState>((set, get) => ({
         set({ aiSuggestions: mockResults, isGeneratingAiSuggestions: false })
       }, 800)
     }
+  },
+
+  runFamilyLifecycleScan: (autoApply = false) => {
+    const { isInGame } = get()
+    flushAllPendingDebouncedActions()
+    set({
+      isGeneratingAiSuggestions: true,
+      familySuggestions: [],
+      familyScanCompletedEmpty: false,
+      matchmakingScanType: 'family',
+    })
+    sendMarasAction('runFamilyLifecycleScan', { autoApply })
+
+    if (isInGame) {
+      setTimeout(() => {
+        if (get().isGeneratingAiSuggestions && get().matchmakingScanType === 'family') {
+          console.warn('[MarasStore] World family lifecycle scan timed out after 45s')
+          set({ isGeneratingAiSuggestions: false })
+          get().setStatusMsg(t('store.status.familyLifecycleTimeout'))
+        }
+      }, 45000)
+    } else {
+      setTimeout(() => {
+        const { allSkyrimNpcs } = get()
+        const females = allSkyrimNpcs.filter((n) => !n.isChild && n.formId !== PLAYER_FORM_ID && n.gender === 'female')
+        const males = allSkyrimNpcs.filter((n) => !n.isChild && n.formId !== PLAYER_FORM_ID && n.gender === 'male')
+        const mockResults: FamilyLifecycleSuggestion[] = []
+        if (females.length > 0 && males.length > 0) {
+          mockResults.push({
+            id: 'birth_0',
+            kind: 'birth',
+            selected: true,
+            motherFormId: females[0].formId,
+            motherName: females[0].name,
+            fatherFormId: males[0].formId,
+            fatherName: males[0].name,
+            relationshipStatus: 'married',
+            reason: 'Settled couple ready to welcome their first child together.',
+          })
+        }
+        set({
+          familySuggestions: mockResults,
+          familyScanCompletedEmpty: mockResults.length === 0,
+          isGeneratingAiSuggestions: false,
+        })
+      }, 600)
+    }
+  },
+
+  toggleFamilySuggestionSelected: (id: string) => {
+    set((state) => ({
+      familySuggestions: state.familySuggestions.map((s) =>
+        s.id === id ? { ...s, selected: !s.selected } : s,
+      ),
+    }))
+  },
+
+  applyFamilySuggestions: () => {
+    const { familySuggestions } = get()
+    const selected = familySuggestions.filter((s) => s.selected)
+    if (selected.length === 0) return
+    selected.forEach((s) => {
+      sendMarasAction('applyFamilyLifecycleSuggestion', {
+        id: s.id,
+        kind: s.kind,
+        motherFormId: s.motherFormId,
+        fatherFormId: s.fatherFormId,
+        childFormId: s.childFormId,
+        trainingClassIndex: s.trainingClassIndex,
+        reason: s.reason,
+      })
+    })
+    const remaining = familySuggestions.filter((s) => !s.selected)
+    set({
+      familySuggestions: remaining,
+      familyScanCompletedEmpty: false,
+      statusMsg: t('store.status.familyLifecycleApplied', { count: selected.length }),
+    })
+  },
+
+  applySingleFamilySuggestion: (id: string) => {
+    const { familySuggestions } = get()
+    const item = familySuggestions.find((s) => s.id === id)
+    if (!item) return
+    sendMarasAction('applyFamilyLifecycleSuggestion', {
+      id: item.id,
+      kind: item.kind,
+      motherFormId: item.motherFormId,
+      fatherFormId: item.fatherFormId,
+      childFormId: item.childFormId,
+      trainingClassIndex: item.trainingClassIndex,
+      reason: item.reason,
+    })
+    set({
+      familySuggestions: familySuggestions.filter((s) => s.id !== id),
+      familyScanCompletedEmpty: false,
+      statusMsg: t('store.status.familyLifecycleApplied', { count: 1 }),
+    })
   },
 
   generateMatchMemories: (targetFormId: string, partnerFormId: string, targetStatus: string, action?: string) => {
@@ -1944,6 +2068,10 @@ export const useMarasStore = create<MarasState>((set, get) => ({
         npcProfiles: newProfiles,
       }
     })
+  },
+
+  createChild: (payload) => {
+    sendMarasAction('createChild', payload)
   },
 
   removeChild: (childId: string, skipBridge = false) => {

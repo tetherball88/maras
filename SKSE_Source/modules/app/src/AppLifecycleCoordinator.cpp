@@ -3,6 +3,7 @@
 #include "maras/app/AffectionEventCoordinator.h"
 #include "maras/app/AgencyWorkflowCoordinator.h"
 #include "maras/app/BanterSceneCoordinator.h"
+#include "maras/app/FamilyLifecycleCoordinator.h"
 #include "maras/app/FertilityChildNamingCoordinator.h"
 #include "maras/app/FertilityLifecycleCoordinator.h"
 #include "maras/app/HouseholdUseCases.h"
@@ -215,6 +216,7 @@ namespace MARAS::App {
         PropertyCoordinator::GetSingleton().Revert();
         SpouseOutingCoordinator::GetSingleton().Revert();
         AgencyWorkflowCoordinator::GetSingleton().Revert();
+        FamilyLifecycleCoordinator::GetSingleton().Revert();
         SkyrimNetActionCoordinator::GetSingleton().Revert();
         OnboardingCoordinator::GetSingleton().Revert();
         BanterSceneCoordinator::GetSingleton().Revert();
@@ -250,8 +252,12 @@ namespace MARAS::App {
                 agency.TryScheduledMatchmaking(scheduledDay);
                 break;
             case 2:
-                ResetPendingDailyAgency();
+                pendingDailyAgencyStep_.store(3, std::memory_order_release);
                 agency.TryScheduledPlayerPartnerInfidelity(scheduledDay);
+                break;
+            case 3:
+                ResetPendingDailyAgency();
+                FamilyLifecycleCoordinator::GetSingleton().TryScheduledFamilyLifecycle(scheduledDay);
                 break;
             default:
                 ResetPendingDailyAgency();

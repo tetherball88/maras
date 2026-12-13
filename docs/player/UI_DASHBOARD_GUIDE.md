@@ -64,10 +64,11 @@ Manage all of your current and former partners in one place:
 - **Remove Relationship Record (`🗑️` Button)**: Accidentally imported a custom follower as a `Lover` on an existing save, or want to completely wipe a relationship or ex-partner record without leaving breakup history behind? Click the **Remove Relationship Record** trash icon on any partner row (also available in **Overview $\rightarrow$ All Pairs**, **NPC Detail $\rightarrow$ Partner Panel**, and **Matchmaking $\rightarrow$ Manual Match**) to cleanly erase the M.A.R.A.S relationship record, history, and affair logs while keeping the NPC registered as a **Candidate**!
 
 ### 👶 Children
-Your family roster! Tracks both **Vanilla/Hearthfire adopted kids** and **biological children** (from *Fertility Mode Reloaded* or *BeeingFemale*):
+Your family roster! Tracks **Vanilla/Hearthfire adopted kids**, **biological children** (from *Fertility Mode Reloaded*, *BeeingFemale*, autonomous NPC family scans, or the Dashboard **Make Child** button):
 - See every child's life stage badge: **🤰 Expecting / Unborn**, **🍼 Newborn Infant**, **🧸 Child**, **🎓 In Training**, or **⚔️ Adult Offspring**.
 - View both their **Biological Parents** (genetic lineage) and their **Official Guardians** (who actually has custody and raises them).
 - Spot **Paternity Secrets** (when a partner doesn't know who the real father is, or when a baby looks suspiciously nothing like the spouse!).
+- **Make a Child (`👶` Button)**: Click the baby icon on any active opposite-sex romantic partner row in **NPC Detail** (or **+ Make Child** in **Matchmaking $\rightarrow$ Child Adoption**) to create a synthetic biological child record with **Gender** (`Random`, `Boy`, `Girl`), **Starting Stage** (`Unborn`, `Infant`, or `Child` — with automatic native day progression for `Unborn`/`Infant`), optional custom name, and contextual paternity-secret toggle!
 
 ### 🏘️ Properties (Player Houses & Shared Spouse Homes)
 Your real-estate command center for both your own properties and spouse homes you share:
@@ -97,7 +98,7 @@ Feeling like Mara's personal assistant—or a chaotic soap-opera director? The *
 
 ### 🤖 LLM Matchmaking *(Requires SkyrimNet)*
 - Let the **SkyrimNet AI Game Master** scan Skyrim's singles and couples!
-- Run a **Global World Scan** or pick a specific NPC to get tailored romantic suggestions based on their personalities and backgrounds.
+- Run a **Global World Scan** or pick a specific NPC to get tailored romantic suggestions based on their personalities and backgrounds, or click **Scan World Families (Births & Training)** right below it to run an on-demand world family lifecycle scan and review/apply proposed NPC conceptions and guild trainings! *(Playing without SkyrimNet? Trigger **Scan World Families Now** directly from **Settings $\rightarrow$ Matchmaking** or **Settings $\rightarrow$ Children** to review deterministic family proposals inline!)*
 - Read the AI's explanation for *why* two NPCs belong together (or why they should break up!), preview or **edit the custom first-person memories** the AI writes for both characters, and click **Apply** to make it canon in your game!
 
 ### 🍼 Child Adoption (For You *or* NPC Couples!)

@@ -135,6 +135,7 @@ add_library(maras_domain_lineage STATIC
     modules/domain_lineage/src/FertilityLifecycleRules.cpp
     modules/domain_lineage/src/ChildProfileGuidance.cpp
     modules/domain_lineage/src/VanillaChildImportRules.cpp
+    modules/domain_lineage/src/ChildLifecycleRules.cpp
 )
 target_compile_features(maras_domain_lineage PUBLIC cxx_std_23)
 target_include_directories(maras_domain_lineage
@@ -172,6 +173,7 @@ add_library(maras_domain_agency STATIC
     modules/domain_agency/src/PartnerAgencyEvaluator.cpp
     modules/domain_agency/src/EncounterTemplate.cpp
     modules/domain_agency/src/BanterPlanner.cpp
+    modules/domain_agency/src/FamilyLifecycleRules.cpp
 )
 target_compile_features(maras_domain_agency PUBLIC cxx_std_23)
 target_include_directories(maras_domain_agency
@@ -295,6 +297,7 @@ add_library(maras_app OBJECT
     modules/app/src/ChildSkyrimNetSuccession.cpp
     modules/app/src/ChildSpawnCoordinator.cpp
     modules/app/src/DialogueOutcomeCoordinator.cpp
+    modules/app/src/FamilyLifecycleCoordinator.cpp
     modules/app/src/IdeHearthfireBridge.cpp
     modules/app/src/FertilityChildNamingCoordinator.cpp
     modules/app/src/FertilityLifecycleCoordinator.cpp
@@ -348,6 +351,7 @@ target_precompile_headers(maras_bridge_papyrus REUSE_FROM maras_pch_engine)
 add_library(maras_bridge_ui OBJECT
     modules/bridge_ui/src/CompatibilityJsonBuilder.cpp
     modules/bridge_ui/src/ConfirmationModal.cpp
+    modules/bridge_ui/src/FamilyLifecycleJsonBuilder.cpp
     modules/bridge_ui/src/HouseholdBuffsJsonBuilder.cpp
     modules/bridge_ui/src/LocaleJsonBuilder.cpp
     modules/bridge_ui/src/ModalManager.cpp

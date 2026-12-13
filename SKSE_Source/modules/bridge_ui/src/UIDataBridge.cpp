@@ -2,6 +2,8 @@
 
 #include "maras/app/AgencyWorkflowCoordinator.h"
 #include "maras/app/AppContext.h"
+#include "maras/app/FamilyLifecycleCoordinator.h"
+#include "maras/bridge_ui/FamilyLifecycleJsonBuilder.h"
 #include "maras/app/FertilityLifecycleCoordinator.h"
 #include "maras/app/HouseholdUseCases.h"
 #include "maras/app/LineageUseCases.h"
@@ -386,12 +388,20 @@ namespace MARAS::Bridge::Ui {
 
             nlohmann::json j = nlohmann::json::object();
             j["lastMatchmakingDay"] = cooldownData.lastMatchmakingDay;
+            j["lastFamilyLifecycleDay"] = cooldownData.lastFamilyLifecycleDay;
             j["lastPlayerPartnerCheatingDay"] =
                 view.IsOmniscient() ? cooldownData.lastPlayerPartnerCheatingDay : -1.0f;
 
-            nlohmann::json cooldowns = nlohmann::json::array();
+            std::vector<std::pair<RE::FormID, float>> mmEntries;
+            mmEntries.reserve(cooldownData.npcLastMatchmakingChangeDay.size());
             for (const auto& [actorKey, lastDay] : cooldownData.npcLastMatchmakingChangeDay) {
-                const RE::FormID actorID = actorKey.raw();
+                mmEntries.emplace_back(actorKey.raw(), lastDay);
+            }
+            std::sort(mmEntries.begin(), mmEntries.end(),
+                      [](const auto& a, const auto& b) { return a.first < b.first; });
+
+            nlohmann::json cooldowns = nlohmann::json::array();
+            for (const auto& [actorID, lastDay] : mmEntries) {
                 nlohmann::json c = nlohmann::json::object();
                 c["formId"] = std::format("{:08X}", actorID);
                 c["name"] = MARAS::ActorSvc::GetName(actorID);
@@ -400,6 +410,46 @@ namespace MARAS::Bridge::Ui {
                 cooldowns.push_back(std::move(c));
             }
             j["npcCooldowns"] = std::move(cooldowns);
+
+            std::unordered_map<MARAS::State::ActorId, float> maxVisibleConceptionDay;
+            if (!view.IsOmniscient()) {
+                for (const auto& vc : view.GetVisibleChildren()) {
+                    if (vc.bioMother.IsNull()) {
+                        continue;
+                    }
+                    const float visibleDay = std::max(vc.conceptionTimestamp, vc.birthTimestamp);
+                    if (visibleDay > 0.0f) {
+                        auto& slot = maxVisibleConceptionDay[vc.bioMother];
+                        slot = std::max(slot, visibleDay);
+                    }
+                }
+            }
+
+            std::vector<std::pair<RE::FormID, float>> conceptionEntries;
+            conceptionEntries.reserve(cooldownData.npcLastConceptionDay.size());
+            for (const auto& [actorKey, lastDay] : cooldownData.npcLastConceptionDay) {
+                float effectiveDay = lastDay;
+                if (!view.IsOmniscient()) {
+                    const auto visIt = maxVisibleConceptionDay.find(actorKey);
+                    if (visIt == maxVisibleConceptionDay.end()) {
+                        continue;
+                    }
+                    effectiveDay = std::min(effectiveDay, visIt->second);
+                }
+                conceptionEntries.emplace_back(actorKey.raw(), effectiveDay);
+            }
+            std::sort(conceptionEntries.begin(), conceptionEntries.end(),
+                      [](const auto& a, const auto& b) { return a.first < b.first; });
+
+            nlohmann::json conceptionCooldowns = nlohmann::json::array();
+            for (const auto& [actorID, lastDay] : conceptionEntries) {
+                nlohmann::json c = nlohmann::json::object();
+                c["formId"] = std::format("{:08X}", actorID);
+                c["name"] = MARAS::ActorSvc::GetName(actorID);
+                c["lastConceptionDay"] = lastDay;
+                conceptionCooldowns.push_back(std::move(c));
+            }
+            j["npcConceptionCooldowns"] = std::move(conceptionCooldowns);
             return j;
         }
 
@@ -754,6 +804,8 @@ namespace MARAS::Bridge::Ui {
             ProcessDismissChildPet(payload);
         } else if (type == "addChild") {
             ProcessAddChild(payload);
+        } else if (type == "createChild") {
+            ProcessCreateChild(payload);
         } else if (type == "removeChild") {
             ProcessRemoveChild(payload);
         } else if (type == "updateChild") {
@@ -784,6 +836,10 @@ namespace MARAS::Bridge::Ui {
             ProcessSkyrimNetMatchSuggest(payload);
         } else if (type == "skyrimNetGlobalMatchSuggest") {
             ProcessSkyrimNetGlobalMatchSuggest(payload);
+        } else if (type == "runFamilyLifecycleScan") {
+            ProcessRunFamilyLifecycleScan(payload);
+        } else if (type == "applyFamilyLifecycleSuggestion") {
+            ProcessApplyFamilyLifecycleSuggestion(payload);
         } else if (type == "generateMatchMemories") {
             ProcessGenerateMatchMemories(payload);
         } else if (type == "updateMatchmakingSettings") {
@@ -1081,6 +1137,24 @@ namespace MARAS::Bridge::Ui {
         payload["results"] = std::move(arr);
         payload["isGlobal"] = isGlobal;
         UIManager::GetSingleton().SendToUI("receiveMatchmakingResults", DumpJsonSafe(payload));
+    }
+
+    void UIDataBridge::SendFamilyLifecycleResults(
+        const std::vector<MARAS::App::FamilyLifecycleSuggestion>& results,
+        bool usedLlm) {
+        DispatchBridgeMainThread("UIDataBridge::SendFamilyLifecycleResults", [this, results, usedLlm]() {
+            SendFamilyLifecycleResultsOnMainThread(results, usedLlm);
+        });
+    }
+
+    void UIDataBridge::SendFamilyLifecycleResultsOnMainThread(
+        const std::vector<MARAS::App::FamilyLifecycleSuggestion>& results,
+        bool usedLlm) {
+        if (!UIManager::GetSingleton().IsDomReady()) {
+            return;
+        }
+        const nlohmann::json payload = BuildFamilyLifecycleResultsJson(results, usedLlm, MakeDashboardView());
+        UIManager::GetSingleton().SendToUI("receiveFamilyLifecycleResults", DumpJsonSafe(payload));
     }
 
     void UIDataBridge::SendGeneratedMemories(
@@ -1514,6 +1588,15 @@ namespace MARAS::Bridge::Ui {
             j["childTrainingDurationDays"] = settings.childTrainingDurationDays;
             j["childTrainingCost"] = settings.childTrainingCost;
             j["childTrainingRequireFaction"] = settings.childTrainingRequireFaction;
+            j["enableAutonomousFamilyLifecycle"] = settings.enableAutonomousFamilyLifecycle;
+            j["autonomousFamilyAllowPlayerPartnerSideChildren"] =
+                settings.autonomousFamilyAllowPlayerPartnerSideChildren;
+            j["autonomousFamilyAllowTraining"] = settings.autonomousFamilyAllowTraining;
+            j["familyLifecycleIntervalDays"] = settings.familyLifecycleIntervalDays;
+            j["maxChildrenPerNpcCouple"] = settings.maxChildrenPerNpcCouple;
+            j["nativePregnancyDays"] = settings.nativePregnancyDays;
+            j["nativeInfancyDays"] = settings.nativeInfancyDays;
+            j["minChildDaysBeforeAutonomousTraining"] = settings.minChildDaysBeforeAutonomousTraining;
             snappedTrainingCost = std::max(0, settings.childTrainingCost);
 
             j["paternityBaseChance"] = settings.paternityBaseChance;
@@ -2907,6 +2990,25 @@ namespace MARAS::Bridge::Ui {
         SendNPCDetail(childID);
     }
 
+    void UIDataBridge::ProcessCreateChild(const nlohmann::json& payload) {
+        const auto req = ParseManualChildCreationRequest(payload);
+        const auto res = MARAS::App::FamilyLifecycleCoordinator::GetSingleton().CreateChildFromDashboard(req);
+        if (!res.success) {
+            nlohmann::json rej;
+            rej["action"] = "createChild";
+            rej["actorA"] = FormIDToString(req.parentA);
+            rej["actorB"] = FormIDToString(req.parentB);
+            rej["reason"] = res.errorMessage.empty() ? MARAS::Tr("common.action_rejected_default") : res.errorMessage;
+            UIManager::GetSingleton().SendToUI("onActionRejected", DumpJsonSafe(rej));
+            return;
+        }
+
+        SendOverviewData();
+        if (res.childId != 0) {
+            SendNPCDetail(res.childId);
+        }
+    }
+
     void UIDataBridge::ProcessRemoveChild(const nlohmann::json& payload) {
         const RE::FormID childID = StringToFormID(GetJsonString(payload, "childId"));
         if (childID != 0) {
@@ -3258,6 +3360,23 @@ namespace MARAS::Bridge::Ui {
         (void)MARAS::App::AgencyWorkflowCoordinator::GetSingleton().RunGlobalMatchmaking(autoApply);
     }
 
+    void UIDataBridge::ProcessRunFamilyLifecycleScan(const nlohmann::json& payload) {
+        const bool autoApply = GetJsonBool(payload, "autoApply", false);
+        (void)MARAS::App::FamilyLifecycleCoordinator::GetSingleton().RunManualFamilyLifecycleScan(autoApply);
+    }
+
+    void UIDataBridge::ProcessApplyFamilyLifecycleSuggestion(const nlohmann::json& payload) {
+        if (ApplyFamilyLifecycleSuggestionFromJson(payload)) {
+            SendOverviewData();
+            SendNPCList();
+        } else {
+            nlohmann::json rej;
+            rej["action"] = "applyFamilyLifecycleSuggestion";
+            rej["reason"] = MARAS::Tr("common.action_rejected_default");
+            UIManager::GetSingleton().SendToUI("onActionRejected", DumpJsonSafe(rej));
+        }
+    }
+
     void UIDataBridge::ProcessGenerateMatchMemories(const nlohmann::json& payload) {
         const RE::FormID rawPartnerId = StringToFormID(GetJsonString(payload, "partnerFormId"));
         const RE::FormID targetId = ResolveToPlacedRefID(StringToFormID(GetJsonString(payload, "targetFormId")));
@@ -3595,6 +3714,12 @@ namespace MARAS::Bridge::Ui {
                 const std::vector<MARAS::App::MatchmakingResult>& results,
                 bool isGlobal) override {
                 UIDataBridge::GetSingleton().SendMatchmakingResults(results, isGlobal);
+            }
+
+            void SendFamilyLifecycleResults(
+                const std::vector<MARAS::App::FamilyLifecycleSuggestion>& results,
+                bool usedLlm) override {
+                UIDataBridge::GetSingleton().SendFamilyLifecycleResults(results, usedLlm);
             }
 
             void SendGeneratedMemories(

@@ -597,8 +597,16 @@ namespace MARAS::Tests {
             MARAS_REQUIRE(writer.WritePod(static_cast<std::uint32_t>(1u))); // subVersion 1
 
             ForEachPersistedSettingField([&](std::string_view key, auto memberPtr, bool) {
-                if (key == "introModalShown") {
-                    // Added in subVersion 5
+                if (key == "introModalShown" ||
+                    key == "enableAutonomousFamilyLifecycle" ||
+                    key == "autonomousFamilyAllowPlayerPartnerSideChildren" ||
+                    key == "autonomousFamilyAllowTraining" ||
+                    key == "familyLifecycleIntervalDays" ||
+                    key == "maxChildrenPerNpcCouple" ||
+                    key == "nativePregnancyDays" ||
+                    key == "nativeInfancyDays" ||
+                    key == "minChildDaysBeforeAutonomousTraining") {
+                    // Added in subVersion 5 / 6
                     return;
                 }
                 if (key == "matchmakingUseLLM") {
@@ -2224,7 +2232,7 @@ namespace MARAS::Tests {
 
         // 0. Guardrail: fail immediately if ForEachPersistedSettingField changes without bumping kSettingsSubVersion.
         //    Real saves append a 'VER1' trailer after settings, so un-versioned tail additions corrupt older saves!
-        static_assert(CoSaveConstants::kSettingsSubVersion == 5u,
+        static_assert(CoSaveConstants::kSettingsSubVersion == 6u,
                       "Update expected CNFG byte size and add a sub-version + VER1 migration test below.");
         std::size_t currentSettingsBodyBytes = 0;
         SettingsData sample{};
@@ -2236,11 +2244,19 @@ namespace MARAS::Tests {
                 currentSettingsBodyBytes += sizeof(FieldT);
             }
         });
-        MARAS_CHECK_EQ(currentSettingsBodyBytes, std::size_t{ 268u });
+        MARAS_CHECK_EQ(currentSettingsBodyBytes, std::size_t{ 291u });
 
-        // 1. introModalShown round-trips through v7 'CNFG' (sub-v5) with 'VER1' trailer, while INI flags survive load.
+        // 1. introModalShown + sub-v6 family settings round-trip through v7 'CNFG' (sub-v6) with 'VER1', while INI flags survive load.
         WorldState saved{};
         saved.settings.Write().introModalShown = true;
+        saved.settings.Write().enableAutonomousFamilyLifecycle = false;
+        saved.settings.Write().autonomousFamilyAllowPlayerPartnerSideChildren = false;
+        saved.settings.Write().autonomousFamilyAllowTraining = false;
+        saved.settings.Write().familyLifecycleIntervalDays = 28;
+        saved.settings.Write().maxChildrenPerNpcCouple = 4;
+        saved.settings.Write().nativePregnancyDays = 10;
+        saved.settings.Write().nativeInfancyDays = 12;
+        saved.settings.Write().minChildDaysBeforeAutonomousTraining = 35;
         saved.settings.Write().suppressIntroOnNewSaves = false;
         saved.settings.Write().dashboardTourCompleted = false;
 
@@ -2254,50 +2270,74 @@ namespace MARAS::Tests {
         InMemoryCoSaveReader reader(writer.Records());
         const CoSaveLoadReport rep = LoadWorldState(loaded, reader, resolver);
         MARAS_REQUIRE(rep.allChunksSucceeded);
-        MARAS_CHECK_EQ(rep.cnfgSubVersion, 5u);
+        MARAS_CHECK_EQ(rep.cnfgSubVersion, 6u);
         MARAS_CHECK_EQ(rep.savedModVersion, "v2.6.3.alpha");
         MARAS_CHECK(loaded.settings->introModalShown);
+        MARAS_CHECK(!loaded.settings->enableAutonomousFamilyLifecycle);
+        MARAS_CHECK(!loaded.settings->autonomousFamilyAllowPlayerPartnerSideChildren);
+        MARAS_CHECK(!loaded.settings->autonomousFamilyAllowTraining);
+        MARAS_CHECK_EQ(loaded.settings->familyLifecycleIntervalDays, 28);
+        MARAS_CHECK_EQ(loaded.settings->maxChildrenPerNpcCouple, 4);
+        MARAS_CHECK_EQ(loaded.settings->nativePregnancyDays, 10);
+        MARAS_CHECK_EQ(loaded.settings->nativeInfancyDays, 12);
+        MARAS_CHECK_EQ(loaded.settings->minChildDaysBeforeAutonomousTraining, 35);
         MARAS_CHECK(loaded.settings->suppressIntroOnNewSaves);
         MARAS_CHECK(loaded.settings->dashboardTourCompleted);
 
-        // 2. Older sub-v4 save WITH 'VER1' trailer (missing introModalShown) loads cleanly and preserves 'VER1'.
-        InMemoryCoSaveWriter subV4Writer{};
-        MARAS_REQUIRE(subV4Writer.OpenRecord(CoSaveConstants::kChunkCNFG, CoSaveConstants::kDataVersion));
-        MARAS_REQUIRE(subV4Writer.WritePod(CoSaveConstants::kSettingsVersionMarker));
-        MARAS_REQUIRE(subV4Writer.WritePod(static_cast<std::uint32_t>(4u)));
-        SettingsData subV4Src{};
-        subV4Src.skipWedding = true;
-        subV4Src.childTrainingCost = 1234;
+        // 2. Older sub-v5 save WITH 'VER1' trailer (missing sub-v6 fields) loads cleanly and defaults sub-v6 settings.
+        InMemoryCoSaveWriter subV5Writer{};
+        MARAS_REQUIRE(subV5Writer.OpenRecord(CoSaveConstants::kChunkCNFG, CoSaveConstants::kDataVersion));
+        MARAS_REQUIRE(subV5Writer.WritePod(CoSaveConstants::kSettingsVersionMarker));
+        MARAS_REQUIRE(subV5Writer.WritePod(static_cast<std::uint32_t>(5u)));
+        SettingsData subV5Src{};
+        subV5Src.skipWedding = true;
+        subV5Src.childTrainingCost = 1234;
+        subV5Src.introModalShown = true;
         ForEachPersistedSettingField([&](std::string_view key, auto memberPtr, bool) {
-            if (key == "introModalShown") {
+            if (key == "enableAutonomousFamilyLifecycle" ||
+                key == "autonomousFamilyAllowPlayerPartnerSideChildren" ||
+                key == "autonomousFamilyAllowTraining" ||
+                key == "familyLifecycleIntervalDays" ||
+                key == "maxChildrenPerNpcCouple" ||
+                key == "nativePregnancyDays" ||
+                key == "nativeInfancyDays" ||
+                key == "minChildDaysBeforeAutonomousTraining") {
                 return;
             }
-            const auto& field = subV4Src.*memberPtr;
+            const auto& field = subV5Src.*memberPtr;
             using FieldT = std::decay_t<decltype(field)>;
             if constexpr (std::is_same_v<FieldT, bool>) {
-                MARAS_REQUIRE(subV4Writer.WritePod(static_cast<std::uint8_t>(field ? 1u : 0u)));
+                MARAS_REQUIRE(subV5Writer.WritePod(static_cast<std::uint8_t>(field ? 1u : 0u)));
             } else if constexpr (std::is_enum_v<FieldT>) {
-                MARAS_REQUIRE(subV4Writer.WritePod(static_cast<std::uint8_t>(field)));
+                MARAS_REQUIRE(subV5Writer.WritePod(static_cast<std::uint8_t>(field)));
             } else {
-                MARAS_REQUIRE(subV4Writer.WritePod(field));
+                MARAS_REQUIRE(subV5Writer.WritePod(field));
             }
         });
-        MARAS_REQUIRE(subV4Writer.WritePod(CoSaveConstants::kExtSaveMetadataVER1));
-        const std::string verStr = "v2.6.3.alpha";
-        MARAS_REQUIRE(subV4Writer.WritePod(static_cast<std::uint32_t>(verStr.size())));
-        MARAS_REQUIRE(subV4Writer.WriteBytes(verStr.data(), static_cast<std::uint32_t>(verStr.size())));
+        MARAS_REQUIRE(subV5Writer.WritePod(CoSaveConstants::kExtSaveMetadataVER1));
+        const std::string verStr = "v2.10.0";
+        MARAS_REQUIRE(subV5Writer.WritePod(static_cast<std::uint32_t>(verStr.size())));
+        MARAS_REQUIRE(subV5Writer.WriteBytes(verStr.data(), static_cast<std::uint32_t>(verStr.size())));
 
         WorldState olderLoaded{};
         olderLoaded.settings.Write().suppressIntroOnNewSaves = true;
         olderLoaded.settings.Write().dashboardTourCompleted = true;
-        InMemoryCoSaveReader olderReader(subV4Writer.Records());
+        InMemoryCoSaveReader olderReader(subV5Writer.Records());
         const CoSaveLoadReport olderRep = LoadWorldState(olderLoaded, olderReader, resolver);
         MARAS_REQUIRE(olderRep.allChunksSucceeded);
-        MARAS_CHECK_EQ(olderRep.cnfgSubVersion, 4u);
-        MARAS_CHECK_EQ(olderRep.savedModVersion, "v2.6.3.alpha");
+        MARAS_CHECK_EQ(olderRep.cnfgSubVersion, 5u);
+        MARAS_CHECK_EQ(olderRep.savedModVersion, "v2.10.0");
         MARAS_CHECK(olderLoaded.settings->skipWedding);
         MARAS_CHECK_EQ(olderLoaded.settings->childTrainingCost, 1234);
-        MARAS_CHECK(!olderLoaded.settings->introModalShown);
+        MARAS_CHECK(olderLoaded.settings->introModalShown);
+        MARAS_CHECK(olderLoaded.settings->enableAutonomousFamilyLifecycle);
+        MARAS_CHECK(olderLoaded.settings->autonomousFamilyAllowPlayerPartnerSideChildren);
+        MARAS_CHECK(olderLoaded.settings->autonomousFamilyAllowTraining);
+        MARAS_CHECK_EQ(olderLoaded.settings->familyLifecycleIntervalDays, 14);
+        MARAS_CHECK_EQ(olderLoaded.settings->maxChildrenPerNpcCouple, 2);
+        MARAS_CHECK_EQ(olderLoaded.settings->nativePregnancyDays, 7);
+        MARAS_CHECK_EQ(olderLoaded.settings->nativeInfancyDays, 7);
+        MARAS_CHECK_EQ(olderLoaded.settings->minChildDaysBeforeAutonomousTraining, 21);
         MARAS_CHECK(olderLoaded.settings->suppressIntroOnNewSaves);
         MARAS_CHECK(olderLoaded.settings->dashboardTourCompleted);
     }
@@ -2707,6 +2747,102 @@ namespace MARAS::Tests {
         MARAS_CHECK_EQ(rollback.affection->GetPermanent(sentinel), 77);
         MARAS_CHECK(rollback.personalHistory->HasActor(sentinel));
         MARAS_CHECK(!rollback.personalHistory->HasActor(remappedNpc));
+    }
+
+    MARAS_TEST(CoSaveMigrations, NativeAgingNAG1AndFamilyLifecycleFAM1_OmissionRoundTripAndRollback) {
+        auto findPayload = [](const std::vector<CoSaveRecordChunk>& chunks, std::uint32_t type) {
+            for (const auto& c : chunks) {
+                if (c.type == type) return c.payload;
+            }
+            return std::vector<std::uint8_t>{};
+        };
+        auto hasTag = [](const std::vector<std::uint8_t>& bytes, std::uint32_t tag) {
+            std::array<std::uint8_t, sizeof(std::uint32_t)> needle{};
+            std::memcpy(needle.data(), &tag, sizeof(tag));
+            return std::search(bytes.begin(), bytes.end(), needle.begin(), needle.end()) != bytes.end();
+        };
+
+        // 1. Default state omits both 'NAG1' and 'FAM1'
+        {
+            WorldState plain{};
+            InMemoryCoSaveWriter w{};
+            MARAS_REQUIRE(SaveWorldState(plain, w));
+            MARAS_CHECK(!hasTag(findPayload(w.Records(), CoSaveConstants::kChunkNPCR), CoSaveConstants::kExtChildNativeAgingNAG1));
+            MARAS_CHECK(!hasTag(findPayload(w.Records(), CoSaveConstants::kChunkMKMK), CoSaveConstants::kExtFamilyLifecycleFAM1));
+        }
+
+        // 2. Round-trip 'NAG1' alongside 'MRW1' and 'FAM1' alongside 'REL1'
+        const ChildId autoKid{ 0xFF700051u };
+        const ChildId fmrKid{ 0xFF700052u };
+        const ActorId mother{ 0x0001A694u };
+        const ActorId deadMother{ 0x0001A695u };
+        const ActorId orphanDynMother{ 0xFF810044u };
+        WorldState src{};
+        {
+            ChildRecord c1{};
+            c1.childId = autoKid;
+            c1.name = "NativeBaby";
+            c1.stage = ChildStage::Unborn;
+            c1.isNativeAutoAging = true;
+            c1.isMorwhaManaged = true;
+            src.lineage.Write().UpsertChild(c1);
+
+            ChildRecord c2{};
+            c2.childId = fmrKid;
+            c2.name = "FmrBaby";
+            c2.stage = ChildStage::Unborn;
+            c2.isNativeAutoAging = false;
+            src.lineage.Write().UpsertChild(c2);
+
+            DeceasedActorRecord deadRec{};
+            deadRec.refId = deadMother.AsRefId();
+            deadRec.baseId = BaseId{ 0x00013BA9u };
+            deadRec.name = "DeadMother";
+            src.deceased.Write().UpsertRecord(deadRec);
+
+            auto& cd = src.cooldowns.Write();
+            cd.playerHadWedding = true;
+            cd.lastFamilyLifecycleDay = 42.5f;
+            cd.npcLastConceptionDay[mother] = 35.0f;
+            cd.npcLastConceptionDay[deadMother] = 20.0f;
+            cd.npcLastConceptionDay[orphanDynMother] = 15.0f;
+        }
+
+        InMemoryCoSaveWriter writer{};
+        MARAS_REQUIRE(SaveWorldState(src, writer));
+        MARAS_CHECK(hasTag(findPayload(writer.Records(), CoSaveConstants::kChunkNPCR), CoSaveConstants::kExtChildNativeAgingNAG1));
+        MARAS_CHECK(hasTag(findPayload(writer.Records(), CoSaveConstants::kChunkMKMK), CoSaveConstants::kExtFamilyLifecycleFAM1));
+
+        MockFormIdResolver resolver{};
+        resolver.missingDynamicRefs.insert(orphanDynMother.AsRefId());
+        WorldState dst{};
+        InMemoryCoSaveReader reader(writer.Records());
+        const CoSaveLoadReport rep = LoadWorldState(dst, reader, resolver);
+        MARAS_REQUIRE(rep.allChunksSucceeded);
+        MARAS_REQUIRE(dst.lineage->FindChild(autoKid) != nullptr);
+        MARAS_CHECK(dst.lineage->FindChild(autoKid)->isNativeAutoAging);
+        MARAS_REQUIRE(dst.lineage->FindChild(fmrKid) != nullptr);
+        MARAS_CHECK(!dst.lineage->FindChild(fmrKid)->isNativeAutoAging);
+        MARAS_CHECK(dst.cooldowns->playerHadWedding);
+        MARAS_CHECK_EQ(dst.cooldowns->lastFamilyLifecycleDay, 42.5f);
+        MARAS_REQUIRE(dst.cooldowns->npcLastConceptionDay.contains(mother));
+        MARAS_CHECK_EQ(dst.cooldowns->npcLastConceptionDay.at(mother), 35.0f);
+        MARAS_CHECK(!dst.cooldowns->npcLastConceptionDay.contains(deadMother));
+        MARAS_CHECK(!dst.cooldowns->npcLastConceptionDay.contains(orphanDynMother));
+
+        // 3. Truncating 'MKMK' inside 'FAM1' rolls back atomically
+        for (auto& c : writer.MutableRecords()) {
+            if (c.type == CoSaveConstants::kChunkMKMK) {
+                c.payload.resize(c.payload.size() - 2u);
+                break;
+            }
+        }
+        WorldState rollback{};
+        rollback.cooldowns.Write().lastFamilyLifecycleDay = 9.0f;
+        InMemoryCoSaveReader badReader(writer.Records());
+        const CoSaveLoadReport badRep = LoadWorldState(rollback, badReader, resolver);
+        MARAS_CHECK(!badRep.allChunksSucceeded);
+        MARAS_CHECK_EQ(rollback.cooldowns->lastFamilyLifecycleDay, 9.0f);
     }
 
 }  // namespace MARAS::Tests

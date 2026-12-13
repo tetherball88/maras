@@ -17,9 +17,10 @@ Vanilla Skyrim treats family life like a strict apartment lease: *"Maximum 2 chi
 ## 1. The Short & Sweet Version ⚡
 
 - **Unlimited Kids**: No cap of 2 (vanilla) or 6 (Hearthfire Multiple Adoptions). Adopt or give birth to as many kids as your houses (and your PC's CPU!) can handle.
-- **Two Ways to Grow Your Family**:
+- **Three Ways to Grow Your Family**:
   1. 🧸 **Adoption (Works Out of the Box!)**: Adopt street urchins (Lucia, Sofie, Blaise, Alesan), Honorhall orphans, or modded adoptable kids—either through dialogue (including directly into **custom modded homes** registered in M.A.R.A.S without needing to buy a vanilla house first!) or with one click in the **Dashboard $\rightarrow$ Matchmaking $\rightarrow$ Child Adoption** tab! *(Tip: if a custom child mod places a non-persistent kid outdoors in an exterior cell, walk near them once so Skyrim loads them and they appear in the Adoption tab automatically.)*
-  2. 🤰 **Biological Pregnancy & Birth**: Install **Fertility Mode Reloaded (FMR v1.0.7+)** or **Beeing Female NG (v3.6.4+)** and both you *and* NPCs across Skyrim can conceive, carry babies (including twins and triplets!), and raise them from newborns to adult followers.
+  2. 👶 **Native M.A.R.A.S Children (No Fertility Mod Required!)**: Click **Make a Child** on any opposite-sex partner row in the Dashboard (or in **Matchmaking $\rightarrow$ Child Adoption**) to create a biological child directly—choose **Random / Boy / Girl**, starting stage (**Unborn**, **Infant**, or **Child**), optional custom name, and optional paternity secrecy. M.A.R.A.S automatically advances native Unborn $\rightarrow$ Infant $\rightarrow$ Child records on its own schedule (`nativePregnancyDays` / `nativeInfancyDays`), and autonomous NPC couples across Skyrim can also conceive and send their own kids to guild training while keeping them lightweight until you choose to spawn them!
+  3. 🤰 **Full Fertility Mod Integration**: Install **Fertility Mode Reloaded (FMR v1.0.7+)** or **Beeing Female NG (v3.6.4+)** and both you *and* NPCs across Skyrim can experience full in-game pregnancy progression, belly scaling, labor, and twins/triplets seamlessly alongside M.A.R.A.S.
 - **Every Kid Gets Their Own Pets**: No more siblings fighting over a single fox—every child can have their own **Dog** and their own **Woodland Critter**.
 - **Secret Dads & Custody Battles**: If a baby's real father isn't the mother's spouse, M.A.R.A.S tracks the **Paternity Secret**—and if the marriage ends in divorce, custody rules decide who gets the kids!
 

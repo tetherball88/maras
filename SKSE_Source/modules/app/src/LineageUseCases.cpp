@@ -4,6 +4,7 @@
 #include "maras/app/AppContext.h"
 #include "maras/app/BanterSceneCoordinator.h"
 #include "maras/app/ChildSkyrimNetSuccession.h"
+#include "maras/app/FamilyLifecycleCoordinator.h"
 #include "maras/app/HouseholdUseCases.h"
 #include "maras/app/PaternityWorkflowCoordinator.h"
 #include "maras/app/PersonalHistoryRecorder.h"
@@ -462,6 +463,7 @@ namespace MARAS::App {
         }
 
         CheckChildrenTrainingProgress(currentGameDay);
+        FamilyLifecycleCoordinator::GetSingleton().ProcessNativeChildAutoAging(currentGameDay);
     }
 
     void LineageUseCases::RefreshAllChildVisuals() {
@@ -3017,9 +3019,13 @@ namespace MARAS::App {
         if (childID == 0) {
             return false;
         }
+        const auto currentDay = static_cast<std::int32_t>(GetCurrentGameDays());
         std::optional<State::ChildRecord> updatedRec;
         State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) {
             if (auto* rec = ws.lineage.Write().FindChildMutable(State::ChildId{ childID })) {
+                if (stage == Foundation::ChildStage::Child && rec->stage != Foundation::ChildStage::Child) {
+                    rec->timestamp = currentDay;
+                }
                 rec->stage = stage;
                 updatedRec = *rec;
             }
@@ -3327,14 +3333,38 @@ namespace MARAS::App {
             paidTuitionGold, appliedDiscountPercent,
             appliedDiscountReason.empty() ? "None" : appliedDiscountReason);
 
-        const auto& locSvc = Engine::LocalizationService::GetSingleton();
-        const std::string hudChildName = rec.name.empty() ? Tr("common.child_fallback") : rec.name;
-        const std::string hudLocation = locSvc.ResolveTrainingLocation(spec->id, rec.trainingLocation);
-        const std::string hudClassName = locSvc.ResolveTrainingClassName(spec->id, spec->className);
-        QueueHUDMessage(TrFmt("hud.child_sent_to_training",
-                              { { "child", hudChildName },
-                                { "location", hudLocation },
-                                { "className", hudClassName } }));
+        const auto isPlayerRelevantForHud = [&]() noexcept -> bool {
+            if (rec.guardians.HasGuardian(State::ActorId::Player()) ||
+                rec.bioMother.IsPlayer() ||
+                rec.bioFather.IsPlayer() ||
+                rec.presumedFather.IsPlayer()) {
+                return true;
+            }
+            for (const State::ActorId g : rec.guardians.AsArray()) {
+                if (g.IsNull()) {
+                    continue;
+                }
+                if (snap->relationships &&
+                    snap->relationships->GetStatus(State::ActorId::Player(), g) ==
+                        Foundation::RelationshipStatus::Married) {
+                    return true;
+                }
+                if (snap->household && !snap->household->GetTenantHouse(g.raw()).IsNull()) {
+                    return true;
+                }
+            }
+            return false;
+        };
+        if (isPlayerRelevantForHud()) {
+            const auto& locSvc = Engine::LocalizationService::GetSingleton();
+            const std::string hudChildName = rec.name.empty() ? Tr("common.child_fallback") : rec.name;
+            const std::string hudLocation = locSvc.ResolveTrainingLocation(spec->id, rec.trainingLocation);
+            const std::string hudClassName = locSvc.ResolveTrainingClassName(spec->id, spec->className);
+            QueueHUDMessage(TrFmt("hud.child_sent_to_training",
+                                  { { "child", hudChildName },
+                                    { "location", hudLocation },
+                                    { "className", hudClassName } }));
+        }
 
         AffectionEventCoordinator::GetSingleton().OnChildMilestone(targetChildID, "training");
         SendChildEvent(
@@ -3370,21 +3400,45 @@ namespace MARAS::App {
         const std::string className = std::string(GetTrainingClassName(rec.trainingClassIndex));
         MARAS_LOG_INFO("[Training] Child {:08X} ('{}') graduated to Stage 4 (Adult)", childID, rec.name);
 
-        const auto& catalog = Engine::TrainingCatalogLoader::GetSingleton().GetCatalog();
-        const auto& locSvc = Engine::LocalizationService::GetSingleton();
-        const auto* gradSpec = catalog.ResolveClassSpec(rec.trainingClassIndex, rec.trainingLocation);
-        const std::string hudChildName = rec.name.empty() ? Tr("common.your_child_fallback") : rec.name;
-        const std::string hudClassName = gradSpec
-            ? locSvc.ResolveTrainingClassName(gradSpec->id, className)
-            : (className.empty() ? Tr("common.adolescent_fallback") : className);
-        const std::string hudLocation = gradSpec
-            ? locSvc.ResolveTrainingLocation(gradSpec->id, rec.trainingLocation)
-            : (rec.trainingLocation.empty() ? Tr("common.their_academy_fallback") : rec.trainingLocation);
+        const auto isPlayerRelevantForGradHud = [&]() noexcept -> bool {
+            if (rec.guardians.HasGuardian(State::ActorId::Player()) ||
+                rec.bioMother.IsPlayer() ||
+                rec.bioFather.IsPlayer() ||
+                rec.presumedFather.IsPlayer()) {
+                return true;
+            }
+            for (const State::ActorId g : rec.guardians.AsArray()) {
+                if (g.IsNull()) {
+                    continue;
+                }
+                if (snap->relationships &&
+                    snap->relationships->GetStatus(State::ActorId::Player(), g) ==
+                        Foundation::RelationshipStatus::Married) {
+                    return true;
+                }
+                if (snap->household && !snap->household->GetTenantHouse(g.raw()).IsNull()) {
+                    return true;
+                }
+            }
+            return false;
+        };
+        if (isPlayerRelevantForGradHud()) {
+            const auto& catalog = Engine::TrainingCatalogLoader::GetSingleton().GetCatalog();
+            const auto& locSvc = Engine::LocalizationService::GetSingleton();
+            const auto* gradSpec = catalog.ResolveClassSpec(rec.trainingClassIndex, rec.trainingLocation);
+            const std::string hudChildName = rec.name.empty() ? Tr("common.your_child_fallback") : rec.name;
+            const std::string hudClassName = gradSpec
+                ? locSvc.ResolveTrainingClassName(gradSpec->id, className)
+                : (className.empty() ? Tr("common.adolescent_fallback") : className);
+            const std::string hudLocation = gradSpec
+                ? locSvc.ResolveTrainingLocation(gradSpec->id, rec.trainingLocation)
+                : (rec.trainingLocation.empty() ? Tr("common.their_academy_fallback") : rec.trainingLocation);
 
-        QueueHUDMessage(TrFmt("hud.child_completed_training",
-                              { { "child", hudChildName },
-                                { "className", hudClassName },
-                                { "location", hudLocation } }));
+            QueueHUDMessage(TrFmt("hud.child_completed_training",
+                                  { { "child", hudChildName },
+                                    { "className", hudClassName },
+                                    { "location", hudLocation } }));
+        }
 
         AffectionEventCoordinator::GetSingleton().OnChildMilestone(childID, "adult");
         SendChildEvent(

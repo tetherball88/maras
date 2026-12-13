@@ -4810,6 +4810,7 @@ namespace MARAS::App {
                 }
                 cObj["heightScale"] = rawChild->heightScale;
                 cObj["rpgApplied"] = rawChild->rpgApplied;
+                cObj["isNativeAutoAging"] = rawChild->isNativeAutoAging;
                 cObj["hasBeastblood"] = perceived.hasBeastblood;
                 cObj["beastbloodEvaluated"] = view.IsOmniscient() ? rawChild->beastbloodEvaluated : false;
                 cObj["bioLineageEvaluated"] = rawChild->bioLineageEvaluated;
@@ -4823,6 +4824,7 @@ namespace MARAS::App {
             } else {
                 cObj["heightScale"] = 1.0f;
                 cObj["rpgApplied"] = false;
+                cObj["isNativeAutoAging"] = false;
                 cObj["hasBeastblood"] = perceived.hasBeastblood;
                 cObj["beastbloodEvaluated"] = false;
                 cObj["bioLineageEvaluated"] = false;

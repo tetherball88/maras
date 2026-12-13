@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { useTranslation } from '../../i18n'
 import { RelationshipPair, RelationshipStatus, AffairStatus, AffairStage } from '../../types'
 import { PLAYER_FORM_ID } from '../../data/mockData'
@@ -8,7 +8,9 @@ import { TechnicalBadge } from '../shared/TechnicalBadge'
 import { AppTooltip } from '../shared/AppTooltip'
 import { useMarasStore } from '../../store/useMarasStore'
 import { confirmRemoveRelationship } from '../../store/useModalStore'
-import { Heart, User, Crown, AlertTriangle, Flame, Trash2 } from 'lucide-react'
+import { CreateChildModal } from './CreateChildModal'
+import { getPlayerProfileFallback } from '../../utils/playerUtils'
+import { Heart, User, Crown, AlertTriangle, Flame, Trash2, Baby } from 'lucide-react'
 
 interface NpcPartnerGroupProps {
   title: string
@@ -33,6 +35,9 @@ export const NpcPartnerGroup: React.FC<NpcPartnerGroupProps> = ({
   const affectionData = useMarasStore((s) => s.affectionData)
   const cheatingRecords = useMarasStore((s) => s.cheatingRecords)
   const removeRelationship = useMarasStore((s) => s.removeRelationship)
+  const [makeChildPair, setMakeChildPair] = useState<{ parentA: string; parentB: string } | null>(null)
+  const currentNpcProfile =
+    currentNpcId === PLAYER_FORM_ID ? getPlayerProfileFallback(npcProfiles) : npcProfiles.get(currentNpcId)
 
   const currentNpcName =
     currentNpcId === PLAYER_FORM_ID
@@ -58,7 +63,7 @@ export const NpcPartnerGroup: React.FC<NpcPartnerGroupProps> = ({
         {validRelationships.map((r, idx) => {
           const partnerId = r.actorA === currentNpcId ? r.actorB : r.actorA
           const isPlayer = partnerId === PLAYER_FORM_ID
-          const partnerProfile = isPlayer ? npcProfiles.get(PLAYER_FORM_ID) : npcProfiles.get(partnerId)
+          const partnerProfile = isPlayer ? getPlayerProfileFallback(npcProfiles) : npcProfiles.get(partnerId)
           const partnerName = isPlayer
             ? npcProfiles.get(PLAYER_FORM_ID)?.name || t('utils.player.defaultName')
             : partnerProfile?.name || t('store.fallbackNpcName', { formId: partnerId })
@@ -86,6 +91,18 @@ export const NpcPartnerGroup: React.FC<NpcPartnerGroupProps> = ({
           const affairIncidents = affairRecords.reduce((sum, cr) => sum + (cr.count || 1), 0)
           const isTalkingAffair = affairRecords.some((cr) => cr.victimId === PLAYER_FORM_ID && cr.affairStage === AffairStage.Talking)
           const isUnofficialAffair = affairRecords.length > 0 && (r.status === RelationshipStatus.Candidate || r.status === RelationshipStatus.Unknown)
+          const isActiveRomantic =
+            r.status === RelationshipStatus.Married ||
+            r.status === RelationshipStatus.Engaged ||
+            r.status === RelationshipStatus.Dating ||
+            r.status === RelationshipStatus.Lover
+          const canMakeChild =
+            isActiveRomantic &&
+            !isTalkingAffair &&
+            !currentNpcProfile?.isChild &&
+            !partnerProfile?.isChild &&
+            ((currentNpcProfile?.gender === 'female' && partnerProfile?.gender === 'male') ||
+              (currentNpcProfile?.gender === 'male' && partnerProfile?.gender === 'female'))
 
           return (
             <div
@@ -161,6 +178,21 @@ export const NpcPartnerGroup: React.FC<NpcPartnerGroupProps> = ({
                   </span>
                 )}
                 {!isUnofficialAffair && <StatusBadge status={r.status} />}
+                {canMakeChild && (
+                  <AppTooltip content={t('npcDetail.partnerGroup.makeChildTooltip')}>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setMakeChildPair({ parentA: currentNpcId, parentB: partnerId })
+                      }}
+                      className="px-[0.5rem] py-[0.1875rem] rounded-sm border border-border-accent/60 bg-accent-soft text-accent-bright hover:bg-accent/25 text-[0.6875rem] font-semibold inline-flex items-center gap-[0.25rem] transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      <Baby className="w-[0.95em] h-[0.95em]" />
+                      <span>{t('matchmaking.adoption.makeChildBtn')}</span>
+                    </button>
+                  </AppTooltip>
+                )}
                 <AppTooltip content={t('npcDetail.partnerGroup.removeRelationshipTooltip')}>
                   <button
                     onClick={(e) => {
@@ -179,6 +211,12 @@ export const NpcPartnerGroup: React.FC<NpcPartnerGroupProps> = ({
           )
         })}
       </div>
+      <CreateChildModal
+        isOpen={Boolean(makeChildPair)}
+        onClose={() => setMakeChildPair(null)}
+        initialParentA={makeChildPair?.parentA ?? null}
+        initialParentB={makeChildPair?.parentB ?? null}
+      />
     </div>
   )
 }

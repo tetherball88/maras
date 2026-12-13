@@ -2,6 +2,7 @@
 
 #include "maras/domain/lineage/ChildGrowthRules.h"
 #include "maras/domain/lineage/ChildIdentityRules.h"
+#include "maras/domain/lineage/ChildLifecycleRules.h"
 #include "maras/domain/lineage/ChildProfileGuidance.h"
 #include "maras/domain/lineage/FertilityLifecycleRules.h"
 #include "maras/domain/lineage/FertilityRules.h"
@@ -2189,6 +2190,151 @@ namespace MARAS::Tests {
             MARAS_CHECK_EQ(plan.pendingEntry.childRefId, childRef);
             MARAS_CHECK_EQ(plan.pendingEntry.parentBBaseId, fatherBase);
         }
+    }
+
+    MARAS_TEST(DomainLineage, NativeChildAutoAgingAndManualChildValidation) {
+        struct SexMeta final : IActorMetadataProvider {
+            std::unordered_map<std::uint32_t, ActorSex> sexes;
+            ActorSex GetSex(ActorId a) const noexcept override {
+                auto it = sexes.find(a.raw());
+                return (it != sexes.end()) ? it->second : ActorSex::Unknown;
+            }
+        } meta;
+
+        const ActorId mother{ 0x0002B001u };
+        const ActorId husband{ 0x0002B002u };
+        const ActorId paramour{ 0x0002B003u };
+        const ActorId otherFemale{ 0x0002B004u };
+        meta.sexes[mother.raw()] = ActorSex::Female;
+        meta.sexes[husband.raw()] = ActorSex::Male;
+        meta.sexes[paramour.raw()] = ActorSex::Male;
+        meta.sexes[otherFemale.raw()] = ActorSex::Female;
+
+        WorldState ws{};
+        ws.settings.Write().nativePregnancyDays = 7;
+        ws.settings.Write().nativeInfancyDays = 7;
+        (void)ws.PromoteToMarried(mother, husband, 1.0f, mother, meta);
+
+        // 1. Manual validation resolves sex regardless of argument order & flags affair with presumed father
+        const auto vOk = ValidateManualChildCreation(ws.Snapshot(), paramour, mother, meta);
+        MARAS_CHECK(vOk.valid);
+        MARAS_CHECK_EQ(vOk.bioMother, mother);
+        MARAS_CHECK_EQ(vOk.bioFather, paramour);
+        MARAS_CHECK_EQ(vOk.presumedFather, husband);
+        MARAS_CHECK(vOk.motherHasOtherMainPartner);
+        MARAS_CHECK(vOk.isAffairConception);
+
+        const auto vSameSex = ValidateManualChildCreation(ws.Snapshot(), mother, otherFemale, meta);
+        MARAS_CHECK(!vSameSex.valid);
+        MARAS_CHECK_EQ(vSameSex.error, ManualChildValidationError::SameSexBiological);
+
+        // 2. Native auto-aging advances Unborn -> Infant -> Child and leaves FMR child untouched
+        const ChildId nativeKid = ws.lineage.Write().AllocateSyntheticChildId();
+        const ChildId fmrKid = ws.lineage.Write().AllocateSyntheticChildId();
+        {
+            ChildRecord c1{};
+            c1.childId = nativeKid;
+            c1.name = "NativeKid";
+            c1.bioMother = mother;
+            c1.bioFather = husband;
+            c1.stage = ChildStage::Unborn;
+            c1.conceptionTimestamp = 10.0f;
+            c1.isNativeAutoAging = true;
+            ws.lineage.Write().UpsertChild(c1);
+
+            ChildRecord c2 = c1;
+            c2.childId = fmrKid;
+            c2.name = "FmrKid";
+            c2.isNativeAutoAging = false;
+            ws.lineage.Write().UpsertChild(c2);
+        }
+
+        DeterministicRng rng{ 123u };
+        MARAS_CHECK(EvaluateNativeChildAutoAging(ws, 16.0f, meta, rng).empty());
+
+        const auto birthTr = EvaluateNativeChildAutoAging(ws, 17.0f, meta, rng);
+        MARAS_REQUIRE_EQ(birthTr.size(), std::size_t{ 1 });
+        MARAS_CHECK_EQ(birthTr[0].childId, nativeKid);
+        MARAS_CHECK_EQ(birthTr[0].toStage, ChildStage::Infant);
+        MARAS_CHECK_EQ(ws.lineage.Read().FindChild(nativeKid)->stage, ChildStage::Infant);
+        MARAS_CHECK(ws.lineage.Read().FindChild(nativeKid)->guardians.HasSameSet(mother, husband));
+        MARAS_CHECK_EQ(ws.lineage.Read().FindChild(fmrKid)->stage, ChildStage::Unborn);
+
+        const auto childTr = EvaluateNativeChildAutoAging(ws, 24.0f, meta, rng);
+        MARAS_REQUIRE_EQ(childTr.size(), std::size_t{ 1 });
+        MARAS_CHECK_EQ(childTr[0].toStage, ChildStage::Child);
+        MARAS_CHECK_EQ(ws.lineage.Read().FindChild(nativeKid)->stage, ChildStage::Child);
+        MARAS_CHECK_EQ(ws.lineage.Read().FindChild(nativeKid)->timestamp, 24);
+        MARAS_CHECK(!ws.lineage.Read().FindChild(nativeKid)->isNativeAutoAging);
+
+        // 3. Two-edge paternity secret + pre-birth Dating breakup clears stale presumedFather while keeping bioFather secret
+        const ActorId datingMother{ 0x0002B005u };
+        const ActorId boyfriend{ 0x0002B006u };
+        meta.sexes[datingMother.raw()] = ActorSex::Female;
+        meta.sexes[boyfriend.raw()] = ActorSex::Male;
+        (void)ws.TransitionRelationship(datingMother, boyfriend, RelationshipStatus::Dating, 28.0f, datingMother, meta);
+
+        const auto affairReg = ApplyRegisterUnbornChild(
+            ws,
+            UnbornChildRegistrationInput{
+                .bioMother = datingMother,
+                .bioFather = paramour,
+                .conceptionTimestamp = 30.0f,
+                .customName = "AffairBaby",
+                .gender = 1u,
+                .isNativeAutoAging = true
+            },
+            meta,
+            &rng);
+        const auto* preBirthAffair = ws.lineage.Read().FindChild(affairReg.childId);
+        MARAS_REQUIRE(preBirthAffair != nullptr);
+        MARAS_CHECK_EQ(preBirthAffair->presumedFather, boyfriend);
+        MARAS_CHECK(preBirthAffair->paternitySecret.isSecretForPartner);
+        MARAS_CHECK(preBirthAffair->paternitySecret.isSecretForBioFather);
+        MARAS_CHECK(preBirthAffair->paternitySecret.isPregnancySecretForPartner);
+
+        (void)ws.relationships.Write().EraseEdge(datingMother, boyfriend);
+        const auto divBirth = EvaluateNativeChildAutoAging(ws, 38.0f, meta, rng);
+        MARAS_REQUIRE_EQ(divBirth.size(), std::size_t{ 1 });
+        MARAS_CHECK(!divBirth[0].evaluateAtBirth);
+        const auto* postDivBirth = ws.lineage.Read().FindChild(affairReg.childId);
+        MARAS_REQUIRE(postDivBirth != nullptr);
+        MARAS_CHECK(postDivBirth->presumedFather.IsNull());
+        MARAS_CHECK(!postDivBirth->paternitySecret.isSecretForPartner);
+        MARAS_CHECK(postDivBirth->paternitySecret.isSecretForBioFather);
+
+        // 4. Polygamous mother married to two husbands: Husband #2 child is legitimate (no false presumedFather)
+        ws.settings.Write().enablePlayerPolygamy = true;
+        meta.sexes[ActorId::Player().raw()] = ActorSex::Female;
+        const ActorId spouse1{ 0x0002B011u };
+        const ActorId spouse2{ 0x0002B012u };
+        meta.sexes[spouse1.raw()] = ActorSex::Male;
+        meta.sexes[spouse2.raw()] = ActorSex::Male;
+        (void)ws.PromoteToMarried(ActorId::Player(), spouse1, 2.0f, ActorId::Player(), meta);
+        (void)ws.PromoteToMarried(ActorId::Player(), spouse2, 3.0f, ActorId::Player(), meta);
+
+        const auto polyVal = ValidateManualChildCreation(ws.Snapshot(), ActorId::Player(), spouse2, meta);
+        MARAS_CHECK(polyVal.valid);
+        MARAS_CHECK(polyVal.presumedFather.IsNull());
+        MARAS_CHECK(!polyVal.motherHasOtherMainPartner);
+        MARAS_CHECK(!polyVal.isAffairConception);
+
+        const auto polyReg = ApplyRegisterUnbornChild(
+            ws,
+            UnbornChildRegistrationInput{
+                .bioMother = ActorId::Player(),
+                .bioFather = spouse2,
+                .conceptionTimestamp = 40.0f,
+                .initialStage = ChildStage::Unborn,
+                .isNativeAutoAging = true
+            },
+            meta,
+            &rng);
+        const auto* polyChild = ws.lineage.Read().FindChild(polyReg.childId);
+        MARAS_REQUIRE(polyChild != nullptr);
+        MARAS_CHECK(polyChild->presumedFather.IsNull());
+        MARAS_CHECK(!polyChild->paternitySecret.isSecret);
+        MARAS_CHECK(polyChild->guardians.HasSameSet(ActorId::Player(), spouse2));
     }
 
 }  // namespace MARAS::Tests

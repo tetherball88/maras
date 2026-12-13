@@ -253,8 +253,17 @@
       "batch_matchmaking_verify": "Matchmaking Verification",
       "batch_memory_generation": "Matchmaking Memory Generation",
       "batch_partner_agency": "Player-Partner Agency",
+      "batch_family_lifecycle": "World Family Lifecycle",
       "eval_paternity_secret": "Paternity Secret Evaluation",
       "eval_memory_failed": "MARAS: Memory Generation Failed"
+    },
+    "create_child": {
+      "err_invalid_parents": "Both biological parents must be valid living adults.",
+      "err_same_actor": "Mother and father cannot be the same person.",
+      "err_parent_deceased": "Deceased actors cannot have new biological children.",
+      "err_parent_is_child": "Children cannot be assigned as biological parents.",
+      "err_same_sex": "Biological child creation requires one female and one male parent.",
+      "err_unknown_sex": "Could not determine biological sex for one or both selected parents."
     },
     "llm_guidance": {
       "slot_memory": "Memory",

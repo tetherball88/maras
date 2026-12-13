@@ -6,6 +6,7 @@ import { ToggleSwitch } from '../shared/ToggleSwitch'
 import { SliderInput } from '../shared/SliderInput'
 import { SelectInput } from '../shared/SelectInput'
 import { SettingsSectionCard } from './SettingsSectionCard'
+import { SettingsFamilyScanBlock } from './SettingsFamilyScanBlock'
 import { AppTooltip } from '../shared/AppTooltip'
 import { MatchmakingOrientation, MatchmakingSettings as MatchmakingSettingsType } from '../../types'
 import { HeartHandshake, Bot, Globe, Dices, RotateCcw } from 'lucide-react'
@@ -588,6 +589,8 @@ export const MatchmakingSettings: React.FC = () => {
             <span>{t('settings.matchmaking.runWorldScanBtn')}</span>
           </button>
         </SettingRow>
+
+        <SettingsFamilyScanBlock />
       </SettingsSectionCard>
     </>
   )

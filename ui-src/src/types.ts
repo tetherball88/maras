@@ -280,6 +280,14 @@ export interface MarasSettings {
   childTrainingDurationDays?: number
   childTrainingCost?: number
   childTrainingRequireFaction?: boolean
+  enableAutonomousFamilyLifecycle?: boolean
+  autonomousFamilyAllowPlayerPartnerSideChildren?: boolean
+  autonomousFamilyAllowTraining?: boolean
+  familyLifecycleIntervalDays?: number
+  maxChildrenPerNpcCouple?: number
+  nativePregnancyDays?: number
+  nativeInfancyDays?: number
+  minChildDaysBeforeAutonomousTraining?: number
   playerTrainingFactions?: {
     playerGold: number
     [key: string]: boolean | number | undefined
@@ -463,6 +471,29 @@ export interface AiMatchSuggestion {
   isGeneratingMemory?: boolean
   isCheating?: boolean
   synergyTags?: string[]
+}
+
+export interface FamilyLifecycleSuggestion {
+  id: string
+  kind: 'birth' | 'training'
+  selected: boolean
+  motherFormId?: string
+  motherName?: string
+  fatherFormId?: string
+  fatherName?: string
+  isPlayerPartnerSideRelation?: boolean
+  isPhysicalAffair?: boolean
+  isOpenLover?: boolean
+  isMaskedSecret?: boolean
+  relationshipStatus?: string
+  childFormId?: string
+  childName?: string
+  parentNames?: string
+  trainingClassIndex?: number
+  trainingClassId?: string
+  trainingClassName?: string
+  trainingLocationName?: string
+  reason?: string
 }
 
 export interface DataDumpResult {

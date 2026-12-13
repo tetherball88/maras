@@ -6,8 +6,8 @@
 - [ChildSkyrimNetSuccession.h](../../../SKSE_Source/modules/app/include/maras/app/ChildSkyrimNetSuccession.h) / [ChildSkyrimNetSuccession.cpp](../../../SKSE_Source/modules/app/src/ChildSkyrimNetSuccession.cpp)
 - [ChildSpawnCoordinator.h](../../../SKSE_Source/modules/app/include/maras/app/ChildSpawnCoordinator.h) / [ChildSpawnCoordinator.cpp](../../../SKSE_Source/modules/app/src/ChildSpawnCoordinator.cpp)
 - [LineageRules.h](../../../SKSE_Source/modules/domain_lineage/include/maras/domain/lineage/LineageRules.h) / [LineageRules.cpp](../../../SKSE_Source/modules/domain_lineage/src/LineageRules.cpp)
-- [FertilityRules.h](../../../SKSE_Source/modules/domain_lineage/include/maras/domain/lineage/FertilityRules.h) / [FertilityLifecycleRules.h](../../../SKSE_Source/modules/domain_lineage/include/maras/domain/lineage/FertilityLifecycleRules.h)
-- [FertilityLifecycleCoordinator.h](../../../SKSE_Source/modules/app/include/maras/app/FertilityLifecycleCoordinator.h) / [ChildSpawnService.h](../../../SKSE_Source/modules/engine/include/maras/engine/ChildSpawnService.h) / [ChildSpawnService.cpp](../../../SKSE_Source/modules/engine/src/ChildSpawnService.cpp)
+- [FertilityRules.h](../../../SKSE_Source/modules/domain_lineage/include/maras/domain/lineage/FertilityRules.h) / [FertilityLifecycleRules.h](../../../SKSE_Source/modules/domain_lineage/include/maras/domain/lineage/FertilityLifecycleRules.h) / [ChildLifecycleRules.h](../../../SKSE_Source/modules/domain_lineage/include/maras/domain/lineage/ChildLifecycleRules.h)
+- [FertilityLifecycleCoordinator.h](../../../SKSE_Source/modules/app/include/maras/app/FertilityLifecycleCoordinator.h) / [FamilyLifecycleCoordinator.h](../../../SKSE_Source/modules/app/include/maras/app/FamilyLifecycleCoordinator.h) / [ChildSpawnService.h](../../../SKSE_Source/modules/engine/include/maras/engine/ChildSpawnService.h) / [ChildSpawnService.cpp](../../../SKSE_Source/modules/engine/src/ChildSpawnService.cpp)
 - [Architecture Overview](../ARCHITECTURE.md)
 
 ---
@@ -30,6 +30,7 @@
 ## 3. Child Spawning, Follow Targets & `CFSN` Graduation
 
 - **Synthetic Nursery Pool (`0xFF700000..0xFF7FFFFF`)**: Unborn fetuses, newborns, infants, and toddlers exist purely in `LineageTable` / `'NPCR'` until Stage 2 (`Child`) spawns a real `0xFF` placed NPC via `ChildSpawnService` and promotes pending household/custody state onto the real `RefId`.
+- **Native Auto-Aging (`'NAG1'` / `ChildLifecycleRules`)**: Synthetic children created natively by M.A.R.A.S. (via autonomous world family lifecycle or the Dashboard *Make a Child* modal) carry `isNativeAutoAging = true` (persisted via optional `'NAG1'` inside `'NPCR'`). During `ProcessDayChange`, `ProcessNativeChildAutoAging` advances only `isNativeAutoAging` records from `Unborn` $\rightarrow$ `Infant` after `nativePregnancyDays` (running `ApplyBirthCustodyRules` + `EvaluateChildBioLineageAtBirth`) and `Infant` $\rightarrow$ `Child` after `nativeInfancyDays`, leaving FMR/Beeing Female NG records (`isNativeAutoAging == false`) untouched and keeping records synthetic until explicitly spawned.
 - **Non-Player Child Follow Resolution (`ChildSpawnService::ResolveNonPlayerChildTarget`)**:
   When a Stage 2 child is not assigned to a housed Player property (so [`PackageReconciler`](PackageReconciler.md) assigns `NonPlayerChildFollow`), target resolution walks a strict living-actor priority chain:
   1. If the Player (`0x14`) is a guardian, prefer the **living NPC co-guardian spouse** first (keeping unhoused Player children with their NPC parent); fall back to Player (`0x14`) if alone.

@@ -1,13 +1,17 @@
-import React from 'react'
+import React, { useMemo, useState } from 'react'
 import { useTranslation } from '../../../i18n'
 import { useMarasStore } from '../../../store/useMarasStore'
 import { confirmRemoveChild } from '../../../store/useModalStore'
+import { RelationshipStatus } from '../../../types'
+import { PLAYER_FORM_ID } from '../../../data/mockData'
 import { SectionCard } from '../../shared/SectionCard'
 import { TechnicalBadge } from '../../shared/TechnicalBadge'
 import { AppTooltip } from '../../shared/AppTooltip'
-import { Baby, Trash2 } from 'lucide-react'
+import { Baby, PlusCircle, Trash2 } from 'lucide-react'
 import { formatGameDay } from '../../../utils/dateUtils'
 import { getChildRelationshipStatus, isActorChild } from '../../../utils/childUtils'
+import { getPlayerProfileFallback } from '../../../utils/playerUtils'
+import { CreateChildModal } from '../CreateChildModal'
 
 interface HouseholdChildrenSectionProps {
   npcId: string
@@ -22,19 +26,62 @@ export const HouseholdChildrenSection: React.FC<HouseholdChildrenSectionProps> =
   void tp
   const openNpcDetail = useMarasStore((s) => s.openNpcDetail)
   const npcProfiles = useMarasStore((s) => s.npcProfiles)
+  const relationships = useMarasStore((s) => s.relationships)
   const children = useMarasStore((s) => s.children)
   const currentGameDay = useMarasStore((s) => s.currentGameDay)
   const removeChild = useMarasStore((s) => s.removeChild)
+  const [makeChildOpen, setMakeChildOpen] = useState(false)
+
+  const currentProfile =
+    npcId === PLAYER_FORM_ID ? getPlayerProfileFallback(npcProfiles) : npcProfiles.get(npcId)
+
+  const defaultPartnerId = useMemo(() => {
+    const myGender = currentProfile?.gender
+    if (myGender !== 'male' && myGender !== 'female') return null
+    const opposite = myGender === 'female' ? 'male' : 'female'
+    const activeRel = relationships.find((r) => {
+      if (r.actorA !== npcId && r.actorB !== npcId) return false
+      if (
+        r.status !== RelationshipStatus.Married &&
+        r.status !== RelationshipStatus.Engaged &&
+        r.status !== RelationshipStatus.Dating &&
+        r.status !== RelationshipStatus.Lover
+      ) {
+        return false
+      }
+      const otherId = r.actorA === npcId ? r.actorB : r.actorA
+      const otherProf =
+        otherId === PLAYER_FORM_ID ? getPlayerProfileFallback(npcProfiles) : npcProfiles.get(otherId)
+      return Boolean(otherProf && !otherProf.isChild && otherProf.gender === opposite)
+    })
+    if (!activeRel) return null
+    return activeRel.actorA === npcId ? activeRel.actorB : activeRel.actorA
+  }, [currentProfile, npcId, npcProfiles, relationships])
 
   const allChildren = Array.from(children.values()).filter((c) => isActorChild(c, npcId))
 
   if (allChildren.length === 0) return null
 
   return (
+    <>
     <SectionCard
       title={t('npcDetail.householdChildren.title', { count: allChildren.length })}
       icon={Baby}
       className={className}
+      actionSlot={
+        !currentProfile?.isChild ? (
+          <AppTooltip content={t('matchmaking.adoption.makeChildTooltip')}>
+            <button
+              type="button"
+              onClick={() => setMakeChildOpen(true)}
+              className="px-[0.5625rem] py-[0.25rem] rounded-sm border border-border-accent/60 bg-accent-soft text-accent-bright hover:bg-accent/25 text-[0.6875rem] font-semibold inline-flex items-center gap-[0.3125rem] shrink-0 cursor-pointer transition-colors"
+            >
+              <PlusCircle className="w-[0.95em] h-[0.95em]" />
+              <span>{t('matchmaking.adoption.makeChildBtn')}</span>
+            </button>
+          </AppTooltip>
+        ) : undefined
+      }
     >
       <div className="pt-[0.25rem] space-y-[0.5rem] text-xs">
         <div className="space-y-[0.375rem] max-h-[22rem] overflow-y-auto pr-[0.25rem]">
@@ -101,6 +148,13 @@ export const HouseholdChildrenSection: React.FC<HouseholdChildrenSectionProps> =
         </div>
       </div>
     </SectionCard>
+    <CreateChildModal
+      isOpen={makeChildOpen}
+      onClose={() => setMakeChildOpen(false)}
+      initialParentA={npcId}
+      initialParentB={defaultPartnerId}
+    />
+    </>
   )
 }
 
