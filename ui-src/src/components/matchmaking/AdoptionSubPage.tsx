@@ -1,10 +1,11 @@
-import React, { useState, useMemo } from 'react'
+import React, { useState, useMemo, useEffect } from 'react'
 import { useMarasStore } from '../../store/useMarasStore'
 import { RelationshipStatus } from '../../types'
 import { PLAYER_FORM_ID } from '../../data/mockData'
 import { SearchInput } from '../shared/SearchInput'
 import { AppTooltip } from '../shared/AppTooltip'
 import { TechnicalBadge } from '../shared/TechnicalBadge'
+import { VirtualList } from '../shared/VirtualList'
 import { useWindowLayout } from '../layout/WindowLayoutContext'
 import { HouseSelectionModal, HouseOccupantInfo } from './HouseSelectionModal'
 import { CreateChildModal } from '../npcDetail/CreateChildModal'
@@ -30,12 +31,21 @@ export const AdoptionSubPage: React.FC = () => {
   const { isNarrow } = useWindowLayout()
   const [narrowPane, setNarrowPane] = useState<'children' | 'parents'>('children')
   const npcProfiles = useMarasStore((s) => s.npcProfiles)
+  const allSkyrimNpcs = useMarasStore((s) => s.allSkyrimNpcs)
+  const isLoadingAllNpcs = useMarasStore((s) => s.isLoadingAllNpcs)
+  const fetchAllSkyrimNpcs = useMarasStore((s) => s.fetchAllSkyrimNpcs)
   const childrenStore = useMarasStore((s) => s.children)
   const relationships = useMarasStore((s) => s.relationships)
   const playerHomes = useMarasStore((s) => s.playerHomes)
   const addChild = useMarasStore((s) => s.addChild)
   const openNpcDetail = useMarasStore((s) => s.openNpcDetail)
   const currentGameDay = useMarasStore((s) => s.currentGameDay)
+
+  useEffect(() => {
+    if (allSkyrimNpcs.length === 0 && !isLoadingAllNpcs) {
+      fetchAllSkyrimNpcs()
+    }
+  }, [allSkyrimNpcs.length, isLoadingAllNpcs, fetchAllSkyrimNpcs])
 
   const [searchChildQuery, setSearchChildQuery] = useState('')
   const [filterStatus, setFilterStatus] = useState<'all' | 'available' | 'adopted' | 'biological'>('all')
@@ -199,41 +209,6 @@ export const AdoptionSubPage: React.FC = () => {
     })
   }, [playerHomes, npcProfiles, playerSpouses])
 
-  // Gather other adult candidate NPCs (excluding player, who is handled with combinations)
-  const otherAdultMap = new Map<string, { formId: string; name: string; race: string; pluginName?: string }>()
-
-  npcProfiles.forEach((npc) => {
-    if (!npc.isChild && npc.formId !== PLAYER_FORM_ID) {
-      otherAdultMap.set(npc.formId, {
-        formId: npc.formId,
-        name: npc.name || t('shared.npcWithId', { id: npc.formId }),
-        race: npc.race || 'Nord',
-        pluginName: npc.pluginName,
-      })
-    }
-  })
-
-  relationships.forEach((r) => {
-    if (r.actorA && r.actorA !== PLAYER_FORM_ID && !otherAdultMap.has(r.actorA) && !npcProfiles.get(r.actorA)?.isChild) {
-      const prof = npcProfiles.get(r.actorA)
-      otherAdultMap.set(r.actorA, {
-        formId: r.actorA,
-        name: getActorName(r.actorA) || r.actorA,
-        race: prof?.race || 'Nord',
-        pluginName: prof?.pluginName,
-      })
-    }
-    if (r.actorB && r.actorB !== PLAYER_FORM_ID && !otherAdultMap.has(r.actorB) && !npcProfiles.get(r.actorB)?.isChild) {
-      const prof = npcProfiles.get(r.actorB)
-      otherAdultMap.set(r.actorB, {
-        formId: r.actorB,
-        name: getActorName(r.actorB) || r.actorB,
-        race: prof?.race || 'Nord',
-        pluginName: prof?.pluginName,
-      })
-    }
-  })
-
   interface AdoptiveCandidateItem {
     key: string
     formId: string
@@ -244,32 +219,71 @@ export const AdoptionSubPage: React.FC = () => {
     partnerName: string | null
     spouseHome?: string
     isPlayer: boolean
+    isTracked: boolean
     badgeLabel?: string
   }
 
-  const allAdultCandidates: AdoptiveCandidateItem[] = []
+  const allAdultCandidates = useMemo<AdoptiveCandidateItem[]>(() => {
+    void revision
+    // Gather other adult candidate NPCs (excluding player, who is handled with combinations)
+    const otherAdultMap = new Map<string, { formId: string; name: string; race: string; pluginName?: string; isTracked: boolean }>()
 
-  const playerDisplayName = npcProfiles.get(PLAYER_FORM_ID)?.name || t('shared.playerFallback')
-  const playerRace = npcProfiles.get(PLAYER_FORM_ID)?.race || 'Nord'
-
-  // 1. Add Player options
-  if (playerSpouses.length === 0) {
-    allAdultCandidates.push({
-      key: PLAYER_FORM_ID,
-      formId: PLAYER_FORM_ID,
-      name: playerDisplayName,
-      race: playerRace,
-      pluginName: 'Skyrim.esm',
-      partnerId: null,
-      partnerName: null,
-      isPlayer: true,
-      badgeLabel: t('matchmaking.adoption.singleParentBadge'),
+    npcProfiles.forEach((npc) => {
+      if (!npc.isChild && npc.formId !== PLAYER_FORM_ID) {
+        otherAdultMap.set(npc.formId, {
+          formId: npc.formId,
+          name: npc.name || t('shared.npcWithId', { id: npc.formId }),
+          race: npc.race || 'Nord',
+          pluginName: npc.pluginName,
+          isTracked: true,
+        })
+      }
     })
-  } else {
-    // Player as Single Parent
-    if (playerSpouses.length == 0) {
-      allAdultCandidates.push({
-        key: `${PLAYER_FORM_ID}_single`,
+
+    relationships.forEach((r) => {
+      if (r.actorA && r.actorA !== PLAYER_FORM_ID && !otherAdultMap.has(r.actorA) && !npcProfiles.get(r.actorA)?.isChild) {
+        const prof = npcProfiles.get(r.actorA)
+        otherAdultMap.set(r.actorA, {
+          formId: r.actorA,
+          name: getActorName(r.actorA) || r.actorA,
+          race: prof?.race || 'Nord',
+          pluginName: prof?.pluginName,
+          isTracked: true,
+        })
+      }
+      if (r.actorB && r.actorB !== PLAYER_FORM_ID && !otherAdultMap.has(r.actorB) && !npcProfiles.get(r.actorB)?.isChild) {
+        const prof = npcProfiles.get(r.actorB)
+        otherAdultMap.set(r.actorB, {
+          formId: r.actorB,
+          name: getActorName(r.actorB) || r.actorB,
+          race: prof?.race || 'Nord',
+          pluginName: prof?.pluginName,
+          isTracked: true,
+        })
+      }
+    })
+
+    for (const npc of allSkyrimNpcs) {
+      if (!npc.isChild && npc.formId !== PLAYER_FORM_ID && !otherAdultMap.has(npc.formId)) {
+        otherAdultMap.set(npc.formId, {
+          formId: npc.formId,
+          name: npc.name || t('shared.npcWithId', { id: npc.formId }),
+          race: npc.race || 'Nord',
+          pluginName: npc.pluginName,
+          isTracked: false,
+        })
+      }
+    }
+
+    const candidates: AdoptiveCandidateItem[] = []
+
+    const playerDisplayName = npcProfiles.get(PLAYER_FORM_ID)?.name || t('shared.playerFallback')
+    const playerRace = npcProfiles.get(PLAYER_FORM_ID)?.race || 'Nord'
+
+    // 1. Add Player options
+    if (playerSpouses.length === 0) {
+      candidates.push({
+        key: PLAYER_FORM_ID,
         formId: PLAYER_FORM_ID,
         name: playerDisplayName,
         race: playerRace,
@@ -277,58 +291,79 @@ export const AdoptionSubPage: React.FC = () => {
         partnerId: null,
         partnerName: null,
         isPlayer: true,
+        isTracked: true,
         badgeLabel: t('matchmaking.adoption.singleParentBadge'),
       })
-    }
+    } else {
+      // Player as Single Parent
+      if (playerSpouses.length == 0) {
+        candidates.push({
+          key: `${PLAYER_FORM_ID}_single`,
+          formId: PLAYER_FORM_ID,
+          name: playerDisplayName,
+          race: playerRace,
+          pluginName: 'Skyrim.esm',
+          partnerId: null,
+          partnerName: null,
+          isPlayer: true,
+          isTracked: true,
+          badgeLabel: t('matchmaking.adoption.singleParentBadge'),
+        })
+      }
 
-    // Player with each spouse
-    playerSpouses.forEach((sp) => {
-      allAdultCandidates.push({
-        key: `${PLAYER_FORM_ID}_${sp.formId}`,
-        formId: PLAYER_FORM_ID,
-        name: `${playerDisplayName} & ${sp.name}`,
-        race: sp.race,
-        pluginName: sp.pluginName,
-        partnerId: sp.formId,
-        partnerName: sp.name,
-        spouseHome: sp.currentHome,
-        isPlayer: true,
+      // Player with each spouse
+      playerSpouses.forEach((sp) => {
+        candidates.push({
+          key: `${PLAYER_FORM_ID}_${sp.formId}`,
+          formId: PLAYER_FORM_ID,
+          name: `${playerDisplayName} & ${sp.name}`,
+          race: sp.race,
+          pluginName: sp.pluginName,
+          partnerId: sp.formId,
+          partnerName: sp.name,
+          spouseHome: sp.currentHome,
+          isPlayer: true,
+          isTracked: true,
+        })
       })
-    })
-  }
-
-  // 2. Add other adult candidates
-  otherAdultMap.forEach((adult) => {
-    if (playerSpouses.find(ps => ps.formId == adult.formId)) {
-      return;
     }
-    let partnerId: string | null = null
+
+    const playerSpouseIds = new Set(playerSpouses.map((ps) => ps.formId))
+    const marriedPartnerMap = new Map<string, string>()
     for (const r of relationships) {
       if (r.status === RelationshipStatus.Married) {
-        if (r.actorA === adult.formId) {
-          partnerId = r.actorB
-          break
-        } else if (r.actorB === adult.formId) {
-          partnerId = r.actorA
-          break
+        if (r.actorA && r.actorB) {
+          if (!marriedPartnerMap.has(r.actorA)) marriedPartnerMap.set(r.actorA, r.actorB)
+          if (!marriedPartnerMap.has(r.actorB)) marriedPartnerMap.set(r.actorB, r.actorA)
         }
       }
     }
-    const partnerName = partnerId ? getActorName(partnerId) : null
-    allAdultCandidates.push({
-      key: adult.formId,
-      formId: adult.formId,
-      name: adult.name,
-      race: adult.race,
-      pluginName: adult.pluginName,
-      partnerId,
-      partnerName,
-      isPlayer: false,
-      badgeLabel: partnerName
-        ? t('matchmaking.adoption.spouseBadge', { name: partnerName })
-        : t('matchmaking.adoption.singleBadge'),
+
+    // 2. Add other adult candidates
+    otherAdultMap.forEach((adult) => {
+      if (playerSpouseIds.has(adult.formId)) {
+        return
+      }
+      const partnerId = marriedPartnerMap.get(adult.formId) ?? null
+      const partnerName = partnerId ? getActorName(partnerId) : null
+      candidates.push({
+        key: adult.formId,
+        formId: adult.formId,
+        name: adult.name,
+        race: adult.race,
+        pluginName: adult.pluginName,
+        partnerId,
+        partnerName,
+        isPlayer: false,
+        isTracked: adult.isTracked,
+        badgeLabel: partnerName
+          ? t('matchmaking.adoption.spouseBadge', { name: partnerName })
+          : t('matchmaking.adoption.singleBadge'),
+      })
     })
-  })
+
+    return candidates
+  }, [npcProfiles, relationships, allSkyrimNpcs, playerSpouses, revision])
 
   // Helper to determine if an adult candidate is a current legal guardian of the currently selected child
   const isGuardianCandidate = (adult: AdoptiveCandidateItem) => {
@@ -444,6 +479,12 @@ export const AdoptionSubPage: React.FC = () => {
     if (guardianScore > 0) {
       return 60 + guardianScore * 10
     }
+    if (adult.isPlayer) {
+      return 40
+    }
+    if (adult.isTracked) {
+      return 20
+    }
     return 0
   }
 
@@ -455,10 +496,12 @@ export const AdoptionSubPage: React.FC = () => {
       const q = searchParentQuery.toLowerCase()
       const nameMatch = adult.name.toLowerCase().includes(q)
       const formIdMatch = adult.formId.toLowerCase().includes(q)
+      const raceMatch = adult.race.toLowerCase().includes(q)
+      const pluginMatch = (adult.pluginName || '').toLowerCase().includes(q)
       const partnerMatch = (adult.partnerName || '').toLowerCase().includes(q)
       const bioInfo = getBioParentInfo(adult)
       const bioMatch = Boolean(bioInfo && (bioInfo.label.toLowerCase().includes(q) || 'biological'.includes(q) || 'bio parent'.includes(q)))
-      return nameMatch || formIdMatch || partnerMatch || bioMatch
+      return nameMatch || formIdMatch || raceMatch || pluginMatch || partnerMatch || bioMatch
     })
 
     return [...list].sort((a, b) => {
@@ -881,152 +924,157 @@ export const AdoptionSubPage: React.FC = () => {
             )}
 
             {/* List of Adult Candidate NPCs for Adoption */}
-            <ScrollArea key={selectedChildId} className="flex-1 min-h-0">
-              <div className="space-y-[0.625rem]">
-                {filteredAdults.map((adult) => {
-                  const guardianScore = isGuardianCandidate(adult)
-                  const isCurrentGuardian = guardianScore > 0
-                  const bioInfo = getBioParentInfo(adult)
-                  const isBioParent = Boolean(bioInfo)
+            <VirtualList
+              key={selectedChildId}
+              items={filteredAdults}
+              estimateSize={74}
+              overscan={8}
+              getItemKey={(adult) => adult.key}
+              className="flex-1 min-h-0 overflow-y-auto pr-[0.25rem]"
+              itemClassName="pb-[0.625rem]"
+              renderEmpty={() => (
+                <div className="p-[2rem] text-center text-xs text-foreground-muted bg-panel-inset border border-border-subtle rounded-lg space-y-[0.25rem]">
+                  <Users className="w-[2em] h-[2em] text-accent/50 mx-auto" />
+                  <div className="font-semibold text-foreground-primary">
+                    {isLoadingAllNpcs ? t('matchmaking.picker.loadingNpcs') : t('matchmaking.adoption.noAdultsTitle')}
+                  </div>
+                  {!isLoadingAllNpcs && <div>{t('matchmaking.adoption.noAdultsSubtitle')}</div>}
+                </div>
+              )}
+              renderItem={(adult) => {
+                const guardianScore = isGuardianCandidate(adult)
+                const isCurrentGuardian = guardianScore > 0
+                const bioInfo = getBioParentInfo(adult)
+                const isBioParent = Boolean(bioInfo)
 
-                  return (
-                    <div
-                      key={adult.key}
-                      className={`p-[0.875rem] rounded-md border flex flex-wrap items-center justify-between gap-[0.625rem] transition-all ${
-                        isCurrentGuardian
-                          ? isBioParent
-                            ? 'bg-status-success-soft border-status-success/40'
-                            : 'bg-accent-soft/40 border-border-accent'
-                          : isBioParent
-                          ? 'bg-status-success-soft border-status-success/35 hover:border-status-success/55'
-                          : 'obs-plate obs-plate-interactive'
-                      }`}
-                    >
-                      {/* Adult NPC Info */}
-                      <div className="flex items-center gap-[0.75rem] min-w-0 flex-1">
-                        <div
-                          className={`p-[0.5rem] rounded-full border shrink-0 ${
-                            isBioParent
-                              ? 'bg-status-success-soft text-status-success border-status-success/40'
-                              : isCurrentGuardian
-                              ? 'bg-accent-soft text-accent border-border-accent'
-                              : 'bg-panel-raised text-accent border border-border-subtle'
-                          }`}
-                        >
-                          {isBioParent ? (
-                            <Heart className="w-[1.25em] h-[1.25em] text-status-success" />
-                          ) : (
-                            <User className="w-[1.25em] h-[1.25em]" />
+                return (
+                  <div
+                    className={`p-[0.875rem] rounded-md border flex flex-wrap items-center justify-between gap-[0.625rem] transition-all ${
+                      isCurrentGuardian
+                        ? isBioParent
+                          ? 'bg-status-success-soft border-status-success/40'
+                          : 'bg-accent-soft/40 border-border-accent'
+                        : isBioParent
+                        ? 'bg-status-success-soft border-status-success/35 hover:border-status-success/55'
+                        : 'obs-plate obs-plate-interactive'
+                    }`}
+                  >
+                    {/* Adult NPC Info */}
+                    <div className="flex items-center gap-[0.75rem] min-w-0 flex-1">
+                      <div
+                        className={`p-[0.5rem] rounded-full border shrink-0 ${
+                          isBioParent
+                            ? 'bg-status-success-soft text-status-success border-status-success/40'
+                            : isCurrentGuardian
+                            ? 'bg-accent-soft text-accent border-border-accent'
+                            : 'bg-panel-raised text-accent border border-border-subtle'
+                        }`}
+                      >
+                        {isBioParent ? (
+                          <Heart className="w-[1.25em] h-[1.25em] text-status-success" />
+                        ) : (
+                          <User className="w-[1.25em] h-[1.25em]" />
+                        )}
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="text-sm font-bold text-foreground-primary flex items-center gap-[0.375rem] flex-wrap">
+                          <span>{adult.name}</span>
+                          {adult.badgeLabel && (
+                            <span className="text-xs text-foreground-muted font-normal">
+                              ({adult.badgeLabel})
+                            </span>
+                          )}
+                          {bioInfo && (
+                            <span className="px-[0.375rem] py-[0.0625rem] rounded-sm text-[0.6875rem] font-semibold bg-status-success-soft text-status-success border border-status-success/40 flex items-center gap-[0.25rem] whitespace-nowrap">
+                              <Heart className="w-[0.75rem] h-[0.75rem] text-status-success shrink-0" />
+                              <span>{bioInfo.label}</span>
+                            </span>
                           )}
                         </div>
 
-                        <div className="min-w-0 flex-1">
-                          <div className="text-sm font-bold text-foreground-primary flex items-center gap-[0.375rem] flex-wrap">
-                            <span>{adult.name}</span>
-                            {adult.badgeLabel && (
-                              <span className="text-xs text-foreground-muted font-normal">
-                                ({adult.badgeLabel})
-                              </span>
-                            )}
-                            {bioInfo && (
-                              <span className="px-[0.375rem] py-[0.0625rem] rounded-sm text-[0.6875rem] font-semibold bg-status-success-soft text-status-success border border-status-success/40 flex items-center gap-[0.25rem] whitespace-nowrap">
-                                <Heart className="w-[0.75rem] h-[0.75rem] text-status-success shrink-0" />
-                                <span>{bioInfo.label}</span>
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="text-[0.6875rem] text-foreground-muted flex items-center gap-[0.5rem] mt-[0.125rem] flex-wrap">
-                            <span className="font-mono">{adult.formId}</span>
-                            <span>•</span>
-                            <span>
-                              {t('matchmaking.adoption.raceLabel')}{' '}
-                              <strong className="text-foreground-secondary">{adult.race}</strong>
-                            </span>
-                            {adult.pluginName && (
-                              <>
-                                <span>•</span>
-                                <AppTooltip content={t('shared.pluginTooltip', { plugin: adult.pluginName })}>
-                                  <span className="font-mono text-[0.625rem] text-foreground-muted bg-panel-inset px-[0.25rem] py-[0.0625rem] rounded border border-border-subtle">
-                                    {adult.pluginName}
-                                  </span>
-                                </AppTooltip>
-                              </>
-                            )}
-                          </div>
+                        <div className="text-[0.6875rem] text-foreground-muted flex items-center gap-[0.5rem] mt-[0.125rem] flex-wrap">
+                          <span className="font-mono">{adult.formId}</span>
+                          <span>•</span>
+                          <span>
+                            {t('matchmaking.adoption.raceLabel')}{' '}
+                            <strong className="text-foreground-secondary">{adult.race}</strong>
+                          </span>
+                          {adult.pluginName && (
+                            <>
+                              <span>•</span>
+                              <AppTooltip content={t('shared.pluginTooltip', { plugin: adult.pluginName })}>
+                                <span className="font-mono text-[0.625rem] text-foreground-muted bg-panel-inset px-[0.25rem] py-[0.0625rem] rounded border border-border-subtle">
+                                  {adult.pluginName}
+                                </span>
+                              </AppTooltip>
+                            </>
+                          )}
                         </div>
                       </div>
-
-                      {/* Adoption Trigger Action */}
-                      <div className="shrink-0 whitespace-nowrap">
-                        {isCurrentGuardian ? (
-                          <span
-                            className={`px-[0.75rem] py-[0.375rem] rounded text-xs font-semibold flex items-center gap-[0.25rem] whitespace-nowrap ${
-                              isBioParent
-                                ? 'bg-status-success-soft text-status-success border border-status-success/40'
-                                : 'bg-accent-soft text-accent-bright border border-border-accent'
-                            }`}
-                          >
-                            <ShieldCheck className="w-[1em] h-[1em]" />
-                            <span className="whitespace-nowrap">
-                              {isBioParent
-                                ? t('matchmaking.adoption.bioParentAndGuardian')
-                                : t('matchmaking.adoption.currentGuardian')}
-                            </span>
-                          </span>
-                        ) : selectedChildInfo.isBlocked ? (
-                          <AppTooltip content={selectedChildInfo.blockedReason || t('matchmaking.adoption.cannotAdoptTooltipFallback')}>
-                            <span className="inline-flex">
-                              <button
-                                disabled
-                                className="px-[0.875rem] py-[0.375rem] bg-panel-inset text-foreground-muted font-semibold text-xs rounded border border-border-divider flex items-center gap-[0.375rem] cursor-not-allowed opacity-60 whitespace-nowrap"
-                              >
-                                <AlertCircle className="w-[1em] h-[1em] text-amber-400" />
-                                <span className="whitespace-nowrap">{t('matchmaking.adoption.adoptionBlockedStatus')}</span>
-                              </button>
-                            </span>
-                          </AppTooltip>
-                        ) : adult.isPlayer && playerHomes.length === 0 ? (
-                          <AppTooltip content={t('matchmaking.adoption.requiresOwnedHomeTooltip')}>
-                            <span className="inline-flex">
-                              <button
-                                disabled
-                                className="px-[0.875rem] py-[0.375rem] bg-panel-inset text-foreground-muted font-semibold text-xs rounded border border-border-divider flex items-center gap-[0.375rem] cursor-not-allowed opacity-60 whitespace-nowrap"
-                              >
-                                <Home className="w-[1em] h-[1em]" />
-                                <span className="whitespace-nowrap">{t('matchmaking.adoption.noHomeOwnedButton')}</span>
-                              </button>
-                            </span>
-                          </AppTooltip>
-                        ) : (
-                          <button
-                            onClick={() => handleAdopt(adult)}
-                            className={`px-[0.875rem] py-[0.375rem] font-semibold text-xs rounded transition-colors cursor-pointer flex items-center gap-[0.375rem] shadow-sm shrink-0 whitespace-nowrap ${
-                              isBioParent
-                                ? 'bg-status-success text-foreground-onAccent hover:opacity-90'
-                                : 'bg-accent hover:bg-accent-bright text-panel'
-                            }`}
-                          >
-                            <PlusCircle className="w-[1em] h-[1em] shrink-0" />
-                            <span className="whitespace-nowrap">
-                              {t('matchmaking.adoption.adoptChildButton', { name: selectedChildInfo.profile.name })}
-                            </span>
-                          </button>
-                        )}
-                      </div>
                     </div>
-                  )
-                })}
 
-                {filteredAdults.length === 0 && (
-                  <div className="p-[2rem] text-center text-xs text-foreground-muted bg-panel-inset border border-border-subtle rounded-lg space-y-[0.25rem]">
-                    <Users className="w-[2em] h-[2em] text-accent/50 mx-auto" />
-                    <div className="font-semibold text-foreground-primary">{t('matchmaking.adoption.noAdultsTitle')}</div>
-                    <div>{t('matchmaking.adoption.noAdultsSubtitle')}</div>
+                    {/* Adoption Trigger Action */}
+                    <div className="shrink-0 whitespace-nowrap">
+                      {isCurrentGuardian ? (
+                        <span
+                          className={`px-[0.75rem] py-[0.375rem] rounded text-xs font-semibold flex items-center gap-[0.25rem] whitespace-nowrap ${
+                            isBioParent
+                              ? 'bg-status-success-soft text-status-success border border-status-success/40'
+                              : 'bg-accent-soft text-accent-bright border border-border-accent'
+                          }`}
+                        >
+                          <ShieldCheck className="w-[1em] h-[1em]" />
+                          <span className="whitespace-nowrap">
+                            {isBioParent
+                              ? t('matchmaking.adoption.bioParentAndGuardian')
+                              : t('matchmaking.adoption.currentGuardian')}
+                          </span>
+                        </span>
+                      ) : selectedChildInfo.isBlocked ? (
+                        <AppTooltip content={selectedChildInfo.blockedReason || t('matchmaking.adoption.cannotAdoptTooltipFallback')}>
+                          <span className="inline-flex">
+                            <button
+                              disabled
+                              className="px-[0.875rem] py-[0.375rem] bg-panel-inset text-foreground-muted font-semibold text-xs rounded border border-border-divider flex items-center gap-[0.375rem] cursor-not-allowed opacity-60 whitespace-nowrap"
+                            >
+                              <AlertCircle className="w-[1em] h-[1em] text-amber-400" />
+                              <span className="whitespace-nowrap">{t('matchmaking.adoption.adoptionBlockedStatus')}</span>
+                            </button>
+                          </span>
+                        </AppTooltip>
+                      ) : adult.isPlayer && playerHomes.length === 0 ? (
+                        <AppTooltip content={t('matchmaking.adoption.requiresOwnedHomeTooltip')}>
+                          <span className="inline-flex">
+                            <button
+                              disabled
+                              className="px-[0.875rem] py-[0.375rem] bg-panel-inset text-foreground-muted font-semibold text-xs rounded border border-border-divider flex items-center gap-[0.375rem] cursor-not-allowed opacity-60 whitespace-nowrap"
+                            >
+                              <Home className="w-[1em] h-[1em]" />
+                              <span className="whitespace-nowrap">{t('matchmaking.adoption.noHomeOwnedButton')}</span>
+                            </button>
+                          </span>
+                        </AppTooltip>
+                      ) : (
+                        <button
+                          onClick={() => handleAdopt(adult)}
+                          className={`px-[0.875rem] py-[0.375rem] font-semibold text-xs rounded transition-colors cursor-pointer flex items-center gap-[0.375rem] shadow-sm shrink-0 whitespace-nowrap ${
+                            isBioParent
+                              ? 'bg-status-success text-foreground-onAccent hover:opacity-90'
+                              : 'bg-accent hover:bg-accent-bright text-panel'
+                          }`}
+                        >
+                          <PlusCircle className="w-[1em] h-[1em] shrink-0" />
+                          <span className="whitespace-nowrap">
+                            {t('matchmaking.adoption.adoptChildButton', { name: selectedChildInfo.profile.name })}
+                          </span>
+                        </button>
+                      )}
+                    </div>
                   </div>
-                )}
-              </div>
-            </ScrollArea>
+                )
+              }}
+            />
           </>
         ) : (
           <div className="flex-1 flex flex-col items-center justify-center text-center p-[2rem] text-foreground-muted gap-[0.5rem]">

@@ -33265,7 +33265,7 @@ Defaulting to \`null\`.`;
     ] });
   };
   const PropertiesPage$2 = React$2.lazy(
-    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-j9IhEh4e.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
+    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-C171CDHE.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
   );
   const MyHouseholdPage = () => {
     const { t: t2 } = useTranslation();
@@ -37365,17 +37365,25 @@ Defaulting to \`null\`.`;
     );
   };
   const AdoptionSubPage = () => {
-    var _a2, _b, _c;
+    var _a2;
     const { t: t2, revision } = useTranslation();
     const { isNarrow } = useWindowLayout();
     const [narrowPane, setNarrowPane] = reactExports.useState("children");
     const npcProfiles = useMarasStore((s) => s.npcProfiles);
+    const allSkyrimNpcs = useMarasStore((s) => s.allSkyrimNpcs);
+    const isLoadingAllNpcs = useMarasStore((s) => s.isLoadingAllNpcs);
+    const fetchAllSkyrimNpcs = useMarasStore((s) => s.fetchAllSkyrimNpcs);
     const childrenStore = useMarasStore((s) => s.children);
     const relationships = useMarasStore((s) => s.relationships);
     const playerHomes = useMarasStore((s) => s.playerHomes);
     const addChild = useMarasStore((s) => s.addChild);
     const openNpcDetail = useMarasStore((s) => s.openNpcDetail);
     const currentGameDay = useMarasStore((s) => s.currentGameDay);
+    reactExports.useEffect(() => {
+      if (allSkyrimNpcs.length === 0 && !isLoadingAllNpcs) {
+        fetchAllSkyrimNpcs();
+      }
+    }, [allSkyrimNpcs.length, isLoadingAllNpcs, fetchAllSkyrimNpcs]);
     const [searchChildQuery, setSearchChildQuery] = reactExports.useState("");
     const [filterStatus, setFilterStatus] = reactExports.useState("all");
     const [searchParentQuery, setSearchParentQuery] = reactExports.useState("");
@@ -37398,10 +37406,10 @@ Defaulting to \`null\`.`;
     });
     const allChildren = Array.from(childMap.values());
     const getActorName = (formId) => {
-      var _a3, _b2;
+      var _a3, _b;
       if (!formId) return null;
       if (formId === PLAYER_FORM_ID) return ((_a3 = npcProfiles.get(PLAYER_FORM_ID)) == null ? void 0 : _a3.name) || t2("shared.playerFallback");
-      return ((_b2 = npcProfiles.get(formId)) == null ? void 0 : _b2.name) || null;
+      return ((_b = npcProfiles.get(formId)) == null ? void 0 : _b.name) || null;
     };
     const childrenWithAdoptionInfo = allChildren.map((child) => {
       const childRecord = childrenStore.get(child.formId);
@@ -37490,57 +37498,60 @@ Defaulting to \`null\`.`;
         };
       });
     }, [playerHomes, npcProfiles, playerSpouses]);
-    const otherAdultMap = /* @__PURE__ */ new Map();
-    npcProfiles.forEach((npc) => {
-      if (!npc.isChild && npc.formId !== PLAYER_FORM_ID) {
-        otherAdultMap.set(npc.formId, {
-          formId: npc.formId,
-          name: npc.name || t2("shared.npcWithId", { id: npc.formId }),
-          race: npc.race || "Nord",
-          pluginName: npc.pluginName
-        });
-      }
-    });
-    relationships.forEach((r2) => {
-      var _a3, _b2;
-      if (r2.actorA && r2.actorA !== PLAYER_FORM_ID && !otherAdultMap.has(r2.actorA) && !((_a3 = npcProfiles.get(r2.actorA)) == null ? void 0 : _a3.isChild)) {
-        const prof = npcProfiles.get(r2.actorA);
-        otherAdultMap.set(r2.actorA, {
-          formId: r2.actorA,
-          name: getActorName(r2.actorA) || r2.actorA,
-          race: (prof == null ? void 0 : prof.race) || "Nord",
-          pluginName: prof == null ? void 0 : prof.pluginName
-        });
-      }
-      if (r2.actorB && r2.actorB !== PLAYER_FORM_ID && !otherAdultMap.has(r2.actorB) && !((_b2 = npcProfiles.get(r2.actorB)) == null ? void 0 : _b2.isChild)) {
-        const prof = npcProfiles.get(r2.actorB);
-        otherAdultMap.set(r2.actorB, {
-          formId: r2.actorB,
-          name: getActorName(r2.actorB) || r2.actorB,
-          race: (prof == null ? void 0 : prof.race) || "Nord",
-          pluginName: prof == null ? void 0 : prof.pluginName
-        });
-      }
-    });
-    const allAdultCandidates = [];
-    const playerDisplayName = ((_b = npcProfiles.get(PLAYER_FORM_ID)) == null ? void 0 : _b.name) || t2("shared.playerFallback");
-    const playerRace = ((_c = npcProfiles.get(PLAYER_FORM_ID)) == null ? void 0 : _c.race) || "Nord";
-    if (playerSpouses.length === 0) {
-      allAdultCandidates.push({
-        key: PLAYER_FORM_ID,
-        formId: PLAYER_FORM_ID,
-        name: playerDisplayName,
-        race: playerRace,
-        pluginName: "Skyrim.esm",
-        partnerId: null,
-        partnerName: null,
-        isPlayer: true,
-        badgeLabel: t2("matchmaking.adoption.singleParentBadge")
+    const allAdultCandidates = reactExports.useMemo(() => {
+      var _a3, _b;
+      const otherAdultMap = /* @__PURE__ */ new Map();
+      npcProfiles.forEach((npc) => {
+        if (!npc.isChild && npc.formId !== PLAYER_FORM_ID) {
+          otherAdultMap.set(npc.formId, {
+            formId: npc.formId,
+            name: npc.name || t2("shared.npcWithId", { id: npc.formId }),
+            race: npc.race || "Nord",
+            pluginName: npc.pluginName,
+            isTracked: true
+          });
+        }
       });
-    } else {
-      if (playerSpouses.length == 0) {
-        allAdultCandidates.push({
-          key: `${PLAYER_FORM_ID}_single`,
+      relationships.forEach((r2) => {
+        var _a4, _b2;
+        if (r2.actorA && r2.actorA !== PLAYER_FORM_ID && !otherAdultMap.has(r2.actorA) && !((_a4 = npcProfiles.get(r2.actorA)) == null ? void 0 : _a4.isChild)) {
+          const prof = npcProfiles.get(r2.actorA);
+          otherAdultMap.set(r2.actorA, {
+            formId: r2.actorA,
+            name: getActorName(r2.actorA) || r2.actorA,
+            race: (prof == null ? void 0 : prof.race) || "Nord",
+            pluginName: prof == null ? void 0 : prof.pluginName,
+            isTracked: true
+          });
+        }
+        if (r2.actorB && r2.actorB !== PLAYER_FORM_ID && !otherAdultMap.has(r2.actorB) && !((_b2 = npcProfiles.get(r2.actorB)) == null ? void 0 : _b2.isChild)) {
+          const prof = npcProfiles.get(r2.actorB);
+          otherAdultMap.set(r2.actorB, {
+            formId: r2.actorB,
+            name: getActorName(r2.actorB) || r2.actorB,
+            race: (prof == null ? void 0 : prof.race) || "Nord",
+            pluginName: prof == null ? void 0 : prof.pluginName,
+            isTracked: true
+          });
+        }
+      });
+      for (const npc of allSkyrimNpcs) {
+        if (!npc.isChild && npc.formId !== PLAYER_FORM_ID && !otherAdultMap.has(npc.formId)) {
+          otherAdultMap.set(npc.formId, {
+            formId: npc.formId,
+            name: npc.name || t2("shared.npcWithId", { id: npc.formId }),
+            race: npc.race || "Nord",
+            pluginName: npc.pluginName,
+            isTracked: false
+          });
+        }
+      }
+      const candidates = [];
+      const playerDisplayName = ((_a3 = npcProfiles.get(PLAYER_FORM_ID)) == null ? void 0 : _a3.name) || t2("shared.playerFallback");
+      const playerRace = ((_b = npcProfiles.get(PLAYER_FORM_ID)) == null ? void 0 : _b.race) || "Nord";
+      if (playerSpouses.length === 0) {
+        candidates.push({
+          key: PLAYER_FORM_ID,
           formId: PLAYER_FORM_ID,
           name: playerDisplayName,
           race: playerRace,
@@ -37548,52 +37559,70 @@ Defaulting to \`null\`.`;
           partnerId: null,
           partnerName: null,
           isPlayer: true,
+          isTracked: true,
           badgeLabel: t2("matchmaking.adoption.singleParentBadge")
         });
-      }
-      playerSpouses.forEach((sp) => {
-        allAdultCandidates.push({
-          key: `${PLAYER_FORM_ID}_${sp.formId}`,
-          formId: PLAYER_FORM_ID,
-          name: `${playerDisplayName} & ${sp.name}`,
-          race: sp.race,
-          pluginName: sp.pluginName,
-          partnerId: sp.formId,
-          partnerName: sp.name,
-          spouseHome: sp.currentHome,
-          isPlayer: true
+      } else {
+        if (playerSpouses.length == 0) {
+          candidates.push({
+            key: `${PLAYER_FORM_ID}_single`,
+            formId: PLAYER_FORM_ID,
+            name: playerDisplayName,
+            race: playerRace,
+            pluginName: "Skyrim.esm",
+            partnerId: null,
+            partnerName: null,
+            isPlayer: true,
+            isTracked: true,
+            badgeLabel: t2("matchmaking.adoption.singleParentBadge")
+          });
+        }
+        playerSpouses.forEach((sp) => {
+          candidates.push({
+            key: `${PLAYER_FORM_ID}_${sp.formId}`,
+            formId: PLAYER_FORM_ID,
+            name: `${playerDisplayName} & ${sp.name}`,
+            race: sp.race,
+            pluginName: sp.pluginName,
+            partnerId: sp.formId,
+            partnerName: sp.name,
+            spouseHome: sp.currentHome,
+            isPlayer: true,
+            isTracked: true
+          });
         });
-      });
-    }
-    otherAdultMap.forEach((adult) => {
-      if (playerSpouses.find((ps) => ps.formId == adult.formId)) {
-        return;
       }
-      let partnerId = null;
+      const playerSpouseIds = new Set(playerSpouses.map((ps) => ps.formId));
+      const marriedPartnerMap = /* @__PURE__ */ new Map();
       for (const r2 of relationships) {
         if (r2.status === RelationshipStatus.Married) {
-          if (r2.actorA === adult.formId) {
-            partnerId = r2.actorB;
-            break;
-          } else if (r2.actorB === adult.formId) {
-            partnerId = r2.actorA;
-            break;
+          if (r2.actorA && r2.actorB) {
+            if (!marriedPartnerMap.has(r2.actorA)) marriedPartnerMap.set(r2.actorA, r2.actorB);
+            if (!marriedPartnerMap.has(r2.actorB)) marriedPartnerMap.set(r2.actorB, r2.actorA);
           }
         }
       }
-      const partnerName = partnerId ? getActorName(partnerId) : null;
-      allAdultCandidates.push({
-        key: adult.formId,
-        formId: adult.formId,
-        name: adult.name,
-        race: adult.race,
-        pluginName: adult.pluginName,
-        partnerId,
-        partnerName,
-        isPlayer: false,
-        badgeLabel: partnerName ? t2("matchmaking.adoption.spouseBadge", { name: partnerName }) : t2("matchmaking.adoption.singleBadge")
+      otherAdultMap.forEach((adult) => {
+        if (playerSpouseIds.has(adult.formId)) {
+          return;
+        }
+        const partnerId = marriedPartnerMap.get(adult.formId) ?? null;
+        const partnerName = partnerId ? getActorName(partnerId) : null;
+        candidates.push({
+          key: adult.formId,
+          formId: adult.formId,
+          name: adult.name,
+          race: adult.race,
+          pluginName: adult.pluginName,
+          partnerId,
+          partnerName,
+          isPlayer: false,
+          isTracked: adult.isTracked,
+          badgeLabel: partnerName ? t2("matchmaking.adoption.spouseBadge", { name: partnerName }) : t2("matchmaking.adoption.singleBadge")
+        });
       });
-    });
+      return candidates;
+    }, [npcProfiles, relationships, allSkyrimNpcs, playerSpouses, revision]);
     const isGuardianCandidate = (adult) => {
       if (!selectedChildInfo) return 0;
       const childRec = selectedChildInfo.childRecord;
@@ -37675,6 +37704,12 @@ Defaulting to \`null\`.`;
       if (guardianScore > 0) {
         return 60 + guardianScore * 10;
       }
+      if (adult.isPlayer) {
+        return 40;
+      }
+      if (adult.isTracked) {
+        return 20;
+      }
       return 0;
     };
     const filteredAdults = reactExports.useMemo(() => {
@@ -37683,10 +37718,12 @@ Defaulting to \`null\`.`;
         const q2 = searchParentQuery.toLowerCase();
         const nameMatch = adult.name.toLowerCase().includes(q2);
         const formIdMatch = adult.formId.toLowerCase().includes(q2);
+        const raceMatch = adult.race.toLowerCase().includes(q2);
+        const pluginMatch = (adult.pluginName || "").toLowerCase().includes(q2);
         const partnerMatch = (adult.partnerName || "").toLowerCase().includes(q2);
         const bioInfo = getBioParentInfo(adult);
         const bioMatch = Boolean(bioInfo && (bioInfo.label.toLowerCase().includes(q2) || "biological".includes(q2) || "bio parent".includes(q2)));
-        return nameMatch || formIdMatch || partnerMatch || bioMatch;
+        return nameMatch || formIdMatch || raceMatch || pluginMatch || partnerMatch || bioMatch;
       });
       return [...list].sort((a, b) => {
         const aPriority = getCandidatePriority(a);
@@ -37980,104 +38017,113 @@ Defaulting to \`null\`.`;
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[0.6875rem] text-foreground-muted", children: t2("matchmaking.adoption.noHomesWarningDesc") })
         ] })
       ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(ScrollArea, { className: "flex-1 min-h-0", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[0.625rem]", children: [
-        filteredAdults.map((adult) => {
-          const guardianScore = isGuardianCandidate(adult);
-          const isCurrentGuardian = guardianScore > 0;
-          const bioInfo = getBioParentInfo(adult);
-          const isBioParent = Boolean(bioInfo);
-          return /* @__PURE__ */ jsxRuntimeExports.jsxs(
-            "div",
-            {
-              className: `p-[0.875rem] rounded-md border flex flex-wrap items-center justify-between gap-[0.625rem] transition-all ${isCurrentGuardian ? isBioParent ? "bg-status-success-soft border-status-success/40" : "bg-accent-soft/40 border-border-accent" : isBioParent ? "bg-status-success-soft border-status-success/35 hover:border-status-success/55" : "obs-plate obs-plate-interactive"}`,
-              children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.75rem] min-w-0 flex-1", children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx(
-                    "div",
-                    {
-                      className: `p-[0.5rem] rounded-full border shrink-0 ${isBioParent ? "bg-status-success-soft text-status-success border-status-success/40" : isCurrentGuardian ? "bg-accent-soft text-accent border-border-accent" : "bg-panel-raised text-accent border border-border-subtle"}`,
-                      children: isBioParent ? /* @__PURE__ */ jsxRuntimeExports.jsx(Heart, { className: "w-[1.25em] h-[1.25em] text-status-success" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(User, { className: "w-[1.25em] h-[1.25em]" })
-                    }
-                  ),
-                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1", children: [
-                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "text-sm font-bold text-foreground-primary flex items-center gap-[0.375rem] flex-wrap", children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: adult.name }),
-                      adult.badgeLabel && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-xs text-foreground-muted font-normal", children: [
-                        "(",
-                        adult.badgeLabel,
-                        ")"
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        VirtualList,
+        {
+          items: filteredAdults,
+          estimateSize: 74,
+          overscan: 8,
+          getItemKey: (adult) => adult.key,
+          className: "flex-1 min-h-0 overflow-y-auto pr-[0.25rem]",
+          itemClassName: "pb-[0.625rem]",
+          renderEmpty: () => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[2rem] text-center text-xs text-foreground-muted bg-panel-inset border border-border-subtle rounded-lg space-y-[0.25rem]", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Users, { className: "w-[2em] h-[2em] text-accent/50 mx-auto" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-semibold text-foreground-primary", children: isLoadingAllNpcs ? t2("matchmaking.picker.loadingNpcs") : t2("matchmaking.adoption.noAdultsTitle") }),
+            !isLoadingAllNpcs && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { children: t2("matchmaking.adoption.noAdultsSubtitle") })
+          ] }),
+          renderItem: (adult) => {
+            const guardianScore = isGuardianCandidate(adult);
+            const isCurrentGuardian = guardianScore > 0;
+            const bioInfo = getBioParentInfo(adult);
+            const isBioParent = Boolean(bioInfo);
+            return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "div",
+              {
+                className: `p-[0.875rem] rounded-md border flex flex-wrap items-center justify-between gap-[0.625rem] transition-all ${isCurrentGuardian ? isBioParent ? "bg-status-success-soft border-status-success/40" : "bg-accent-soft/40 border-border-accent" : isBioParent ? "bg-status-success-soft border-status-success/35 hover:border-status-success/55" : "obs-plate obs-plate-interactive"}`,
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.75rem] min-w-0 flex-1", children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(
+                      "div",
+                      {
+                        className: `p-[0.5rem] rounded-full border shrink-0 ${isBioParent ? "bg-status-success-soft text-status-success border-status-success/40" : isCurrentGuardian ? "bg-accent-soft text-accent border-border-accent" : "bg-panel-raised text-accent border border-border-subtle"}`,
+                        children: isBioParent ? /* @__PURE__ */ jsxRuntimeExports.jsx(Heart, { className: "w-[1.25em] h-[1.25em] text-status-success" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(User, { className: "w-[1.25em] h-[1.25em]" })
+                      }
+                    ),
+                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1", children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "text-sm font-bold text-foreground-primary flex items-center gap-[0.375rem] flex-wrap", children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: adult.name }),
+                        adult.badgeLabel && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-xs text-foreground-muted font-normal", children: [
+                          "(",
+                          adult.badgeLabel,
+                          ")"
+                        ] }),
+                        bioInfo && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "px-[0.375rem] py-[0.0625rem] rounded-sm text-[0.6875rem] font-semibold bg-status-success-soft text-status-success border border-status-success/40 flex items-center gap-[0.25rem] whitespace-nowrap", children: [
+                          /* @__PURE__ */ jsxRuntimeExports.jsx(Heart, { className: "w-[0.75rem] h-[0.75rem] text-status-success shrink-0" }),
+                          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: bioInfo.label })
+                        ] })
                       ] }),
-                      bioInfo && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "px-[0.375rem] py-[0.0625rem] rounded-sm text-[0.6875rem] font-semibold bg-status-success-soft text-status-success border border-status-success/40 flex items-center gap-[0.25rem] whitespace-nowrap", children: [
-                        /* @__PURE__ */ jsxRuntimeExports.jsx(Heart, { className: "w-[0.75rem] h-[0.75rem] text-status-success shrink-0" }),
-                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: bioInfo.label })
-                      ] })
-                    ] }),
-                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "text-[0.6875rem] text-foreground-muted flex items-center gap-[0.5rem] mt-[0.125rem] flex-wrap", children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono", children: adult.formId }),
-                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "•" }),
-                      /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
-                        t2("matchmaking.adoption.raceLabel"),
-                        " ",
-                        /* @__PURE__ */ jsxRuntimeExports.jsx("strong", { className: "text-foreground-secondary", children: adult.race })
-                      ] }),
-                      adult.pluginName && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "text-[0.6875rem] text-foreground-muted flex items-center gap-[0.5rem] mt-[0.125rem] flex-wrap", children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono", children: adult.formId }),
                         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "•" }),
-                        /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("shared.pluginTooltip", { plugin: adult.pluginName }), children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono text-[0.625rem] text-foreground-muted bg-panel-inset px-[0.25rem] py-[0.0625rem] rounded border border-border-subtle", children: adult.pluginName }) })
+                        /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
+                          t2("matchmaking.adoption.raceLabel"),
+                          " ",
+                          /* @__PURE__ */ jsxRuntimeExports.jsx("strong", { className: "text-foreground-secondary", children: adult.race })
+                        ] }),
+                        adult.pluginName && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+                          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "•" }),
+                          /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("shared.pluginTooltip", { plugin: adult.pluginName }), children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono text-[0.625rem] text-foreground-muted bg-panel-inset px-[0.25rem] py-[0.0625rem] rounded border border-border-subtle", children: adult.pluginName }) })
+                        ] })
                       ] })
                     ] })
-                  ] })
-                ] }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "shrink-0 whitespace-nowrap", children: isCurrentGuardian ? /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                  "span",
-                  {
-                    className: `px-[0.75rem] py-[0.375rem] rounded text-xs font-semibold flex items-center gap-[0.25rem] whitespace-nowrap ${isBioParent ? "bg-status-success-soft text-status-success border border-status-success/40" : "bg-accent-soft text-accent-bright border border-border-accent"}`,
-                    children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsx(ShieldCheck, { className: "w-[1em] h-[1em]" }),
-                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "whitespace-nowrap", children: isBioParent ? t2("matchmaking.adoption.bioParentAndGuardian") : t2("matchmaking.adoption.currentGuardian") })
-                    ]
-                  }
-                ) : selectedChildInfo.isBlocked ? /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: selectedChildInfo.blockedReason || t2("matchmaking.adoption.cannotAdoptTooltipFallback"), children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                  "button",
-                  {
-                    disabled: true,
-                    className: "px-[0.875rem] py-[0.375rem] bg-panel-inset text-foreground-muted font-semibold text-xs rounded border border-border-divider flex items-center gap-[0.375rem] cursor-not-allowed opacity-60 whitespace-nowrap",
-                    children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsx(CircleAlert, { className: "w-[1em] h-[1em] text-amber-400" }),
-                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "whitespace-nowrap", children: t2("matchmaking.adoption.adoptionBlockedStatus") })
-                    ]
-                  }
-                ) }) }) : adult.isPlayer && playerHomes.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("matchmaking.adoption.requiresOwnedHomeTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                  "button",
-                  {
-                    disabled: true,
-                    className: "px-[0.875rem] py-[0.375rem] bg-panel-inset text-foreground-muted font-semibold text-xs rounded border border-border-divider flex items-center gap-[0.375rem] cursor-not-allowed opacity-60 whitespace-nowrap",
-                    children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsx(House, { className: "w-[1em] h-[1em]" }),
-                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "whitespace-nowrap", children: t2("matchmaking.adoption.noHomeOwnedButton") })
-                    ]
-                  }
-                ) }) }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                  "button",
-                  {
-                    onClick: () => handleAdopt(adult),
-                    className: `px-[0.875rem] py-[0.375rem] font-semibold text-xs rounded transition-colors cursor-pointer flex items-center gap-[0.375rem] shadow-sm shrink-0 whitespace-nowrap ${isBioParent ? "bg-status-success text-foreground-onAccent hover:opacity-90" : "bg-accent hover:bg-accent-bright text-panel"}`,
-                    children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsx(CirclePlus, { className: "w-[1em] h-[1em] shrink-0" }),
-                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "whitespace-nowrap", children: t2("matchmaking.adoption.adoptChildButton", { name: selectedChildInfo.profile.name }) })
-                    ]
-                  }
-                ) })
-              ]
-            },
-            adult.key
-          );
-        }),
-        filteredAdults.length === 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[2rem] text-center text-xs text-foreground-muted bg-panel-inset border border-border-subtle rounded-lg space-y-[0.25rem]", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Users, { className: "w-[2em] h-[2em] text-accent/50 mx-auto" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-semibold text-foreground-primary", children: t2("matchmaking.adoption.noAdultsTitle") }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { children: t2("matchmaking.adoption.noAdultsSubtitle") })
-        ] })
-      ] }) }, selectedChildId)
+                  ] }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "shrink-0 whitespace-nowrap", children: isCurrentGuardian ? /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                    "span",
+                    {
+                      className: `px-[0.75rem] py-[0.375rem] rounded text-xs font-semibold flex items-center gap-[0.25rem] whitespace-nowrap ${isBioParent ? "bg-status-success-soft text-status-success border border-status-success/40" : "bg-accent-soft text-accent-bright border border-border-accent"}`,
+                      children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(ShieldCheck, { className: "w-[1em] h-[1em]" }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "whitespace-nowrap", children: isBioParent ? t2("matchmaking.adoption.bioParentAndGuardian") : t2("matchmaking.adoption.currentGuardian") })
+                      ]
+                    }
+                  ) : selectedChildInfo.isBlocked ? /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: selectedChildInfo.blockedReason || t2("matchmaking.adoption.cannotAdoptTooltipFallback"), children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                    "button",
+                    {
+                      disabled: true,
+                      className: "px-[0.875rem] py-[0.375rem] bg-panel-inset text-foreground-muted font-semibold text-xs rounded border border-border-divider flex items-center gap-[0.375rem] cursor-not-allowed opacity-60 whitespace-nowrap",
+                      children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(CircleAlert, { className: "w-[1em] h-[1em] text-amber-400" }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "whitespace-nowrap", children: t2("matchmaking.adoption.adoptionBlockedStatus") })
+                      ]
+                    }
+                  ) }) }) : adult.isPlayer && playerHomes.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("matchmaking.adoption.requiresOwnedHomeTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                    "button",
+                    {
+                      disabled: true,
+                      className: "px-[0.875rem] py-[0.375rem] bg-panel-inset text-foreground-muted font-semibold text-xs rounded border border-border-divider flex items-center gap-[0.375rem] cursor-not-allowed opacity-60 whitespace-nowrap",
+                      children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(House, { className: "w-[1em] h-[1em]" }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "whitespace-nowrap", children: t2("matchmaking.adoption.noHomeOwnedButton") })
+                      ]
+                    }
+                  ) }) }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                    "button",
+                    {
+                      onClick: () => handleAdopt(adult),
+                      className: `px-[0.875rem] py-[0.375rem] font-semibold text-xs rounded transition-colors cursor-pointer flex items-center gap-[0.375rem] shadow-sm shrink-0 whitespace-nowrap ${isBioParent ? "bg-status-success text-foreground-onAccent hover:opacity-90" : "bg-accent hover:bg-accent-bright text-panel"}`,
+                      children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(CirclePlus, { className: "w-[1em] h-[1em] shrink-0" }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "whitespace-nowrap", children: t2("matchmaking.adoption.adoptChildButton", { name: selectedChildInfo.profile.name }) })
+                      ]
+                    }
+                  ) })
+                ]
+              }
+            );
+          }
+        },
+        selectedChildId
+      )
     ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 flex flex-col items-center justify-center text-center p-[2rem] text-foreground-muted gap-[0.5rem]", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(Baby, { className: "w-[2.5em] h-[2.5em] text-accent/50" }),
       /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-sm font-semibold text-foreground-primary", children: t2("matchmaking.adoption.noChildSelectedTitle") }),
