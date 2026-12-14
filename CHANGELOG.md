@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.11.1 - 2026-12-14
+
+### Changed
+- **Simplified, Deterministic Child Detection**: Replaced the layered heuristic checks introduced in v2.11.0 with straightforward Skyrim record checks (the standard Child race flag, vanilla child races, child voice or character-creation presets on child-sized races such as *RS Elven and Beast Children*, Hearthfire adoption faction membership, and child NPC class/voice on non-vanilla-adult races). Trying to maintain guesswork heuristics to compensate for every misconfigured third-party plugin creates unnecessary fragility and collateral bugs; it is not M.A.R.A.S's job to work around broken mods—if a third-party mod strips child flags and authors a child NPC to look indistinguishable from an adult across its flags and properties, that mod needs to fix its own records.
+
+### Added
+- **Built-In Compatibility Patch — *FDE Aela***: Added `FDE Aela.esp` (*Aela the Huntress*) proposal gating to `FollowerDialogueExpansionTypesOverride.json`.
+
+### Fixed
+- **Startup Freeze with Malformed Third-Party Race Plugins**: Fixed an infinite freeze before the main menu on load orders containing malformed third-party plugins with circular race armor inheritance (for example, broken summon race tweaks).
+- **Vanilla Adult Hroki Recognition**: Fixed vanilla adult **Hroki** in Markarth being misidentified as a child on load orders without USSEP or where a visual replacer restores her vanilla `Child` class record.
+
 ## 2.11.0 - 2026-12-13
 
 ### Added
