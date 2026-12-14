@@ -80,10 +80,20 @@ export const AdoptionSubPage: React.FC = () => {
   })
   const allChildren = Array.from(childMap.values())
 
+  const compactNpcNameById = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const npc of allSkyrimNpcs) {
+      if (npc.formId && npc.name) {
+        map.set(npc.formId, npc.name)
+      }
+    }
+    return map
+  }, [allSkyrimNpcs])
+
   const getActorName = (formId?: string | null): string | null => {
-    if (!formId) return null
+    if (!formId || formId === '00000000') return null
     if (formId === PLAYER_FORM_ID) return npcProfiles.get(PLAYER_FORM_ID)?.name || t('shared.playerFallback')
-    return npcProfiles.get(formId)?.name || null
+    return npcProfiles.get(formId)?.name || compactNpcNameById.get(formId) || null
   }
 
   // Map each child to their current adoption status
@@ -91,10 +101,19 @@ export const AdoptionSubPage: React.FC = () => {
     const childRecord = childrenStore.get(child.formId)
     const parentAId = childRecord?.guardianAId || childRecord?.bioMotherId
     const parentBId = childRecord?.guardianBId || childRecord?.bioFatherId
-    const parentAName = getActorName(parentAId)
-    const parentBName = getActorName(parentBId)
+    const parentAName =
+      getActorName(parentAId) ||
+      (parentAId && parentAId === childRecord?.guardianAId ? childRecord?.guardianAName || null : null) ||
+      (parentAId && parentAId === childRecord?.bioMotherId ? childRecord?.bioMotherName || null : null)
+    const parentBName =
+      getActorName(parentBId) ||
+      (parentBId && parentBId === childRecord?.guardianBId ? childRecord?.guardianBName || null : null) ||
+      (parentBId && parentBId === childRecord?.bioFatherId ? childRecord?.bioFatherName || null : null)
 
-    const isAssigned = Boolean(childRecord && (parentAName || parentBName))
+    const hasAssignedParentId = Boolean(
+      (parentAId && parentAId !== '00000000') || (parentBId && parentBId !== '00000000'),
+    )
+    const isAssigned = Boolean(childRecord && (hasAssignedParentId || parentAName || parentBName))
     const isAdopted = isAssigned && childRecord?.isAdopted !== false
     const isBiological = isAssigned && childRecord?.isAdopted === false
     const isUnassigned = !isAssigned
@@ -295,22 +314,6 @@ export const AdoptionSubPage: React.FC = () => {
         badgeLabel: t('matchmaking.adoption.singleParentBadge'),
       })
     } else {
-      // Player as Single Parent
-      if (playerSpouses.length == 0) {
-        candidates.push({
-          key: `${PLAYER_FORM_ID}_single`,
-          formId: PLAYER_FORM_ID,
-          name: playerDisplayName,
-          race: playerRace,
-          pluginName: 'Skyrim.esm',
-          partnerId: null,
-          partnerName: null,
-          isPlayer: true,
-          isTracked: true,
-          badgeLabel: t('matchmaking.adoption.singleParentBadge'),
-        })
-      }
-
       // Player with each spouse
       playerSpouses.forEach((sp) => {
         candidates.push({

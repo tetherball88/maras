@@ -9458,6 +9458,10 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       emptyTitle: "No saved presets yet",
       emptyDesc: "Save your current configuration above, import a shared JSON from your clipboard, or drop preset .json files into {path}.",
       defaultBadge: "New-Game Default",
+      appliedBadge: "Applied",
+      appliedTooltip: "This preset is currently active with no modified settings.",
+      appliedModifiedBadge: "Applied · {count} modified",
+      appliedModifiedTooltip: "{count} setting(s) have been altered since this preset was applied. Click Load to restore the preset's values.",
       invalidBadge: "Invalid JSON",
       settingCount: "{count} settings",
       loadBtn: "Load",
@@ -13836,6 +13840,7 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
   const useSettingsPresetsStore = create((set, get) => ({
     presets: [],
     defaultPresetId: "",
+    appliedPresetId: "",
     presetsDir: "Data/SKSE/Plugins/MARAS/presets",
     isLoading: false,
     isBusy: false,
@@ -13845,6 +13850,7 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
     applyPresetsPayload: (payload) => set({
       presets: Array.isArray(payload.presets) ? payload.presets : [],
       defaultPresetId: payload.defaultPresetId || "",
+      appliedPresetId: payload.appliedPresetId || "",
       presetsDir: payload.presetsDir || "Data/SKSE/Plugins/MARAS/presets",
       isLoading: false
     }),
@@ -13859,6 +13865,12 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
     })),
     clearLastResult: () => set({ lastResult: null }),
     clearClipboardPreview: () => set({ clipboardPreview: null }),
+    resetSessionState: () => set({
+      isLoading: false,
+      isBusy: false,
+      lastResult: null,
+      clipboardPreview: null
+    }),
     fetchPresets: () => {
       set({ isLoading: true });
       {
@@ -14084,6 +14096,7 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
         discardPendingDebouncedActions();
         useMarasStore.getState().resetSessionState();
         useNpcHistoryStore.getState().clearAllHistory();
+        useSettingsPresetsStore.getState().resetSessionState();
       } else {
         flushAllPendingDebouncedActions();
         useMarasStore.getState().setIsOpen(false);
@@ -20453,25 +20466,45 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
         sendMarasAction("addChild", child);
       }
       set((state) => {
+        const newProfiles = new Map(state.npcProfiles);
+        const ensureGuardianProfile = (formId) => {
+          if (!formId || formId === PLAYER_FORM_ID || newProfiles.has(formId)) return;
+          const compact = state.allSkyrimNpcs.find((n2) => areSameFormId(n2.formId, formId));
+          if (!compact) return;
+          newProfiles.set(formId, {
+            formId,
+            name: compact.name || t("store.fallbackNpcName", { formId }),
+            race: compact.race || t("store.fallbackRace"),
+            gender: compact.gender || "male",
+            pluginName: compact.pluginName,
+            isChild: compact.isChild,
+            socialClass: SocialClass.Middle,
+            skillType: SkillType.Warrior,
+            temperament: Temperament.Proud
+          });
+        };
+        ensureGuardianProfile(child.guardianAId);
+        ensureGuardianProfile(child.guardianBId);
         const newChildren = new Map(state.rawChildren);
-        const childNpc = state.npcProfiles.get(child.childId);
-        const guardianANpc = state.npcProfiles.get(child.guardianAId);
-        const guardianBNpc = child.guardianBId ? state.npcProfiles.get(child.guardianBId) : void 0;
+        const existingChildRecord = state.rawChildren.get(child.childId);
+        const childNpc = newProfiles.get(child.childId);
+        const guardianANpc = child.guardianAId === PLAYER_FORM_ID ? newProfiles.get(PLAYER_FORM_ID) : newProfiles.get(child.guardianAId);
+        const guardianBNpc = child.guardianBId ? newProfiles.get(child.guardianBId) : void 0;
         const record = {
+          ...existingChildRecord,
           childId: child.childId,
-          name: (childNpc == null ? void 0 : childNpc.name) || t("store.fallbackChildName", { childId: child.childId }),
+          name: (childNpc == null ? void 0 : childNpc.name) || (existingChildRecord == null ? void 0 : existingChildRecord.name) || t("store.fallbackChildName", { childId: child.childId }),
           timestamp: state.currentGameDay,
           guardianAId: child.guardianAId,
           guardianBId: child.guardianBId || void 0,
-          guardianAName: guardianANpc == null ? void 0 : guardianANpc.name,
+          guardianAName: (guardianANpc == null ? void 0 : guardianANpc.name) || (child.guardianAId === PLAYER_FORM_ID ? t("shared.playerFallback") : void 0),
           guardianBName: guardianBNpc == null ? void 0 : guardianBNpc.name,
           isAdopted: child.isAdopted ?? true,
-          isBiologicalChild: !(child.isAdopted ?? true),
-          stage: (childNpc == null ? void 0 : childNpc.stage) || "child",
-          gender: childNpc == null ? void 0 : childNpc.gender
+          isBiologicalChild: (existingChildRecord == null ? void 0 : existingChildRecord.isBiologicalChild) ?? !(child.isAdopted ?? true),
+          stage: (childNpc == null ? void 0 : childNpc.stage) || (existingChildRecord == null ? void 0 : existingChildRecord.stage) || "child",
+          gender: (childNpc == null ? void 0 : childNpc.gender) || (existingChildRecord == null ? void 0 : existingChildRecord.gender)
         };
         newChildren.set(child.childId, record);
-        const newProfiles = new Map(state.npcProfiles);
         const targetHouse = child.houseId ? state.playerHomes.find((h) => h.formId === child.houseId || h.name === child.houseId) : void 0;
         const houseName = (targetHouse == null ? void 0 : targetHouse.name) || child.houseId;
         if (houseName) {
@@ -24767,14 +24800,14 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
     }
     const isLegacyExpanded = expandedId === LEGACY_FERTILITY_WARNING_ID;
     return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "shrink-0 px-[1.25rem] pt-[0.5rem] flex flex-col gap-[0.375rem]", children: [
-      showLegacyFertilityWarning && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-sm border border-accent-amber/55 bg-accent-amber/10 px-[0.75rem] py-[0.5rem] text-text-primary", children: [
+      showLegacyFertilityWarning && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-sm border border-status-warning bg-status-warning-soft px-[0.75rem] py-[0.5rem] text-foreground-primary", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-[0.75rem]", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.5rem] min-w-0", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "h-[1em] w-[1em] shrink-0 text-accent-amber" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "h-[1em] w-[1em] shrink-0 text-status-warning" }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 text-[0.8125rem] leading-snug", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-accent-amber", children: t2("integrationWarnings.legacyFertilityTitle") }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-text-secondary", children: " — " }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-text-secondary", children: t2("integrationWarnings.legacyFertilitySubtitle") })
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-status-warning", children: t2("integrationWarnings.legacyFertilityTitle") }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-secondary", children: " — " }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-secondary", children: t2("integrationWarnings.legacyFertilitySubtitle") })
             ] })
           ] }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.375rem] shrink-0", children: [
@@ -24783,7 +24816,7 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
               {
                 type: "button",
                 onClick: () => setExpandedId(isLegacyExpanded ? null : LEGACY_FERTILITY_WARNING_ID),
-                className: "inline-flex items-center gap-[0.25rem] rounded-sm border border-accent-amber/40 bg-panel/60 px-[0.5rem] py-[0.1875rem] text-[0.75rem] text-text-primary hover:border-accent-amber/80 transition-opacity",
+                className: "inline-flex items-center gap-[0.25rem] rounded-sm border border-border-strong bg-panel px-[0.5rem] py-[0.1875rem] text-[0.75rem] text-foreground-primary hover:border-border-accent transition-opacity cursor-pointer",
                 children: [
                   /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isLegacyExpanded ? t2("integrationWarnings.hideDetails") : t2("integrationWarnings.showDetails") }),
                   isLegacyExpanded ? /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronUp, { className: "h-[0.875em] w-[0.875em]" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronDown, { className: "h-[0.875em] w-[0.875em]" })
@@ -24796,13 +24829,13 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
                 type: "button",
                 "aria-label": t2("integrationWarnings.dismissTooltip"),
                 onClick: () => dismissWarning(LEGACY_FERTILITY_WARNING_ID),
-                className: "inline-flex items-center justify-center rounded-sm p-[0.25rem] text-text-secondary hover:text-text-primary transition-opacity",
+                className: "inline-flex items-center justify-center rounded-sm p-[0.25rem] text-foreground-secondary hover:text-foreground-primary transition-opacity cursor-pointer",
                 children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-[0.95em] w-[0.95em]" })
               }
             ) })
           ] })
         ] }),
-        isLegacyExpanded && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-[0.5rem] border-t border-accent-amber/25 pt-[0.5rem] text-[0.75rem] text-text-primary/90 leading-relaxed", children: t2("integrationWarnings.legacyFertilityDetails") })
+        isLegacyExpanded && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-[0.5rem] border-t border-border-divider pt-[0.5rem] text-[0.75rem] text-foreground-primary leading-relaxed", children: t2("integrationWarnings.legacyFertilityDetails") })
       ] }),
       visibleWarnings.map((warn) => {
         const isExpanded = expandedId === warn.id;
@@ -24810,15 +24843,15 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
         return /* @__PURE__ */ jsxRuntimeExports.jsxs(
           "div",
           {
-            className: "rounded-sm border border-accent-amber/55 bg-accent-amber/10 px-[0.75rem] py-[0.5rem] text-text-primary",
+            className: "rounded-sm border border-status-warning bg-status-warning-soft px-[0.75rem] py-[0.5rem] text-foreground-primary",
             children: [
               /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-[0.75rem]", children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.5rem] min-w-0", children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "h-[1em] w-[1em] shrink-0 text-accent-amber" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "h-[1em] w-[1em] shrink-0 text-status-warning" }),
                   /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 text-[0.8125rem] leading-snug", children: [
-                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-accent-amber", children: t2("integrationWarnings.title", { mod: warn.modName }) }),
-                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-text-secondary", children: " — " }),
-                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-text-secondary", children: tp2("integrationWarnings.subtitle", issueCount, { count: issueCount }) })
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-status-warning", children: t2("integrationWarnings.title", { mod: warn.modName }) }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-secondary", children: " — " }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-secondary", children: tp2("integrationWarnings.subtitle", issueCount, { count: issueCount }) })
                   ] })
                 ] }),
                 /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.375rem] shrink-0", children: [
@@ -24827,7 +24860,7 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
                     {
                       type: "button",
                       onClick: () => setExpandedId(isExpanded ? null : warn.id),
-                      className: "inline-flex items-center gap-[0.25rem] rounded-sm border border-accent-amber/40 bg-panel/60 px-[0.5rem] py-[0.1875rem] text-[0.75rem] text-text-primary hover:border-accent-amber/80 transition-opacity",
+                      className: "inline-flex items-center gap-[0.25rem] rounded-sm border border-border-strong bg-panel px-[0.5rem] py-[0.1875rem] text-[0.75rem] text-foreground-primary hover:border-border-accent transition-opacity cursor-pointer",
                       children: [
                         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isExpanded ? t2("integrationWarnings.hideDetails") : t2("integrationWarnings.showDetails") }),
                         isExpanded ? /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronUp, { className: "h-[0.875em] w-[0.875em]" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronDown, { className: "h-[0.875em] w-[0.875em]" })
@@ -24840,15 +24873,15 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
                       type: "button",
                       "aria-label": t2("integrationWarnings.dismissTooltip"),
                       onClick: () => dismissWarning(warn.id),
-                      className: "inline-flex items-center justify-center rounded-sm p-[0.25rem] text-text-secondary hover:text-text-primary transition-opacity",
+                      className: "inline-flex items-center justify-center rounded-sm p-[0.25rem] text-foreground-secondary hover:text-foreground-primary transition-opacity cursor-pointer",
                       children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-[0.95em] w-[0.95em]" })
                     }
                   ) })
                 ] })
               ] }),
-              isExpanded && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-[0.5rem] border-t border-accent-amber/25 pt-[0.5rem] text-[0.75rem] text-text-secondary space-y-[0.25rem]", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "list-disc pl-[1.125rem] space-y-[0.1875rem]", children: warn.details.map((detail, idx) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { className: "text-text-primary/90", children: detail }, `${warn.id}-${idx}`)) }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "pt-[0.25rem] text-text-muted", children: t2("integrationWarnings.logHint") })
+              isExpanded && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-[0.5rem] border-t border-border-divider pt-[0.5rem] text-[0.75rem] text-foreground-secondary space-y-[0.25rem]", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "list-disc pl-[1.125rem] space-y-[0.1875rem]", children: warn.details.map((detail, idx) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { className: "text-foreground-primary", children: detail }, `${warn.id}-${idx}`)) }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "pt-[0.25rem] text-foreground-muted", children: t2("integrationWarnings.logHint") })
               ] })
             ]
           },
@@ -33605,7 +33638,7 @@ Defaulting to \`null\`.`;
     ] });
   };
   const PropertiesPage$2 = React$2.lazy(
-    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-CQaY6P_b.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
+    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-1IgoRBdg.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
   );
   const MyHouseholdPage = () => {
     const { t: t2 } = useTranslation();
@@ -37745,19 +37778,31 @@ Defaulting to \`null\`.`;
       }
     });
     const allChildren = Array.from(childMap.values());
+    const compactNpcNameById = reactExports.useMemo(() => {
+      const map = /* @__PURE__ */ new Map();
+      for (const npc of allSkyrimNpcs) {
+        if (npc.formId && npc.name) {
+          map.set(npc.formId, npc.name);
+        }
+      }
+      return map;
+    }, [allSkyrimNpcs]);
     const getActorName = (formId) => {
       var _a3, _b;
-      if (!formId) return null;
+      if (!formId || formId === "00000000") return null;
       if (formId === PLAYER_FORM_ID) return ((_a3 = npcProfiles.get(PLAYER_FORM_ID)) == null ? void 0 : _a3.name) || t2("shared.playerFallback");
-      return ((_b = npcProfiles.get(formId)) == null ? void 0 : _b.name) || null;
+      return ((_b = npcProfiles.get(formId)) == null ? void 0 : _b.name) || compactNpcNameById.get(formId) || null;
     };
     const childrenWithAdoptionInfo = allChildren.map((child) => {
       const childRecord = childrenStore.get(child.formId);
       const parentAId = (childRecord == null ? void 0 : childRecord.guardianAId) || (childRecord == null ? void 0 : childRecord.bioMotherId);
       const parentBId = (childRecord == null ? void 0 : childRecord.guardianBId) || (childRecord == null ? void 0 : childRecord.bioFatherId);
-      const parentAName = getActorName(parentAId);
-      const parentBName = getActorName(parentBId);
-      const isAssigned = Boolean(childRecord && (parentAName || parentBName));
+      const parentAName = getActorName(parentAId) || (parentAId && parentAId === (childRecord == null ? void 0 : childRecord.guardianAId) ? (childRecord == null ? void 0 : childRecord.guardianAName) || null : null) || (parentAId && parentAId === (childRecord == null ? void 0 : childRecord.bioMotherId) ? (childRecord == null ? void 0 : childRecord.bioMotherName) || null : null);
+      const parentBName = getActorName(parentBId) || (parentBId && parentBId === (childRecord == null ? void 0 : childRecord.guardianBId) ? (childRecord == null ? void 0 : childRecord.guardianBName) || null : null) || (parentBId && parentBId === (childRecord == null ? void 0 : childRecord.bioFatherId) ? (childRecord == null ? void 0 : childRecord.bioFatherName) || null : null);
+      const hasAssignedParentId = Boolean(
+        parentAId && parentAId !== "00000000" || parentBId && parentBId !== "00000000"
+      );
+      const isAssigned = Boolean(childRecord && (hasAssignedParentId || parentAName || parentBName));
       const isAdopted = isAssigned && (childRecord == null ? void 0 : childRecord.isAdopted) !== false;
       const isBiological = isAssigned && (childRecord == null ? void 0 : childRecord.isAdopted) === false;
       const isUnassigned = !isAssigned;
@@ -37903,20 +37948,6 @@ Defaulting to \`null\`.`;
           badgeLabel: t2("matchmaking.adoption.singleParentBadge")
         });
       } else {
-        if (playerSpouses.length == 0) {
-          candidates.push({
-            key: `${PLAYER_FORM_ID}_single`,
-            formId: PLAYER_FORM_ID,
-            name: playerDisplayName,
-            race: playerRace,
-            pluginName: "Skyrim.esm",
-            partnerId: null,
-            partnerName: null,
-            isPlayer: true,
-            isTracked: true,
-            badgeLabel: t2("matchmaking.adoption.singleParentBadge")
-          });
-        }
         playerSpouses.forEach((sp) => {
           candidates.push({
             key: `${PLAYER_FORM_ID}_${sp.formId}`,
@@ -43653,6 +43684,17 @@ Defaulting to \`null\`.`;
       if (!lastResult || !lastResult.alreadyExists) return;
       const targetName = lastResult.presetName || lastResult.presetId;
       const op = lastResult.operation;
+      const pendingExportName = exportName.trim() || targetName;
+      const pendingExportDesc = exportDesc.trim();
+      const pendingImportPayload = {
+        rawJson: importJsonText,
+        saveAsName: importSaveName.trim() || targetName,
+        description: importDesc.trim(),
+        saveToLibrary: importSaveToLibrary,
+        applyNow: importApplyNow,
+        overwrite: true
+      };
+      clearLastResult();
       useModalStore.getState().showModal(
         {
           modalId: `preset_overwrite_${Date.now()}`,
@@ -43666,20 +43708,12 @@ Defaulting to \`null\`.`;
         },
         (buttonId) => {
           if (buttonId !== "confirm") {
-            clearLastResult();
             return;
           }
           if (op === "export") {
-            exportPreset(exportName.trim() || targetName, exportDesc.trim(), true);
+            exportPreset(pendingExportName, pendingExportDesc, true);
           } else if (op === "import") {
-            importPresetJson({
-              rawJson: importJsonText,
-              saveAsName: importSaveName.trim() || targetName,
-              description: importDesc.trim(),
-              saveToLibrary: importSaveToLibrary,
-              applyNow: importApplyNow,
-              overwrite: true
-            });
+            importPresetJson(pendingImportPayload);
           }
         }
       );
@@ -44008,9 +44042,9 @@ Defaulting to \`null\`.`;
                   liveClientPreview && /* @__PURE__ */ jsxRuntimeExports.jsx(
                     "div",
                     {
-                      className: `px-[0.625rem] py-[0.4375rem] rounded-sm text-xs border flex flex-wrap items-center gap-[0.5rem] ${liveClientPreview.valid ? "bg-status-married/10 border-status-married/35 text-foreground-primary" : "bg-status-danger-soft border-status-danger/40 text-status-danger"}`,
+                      className: `px-[0.625rem] py-[0.4375rem] rounded-sm text-xs border flex flex-wrap items-center gap-[0.5rem] ${liveClientPreview.valid ? "bg-status-success-soft border-status-success text-foreground-primary" : "bg-status-danger-soft border-status-danger text-status-danger"}`,
                       children: liveClientPreview.valid ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-                        /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "w-[1em] h-[1em] text-status-married shrink-0" }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "w-[1em] h-[1em] text-status-success shrink-0" }),
                         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold", children: t2("settings.presets.previewBadgeValid", {
                           count: liveClientPreview.settingCount
                         }) }),
@@ -44058,26 +44092,24 @@ Defaulting to \`null\`.`;
                   ] }),
                   /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-[0.75rem] pt-[0.25rem]", children: [
                     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-[1rem]", children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "inline-flex items-center gap-[0.375rem] text-xs text-foreground-primary cursor-pointer select-none", children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "inline-flex items-center gap-[0.5rem] text-xs text-foreground-primary cursor-pointer select-none", children: [
                         /* @__PURE__ */ jsxRuntimeExports.jsx(
-                          "input",
+                          Checkbox,
                           {
-                            type: "checkbox",
+                            size: "sm",
                             checked: importSaveToLibrary,
-                            onChange: (e) => setImportSaveToLibrary(e.target.checked),
-                            className: "accent-accent cursor-pointer"
+                            onCheckedChange: setImportSaveToLibrary
                           }
                         ),
                         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.presets.importSaveOption") })
                       ] }),
-                      /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "inline-flex items-center gap-[0.375rem] text-xs text-foreground-primary cursor-pointer select-none", children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "inline-flex items-center gap-[0.5rem] text-xs text-foreground-primary cursor-pointer select-none", children: [
                         /* @__PURE__ */ jsxRuntimeExports.jsx(
-                          "input",
+                          Checkbox,
                           {
-                            type: "checkbox",
+                            size: "sm",
                             checked: importApplyNow,
-                            onChange: (e) => setImportApplyNow(e.target.checked),
-                            className: "accent-accent cursor-pointer"
+                            onCheckedChange: setImportApplyNow
                           }
                         ),
                         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.presets.importApplyOption") })
@@ -44121,10 +44153,10 @@ Defaulting to \`null\`.`;
             lastResult && !lastResult.alreadyExists && /* @__PURE__ */ jsxRuntimeExports.jsx(SearchableSettingBlock, { searchText: "preset status result", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
               "div",
               {
-                className: `mx-[0.75rem] my-[0.625rem] p-[0.625rem] rounded-sm text-xs border flex items-start justify-between gap-[0.5rem] ${lastResult.success ? "bg-status-married/10 border-status-married/35 text-foreground-primary" : "bg-status-danger-soft border-status-danger/40 text-status-danger"}`,
+                className: `mx-[0.75rem] my-[0.625rem] p-[0.625rem] rounded-sm text-xs border flex items-start justify-between gap-[0.5rem] ${lastResult.success ? "bg-status-success-soft border-status-success text-foreground-primary" : "bg-status-danger-soft border-status-danger text-status-danger"}`,
                 children: [
                   /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start gap-[0.5rem] min-w-0", children: [
-                    lastResult.success ? /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "w-[1.05em] h-[1.05em] text-status-married shrink-0 mt-[0.1rem]" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(CircleAlert, { className: "w-[1.05em] h-[1.05em] shrink-0 mt-[0.1rem]" }),
+                    lastResult.success ? /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "w-[1.05em] h-[1.05em] text-status-success shrink-0 mt-[0.1rem]" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(CircleAlert, { className: "w-[1.05em] h-[1.05em] shrink-0 mt-[0.1rem]" }),
                     /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "break-words", children: formatResultMessage(lastResult) })
                   ] }),
                   /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("shared.close"), children: /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -44172,103 +44204,125 @@ Defaulting to \`null\`.`;
               children: presets.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "px-[1rem] py-[1.5rem] text-center space-y-[0.375rem]", children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs font-semibold text-foreground-secondary", children: t2("settings.presets.emptyTitle") }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-foreground-muted max-w-[34rem] mx-auto", children: t2("settings.presets.emptyDesc", { path: presetsDir }) })
-              ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "divide-y divide-border-divider", children: presets.map((preset) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                "div",
-                {
-                  className: "px-[0.75rem] py-[0.6875rem] flex flex-wrap items-center justify-between gap-[0.625rem]",
-                  children: [
-                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1 space-y-[0.1875rem]", children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-[0.4375rem]", children: [
-                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-semibold text-foreground-primary truncate", children: preset.name }),
-                        preset.isDefaultForNewGames && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.25rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.6875rem] font-semibold bg-accent-soft text-accent-bright border border-border-strong", children: [
-                          /* @__PURE__ */ jsxRuntimeExports.jsx(Star, { className: "w-[0.85em] h-[0.85em] fill-current" }),
-                          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.presets.defaultBadge") })
+              ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "divide-y divide-border-divider", children: presets.map((preset) => {
+                const isApplied = Boolean(preset.isApplied);
+                const alteredCount = preset.alteredCount ?? 0;
+                return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                  "div",
+                  {
+                    className: `px-[0.75rem] py-[0.6875rem] flex flex-wrap items-center justify-between gap-[0.625rem] ${isApplied ? "bg-panel-raised/40" : ""}`,
+                    children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1 space-y-[0.1875rem]", children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-[0.4375rem]", children: [
+                          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-semibold text-foreground-primary truncate", children: preset.name }),
+                          isApplied && alteredCount === 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("settings.presets.appliedTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.25rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.6875rem] font-semibold bg-status-success-soft text-status-success border border-status-success/45", children: [
+                            /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "w-[0.85em] h-[0.85em]" }),
+                            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.presets.appliedBadge") })
+                          ] }) }),
+                          isApplied && alteredCount > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(
+                            AppTooltip,
+                            {
+                              content: t2("settings.presets.appliedModifiedTooltip", {
+                                count: alteredCount
+                              }),
+                              children: /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.25rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.6875rem] font-semibold bg-panel-raised text-accent-bright border border-border-accent", children: [
+                                /* @__PURE__ */ jsxRuntimeExports.jsx(Pencil, { className: "w-[0.8em] h-[0.8em]" }),
+                                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.presets.appliedModifiedBadge", {
+                                  count: alteredCount
+                                }) })
+                              ] })
+                            }
+                          ),
+                          preset.isDefaultForNewGames && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.25rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.6875rem] font-semibold bg-accent-soft text-accent-bright border border-border-strong", children: [
+                            /* @__PURE__ */ jsxRuntimeExports.jsx(Star, { className: "w-[0.85em] h-[0.85em] fill-current" }),
+                            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.presets.defaultBadge") })
+                          ] }),
+                          !preset.valid && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.25rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.6875rem] font-semibold bg-status-danger-soft text-status-danger border border-status-danger/45", children: [
+                            /* @__PURE__ */ jsxRuntimeExports.jsx(CircleAlert, { className: "w-[0.85em] h-[0.85em]" }),
+                            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.presets.invalidBadge") })
+                          ] })
                         ] }),
-                        !preset.valid && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.25rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.6875rem] font-semibold bg-status-danger-soft text-status-danger border border-status-danger/45", children: [
-                          /* @__PURE__ */ jsxRuntimeExports.jsx(CircleAlert, { className: "w-[0.85em] h-[0.85em]" }),
-                          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.presets.invalidBadge") })
+                        preset.description && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-foreground-secondary line-clamp-2", children: preset.description }),
+                        !preset.valid && preset.error && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-status-danger", children: preset.error }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-x-[0.625rem] gap-y-[0.125rem] text-[0.6875rem] text-foreground-muted", children: [
+                          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono", children: preset.fileName }),
+                          preset.valid && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.presets.settingCount", { count: preset.settingCount }) }),
+                          preset.marasVersion && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.presets.previewVersion", { version: preset.marasVersion }) }),
+                          preset.savedAt && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: formatPresetDate(preset.savedAt) })
                         ] })
                       ] }),
-                      preset.description && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-foreground-secondary line-clamp-2", children: preset.description }),
-                      !preset.valid && preset.error && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-status-danger", children: preset.error }),
-                      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-x-[0.625rem] gap-y-[0.125rem] text-[0.6875rem] text-foreground-muted", children: [
-                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono", children: preset.fileName }),
-                        preset.valid && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.presets.settingCount", { count: preset.settingCount }) }),
-                        preset.marasVersion && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.presets.previewVersion", { version: preset.marasVersion }) }),
-                        preset.savedAt && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: formatPresetDate(preset.savedAt) })
+                      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.3125rem] shrink-0", children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("settings.presets.loadTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                          Button,
+                          {
+                            type: "button",
+                            variant: "default",
+                            size: "sm",
+                            disabled: !preset.valid || isBusy,
+                            onClick: () => handleConfirmLoad(preset),
+                            className: "gap-[0.3125rem] text-xs h-[1.875rem]",
+                            children: [
+                              /* @__PURE__ */ jsxRuntimeExports.jsx(Download, { className: "w-[0.9em] h-[0.9em]" }),
+                              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.presets.loadBtn") })
+                            ]
+                          }
+                        ) }) }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(
+                          AppTooltip,
+                          {
+                            content: preset.isDefaultForNewGames ? t2("settings.presets.unpinDefaultTooltip") : t2("settings.presets.pinDefaultTooltip"),
+                            children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                              Button,
+                              {
+                                type: "button",
+                                variant: preset.isDefaultForNewGames ? "secondary" : "outline",
+                                size: "sm",
+                                disabled: !preset.valid || isBusy,
+                                onClick: () => setDefaultPreset(preset.isDefaultForNewGames ? "" : preset.id),
+                                "aria-label": preset.isDefaultForNewGames ? t2("settings.presets.unpinDefaultTooltip") : t2("settings.presets.pinDefaultTooltip"),
+                                className: `h-[1.875rem] px-[0.5rem] ${preset.isDefaultForNewGames ? "text-accent-bright border-border-strong" : ""}`,
+                                children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                                  Star,
+                                  {
+                                    className: `w-[0.95em] h-[0.95em] ${preset.isDefaultForNewGames ? "fill-current" : ""}`
+                                  }
+                                )
+                              }
+                            ) })
+                          }
+                        ),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("settings.presets.copyPresetTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                          Button,
+                          {
+                            type: "button",
+                            variant: "outline",
+                            size: "sm",
+                            disabled: !preset.valid || isBusy,
+                            onClick: () => copyPresetToClipboard(preset.id),
+                            "aria-label": t2("settings.presets.copyPresetTooltip"),
+                            className: "h-[1.875rem] px-[0.5rem]",
+                            children: /* @__PURE__ */ jsxRuntimeExports.jsx(ClipboardCopy, { className: "w-[0.95em] h-[0.95em]" })
+                          }
+                        ) }) }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("settings.presets.deleteTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                          Button,
+                          {
+                            type: "button",
+                            variant: "danger",
+                            size: "sm",
+                            disabled: isBusy,
+                            onClick: () => handleConfirmDelete(preset),
+                            "aria-label": t2("settings.presets.deleteTooltip"),
+                            className: "h-[1.875rem] px-[0.5rem]",
+                            children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "w-[0.95em] h-[0.95em]" })
+                          }
+                        ) }) })
                       ] })
-                    ] }),
-                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.3125rem] shrink-0", children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("settings.presets.loadTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                        Button,
-                        {
-                          type: "button",
-                          variant: "default",
-                          size: "sm",
-                          disabled: !preset.valid || isBusy,
-                          onClick: () => handleConfirmLoad(preset),
-                          className: "gap-[0.3125rem] text-xs h-[1.875rem]",
-                          children: [
-                            /* @__PURE__ */ jsxRuntimeExports.jsx(Download, { className: "w-[0.9em] h-[0.9em]" }),
-                            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.presets.loadBtn") })
-                          ]
-                        }
-                      ) }) }),
-                      /* @__PURE__ */ jsxRuntimeExports.jsx(
-                        AppTooltip,
-                        {
-                          content: preset.isDefaultForNewGames ? t2("settings.presets.unpinDefaultTooltip") : t2("settings.presets.pinDefaultTooltip"),
-                          children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
-                            Button,
-                            {
-                              type: "button",
-                              variant: preset.isDefaultForNewGames ? "secondary" : "outline",
-                              size: "sm",
-                              disabled: !preset.valid || isBusy,
-                              onClick: () => setDefaultPreset(preset.isDefaultForNewGames ? "" : preset.id),
-                              "aria-label": preset.isDefaultForNewGames ? t2("settings.presets.unpinDefaultTooltip") : t2("settings.presets.pinDefaultTooltip"),
-                              className: `h-[1.875rem] px-[0.5rem] ${preset.isDefaultForNewGames ? "text-accent-bright border-border-strong" : ""}`,
-                              children: /* @__PURE__ */ jsxRuntimeExports.jsx(
-                                Star,
-                                {
-                                  className: `w-[0.95em] h-[0.95em] ${preset.isDefaultForNewGames ? "fill-current" : ""}`
-                                }
-                              )
-                            }
-                          ) })
-                        }
-                      ),
-                      /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("settings.presets.copyPresetTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
-                        Button,
-                        {
-                          type: "button",
-                          variant: "outline",
-                          size: "sm",
-                          disabled: !preset.valid || isBusy,
-                          onClick: () => copyPresetToClipboard(preset.id),
-                          "aria-label": t2("settings.presets.copyPresetTooltip"),
-                          className: "h-[1.875rem] px-[0.5rem]",
-                          children: /* @__PURE__ */ jsxRuntimeExports.jsx(ClipboardCopy, { className: "w-[0.95em] h-[0.95em]" })
-                        }
-                      ) }) }),
-                      /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("settings.presets.deleteTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
-                        Button,
-                        {
-                          type: "button",
-                          variant: "danger",
-                          size: "sm",
-                          disabled: isBusy,
-                          onClick: () => handleConfirmDelete(preset),
-                          "aria-label": t2("settings.presets.deleteTooltip"),
-                          className: "h-[1.875rem] px-[0.5rem]",
-                          children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "w-[0.95em] h-[0.95em]" })
-                        }
-                      ) }) })
-                    ] })
-                  ]
-                },
-                preset.id
-              )) })
+                    ]
+                  },
+                  preset.id
+                );
+              }) })
             }
           )
         }

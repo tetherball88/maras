@@ -265,6 +265,7 @@ export function initializeUIBridge() {
       discardPendingDebouncedActions()
       useMarasStore.getState().resetSessionState()
       useNpcHistoryStore.getState().clearAllHistory()
+      useSettingsPresetsStore.getState().resetSessionState()
     } else {
       flushAllPendingDebouncedActions()
       useMarasStore.getState().setIsOpen(false)

@@ -116,4 +116,12 @@ namespace MARAS::State {
     /// INI-local, save-lifecycle, and diagnostic fields.
     [[nodiscard]] SettingsApplyDiff ResetPortableSettingsToDefaults(SettingsData& target) noexcept;
 
+    /// Counts how many portable settings (plus ESP global-backed settings) differ between `a` and `b`.
+    /// Uses a 1e-4 float tolerance to match JSON preset float rounding.
+    [[nodiscard]] std::size_t CountPortableSettingDifferences(
+        const SettingsData& a,
+        const SettingsData& b,
+        const PortableGlobalSettings& ga = {},
+        const PortableGlobalSettings& gb = {}) noexcept;
+
 }  // namespace MARAS::State

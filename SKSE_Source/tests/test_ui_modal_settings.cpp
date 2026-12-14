@@ -353,9 +353,10 @@ namespace MARAS::Tests {
         MARAS_CHECK_EQ(globals.startDialGender, 2);
         MARAS_CHECK_EQ(globals.minRelRankForDial, -4);
 
-        // CoSave 'CNFG' load preserves INI-only defaultNewGamePreset without changing stream layout
+        // CoSave 'CNFG' load preserves INI-only defaultNewGamePreset and round-trips 'PRS1' appliedPresetId
         WorldState saved{};
         saved.settings.Write().skipWedding = true;
+        saved.settings.Write().appliedPresetId = "high_drama_soap_opera";
         InMemoryCoSaveWriter writer;
         MARAS_REQUIRE(SaveWorldState(saved, writer, "2.11.0"));
 
@@ -367,6 +368,19 @@ namespace MARAS::Tests {
         MARAS_REQUIRE(report.cnfgPresent && report.failedChunkCount == 0u);
         MARAS_CHECK(loaded.settings.Read().skipWedding);
         MARAS_CHECK_EQ(loaded.settings.Read().defaultNewGamePreset, std::string("pinned_preset"));
+        MARAS_CHECK_EQ(loaded.settings.Read().appliedPresetId, std::string("high_drama_soap_opera"));
+
+        // CountPortableSettingDifferences detects bool/int/float/global diffs with 1e-4 float tolerance
+        SettingsData base{};
+        SettingsData mod{};
+        MARAS_CHECK_EQ(CountPortableSettingDifferences(base, mod), std::size_t{ 0 });
+        mod.affectionDecayMultiplier = base.affectionDecayMultiplier + 0.00001f;
+        MARAS_CHECK_EQ(CountPortableSettingDifferences(base, mod), std::size_t{ 0 });
+        mod.skipWedding = true;
+        mod.affectionDecayMultiplier = 2.5f;
+        PortableGlobalSettings ga{};
+        PortableGlobalSettings gb{ .startDialGender = 1 };
+        MARAS_CHECK_EQ(CountPortableSettingDifferences(base, mod, ga, gb), std::size_t{ 3 });
     }
 
 }  // namespace MARAS::Tests

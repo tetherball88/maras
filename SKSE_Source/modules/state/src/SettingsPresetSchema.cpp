@@ -245,4 +245,42 @@ namespace MARAS::State {
         return ApplyPortableSettingsPatch(target, defaults);
     }
 
+    std::size_t CountPortableSettingDifferences(
+        const SettingsData& a,
+        const SettingsData& b,
+        const PortableGlobalSettings& ga,
+        const PortableGlobalSettings& gb) noexcept {
+        SettingsData ca = a;
+        SettingsData cb = b;
+        ClampPortableSettings(ca);
+        ClampPortableSettings(cb);
+
+        PortableGlobalSettings cga = ga;
+        PortableGlobalSettings cgb = gb;
+        ClampPortableGlobalSettings(cga);
+        ClampPortableGlobalSettings(cgb);
+
+        std::size_t diffs = 0u;
+        ForEachPortableSettingField([&](const char*, auto memberPtr) {
+            const auto& va = ca.*memberPtr;
+            const auto& vb = cb.*memberPtr;
+            using FieldT = std::decay_t<decltype(va)>;
+            if constexpr (std::is_same_v<FieldT, float>) {
+                if (std::fabs(va - vb) > 1e-4f) {
+                    ++diffs;
+                }
+            } else {
+                if (va != vb) {
+                    ++diffs;
+                }
+            }
+        });
+
+        if (cga.startDialGender != cgb.startDialGender) ++diffs;
+        if (cga.minRelRankForDial != cgb.minRelRankForDial) ++diffs;
+        if (cga.preferVanillaAudio != cgb.preferVanillaAudio) ++diffs;
+        if (cga.allowAIDial != cgb.allowAIDial) ++diffs;
+        return diffs;
+    }
+
 }  // namespace MARAS::State

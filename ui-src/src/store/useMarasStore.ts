@@ -2012,27 +2012,53 @@ export const useMarasStore = create<MarasState>((set, get) => ({
       sendMarasAction('addChild', child)
     }
     set((state) => {
+      const newProfiles = new Map(state.npcProfiles)
+      const ensureGuardianProfile = (formId?: string) => {
+        if (!formId || formId === PLAYER_FORM_ID || newProfiles.has(formId)) return
+        const compact = state.allSkyrimNpcs.find((n) => areSameFormId(n.formId, formId))
+        if (!compact) return
+        newProfiles.set(formId, {
+          formId,
+          name: compact.name || t('store.fallbackNpcName', { formId }),
+          race: compact.race || t('store.fallbackRace'),
+          gender: compact.gender || 'male',
+          pluginName: compact.pluginName,
+          isChild: compact.isChild,
+          socialClass: SocialClass.Middle,
+          skillType: SkillType.Warrior,
+          temperament: Temperament.Proud,
+        })
+      }
+      ensureGuardianProfile(child.guardianAId)
+      ensureGuardianProfile(child.guardianBId)
+
       const newChildren = new Map(state.rawChildren)
-      const childNpc = state.npcProfiles.get(child.childId)
-      const guardianANpc = state.npcProfiles.get(child.guardianAId)
-      const guardianBNpc = child.guardianBId ? state.npcProfiles.get(child.guardianBId) : undefined
+      const existingChildRecord = state.rawChildren.get(child.childId)
+      const childNpc = newProfiles.get(child.childId)
+      const guardianANpc =
+        child.guardianAId === PLAYER_FORM_ID
+          ? newProfiles.get(PLAYER_FORM_ID)
+          : newProfiles.get(child.guardianAId)
+      const guardianBNpc = child.guardianBId ? newProfiles.get(child.guardianBId) : undefined
 
       const record: ChildRecord = {
+        ...existingChildRecord,
         childId: child.childId,
-        name: childNpc?.name || t('store.fallbackChildName', { childId: child.childId }),
+        name: childNpc?.name || existingChildRecord?.name || t('store.fallbackChildName', { childId: child.childId }),
         timestamp: state.currentGameDay,
         guardianAId: child.guardianAId,
         guardianBId: child.guardianBId || undefined,
-        guardianAName: guardianANpc?.name,
+        guardianAName:
+          guardianANpc?.name ||
+          (child.guardianAId === PLAYER_FORM_ID ? t('shared.playerFallback') : undefined),
         guardianBName: guardianBNpc?.name,
         isAdopted: child.isAdopted ?? true,
-        isBiologicalChild: !(child.isAdopted ?? true),
-        stage: childNpc?.stage || 'child',
-        gender: childNpc?.gender,
+        isBiologicalChild: existingChildRecord?.isBiologicalChild ?? !(child.isAdopted ?? true),
+        stage: childNpc?.stage || existingChildRecord?.stage || 'child',
+        gender: childNpc?.gender || existingChildRecord?.gender,
       }
       newChildren.set(child.childId, record)
 
-      const newProfiles = new Map(state.npcProfiles)
       const targetHouse = child.houseId
         ? state.playerHomes.find((h) => h.formId === child.houseId || h.name === child.houseId)
         : undefined

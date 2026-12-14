@@ -133,6 +133,7 @@ function parseMockPresetJson(rawJson: string): SettingsClipboardPreview {
 interface SettingsPresetsState {
   presets: SettingsPresetSummary[]
   defaultPresetId: string
+  appliedPresetId: string
   presetsDir: string
   isLoading: boolean
   isBusy: boolean
@@ -145,6 +146,7 @@ interface SettingsPresetsState {
   applyClipboardPreview: (preview: SettingsClipboardPreview) => void
   clearLastResult: () => void
   clearClipboardPreview: () => void
+  resetSessionState: () => void
 
   fetchPresets: () => void
   exportPreset: (name: string, description: string, overwrite?: boolean) => void
@@ -167,6 +169,7 @@ interface SettingsPresetsState {
 export const useSettingsPresetsStore = create<SettingsPresetsState>((set, get) => ({
   presets: [],
   defaultPresetId: '',
+  appliedPresetId: '',
   presetsDir: 'Data/SKSE/Plugins/MARAS/presets',
   isLoading: false,
   isBusy: false,
@@ -178,6 +181,7 @@ export const useSettingsPresetsStore = create<SettingsPresetsState>((set, get) =
     set({
       presets: Array.isArray(payload.presets) ? payload.presets : [],
       defaultPresetId: payload.defaultPresetId || '',
+      appliedPresetId: payload.appliedPresetId || '',
       presetsDir: payload.presetsDir || 'Data/SKSE/Plugins/MARAS/presets',
       isLoading: false,
     }),
@@ -199,6 +203,14 @@ export const useSettingsPresetsStore = create<SettingsPresetsState>((set, get) =
 
   clearClipboardPreview: () => set({ clipboardPreview: null }),
 
+  resetSessionState: () =>
+    set({
+      isLoading: false,
+      isBusy: false,
+      lastResult: null,
+      clipboardPreview: null,
+    }),
+
   fetchPresets: () => {
     set({ isLoading: true })
     if (isInGame()) {
@@ -211,6 +223,11 @@ export const useSettingsPresetsStore = create<SettingsPresetsState>((set, get) =
       isDefaultForNewGames: Boolean(defaultId && e.summary.id === defaultId),
     }))
     entries.sort((a, b) => {
+      const aDefault = a.id === 'default'
+      const bDefault = b.id === 'default'
+      if (aDefault !== bDefault) {
+        return aDefault ? -1 : 1
+      }
       if (a.isDefaultForNewGames !== b.isDefaultForNewGames) {
         return a.isDefaultForNewGames ? -1 : 1
       }

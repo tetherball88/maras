@@ -7,6 +7,7 @@ import { SettingsSectionCard, SearchableSettingBlock } from './SettingsSectionCa
 import { SettingRow } from './SettingRow'
 import { AppTooltip } from '../shared/AppTooltip'
 import { Button } from '../ui/button'
+import { Checkbox } from '../ui/checkbox'
 import {
   Bookmark,
   CheckCircle2,
@@ -15,6 +16,7 @@ import {
   ClipboardPaste,
   Download,
   FolderOpen,
+  Pencil,
   RefreshCw,
   RotateCcw,
   Save,
@@ -175,6 +177,19 @@ export const SettingsPresetsSection: React.FC = () => {
     if (!lastResult || !lastResult.alreadyExists) return
     const targetName = lastResult.presetName || lastResult.presetId
     const op = lastResult.operation
+    const pendingExportName = exportName.trim() || targetName
+    const pendingExportDesc = exportDesc.trim()
+    const pendingImportPayload = {
+      rawJson: importJsonText,
+      saveAsName: importSaveName.trim() || targetName,
+      description: importDesc.trim(),
+      saveToLibrary: importSaveToLibrary,
+      applyNow: importApplyNow,
+      overwrite: true,
+    }
+
+    // Consume collision state immediately so unmounts or save switches cannot re-open a stale modal
+    clearLastResult()
 
     useModalStore.getState().showModal(
       {
@@ -189,20 +204,12 @@ export const SettingsPresetsSection: React.FC = () => {
       },
       (buttonId) => {
         if (buttonId !== 'confirm') {
-          clearLastResult()
           return
         }
         if (op === 'export') {
-          exportPreset(exportName.trim() || targetName, exportDesc.trim(), true)
+          exportPreset(pendingExportName, pendingExportDesc, true)
         } else if (op === 'import') {
-          importPresetJson({
-            rawJson: importJsonText,
-            saveAsName: importSaveName.trim() || targetName,
-            description: importDesc.trim(),
-            saveToLibrary: importSaveToLibrary,
-            applyNow: importApplyNow,
-            overwrite: true,
-          })
+          importPresetJson(pendingImportPayload)
         }
       },
     )
@@ -546,13 +553,13 @@ export const SettingsPresetsSection: React.FC = () => {
                 <div
                   className={`px-[0.625rem] py-[0.4375rem] rounded-sm text-xs border flex flex-wrap items-center gap-[0.5rem] ${
                     liveClientPreview.valid
-                      ? 'bg-status-married/10 border-status-married/35 text-foreground-primary'
-                      : 'bg-status-danger-soft border-status-danger/40 text-status-danger'
+                      ? 'bg-status-success-soft border-status-success text-foreground-primary'
+                      : 'bg-status-danger-soft border-status-danger text-status-danger'
                   }`}
                 >
                   {liveClientPreview.valid ? (
                     <>
-                      <CheckCircle2 className="w-[1em] h-[1em] text-status-married shrink-0" />
+                      <CheckCircle2 className="w-[1em] h-[1em] text-status-success shrink-0" />
                       <span className="font-semibold">
                         {t('settings.presets.previewBadgeValid', {
                           count: liveClientPreview.settingCount,
@@ -606,21 +613,19 @@ export const SettingsPresetsSection: React.FC = () => {
 
               <div className="flex flex-wrap items-center justify-between gap-[0.75rem] pt-[0.25rem]">
                 <div className="flex flex-wrap items-center gap-[1rem]">
-                  <label className="inline-flex items-center gap-[0.375rem] text-xs text-foreground-primary cursor-pointer select-none">
-                    <input
-                      type="checkbox"
+                  <label className="inline-flex items-center gap-[0.5rem] text-xs text-foreground-primary cursor-pointer select-none">
+                    <Checkbox
+                      size="sm"
                       checked={importSaveToLibrary}
-                      onChange={(e) => setImportSaveToLibrary(e.target.checked)}
-                      className="accent-accent cursor-pointer"
+                      onCheckedChange={setImportSaveToLibrary}
                     />
                     <span>{t('settings.presets.importSaveOption')}</span>
                   </label>
-                  <label className="inline-flex items-center gap-[0.375rem] text-xs text-foreground-primary cursor-pointer select-none">
-                    <input
-                      type="checkbox"
+                  <label className="inline-flex items-center gap-[0.5rem] text-xs text-foreground-primary cursor-pointer select-none">
+                    <Checkbox
+                      size="sm"
                       checked={importApplyNow}
-                      onChange={(e) => setImportApplyNow(e.target.checked)}
-                      className="accent-accent cursor-pointer"
+                      onCheckedChange={setImportApplyNow}
                     />
                     <span>{t('settings.presets.importApplyOption')}</span>
                   </label>
@@ -661,13 +666,13 @@ export const SettingsPresetsSection: React.FC = () => {
             <div
               className={`mx-[0.75rem] my-[0.625rem] p-[0.625rem] rounded-sm text-xs border flex items-start justify-between gap-[0.5rem] ${
                 lastResult.success
-                  ? 'bg-status-married/10 border-status-married/35 text-foreground-primary'
-                  : 'bg-status-danger-soft border-status-danger/40 text-status-danger'
+                  ? 'bg-status-success-soft border-status-success text-foreground-primary'
+                  : 'bg-status-danger-soft border-status-danger text-status-danger'
               }`}
             >
               <div className="flex items-start gap-[0.5rem] min-w-0">
                 {lastResult.success ? (
-                  <CheckCircle2 className="w-[1.05em] h-[1.05em] text-status-married shrink-0 mt-[0.1rem]" />
+                  <CheckCircle2 className="w-[1.05em] h-[1.05em] text-status-success shrink-0 mt-[0.1rem]" />
                 ) : (
                   <AlertCircle className="w-[1.05em] h-[1.05em] shrink-0 mt-[0.1rem]" />
                 )}
@@ -725,16 +730,45 @@ export const SettingsPresetsSection: React.FC = () => {
             </div>
           ) : (
             <div className="divide-y divide-border-divider">
-              {presets.map((preset) => (
+              {presets.map((preset) => {
+                const isApplied = Boolean(preset.isApplied)
+                const alteredCount = preset.alteredCount ?? 0
+                return (
                 <div
                   key={preset.id}
-                  className="px-[0.75rem] py-[0.6875rem] flex flex-wrap items-center justify-between gap-[0.625rem]"
+                  className={`px-[0.75rem] py-[0.6875rem] flex flex-wrap items-center justify-between gap-[0.625rem] ${
+                    isApplied ? 'bg-panel-raised/40' : ''
+                  }`}
                 >
                   <div className="min-w-0 flex-1 space-y-[0.1875rem]">
                     <div className="flex flex-wrap items-center gap-[0.4375rem]">
                       <span className="text-xs font-semibold text-foreground-primary truncate">
                         {preset.name}
                       </span>
+                      {isApplied && alteredCount === 0 && (
+                        <AppTooltip content={t('settings.presets.appliedTooltip')}>
+                          <span className="inline-flex items-center gap-[0.25rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.6875rem] font-semibold bg-status-success-soft text-status-success border border-status-success/45">
+                            <CheckCircle2 className="w-[0.85em] h-[0.85em]" />
+                            <span>{t('settings.presets.appliedBadge')}</span>
+                          </span>
+                        </AppTooltip>
+                      )}
+                      {isApplied && alteredCount > 0 && (
+                        <AppTooltip
+                          content={t('settings.presets.appliedModifiedTooltip', {
+                            count: alteredCount,
+                          })}
+                        >
+                          <span className="inline-flex items-center gap-[0.25rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.6875rem] font-semibold bg-panel-raised text-accent-bright border border-border-accent">
+                            <Pencil className="w-[0.8em] h-[0.8em]" />
+                            <span>
+                              {t('settings.presets.appliedModifiedBadge', {
+                                count: alteredCount,
+                              })}
+                            </span>
+                          </span>
+                        </AppTooltip>
+                      )}
                       {preset.isDefaultForNewGames && (
                         <span className="inline-flex items-center gap-[0.25rem] px-[0.4375rem] py-[0.0625rem] rounded-sm text-[0.6875rem] font-semibold bg-accent-soft text-accent-bright border border-border-strong">
                           <Star className="w-[0.85em] h-[0.85em] fill-current" />
@@ -861,7 +895,8 @@ export const SettingsPresetsSection: React.FC = () => {
                     </AppTooltip>
                   </div>
                 </div>
-              ))}
+                )
+              })}
             </div>
           )}
         </SearchableSettingBlock>

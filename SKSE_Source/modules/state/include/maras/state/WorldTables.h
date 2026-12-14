@@ -1148,6 +1148,7 @@ namespace MARAS::State {
         bool suppressIntroOnNewSaves{ false };
         bool dashboardTourCompleted{ false };
         std::string defaultNewGamePreset{};
+        std::string appliedPresetId{};
 
         bool enableConfirmationModal{ true };
         std::int32_t actionsCooldown{ 10 };

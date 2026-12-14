@@ -90,6 +90,8 @@ namespace MARAS::Bridge::Ui {
             item["fileName"] = p.fileName;
             item["settingCount"] = p.settingCount;
             item["isDefaultForNewGames"] = p.isDefaultForNewGames;
+            item["isApplied"] = p.isApplied;
+            item["alteredCount"] = p.alteredCount;
             item["valid"] = p.valid;
             item["error"] = p.error;
             arr.push_back(std::move(item));
@@ -98,6 +100,7 @@ namespace MARAS::Bridge::Ui {
         nlohmann::json payload = nlohmann::json::object();
         payload["presets"] = std::move(arr);
         payload["defaultPresetId"] = svc.GetDefaultNewGamePresetId();
+        payload["appliedPresetId"] = svc.GetAppliedPresetId();
         payload["presetsDir"] = "Data/SKSE/Plugins/MARAS/presets";
 
         UIManager::GetSingleton().SendToUI("receiveSettingsPresets", DumpJsonSafe(payload));
@@ -131,6 +134,7 @@ namespace MARAS::Bridge::Ui {
             const auto res = svc.ApplyPresetById(presetId);
             if (res.success) {
                 RefreshUiAfterSettingsApplied(res, activeDetailNpcId);
+                SendPresetsListOnMainThread();
             }
             SendResultToUi(res);
             return true;
@@ -195,7 +199,7 @@ namespace MARAS::Bridge::Ui {
                 RefreshUiAfterSettingsApplied(res, activeDetailNpcId);
             }
             SendResultToUi(res);
-            if (res.success && saveToLibrary) {
+            if (res.success && (saveToLibrary || applyNow)) {
                 SendPresetsListOnMainThread();
             }
             return true;
@@ -205,6 +209,7 @@ namespace MARAS::Bridge::Ui {
             const auto res = svc.ResetToModDefaults();
             if (res.success) {
                 RefreshUiAfterSettingsApplied(res, activeDetailNpcId);
+                SendPresetsListOnMainThread();
             }
             SendResultToUi(res);
             return true;

@@ -31,16 +31,16 @@ export const IntegrationWarningsBanner: React.FC = () => {
   return (
     <div className="shrink-0 px-[1.25rem] pt-[0.5rem] flex flex-col gap-[0.375rem]">
       {showLegacyFertilityWarning && (
-        <div className="rounded-sm border border-accent-amber/55 bg-accent-amber/10 px-[0.75rem] py-[0.5rem] text-text-primary">
+        <div className="rounded-sm border border-status-warning bg-status-warning-soft px-[0.75rem] py-[0.5rem] text-foreground-primary">
           <div className="flex items-center justify-between gap-[0.75rem]">
             <div className="flex items-center gap-[0.5rem] min-w-0">
-              <AlertTriangle className="h-[1em] w-[1em] shrink-0 text-accent-amber" />
+              <AlertTriangle className="h-[1em] w-[1em] shrink-0 text-status-warning" />
               <div className="min-w-0 text-[0.8125rem] leading-snug">
-                <span className="font-semibold text-accent-amber">
+                <span className="font-semibold text-status-warning">
                   {t('integrationWarnings.legacyFertilityTitle')}
                 </span>
-                <span className="text-text-secondary"> — </span>
-                <span className="text-text-secondary">
+                <span className="text-foreground-secondary"> — </span>
+                <span className="text-foreground-secondary">
                   {t('integrationWarnings.legacyFertilitySubtitle')}
                 </span>
               </div>
@@ -52,7 +52,7 @@ export const IntegrationWarningsBanner: React.FC = () => {
                 onClick={() =>
                   setExpandedId(isLegacyExpanded ? null : LEGACY_FERTILITY_WARNING_ID)
                 }
-                className="inline-flex items-center gap-[0.25rem] rounded-sm border border-accent-amber/40 bg-panel/60 px-[0.5rem] py-[0.1875rem] text-[0.75rem] text-text-primary hover:border-accent-amber/80 transition-opacity"
+                className="inline-flex items-center gap-[0.25rem] rounded-sm border border-border-strong bg-panel px-[0.5rem] py-[0.1875rem] text-[0.75rem] text-foreground-primary hover:border-border-accent transition-opacity cursor-pointer"
               >
                 <span>
                   {isLegacyExpanded
@@ -71,7 +71,7 @@ export const IntegrationWarningsBanner: React.FC = () => {
                   type="button"
                   aria-label={t('integrationWarnings.dismissTooltip')}
                   onClick={() => dismissWarning(LEGACY_FERTILITY_WARNING_ID)}
-                  className="inline-flex items-center justify-center rounded-sm p-[0.25rem] text-text-secondary hover:text-text-primary transition-opacity"
+                  className="inline-flex items-center justify-center rounded-sm p-[0.25rem] text-foreground-secondary hover:text-foreground-primary transition-opacity cursor-pointer"
                 >
                   <X className="h-[0.95em] w-[0.95em]" />
                 </button>
@@ -80,7 +80,7 @@ export const IntegrationWarningsBanner: React.FC = () => {
           </div>
 
           {isLegacyExpanded && (
-            <div className="mt-[0.5rem] border-t border-accent-amber/25 pt-[0.5rem] text-[0.75rem] text-text-primary/90 leading-relaxed">
+            <div className="mt-[0.5rem] border-t border-border-divider pt-[0.5rem] text-[0.75rem] text-foreground-primary leading-relaxed">
               {t('integrationWarnings.legacyFertilityDetails')}
             </div>
           )}
@@ -92,17 +92,17 @@ export const IntegrationWarningsBanner: React.FC = () => {
         return (
           <div
             key={warn.id}
-            className="rounded-sm border border-accent-amber/55 bg-accent-amber/10 px-[0.75rem] py-[0.5rem] text-text-primary"
+            className="rounded-sm border border-status-warning bg-status-warning-soft px-[0.75rem] py-[0.5rem] text-foreground-primary"
           >
             <div className="flex items-center justify-between gap-[0.75rem]">
               <div className="flex items-center gap-[0.5rem] min-w-0">
-                <AlertTriangle className="h-[1em] w-[1em] shrink-0 text-accent-amber" />
+                <AlertTriangle className="h-[1em] w-[1em] shrink-0 text-status-warning" />
                 <div className="min-w-0 text-[0.8125rem] leading-snug">
-                  <span className="font-semibold text-accent-amber">
+                  <span className="font-semibold text-status-warning">
                     {t('integrationWarnings.title', { mod: warn.modName })}
                   </span>
-                  <span className="text-text-secondary"> — </span>
-                  <span className="text-text-secondary">
+                  <span className="text-foreground-secondary"> — </span>
+                  <span className="text-foreground-secondary">
                     {tp('integrationWarnings.subtitle', issueCount, { count: issueCount })}
                   </span>
                 </div>
@@ -112,7 +112,7 @@ export const IntegrationWarningsBanner: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setExpandedId(isExpanded ? null : warn.id)}
-                  className="inline-flex items-center gap-[0.25rem] rounded-sm border border-accent-amber/40 bg-panel/60 px-[0.5rem] py-[0.1875rem] text-[0.75rem] text-text-primary hover:border-accent-amber/80 transition-opacity"
+                  className="inline-flex items-center gap-[0.25rem] rounded-sm border border-border-strong bg-panel px-[0.5rem] py-[0.1875rem] text-[0.75rem] text-foreground-primary hover:border-border-accent transition-opacity cursor-pointer"
                 >
                   <span>
                     {isExpanded
@@ -131,7 +131,7 @@ export const IntegrationWarningsBanner: React.FC = () => {
                     type="button"
                     aria-label={t('integrationWarnings.dismissTooltip')}
                     onClick={() => dismissWarning(warn.id)}
-                    className="inline-flex items-center justify-center rounded-sm p-[0.25rem] text-text-secondary hover:text-text-primary transition-opacity"
+                    className="inline-flex items-center justify-center rounded-sm p-[0.25rem] text-foreground-secondary hover:text-foreground-primary transition-opacity cursor-pointer"
                   >
                     <X className="h-[0.95em] w-[0.95em]" />
                   </button>
@@ -140,15 +140,15 @@ export const IntegrationWarningsBanner: React.FC = () => {
             </div>
 
             {isExpanded && (
-              <div className="mt-[0.5rem] border-t border-accent-amber/25 pt-[0.5rem] text-[0.75rem] text-text-secondary space-y-[0.25rem]">
+              <div className="mt-[0.5rem] border-t border-border-divider pt-[0.5rem] text-[0.75rem] text-foreground-secondary space-y-[0.25rem]">
                 <ul className="list-disc pl-[1.125rem] space-y-[0.1875rem]">
                   {warn.details.map((detail, idx) => (
-                    <li key={`${warn.id}-${idx}`} className="text-text-primary/90">
+                    <li key={`${warn.id}-${idx}`} className="text-foreground-primary">
                       {detail}
                     </li>
                   ))}
                 </ul>
-                <p className="pt-[0.25rem] text-text-muted">
+                <p className="pt-[0.25rem] text-foreground-muted">
                   {t('integrationWarnings.logHint')}
                 </p>
               </div>

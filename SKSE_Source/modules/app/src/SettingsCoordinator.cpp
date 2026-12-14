@@ -79,7 +79,7 @@ namespace MARAS::App {
             GetPrivateProfileIntA("Onboarding", "DashboardTourCompleted", 0, iniPath.string().c_str()) != 0;
 
         char presetBuffer[128] = {};
-        GetPrivateProfileStringA("Presets", "DefaultNewGamePreset", "", presetBuffer, sizeof(presetBuffer), iniPath.string().c_str());
+        GetPrivateProfileStringA("Presets", "DefaultNewGamePreset", "default", presetBuffer, sizeof(presetBuffer), iniPath.string().c_str());
         const std::string iniDefaultPreset = Foundation::StringUtils::ToLowerStd(Foundation::StringUtils::TrimStd(presetBuffer));
         if (!iniDefaultPreset.empty() && State::IsValidPresetId(iniDefaultPreset)) {
             baseline.defaultNewGamePreset = iniDefaultPreset;

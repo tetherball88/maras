@@ -7,6 +7,8 @@ export interface SettingsPresetSummary {
   fileName: string
   settingCount: number
   isDefaultForNewGames: boolean
+  isApplied?: boolean
+  alteredCount?: number
   valid: boolean
   error?: string
 }
@@ -14,6 +16,7 @@ export interface SettingsPresetSummary {
 export interface SettingsPresetsPayload {
   presets: SettingsPresetSummary[]
   defaultPresetId: string
+  appliedPresetId?: string
   presetsDir: string
 }
 

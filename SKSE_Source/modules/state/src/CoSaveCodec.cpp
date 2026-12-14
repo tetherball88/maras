@@ -1,6 +1,7 @@
 #include "maras/state/CoSaveCodec.h"
 
 #include "maras/foundation/Logging.h"
+#include "maras/state/SettingsPresetSchema.h"
 
 #include <algorithm>
 #include <array>
@@ -1472,6 +1473,15 @@ namespace MARAS::State {
                     savedModVersion.substr(0, std::min<std::size_t>(savedModVersion.size(), kMaxVersionStringLen));
                 if (!writer.WritePod(CoSaveConstants::kExtSaveMetadataVER1) ||
                     !WriteLengthPrefixedString(writer, bounded)) {
+                    return false;
+                }
+            }
+            if (!s.appliedPresetId.empty() && IsValidPresetId(s.appliedPresetId)) {
+                const std::string_view boundedPreset =
+                    std::string_view(s.appliedPresetId)
+                        .substr(0, std::min<std::size_t>(s.appliedPresetId.size(), kMaxPresetIdLength));
+                if (!writer.WritePod(CoSaveConstants::kExtSettingsPresetPRS1) ||
+                    !WriteLengthPrefixedString(writer, boundedPreset)) {
                     return false;
                 }
             }
@@ -3998,11 +4008,28 @@ namespace MARAS::State {
             }
 
             std::string stagedModVersion{};
-            if (!streamEnded && chunk.HasRemaining(1u)) {
+            bool sawVer1 = false;
+            bool sawPrs1 = false;
+            while (!streamEnded && chunk.HasRemaining(1u)) {
                 std::uint32_t extTag = 0;
-                if (!chunk.ReadValue(extTag) ||
-                    extTag != CoSaveConstants::kExtSaveMetadataVER1 ||
-                    !chunk.ReadLengthPrefixedString(stagedModVersion, kMaxVersionStringLen)) {
+                if (!chunk.ReadValue(extTag)) {
+                    return false;
+                }
+                if (extTag == CoSaveConstants::kExtSaveMetadataVER1 && !sawVer1) {
+                    if (!chunk.ReadLengthPrefixedString(stagedModVersion, kMaxVersionStringLen)) {
+                        return false;
+                    }
+                    sawVer1 = true;
+                } else if (extTag == CoSaveConstants::kExtSettingsPresetPRS1 && !sawPrs1) {
+                    std::string rawPresetId{};
+                    if (!chunk.ReadLengthPrefixedString(rawPresetId, kMaxPresetIdLength)) {
+                        return false;
+                    }
+                    if (IsValidPresetId(rawPresetId)) {
+                        staged.appliedPresetId = std::move(rawPresetId);
+                    }
+                    sawPrs1 = true;
+                } else {
                     return false;
                 }
             }

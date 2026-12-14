@@ -87,6 +87,7 @@ namespace MARAS::State {
 
         // Optional inline extension magic inside 'CNFG' storing the MARAS mod version string that wrote the co-save
         inline constexpr std::uint32_t kExtSaveMetadataVER1 = MakeFourCC('V', 'E', 'R', '1');
+        inline constexpr std::uint32_t kExtSettingsPresetPRS1 = MakeFourCC('P', 'R', 'S', '1');
 
         // 'CNFG' sub-version header
         inline constexpr std::uint8_t kSettingsVersionMarker = 0xFFu;

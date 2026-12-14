@@ -17,6 +17,8 @@ namespace MARAS::App {
         std::string fileName;
         std::size_t settingCount{ 0 };
         bool isDefaultForNewGames{ false };
+        bool isApplied{ false };
+        std::size_t alteredCount{ 0 };
         bool valid{ true };
         std::string error;
     };
@@ -64,6 +66,7 @@ namespace MARAS::App {
 
         [[nodiscard]] std::filesystem::path GetPresetsDirectory() const;
         [[nodiscard]] std::string GetDefaultNewGamePresetId() const;
+        [[nodiscard]] std::string GetAppliedPresetId() const;
         [[nodiscard]] std::vector<SettingsPresetSummary> ListPresets() const;
 
         [[nodiscard]] SettingsPresetResult ExportPreset(

@@ -192,6 +192,7 @@ namespace MARAS::App {
             State::PortableGlobalSettings globals{};
             std::size_t recognizedKeys{ 0 };
             std::size_t ignoredKeys{ 0 };
+            std::size_t diffCount{ 0 };
             std::string error;
         };
 
@@ -330,6 +331,7 @@ namespace MARAS::App {
 
             State::ClampPortableSettings(out.settings);
             State::ClampPortableGlobalSettings(out.globals);
+            out.diffCount = State::CountPortableSettingDifferences(out.settings, baseSettings, out.globals, baseGlobals);
             out.valid = true;
             return out;
         }
@@ -580,6 +582,14 @@ namespace MARAS::App {
             return outcome;
         }
 
+        void SetAppliedPresetIdInStore(std::string_view presetId) {
+            const std::string lowerId = Foundation::StringUtils::ToLowerStd(Foundation::StringUtils::TrimView(presetId));
+            const std::string validId = State::IsValidPresetId(lowerId) ? lowerId : std::string{};
+            State::WorldStore::GetSingleton().Modify([&validId](State::WorldState& ws) {
+                ws.settings.Write().appliedPresetId = validId;
+            });
+        }
+
         void PersistDefaultPresetToIni(const std::string& presetId) {
             auto& store = State::WorldStore::GetSingleton();
             State::SettingsData baseline = store.GetIniBaselineSettings();
@@ -619,18 +629,28 @@ namespace MARAS::App {
         return snap->settings->defaultNewGamePreset;
     }
 
+    std::string SettingsPresetService::GetAppliedPresetId() const {
+        const auto snap = State::WorldStore::GetSingleton().Snapshot();
+        if (!snap || !snap->settings) {
+            return {};
+        }
+        return snap->settings->appliedPresetId;
+    }
+
     std::vector<SettingsPresetSummary> SettingsPresetService::ListPresets() const {
         std::vector<SettingsPresetSummary> presets;
         const std::filesystem::path dir = GetPresetsDirectory();
         const std::string defaultId = GetDefaultNewGamePresetId();
+        const std::string appliedId = GetAppliedPresetId();
 
         std::error_code ec;
         if (!std::filesystem::exists(dir, ec) || !std::filesystem::is_directory(dir, ec)) {
             return presets;
         }
 
-        const State::SettingsData baseDefaults{};
-        const State::PortableGlobalSettings baseGlobals{};
+        const auto currentSnap = SettingsCoordinator::GetSingleton().Snapshot();
+        const State::SettingsData currentSettings = currentSnap ? *currentSnap : State::SettingsData{};
+        const State::PortableGlobalSettings currentGlobals = CaptureCurrentGlobals();
 
         for (const auto& entry : std::filesystem::directory_iterator(dir, ec)) {
             if (ec) {
@@ -655,6 +675,7 @@ namespace MARAS::App {
             summary.id = lowerStem;
             summary.fileName = path.filename().string();
             summary.isDefaultForNewGames = (!defaultId.empty() && defaultId == lowerStem);
+            summary.isApplied = (!appliedId.empty() && appliedId == lowerStem);
 
             std::string content;
             std::string readErr;
@@ -666,18 +687,24 @@ namespace MARAS::App {
                 continue;
             }
 
-            const auto parsed = ParsePresetJson(content, baseDefaults, baseGlobals);
+            const auto parsed = ParsePresetJson(content, currentSettings, currentGlobals);
             summary.name = parsed.name.empty() ? stem : parsed.name;
             summary.description = parsed.description;
             summary.marasVersion = parsed.marasVersion;
             summary.savedAt = parsed.savedAt;
             summary.settingCount = parsed.recognizedKeys;
+            summary.alteredCount = parsed.valid ? parsed.diffCount : 0u;
             summary.valid = parsed.valid;
             summary.error = parsed.error;
             presets.push_back(std::move(summary));
         }
 
         std::sort(presets.begin(), presets.end(), [](const SettingsPresetSummary& a, const SettingsPresetSummary& b) {
+            const bool aIsBuiltinDefault = (a.id == "default");
+            const bool bIsBuiltinDefault = (b.id == "default");
+            if (aIsBuiltinDefault != bIsBuiltinDefault) {
+                return aIsBuiltinDefault;
+            }
             if (a.isDefaultForNewGames != b.isDefaultForNewGames) {
                 return a.isDefaultForNewGames;
             }
@@ -729,6 +756,8 @@ namespace MARAS::App {
             return res;
         }
 
+        SetAppliedPresetIdInStore(presetId);
+
         res.success = true;
         res.presetId = presetId;
         res.presetName = cleanName;
@@ -767,6 +796,7 @@ namespace MARAS::App {
         }
 
         const auto outcome = ApplyBatchSettings(parsed.settings, parsed.globals, /*isNewGameInit=*/false);
+        SetAppliedPresetIdInStore(lowerId);
 
         res.success = true;
         res.presetId = lowerId;
@@ -806,6 +836,9 @@ namespace MARAS::App {
 
         if (GetDefaultNewGamePresetId() == lowerId) {
             PersistDefaultPresetToIni({});
+        }
+        if (GetAppliedPresetId() == lowerId) {
+            SetAppliedPresetIdInStore({});
         }
 
         res.success = true;
@@ -978,6 +1011,7 @@ namespace MARAS::App {
 
         if (applyNow) {
             const auto outcome = ApplyBatchSettings(parsed.settings, parsed.globals, /*isNewGameInit=*/false);
+            SetAppliedPresetIdInStore(saveToLibrary ? std::string_view(presetId) : std::string_view{});
             res.autoPauseChanged = outcome.diff.autoPauseChanged;
             res.newAutoPause = outcome.newAutoPause;
         }
@@ -1000,6 +1034,9 @@ namespace MARAS::App {
         const State::SettingsData defaults{};
         const State::PortableGlobalSettings defaultGlobals{};
         const auto outcome = ApplyBatchSettings(defaults, defaultGlobals, /*isNewGameInit=*/false);
+        std::error_code defaultEc;
+        const bool hasDefaultPresetFile = std::filesystem::exists(GetPresetsDirectory() / "default.json", defaultEc);
+        SetAppliedPresetIdInStore(hasDefaultPresetFile ? std::string_view("default") : std::string_view{});
 
         res.success = true;
         res.presetName = "Mod Defaults";
@@ -1042,6 +1079,7 @@ namespace MARAS::App {
         }
 
         const auto outcome = ApplyBatchSettings(parsed.settings, parsed.globals, /*isNewGameInit=*/true);
+        SetAppliedPresetIdInStore(defaultId);
         MARAS_LOG_INFO(
             "[SettingsPresetService] Auto-applied DefaultNewGamePreset '{}' ('{}', keys={}, changed={}, ignored={})",
             parsed.name.empty() ? defaultId : parsed.name,
