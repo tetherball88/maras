@@ -25,8 +25,8 @@ Whether you want a wholesome monogamous life with a doubled spouse buff, a caref
 
 **Optional Integrations (Highly Recommended, Totally Optional)**
 - 🤖 **[SkyrimNet](https://github.com/MinLL/SkyrimNet-GamePlugin/tree/main)** — Turns romance into real AI-powered conversations! Flirt, propose, negotiate open relationships, confess affairs, or let the AI play matchmaker for the entire province with custom voice acting.
-- 🤰 **Fertility Mode Reloaded (FMR) / Beeing Female NG** — Adds full biological pregnancy, childbirth, racial phenotype inheritance, and secret paternity drama to both Player and NPC relationships.
-  - ⚠️ **Fertility Mode Reloaded**: **v1.0.7+ (CRITICAL)**
+- 🤰 **Fertility Mode Reloaded (FMR) / Beeing Female NG** — Provides full physical in-world pregnancy & fertility gameplay (belly/body morphs, fertility cycles, labor & delivery animations, physical infants, and twins/triplets) hooked directly into M.A.R.A.S's biological lineage, racial phenotype inheritance, and secret paternity drama. *(Note: M.A.R.A.S's built-in **Make a Child** and autonomous NPC family births are purely background record/timer logic without pregnancy body changes, delivery animations, or cycle mechanics—they do **not** replace fertility mods!)*
+  - ⚠️ **Fertility Mode Reloaded**: **v1.0.7+ (CRITICAL)** *(legacy Fertility Mode v3 is not supported)*
   - ⚠️ **Beeing Female NG**: **v3.6.4+ (CRITICAL)**
 - 💋 **OStim Standalone / SexLab** — Automatically rewards affection for intimate moments with partners—and triggers secret affairs or bedroom walk-in confrontations if you stray!
 - 🤗 **AWWW!** — Hooks affectionate touches, hugs, and kisses into partner affection, estrangement/family refusals, and caught-in-the-act affair interruptions.
@@ -37,7 +37,7 @@ Whether you want a wholesome monogamous life with a doubled spouse buff, a caref
 > [!WARNING]
 > **CRITICAL FERTILITY FRAMEWORK VERSION REQUIREMENTS:**
 > If you choose to use an optional fertility framework with M.A.R.A.S, you **MUST** ensure you are running the latest versions:
-> - **Fertility Mode Reloaded (FMR)**: **v1.0.7 or higher** is strictly required.
+> - **Fertility Mode Reloaded (FMR)**: **v1.0.7 or higher** is strictly required *(legacy Fertility Mode v3 is not supported)*.
 > - **Beeing Female NG**: **v3.6.4 or higher** is strictly required.
 > 
 > Older versions of either mod lack necessary lifecycle ModEvents, pass incomplete parameters, or contain incompatible data structures, which will break pregnancy detection, birth progression, and child actor spawning!
@@ -60,6 +60,7 @@ Forget digging through ten layers of slow menus! Press **`Alt + B`** anytime dur
 - Inspect your **Household**, **Spouse Hierarchy**, **Homes**, **Children**, and live **Household Buffs**.
 - Browse a searchable directory of **every NPC in Skyrim**, view their relationship tree, inspect their personal history timeline, check their mood, or teleport straight to a lost spouse or kid.
 - Play Cupid in the **Matchmaking** tab—pair up any two NPCs manually or let the AI suggest matches!
+- Save, share (JSON or clipboard), and apply **Named Settings Presets**, or set any preset as your **New-Game Default**.
 - 📖 **Read more:** **[UI Dashboard Guide](docs/player/UI_DASHBOARD_GUIDE.md)**
 
 ---
@@ -102,9 +103,9 @@ Why stop at one spouse when Mara herself can bless your ambition?
 
 ### 👶 Unlimited Adoptions, Pregnancies & Secret Paternity
 Build a true Skyrim dynasty—or a daytime talk-show scandal:
-- **Unlimited Child Adoptions**: Bypass the vanilla 2-child cap! Adopt orphans into your household—or assign orphans to **NPC couples** across Skyrim via the Dashboard.
+- **Unlimited Child Adoptions**: Bypass the vanilla 2-child cap! Adopt orphans into your household—or assign orphans to **NPC couples or single NPCs** across Skyrim via the Dashboard.
 - **Kids, Critters, Pets & Native IDE Hearthfire Support**: Manage your children's allowances, chores, pets, and wild critters right from the Dashboard—and if you install **[FAMILY LIFE - Immersive Dialogue Expansion - Hearthfire](https://www.nexusmods.com/skyrimspecialedition/mods/179647)**, M.A.R.A.S integrates it **natively in memory with zero compatibility patch `.esp`**, bringing child personality archetypes, rotating 3+ child spouse dialogue, custom-home banter, and balanced welcome-home events to all adopted and biological kids!
-- **Fertility Mode Reloaded (FMR) & Beeing Female Integration**: Track pregnancies from conception to birth, watch children grow from **Infant $\rightarrow$ Child $\rightarrow$ Youth Training $\rightarrow$ Adult Follower**, and navigate **Secret Paternity** drama! If a baby is born from an affair with a noticeably different racial phenotype (like an Orc baby born to two Nord spouses 😬), the presumed father might start asking very uncomfortable questions!
+- **Fertility Mode Reloaded (FMR) & Beeing Female Integration + Built-In Background Child Creation**: Pair M.A.R.A.S with **Fertility Mode Reloaded (FMR)** or **Beeing Female NG** for full physical pregnancies (body/belly scaling, fertility cycles, labor & delivery animations, twins/triplets), or use M.A.R.A.S's built-in **Make a Child** and **Autonomous World Family Lifecycle** for lightweight background lineage & day-timer auto-aging *(pure background logic without body morphs or delivery animations—does not replace fertility mods)*. Watch children grow from **Expecting $\rightarrow$ Infant $\rightarrow$ Child $\rightarrow$ Youth Training $\rightarrow$ Adult Follower**, and navigate **Secret Paternity** drama when an affair baby's racial phenotype doesn't match the presumed father!
 - 📖 **Read more:** **[Kids, Adoption & Fertility Guide](docs/player/FERTILITY_MODE_RELOADED_INTEGRATION_USER_GUIDE.md)**
 
 ---
