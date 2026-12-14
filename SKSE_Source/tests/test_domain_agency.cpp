@@ -1689,9 +1689,13 @@ namespace MARAS::Tests {
     MARAS_TEST(DomainAgency, FamilyLifecycleBirthCapsPlayerPartnerSideRulesAndTraining) {
         struct SexMeta final : IActorMetadataProvider {
             std::unordered_map<std::uint32_t, ActorSex> sexes;
+            std::unordered_set<ChildId> protectedKids;
             ActorSex GetSex(ActorId a) const noexcept override {
                 auto it = sexes.find(a.raw());
                 return (it != sexes.end()) ? it->second : ActorSex::Unknown;
+            }
+            bool IsChildQuestProtected(ChildId c) const noexcept override {
+                return protectedKids.contains(c);
             }
         } meta;
 
@@ -1788,13 +1792,34 @@ namespace MARAS::Tests {
             return c.motherId == npcWife && c.fatherId == npcHusb;
         }));
 
-        // 4. Training filter includes synthetic Stage 2 NPC kids >= 21d in Stage 2,
-        //    excludes vanilla town kids, player-lineage kids, recent Stage 2 promotions,
-        //    and deduplicates single-guardian parents without leaking secret bioFather.
-        ChildRecord vanillaKid = existing1;
-        vanillaKid.childId = ChildId{ 0x0001B141u };
-        vanillaKid.name = "Lucia";
+        // 4. Training filter includes synthetic Stage 2 NPC kids >= 21d in Stage 2 AND safe vanilla biological kids
+        //    (even when ScanExistingRelationships stamped rec.timestamp recently), while excluding quest-protected kids,
+        //    newly adopted vanilla orphans < 21d, player-lineage kids, recent MARAS-born Stage 2 promotions,
+        //    and all 0x00..0xFE vanilla kids when autonomousFamilyAllowVanillaChildren is false.
+        ChildRecord vanillaKid{};
+        vanillaKid.childId = ChildId{ 0x0001A66Eu };
+        vanillaKid.name = "Mila";
+        vanillaKid.bioMother = npcWife;
+        vanillaKid.bioFather = npcHusb;
+        vanillaKid.guardians.Assign(npcWife, npcHusb);
+        vanillaKid.stage = ChildStage::Child;
+        vanillaKid.isAdopted = false;
+        vanillaKid.birthTimestamp = 0.0f;
+        vanillaKid.timestamp = 29;  // Scan-imported 1 day ago: still eligible as pre-existing vanilla bio child
         ws.lineage.Write().UpsertChild(vanillaKid);
+
+        ChildRecord questProtectedKid = vanillaKid;
+        questProtectedKid.childId = ChildId{ 0x0001E82Du };
+        questProtectedKid.name = "Fjotra";
+        meta.protectedKids.insert(questProtectedKid.childId);
+        ws.lineage.Write().UpsertChild(questProtectedKid);
+
+        ChildRecord freshAdoptedVanillaKid = vanillaKid;
+        freshAdoptedVanillaKid.childId = ChildId{ 0x0001B141u };
+        freshAdoptedVanillaKid.name = "Lucia";
+        freshAdoptedVanillaKid.isAdopted = true;
+        freshAdoptedVanillaKid.timestamp = 25;  // Adopted 5d ago (< 21d) -> waits minChildDaysBeforeAutonomousTraining
+        ws.lineage.Write().UpsertChild(freshAdoptedVanillaKid);
 
         ChildRecord playerKid = existing1;
         playerKid.childId = ChildId{ 0xFF700103u };
@@ -1830,20 +1855,35 @@ namespace MARAS::Tests {
         ws.lineage.Write().UpsertChild(soleMotherKid);
 
         Domain::Lineage::TrainingCatalog catalog{};
-        Domain::Lineage::TrainingClassSpec warrior{};
-        warrior.index = 0;
-        warrior.id = "vanguard";
-        warrior.mappedSkillType = SkillType::Warrior;
+        Domain::Lineage::TrainingClassSpec warriorA{};
+        warriorA.index = 0;
+        warriorA.id = "vanguard";
+        warriorA.mappedSkillType = SkillType::Warrior;
+        Domain::Lineage::TrainingClassSpec warriorB{};
+        warriorB.index = 1;
+        warriorB.id = "legion";
+        warriorB.mappedSkillType = SkillType::Warrior;
+        warriorB.memberFactionKeys = { "ImperialFaction" };
         Domain::Lineage::TrainingClassSpec pack{};
-        pack.index = 1;
+        pack.index = 2;
         pack.id = "pack_hunter";
         pack.requiresBeastblood = true;
-        catalog.SetData({ warrior, pack }, {});
+        catalog.SetData({ warriorA, warriorB, pack }, {});
 
+        // Default autonomousFamilyAllowVanillaChildren=true -> existing1, existing2, vanillaKid, soleMotherKid (4)
         const auto trainCands = FilterEligibleTrainingChildren(ws.Snapshot(), 30.0f, catalog, meta);
-        MARAS_REQUIRE_EQ(trainCands.size(), std::size_t{ 3 });
-        MARAS_CHECK_EQ(trainCands[0].eligibleClassIndices.size(), std::size_t{ 1 });
-        MARAS_CHECK_EQ(trainCands[0].bestAffinityClassIndex, 0);
+        MARAS_REQUIRE_EQ(trainCands.size(), std::size_t{ 4 });
+        const auto vanillaIt = std::find_if(trainCands.begin(), trainCands.end(), [&](const auto& t) {
+            return t.childId == vanillaKid.childId;
+        });
+        MARAS_REQUIRE(vanillaIt != trainCands.end());
+        MARAS_CHECK(vanillaIt->isPreExistingPlacedChild);
+        MARAS_CHECK(!trainCands[0].isPreExistingPlacedChild);
+        MARAS_CHECK(!std::any_of(trainCands.begin(), trainCands.end(), [&](const auto& t) {
+            return t.childId == questProtectedKid.childId || t.childId == freshAdoptedVanillaKid.childId;
+        }));
+        MARAS_CHECK_EQ(trainCands[0].eligibleClassIndices.size(), std::size_t{ 2 });
+        MARAS_CHECK_EQ(trainCands[0].topAffinityClassIndices.size(), std::size_t{ 2 });
         const auto soleIt = std::find_if(trainCands.begin(), trainCands.end(), [&](const auto& t) {
             return t.childId == soleMotherKid.childId;
         });
@@ -1851,15 +1891,76 @@ namespace MARAS::Tests {
         MARAS_CHECK_EQ(soleIt->parentAId, loverNpcWife);
         MARAS_CHECK(soleIt->parentBId.IsNull());
 
-        // 5. Deterministic non-SkyrimNet roll produces bounded proposals
+        // Disabling autonomousFamilyAllowVanillaChildren excludes 0x00..0xFE placed children -> 3 synthetic kids left
+        ws.settings.Write().autonomousFamilyAllowVanillaChildren = false;
+        const auto noVanillaTrainCands = FilterEligibleTrainingChildren(ws.Snapshot(), 30.0f, catalog, meta);
+        MARAS_REQUIRE_EQ(noVanillaTrainCands.size(), std::size_t{ 3 });
+        MARAS_CHECK(!std::any_of(noVanillaTrainCands.begin(), noVanillaTrainCands.end(), [&](const auto& t) {
+            return t.childId == vanillaKid.childId;
+        }));
+        ws.settings.Write().autonomousFamilyAllowVanillaChildren = true;
+
+        // With parent guild affiliation, parent faction membership narrows topAffinity & records parentAffiliatedClassIndices
+        struct StubAffPort final : Domain::Lineage::IParentAffiliationPort {
+            ActorId legionParent{};
+            bool MatchesNpcKey(ActorId, std::string_view) const override { return false; }
+            std::int32_t GetFactionRank(ActorId pid, std::string_view fKey) const override {
+                return (pid == legionParent && fKey == "ImperialFaction") ? 1 : -1;
+            }
+            bool IsQuestCompleted(std::string_view) const override { return false; }
+            std::int32_t GetQuestStage(std::string_view) const override { return 0; }
+            std::string GetParentDisplayName(ActorId) const override { return {}; }
+        } affPort;
+        affPort.legionParent = npcHusb;
+
+        const auto affCands = FilterEligibleTrainingChildren(ws.Snapshot(), 30.0f, catalog, meta, &affPort);
+        const auto kid1It = std::find_if(affCands.begin(), affCands.end(), [&](const auto& t) {
+            return t.childId == existing1.childId;
+        });
+        MARAS_REQUIRE(kid1It != affCands.end());
+        MARAS_REQUIRE_EQ(kid1It->topAffinityClassIndices.size(), std::size_t{ 1 });
+        MARAS_CHECK_EQ(kid1It->topAffinityClassIndices[0], 1);
+        MARAS_REQUIRE_EQ(kid1It->parentAffiliatedClassIndices.size(), std::size_t{ 1 });
+        MARAS_CHECK_EQ(kid1It->parentAffiliatedClassIndices[0], 1);
+
+        // 5. Weighted shortlist sampling does not starve Dating couples behind 25 Married couples
+        std::vector<FamilyBirthCandidate> largePool;
+        for (std::uint32_t i = 0; i < 25; ++i) {
+            FamilyBirthCandidate mc{};
+            mc.motherId = ActorId{ 0x00070000u + i * 2u };
+            mc.fatherId = ActorId{ 0x00070001u + i * 2u };
+            mc.relationshipStatus = RelationshipStatus::Married;
+            mc.weight = 13;
+            largePool.push_back(mc);
+        }
+        FamilyBirthCandidate datingCand{};
+        datingCand.motherId = ActorId{ 0x00080000u };
+        datingCand.fatherId = ActorId{ 0x00080001u };
+        datingCand.relationshipStatus = RelationshipStatus::Dating;
+        datingCand.weight = 7;
+        largePool.push_back(datingCand);
+
+        DeterministicRng shortlistRng{ 42u };
+        bool sawDatingInShortlist = false;
+        for (int trial = 0; trial < 20; ++trial) {
+            const auto sampled = SampleBirthShortlistWeighted(largePool, 20, shortlistRng);
+            MARAS_REQUIRE_EQ(sampled.size(), std::size_t{ 20 });
+            if (std::any_of(sampled.begin(), sampled.end(), [&](const auto& c) {
+                    return c.motherId == datingCand.motherId;
+                })) {
+                sawDatingInShortlist = true;
+                break;
+            }
+        }
+        MARAS_CHECK(sawDatingInShortlist);
+
+        // 6. Non-SkyrimNet weighted roll & manual forcePickWhenAvailable
         DeterministicRng rng{ 7u };
-        const auto rollPlan = RollAutonomousFamilyEvents(cands, trainCands, rng);
-        if (rollPlan.birth.has_value()) {
-            MARAS_CHECK(!rollPlan.birth->motherId.IsNull());
-        }
-        if (rollPlan.training.has_value()) {
-            MARAS_CHECK_EQ(rollPlan.training->trainingClassIndex, 0);
-        }
+        const auto forcedPlan = RollAutonomousFamilyEvents(cands, affCands, rng, /*forcePickWhenAvailable=*/true);
+        MARAS_REQUIRE(forcedPlan.birth.has_value());
+        MARAS_CHECK(!forcedPlan.birth->motherId.IsNull());
+        MARAS_REQUIRE(forcedPlan.training.has_value());
+        MARAS_CHECK(forcedPlan.training->trainingClassIndex == 0 || forcedPlan.training->trainingClassIndex == 1);
     }
 
 }  // namespace MARAS::Tests

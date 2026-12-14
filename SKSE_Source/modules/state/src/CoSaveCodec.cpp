@@ -61,6 +61,9 @@ namespace MARAS::State {
             [[nodiscard]] std::string GetActorName(ActorId actor) const override { return inner_.GetActorName(actor); }
             [[nodiscard]] FormRawId GetActorRaceId(ActorId actor) const noexcept override { return inner_.GetActorRaceId(actor); }
             [[nodiscard]] BaseId GetActorBaseId(ActorId actor) const noexcept override { return inner_.GetActorBaseId(actor); }
+            [[nodiscard]] bool IsChildQuestProtected(ChildId child) const noexcept override {
+                return inner_.IsChildQuestProtected(child);
+            }
 
             [[nodiscard]] std::uint32_t ResolvedCount() const noexcept { return resolvedCount_; }
             [[nodiscard]] std::uint32_t RemappedCount() const noexcept { return remappedCount_; }
@@ -3909,6 +3912,11 @@ namespace MARAS::State {
                      key == "nativePregnancyDays" ||
                      key == "nativeInfancyDays" ||
                      key == "minChildDaysBeforeAutonomousTraining")) {
+                    return;
+                }
+                if (subVersion < 7u &&
+                    (key == "autonomousFamilyAllowVanillaChildren" ||
+                     key == "allowAdoptFjotraAfterQuest")) {
                     return;
                 }
 

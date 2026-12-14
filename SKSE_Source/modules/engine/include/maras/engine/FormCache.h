@@ -167,6 +167,12 @@ namespace MARAS {
         RE::TESQuest* GetBardsQuest();
         RE::TESQuest* GetDragonbornQuest();
         RE::TESQuest* GetDB01();
+        RE::TESQuest* GetT01Quest();
+        RE::TESQuest* GetDA08Quest();
+        RE::TESQuest* GetMQ101Quest();
+        RE::TESQuest* GetMS14Quest();
+        RE::TESQuest* GetSolitudeFreeform03Quest();
+        RE::TESQuest* GetFreeformWhiterun01Quest();
         RE::TESQuest* GetC03Quest();
         RE::TESQuest* GetCR13Quest();
         RE::TESQuest* GetCR14Quest();
@@ -400,6 +406,12 @@ namespace MARAS {
         RE::TESQuest* bardsQuest_{ nullptr };
         RE::TESQuest* dragonbornQuest_{ nullptr };
         RE::TESQuest* db01Quest_{ nullptr };
+        RE::TESQuest* t01Quest_{ nullptr };
+        RE::TESQuest* da08Quest_{ nullptr };
+        RE::TESQuest* mq101Quest_{ nullptr };
+        RE::TESQuest* ms14Quest_{ nullptr };
+        RE::TESQuest* solitudeFreeform03Quest_{ nullptr };
+        RE::TESQuest* freeformWhiterun01Quest_{ nullptr };
         RE::TESQuest* c03Quest_{ nullptr };
         RE::TESQuest* cr13Quest_{ nullptr };
         RE::TESQuest* cr14Quest_{ nullptr };

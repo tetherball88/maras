@@ -605,8 +605,10 @@ namespace MARAS::Tests {
                     key == "maxChildrenPerNpcCouple" ||
                     key == "nativePregnancyDays" ||
                     key == "nativeInfancyDays" ||
-                    key == "minChildDaysBeforeAutonomousTraining") {
-                    // Added in subVersion 5 / 6
+                    key == "minChildDaysBeforeAutonomousTraining" ||
+                    key == "autonomousFamilyAllowVanillaChildren" ||
+                    key == "allowAdoptFjotraAfterQuest") {
+                    // Added in subVersion 5 / 6 / 7
                     return;
                 }
                 if (key == "matchmakingUseLLM") {
@@ -2232,7 +2234,7 @@ namespace MARAS::Tests {
 
         // 0. Guardrail: fail immediately if ForEachPersistedSettingField changes without bumping kSettingsSubVersion.
         //    Real saves append a 'VER1' trailer after settings, so un-versioned tail additions corrupt older saves!
-        static_assert(CoSaveConstants::kSettingsSubVersion == 6u,
+        static_assert(CoSaveConstants::kSettingsSubVersion == 7u,
                       "Update expected CNFG byte size and add a sub-version + VER1 migration test below.");
         std::size_t currentSettingsBodyBytes = 0;
         SettingsData sample{};
@@ -2244,9 +2246,9 @@ namespace MARAS::Tests {
                 currentSettingsBodyBytes += sizeof(FieldT);
             }
         });
-        MARAS_CHECK_EQ(currentSettingsBodyBytes, std::size_t{ 291u });
+        MARAS_CHECK_EQ(currentSettingsBodyBytes, std::size_t{ 293u });
 
-        // 1. introModalShown + sub-v6 family settings round-trip through v7 'CNFG' (sub-v6) with 'VER1', while INI flags survive load.
+        // 1. introModalShown + sub-v6/v7 family settings round-trip through v7 'CNFG' (sub-v7) with 'VER1', while INI flags survive load.
         WorldState saved{};
         saved.settings.Write().introModalShown = true;
         saved.settings.Write().enableAutonomousFamilyLifecycle = false;
@@ -2257,6 +2259,8 @@ namespace MARAS::Tests {
         saved.settings.Write().nativePregnancyDays = 10;
         saved.settings.Write().nativeInfancyDays = 12;
         saved.settings.Write().minChildDaysBeforeAutonomousTraining = 35;
+        saved.settings.Write().autonomousFamilyAllowVanillaChildren = false;
+        saved.settings.Write().allowAdoptFjotraAfterQuest = true;
         saved.settings.Write().suppressIntroOnNewSaves = false;
         saved.settings.Write().dashboardTourCompleted = false;
 
@@ -2270,7 +2274,7 @@ namespace MARAS::Tests {
         InMemoryCoSaveReader reader(writer.Records());
         const CoSaveLoadReport rep = LoadWorldState(loaded, reader, resolver);
         MARAS_REQUIRE(rep.allChunksSucceeded);
-        MARAS_CHECK_EQ(rep.cnfgSubVersion, 6u);
+        MARAS_CHECK_EQ(rep.cnfgSubVersion, 7u);
         MARAS_CHECK_EQ(rep.savedModVersion, "v2.6.3.alpha");
         MARAS_CHECK(loaded.settings->introModalShown);
         MARAS_CHECK(!loaded.settings->enableAutonomousFamilyLifecycle);
@@ -2281,10 +2285,12 @@ namespace MARAS::Tests {
         MARAS_CHECK_EQ(loaded.settings->nativePregnancyDays, 10);
         MARAS_CHECK_EQ(loaded.settings->nativeInfancyDays, 12);
         MARAS_CHECK_EQ(loaded.settings->minChildDaysBeforeAutonomousTraining, 35);
+        MARAS_CHECK(!loaded.settings->autonomousFamilyAllowVanillaChildren);
+        MARAS_CHECK(loaded.settings->allowAdoptFjotraAfterQuest);
         MARAS_CHECK(loaded.settings->suppressIntroOnNewSaves);
         MARAS_CHECK(loaded.settings->dashboardTourCompleted);
 
-        // 2. Older sub-v5 save WITH 'VER1' trailer (missing sub-v6 fields) loads cleanly and defaults sub-v6 settings.
+        // 2. Older sub-v5 save WITH 'VER1' trailer (missing sub-v6 & sub-v7 fields) loads cleanly and defaults new settings.
         InMemoryCoSaveWriter subV5Writer{};
         MARAS_REQUIRE(subV5Writer.OpenRecord(CoSaveConstants::kChunkCNFG, CoSaveConstants::kDataVersion));
         MARAS_REQUIRE(subV5Writer.WritePod(CoSaveConstants::kSettingsVersionMarker));
@@ -2301,7 +2307,9 @@ namespace MARAS::Tests {
                 key == "maxChildrenPerNpcCouple" ||
                 key == "nativePregnancyDays" ||
                 key == "nativeInfancyDays" ||
-                key == "minChildDaysBeforeAutonomousTraining") {
+                key == "minChildDaysBeforeAutonomousTraining" ||
+                key == "autonomousFamilyAllowVanillaChildren" ||
+                key == "allowAdoptFjotraAfterQuest") {
                 return;
             }
             const auto& field = subV5Src.*memberPtr;
@@ -2338,8 +2346,49 @@ namespace MARAS::Tests {
         MARAS_CHECK_EQ(olderLoaded.settings->nativePregnancyDays, 7);
         MARAS_CHECK_EQ(olderLoaded.settings->nativeInfancyDays, 7);
         MARAS_CHECK_EQ(olderLoaded.settings->minChildDaysBeforeAutonomousTraining, 21);
+        MARAS_CHECK(olderLoaded.settings->autonomousFamilyAllowVanillaChildren);
+        MARAS_CHECK(!olderLoaded.settings->allowAdoptFjotraAfterQuest);
         MARAS_CHECK(olderLoaded.settings->suppressIntroOnNewSaves);
         MARAS_CHECK(olderLoaded.settings->dashboardTourCompleted);
+
+        // 3. Sub-v6 save WITH 'VER1' trailer (missing sub-v7 fields) loads cleanly and defaults sub-v7 settings.
+        InMemoryCoSaveWriter subV6Writer{};
+        MARAS_REQUIRE(subV6Writer.OpenRecord(CoSaveConstants::kChunkCNFG, CoSaveConstants::kDataVersion));
+        MARAS_REQUIRE(subV6Writer.WritePod(CoSaveConstants::kSettingsVersionMarker));
+        MARAS_REQUIRE(subV6Writer.WritePod(static_cast<std::uint32_t>(6u)));
+        SettingsData subV6Src{};
+        subV6Src.familyLifecycleIntervalDays = 21;
+        subV6Src.minChildDaysBeforeAutonomousTraining = 18;
+        ForEachPersistedSettingField([&](std::string_view key, auto memberPtr, bool) {
+            if (key == "autonomousFamilyAllowVanillaChildren" ||
+                key == "allowAdoptFjotraAfterQuest") {
+                return;
+            }
+            const auto& field = subV6Src.*memberPtr;
+            using FieldT = std::decay_t<decltype(field)>;
+            if constexpr (std::is_same_v<FieldT, bool>) {
+                MARAS_REQUIRE(subV6Writer.WritePod(static_cast<std::uint8_t>(field ? 1u : 0u)));
+            } else if constexpr (std::is_enum_v<FieldT>) {
+                MARAS_REQUIRE(subV6Writer.WritePod(static_cast<std::uint8_t>(field)));
+            } else {
+                MARAS_REQUIRE(subV6Writer.WritePod(field));
+            }
+        });
+        MARAS_REQUIRE(subV6Writer.WritePod(CoSaveConstants::kExtSaveMetadataVER1));
+        const std::string v6VerStr = "v2.11.0.pre";
+        MARAS_REQUIRE(subV6Writer.WritePod(static_cast<std::uint32_t>(v6VerStr.size())));
+        MARAS_REQUIRE(subV6Writer.WriteBytes(v6VerStr.data(), static_cast<std::uint32_t>(v6VerStr.size())));
+
+        WorldState subV6Loaded{};
+        InMemoryCoSaveReader subV6Reader(subV6Writer.Records());
+        const CoSaveLoadReport subV6Rep = LoadWorldState(subV6Loaded, subV6Reader, resolver);
+        MARAS_REQUIRE(subV6Rep.allChunksSucceeded);
+        MARAS_CHECK_EQ(subV6Rep.cnfgSubVersion, 6u);
+        MARAS_CHECK_EQ(subV6Rep.savedModVersion, "v2.11.0.pre");
+        MARAS_CHECK_EQ(subV6Loaded.settings->familyLifecycleIntervalDays, 21);
+        MARAS_CHECK_EQ(subV6Loaded.settings->minChildDaysBeforeAutonomousTraining, 18);
+        MARAS_CHECK(subV6Loaded.settings->autonomousFamilyAllowVanillaChildren);
+        MARAS_CHECK(!subV6Loaded.settings->allowAdoptFjotraAfterQuest);
     }
 
     MARAS_TEST(CoSaveMigrations, ChildMorwhaMRW1_OmissionRoundTripRemapOrphanAndRollback) {
@@ -2843,6 +2892,44 @@ namespace MARAS::Tests {
         const CoSaveLoadReport badRep = LoadWorldState(rollback, badReader, resolver);
         MARAS_CHECK(!badRep.allChunksSucceeded);
         MARAS_CHECK_EQ(rollback.cooldowns->lastFamilyLifecycleDay, 9.0f);
+    }
+
+    MARAS_TEST(CoSaveMigrations, FinalizeLoadPreservesQuestProtectedStepchildExclusion) {
+        const ActorId balgruuf{ 0x00013BBFu };
+        const ChildId nelkir{ 0x0001A67Bu };
+        const ChildId safeSibling{ 0x0001B141u };
+
+        MockFormIdResolver resolver{};
+        resolver.sexes[balgruuf] = ActorSex::Male;
+        resolver.questProtectedChildren.insert(nelkir);
+
+        WorldState saved{};
+        for (const ChildId cid : { nelkir, safeSibling }) {
+            ChildRecord rec{};
+            rec.childId = cid;
+            rec.name = (cid == nelkir) ? "Nelkir" : "Lucia";
+            rec.stage = ChildStage::Child;
+            rec.isAdopted = false;
+            rec.bioFather = balgruuf;
+            (void)rec.guardians.Assign(balgruuf, ActorId{});
+            saved.lineage.Write().UpsertChild(rec);
+        }
+        (void)saved.PromoteToMarried(ActorId::Player(), balgruuf, 5.0f, ActorId::Player(), resolver);
+        MARAS_REQUIRE(!saved.lineage->FindChild(nelkir)->guardians.HasGuardian(ActorId::Player()));
+        MARAS_REQUIRE(saved.lineage->FindChild(safeSibling)->guardians.HasSameSet(ActorId::Player(), balgruuf));
+
+        InMemoryCoSaveWriter writer{};
+        MARAS_REQUIRE(SaveWorldState(saved, writer));
+
+        WorldState loaded{};
+        InMemoryCoSaveReader reader(writer.Records());
+        const CoSaveLoadReport rep = LoadWorldState(loaded, reader, resolver);
+        MARAS_REQUIRE(rep.allChunksSucceeded);
+        MARAS_REQUIRE(loaded.lineage->FindChild(nelkir) != nullptr);
+        MARAS_CHECK(!loaded.lineage->FindChild(nelkir)->guardians.HasGuardian(ActorId::Player()));
+        MARAS_CHECK(loaded.household->FindChildState(nelkir) == nullptr);
+        MARAS_REQUIRE(loaded.lineage->FindChild(safeSibling) != nullptr);
+        MARAS_CHECK(loaded.lineage->FindChild(safeSibling)->guardians.HasSameSet(ActorId::Player(), balgruuf));
     }
 
 }  // namespace MARAS::Tests

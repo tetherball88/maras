@@ -37,7 +37,8 @@ namespace MARAS {
             None = 0,
             Factions = 1u << 0,
             Package = 1u << 1,
-            All = Factions | Package
+            All = Factions | Package,
+            Disable = 1u << 2
         };
 
         static DeferredActorResolver& GetSingleton();

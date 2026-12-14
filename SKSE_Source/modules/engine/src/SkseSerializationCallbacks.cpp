@@ -2,6 +2,7 @@
 
 #include "maras/engine/ActorService.h"
 #include "maras/engine/BuffReconciler.h"
+#include "maras/engine/ChildQuestProtectionInspector.h"
 #include "maras/engine/ChildVisualReconciler.h"
 #include "maras/engine/ChildrenFleeService.h"
 #include "maras/engine/DawnguardVampireSpousePatch.h"
@@ -165,6 +166,19 @@ namespace MARAS::Serialization {
         return {};
     }
 
+    bool SkseFormIdResolver::IsChildQuestProtected(Foundation::ChildId child) const noexcept {
+        if (child.IsNull() || child.IsSynthetic()) {
+            return false;
+        }
+        bool allowFjotra = false;
+        if (stagedState_) {
+            allowFjotra = stagedState_->settings.Read().allowAdoptFjotraAfterQuest;
+        } else if (const auto snap = State::WorldStore::GetSingleton().Snapshot(); snap && snap->settings) {
+            allowFjotra = snap->settings->allowAdoptFjotraAfterQuest;
+        }
+        return Engine::InspectChildQuestProtection(child.raw(), allowFjotra).isProtected;
+    }
+
     void SaveCallback(SKSE::SerializationInterface* serialization) {
         if (!serialization) {
             MARAS_LOG_ERROR("SaveCallback: serialization interface is null");
@@ -213,7 +227,7 @@ namespace MARAS::Serialization {
         staged.settings.Reset(initialSettings);
 
         SkseCoSaveReader reader(serialization);
-        SkseFormIdResolver resolver(serialization);
+        SkseFormIdResolver resolver(serialization, &staged);
         Foundation::DeterministicRng rng(std::random_device{}());
         const auto report = State::LoadWorldState(staged, reader, resolver, &rng);
 

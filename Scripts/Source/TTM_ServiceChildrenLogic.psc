@@ -122,6 +122,14 @@ Function AdoptChild(Actor child, Actor spouseToAdopWith = none, Location houseTo
         TTM_Debug.debug("TTM_ServiceChildrenLogic: AdoptChild: child is already adopted.")
         return
     endif
+    if (syntheticID == 0 && MARAS.IsChildBlockedFromAdoption(child))
+        string blockReason = MARAS.GetChildAdoptionBlockReason(child)
+        TTM_Debug.warn("TTM_ServiceChildrenLogic: AdoptChild blocked for quest-protected child " + child + ": " + blockReason)
+        if (!isMigrating && blockReason != "")
+            Debug.Notification(blockReason)
+        endif
+        return
+    endif
     adoptionInProgress = true
     Actor player = TTM_Data.GetPlayer()
 
@@ -223,9 +231,14 @@ Function AdoptChild(Actor child, Actor spouseToAdopWith = none, Location houseTo
 
     ; Register child with MARAS using the single authoritative ingestion pipeline
     ; C++ RegisterChildActor snapshots native factions, clears external factions, and assigns household factions
-    MARAS.RegisterChildActor(child, player, spouseToAdopWith, houseToMove, bioMother, bioFather, syntheticChildID, childStage, sendEvent = !isMigrating, moveParents = moveParents)
+    bool registered = MARAS.RegisterChildActor(child, player, spouseToAdopWith, houseToMove, bioMother, bioFather, syntheticChildID, childStage, sendEvent = !isMigrating, moveParents = moveParents)
     ; Ensure vanilla BYOHRelationshipAdoptionScript's BlockActivation(True) cannot leave the child un-talkable
     child.BlockActivation(false)
+    if (!registered)
+        TTM_Debug.warn("TTM_ServiceChildrenLogic: AdoptChild aborted - RegisterChildActor rejected " + child)
+        adoptionInProgress = false
+        return
+    endif
 
     if (!isMigrating)
         lastChildAdoptedTimestamp = Utility.GetCurrentGameTime() + 3

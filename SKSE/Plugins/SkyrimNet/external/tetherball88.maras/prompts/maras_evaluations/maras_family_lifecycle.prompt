@@ -14,12 +14,16 @@ Review the pre-filtered eligible couples and eligible children below.
   - Couples marked `side physical affair` or `open side lover` are eligible side relationships; only pick them when dramatic or fitting, not automatically every cycle.
   - Copy the exact `Mother` and `Father` names from the list.
 - **Trainings (`maxTrainings` = {{ maxTrainings }}):**
-  - Pick a `trainingId` from that child's `Valid trainings` list that best matches the parents' occupations, lore, factions, or inherited Beastblood.
-  - Copy the exact `ChildId` (8-hex string) and `trainingId` from the list.
+  - Pick a `trainingId` from **Available Guild Training Academies** below that best matches the parents' disciplines, social standing, hometown, `Parent guild ties`, lore, or inherited Beastblood.
+  - Academies marked `REQUIRES Beastblood` are valid **only** for a child with `Beastblood: yes` (never pick them for `Beastblood: no`).
+  - Copy the exact `ChildId` (8-hex string) and `trainingId` from the lists below.
 - Keep `"reason"` to one concise lore-friendly sentence.
 
 ## Eligible Couples for Conception ({{ eligibleBirthCount }})
 {{ eligibleBirthCouples }}
+
+## Available Guild Training Academies
+{{ trainingCatalog }}
 
 ## Eligible Children for Guild Training ({{ eligibleTrainingCount }})
 {{ eligibleTrainingChildren }}

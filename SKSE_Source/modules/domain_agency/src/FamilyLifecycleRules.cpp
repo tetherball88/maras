@@ -459,7 +459,8 @@ namespace MARAS::Domain::Agency {
         const State::WorldStateSnapshot& snap,
         float currentGameDay,
         const Domain::Lineage::TrainingCatalog& catalog,
-        const State::IActorMetadataProvider& meta) {
+        const State::IActorMetadataProvider& meta,
+        const Domain::Lineage::IParentAffiliationPort* affiliationPort) {
         std::vector<FamilyTrainingCandidate> out;
         if (!snap.settings || !snap.lineage || !snap.settings->autonomousFamilyAllowTraining) {
             return out;
@@ -470,6 +471,33 @@ namespace MARAS::Domain::Agency {
 
         const float minDays = static_cast<float>(std::clamp(snap.settings->minChildDaysBeforeAutonomousTraining, 1, 120));
 
+        auto evaluateParentGuildBonus = [&](ActorId pid, const Domain::Lineage::TrainingClassSpec& spec) -> int {
+            if (!affiliationPort || pid.IsNull() || pid.IsPlayer()) {
+                return 0;
+            }
+            for (const auto& npcKey : spec.leaderNpcKeys) {
+                if (affiliationPort->MatchesNpcKey(pid, npcKey)) {
+                    return 10;
+                }
+            }
+            for (const auto& fKey : spec.leaderFactionKeys) {
+                if (affiliationPort->GetFactionRank(pid, fKey) >= 0) {
+                    return 10;
+                }
+            }
+            for (const auto& fKey : spec.memberFactionKeys) {
+                const std::int32_t rank = affiliationPort->GetFactionRank(pid, fKey);
+                if (rank >= 0) {
+                    return (spec.leaderFactionRank >= 0 && rank >= spec.leaderFactionRank) ? 10 : 6;
+                }
+            }
+            if (!spec.requiredFactionKey.empty() &&
+                affiliationPort->GetFactionRank(pid, spec.requiredFactionKey) >= 0) {
+                return 6;
+            }
+            return 0;
+        };
+
         for (const auto& [cid, rec] : snap.lineage->AllChildren()) {
             if (rec.stage != ChildStage::Child) {
                 continue;
@@ -477,8 +505,12 @@ namespace MARAS::Domain::Agency {
             if (snap.deceased && snap.deceased->IsDeceased(ActorId{ cid.raw() })) {
                 continue;
             }
-            // Protect vanilla named town children (0x00..0xFE): only synthetic or MARAS-born dynamic 0xFF children.
-            if (!cid.IsSynthetic() && !cid.IsDynamicRuntimeActor()) {
+            // Protect quest-involved children and honor the vanilla/placed (0x00..0xFE) opt-out toggle.
+            const bool isPlacedPluginChild = !cid.IsSynthetic() && !cid.IsDynamicRuntimeActor();
+            if (isPlacedPluginChild && !snap.settings->autonomousFamilyAllowVanillaChildren) {
+                continue;
+            }
+            if (meta.IsChildQuestProtected(cid)) {
                 continue;
             }
             // Never autonomously send player-lineage, player-custody, or player-household children to training.
@@ -529,7 +561,15 @@ namespace MARAS::Domain::Agency {
                 continue;
             }
 
-            const float stage2Anchor = std::max(rec.birthTimestamp, static_cast<float>(rec.timestamp));
+            // Pre-existing placed biological children (0x00..0xFE) were already raised in Skyrim before
+            // ScanExistingRelationships stamped rec.timestamp; only adopted orphans and MARAS/FMR-born
+            // children wait minChildDaysBeforeAutonomousTraining from their adoption/Stage-2 timestamp.
+            const bool isPreExistingPlacedBioChild =
+                isPlacedPluginChild && !rec.isAdopted && rec.birthTimestamp <= 0.0f;
+            const float stage2Anchor =
+                isPreExistingPlacedBioChild
+                    ? 0.0f
+                    : std::max(rec.birthTimestamp, static_cast<float>(rec.timestamp));
             const float daysInStage2 = (stage2Anchor > 0.0f && currentGameDay > stage2Anchor)
                                            ? (currentGameDay - stage2Anchor)
                                            : 0.0f;
@@ -540,7 +580,8 @@ namespace MARAS::Domain::Agency {
             // Collect valid training classes (Beastblood-gated; bypasses player faction & gold checks).
             std::vector<std::int32_t> eligibleIndices;
             eligibleIndices.reserve(static_cast<std::size_t>(catalog.GetClassCount()));
-            std::int32_t bestClass = -1;
+            std::vector<std::int32_t> topAffinityIndices;
+            std::vector<std::int32_t> parentAffiliatedIndices;
             int bestScore = -1;
 
             auto getParentSkill = [&](ActorId pid) -> std::optional<Foundation::SkillType> {
@@ -571,17 +612,27 @@ namespace MARAS::Domain::Agency {
                 if (skillB.has_value() && spec.mappedSkillType == *skillB) {
                     score += 4;
                 }
+                const int guildBonus =
+                    evaluateParentGuildBonus(parentA, spec) + evaluateParentGuildBonus(parentB, spec);
+                if (guildBonus > 0) {
+                    score += guildBonus;
+                    parentAffiliatedIndices.push_back(spec.index);
+                }
+
                 if (score > bestScore) {
                     bestScore = score;
-                    bestClass = spec.index;
+                    topAffinityIndices.clear();
+                    topAffinityIndices.push_back(spec.index);
+                } else if (score == bestScore) {
+                    topAffinityIndices.push_back(spec.index);
                 }
             }
 
             if (eligibleIndices.empty()) {
                 continue;
             }
-            if (bestClass < 0) {
-                bestClass = eligibleIndices.front();
+            if (topAffinityIndices.empty()) {
+                topAffinityIndices.push_back(eligibleIndices.front());
             }
 
             FamilyTrainingCandidate cand{};
@@ -590,9 +641,11 @@ namespace MARAS::Domain::Agency {
             cand.parentAId = parentA;
             cand.parentBId = parentB;
             cand.hasBeastblood = rec.hasBeastblood;
+            cand.isPreExistingPlacedChild = isPreExistingPlacedBioChild;
             cand.daysInStage2 = daysInStage2;
             cand.eligibleClassIndices = std::move(eligibleIndices);
-            cand.bestAffinityClassIndex = bestClass;
+            cand.topAffinityClassIndices = std::move(topAffinityIndices);
+            cand.parentAffiliatedClassIndices = std::move(parentAffiliatedIndices);
             out.push_back(std::move(cand));
         }
 
@@ -606,13 +659,51 @@ namespace MARAS::Domain::Agency {
         return out;
     }
 
+    std::vector<FamilyBirthCandidate> SampleBirthShortlistWeighted(
+        const std::vector<FamilyBirthCandidate>& birthCandidates,
+        std::size_t maxCount,
+        Foundation::IRng& rng) {
+        if (maxCount == 0) {
+            return {};
+        }
+        if (birthCandidates.size() <= maxCount) {
+            return birthCandidates;
+        }
+
+        std::vector<FamilyBirthCandidate> pool = birthCandidates;
+        std::vector<FamilyBirthCandidate> sampled;
+        sampled.reserve(maxCount);
+
+        while (sampled.size() < maxCount && !pool.empty()) {
+            int totalWeight = 0;
+            for (const auto& cand : pool) {
+                totalWeight += std::max(1, cand.weight);
+            }
+            int pick = rng.NextInt(1, std::max(1, totalWeight));
+            std::size_t chosenIdx = 0;
+            for (std::size_t i = 0; i < pool.size(); ++i) {
+                pick -= std::max(1, pool[i].weight);
+                if (pick <= 0) {
+                    chosenIdx = i;
+                    break;
+                }
+            }
+            sampled.push_back(std::move(pool[chosenIdx]));
+            pool.erase(pool.begin() + static_cast<std::ptrdiff_t>(chosenIdx));
+        }
+
+        return sampled;
+    }
+
     AutonomousFamilyRollPlan RollAutonomousFamilyEvents(
         const std::vector<FamilyBirthCandidate>& birthCandidates,
         const std::vector<FamilyTrainingCandidate>& trainingCandidates,
-        Foundation::IRng& rng) {
+        Foundation::IRng& rng,
+        bool forcePickWhenAvailable) {
         AutonomousFamilyRollPlan plan{};
 
-        if (!birthCandidates.empty() && rng.NextInt(1, 100) <= kDiceRollBirthChancePct) {
+        if (!birthCandidates.empty() &&
+            (forcePickWhenAvailable || rng.NextInt(1, 100) <= kDiceRollBirthChancePct)) {
             int totalWeight = 0;
             for (const auto& cand : birthCandidates) {
                 totalWeight += std::max(1, cand.weight);
@@ -633,26 +724,31 @@ namespace MARAS::Domain::Agency {
             prop.isPlayerPartnerSideRelation = chosen->isPlayerPartnerSideRelation;
             prop.isPhysicalAffair = chosen->isPhysicalAffair;
             prop.isOpenLover = chosen->isOpenLover;
-            prop.reason = "Deterministic world family lifecycle roll";
+            prop.reason = forcePickWhenAvailable
+                              ? "Eligible couple ready to start or grow their family."
+                              : "Weighted world family lifecycle roll";
             plan.birth = std::move(prop);
         }
 
-        if (!trainingCandidates.empty() && rng.NextInt(1, 100) <= kDiceRollTrainingChancePct) {
+        if (!trainingCandidates.empty() &&
+            (forcePickWhenAvailable || rng.NextInt(1, 100) <= kDiceRollTrainingChancePct)) {
             const std::size_t idx =
                 static_cast<std::size_t>(rng.NextInt(0, static_cast<int>(trainingCandidates.size()) - 1));
             const auto& chosen = trainingCandidates[idx];
             if (!chosen.eligibleClassIndices.empty()) {
-                std::int32_t classIdx = chosen.bestAffinityClassIndex;
-                // 70% parent-affinity guild, 30% random valid guild for variety
-                if (classIdx < 0 || rng.NextInt(1, 100) > 70) {
-                    const std::size_t cPos = static_cast<std::size_t>(
-                        rng.NextInt(0, static_cast<int>(chosen.eligibleClassIndices.size()) - 1));
-                    classIdx = chosen.eligibleClassIndices[cPos];
-                }
+                // 70% parent/guild/Beastblood top-affinity pool, 30% random valid academy for variety
+                const bool useAffinity =
+                    !chosen.topAffinityClassIndices.empty() && rng.NextInt(1, 100) <= 70;
+                const auto& classPool =
+                    useAffinity ? chosen.topAffinityClassIndices : chosen.eligibleClassIndices;
+                const std::size_t cPos = static_cast<std::size_t>(
+                    rng.NextInt(0, static_cast<int>(classPool.size()) - 1));
                 AutonomousTrainingProposal prop{};
                 prop.childId = chosen.childId;
-                prop.trainingClassIndex = classIdx;
-                prop.reason = "Deterministic world family training roll";
+                prop.trainingClassIndex = classPool[cPos];
+                prop.reason = forcePickWhenAvailable
+                                  ? "Eligible child ready to begin guild training."
+                                  : "Weighted world family training roll";
                 plan.training = std::move(prop);
             }
         }

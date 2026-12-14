@@ -4,6 +4,7 @@
 #include "maras/domain/lineage/ChildIdentityRules.h"
 #include "maras/domain/lineage/ChildLifecycleRules.h"
 #include "maras/domain/lineage/ChildProfileGuidance.h"
+#include "maras/domain/lineage/ChildQuestProtectionRules.h"
 #include "maras/domain/lineage/FertilityLifecycleRules.h"
 #include "maras/domain/lineage/FertilityRules.h"
 #include "maras/domain/lineage/LineageRules.h"
@@ -2335,6 +2336,114 @@ namespace MARAS::Tests {
         MARAS_CHECK(polyChild->presumedFather.IsNull());
         MARAS_CHECK(!polyChild->paternitySecret.isSecret);
         MARAS_CHECK(polyChild->guardians.HasSameSet(ActorId::Player(), spouse2));
+    }
+
+    MARAS_TEST(DomainLineage, ChildQuestProtectionRules_VanillaAndModdedQuests) {
+        ChildQuestStateSnapshot quests{};
+
+        // 1. Babette & Helgi remain permanently protected even after all quests complete
+        quests.db01Completed = true;
+        quests.t01Completed = true;
+        quests.da08Completed = true;
+        quests.mq101Completed = true;
+        quests.solitudeFreeform03Completed = true;
+        quests.allowAdoptFjotraAfterQuest = true;
+        const auto babette = EvaluateChildQuestProtection(true, kBabetteBaseLocalId, kBabetteRefLocalId, quests);
+        MARAS_CHECK(babette.isProtected);
+        MARAS_CHECK(babette.isPermanent);
+        MARAS_CHECK_EQ(babette.code, ChildQuestProtectionReasonCode::BabetteDarkBrotherhood);
+        const auto helgi = EvaluateChildQuestProtection(true, 0u, kHelgiRefLocalId, quests);
+        MARAS_CHECK(helgi.isProtected);
+        MARAS_CHECK(helgi.isPermanent);
+
+        // 2. Aventus (DB01 Stage 0 pre-start & active -> blocked; completed -> unlocked)
+        quests.db01Completed = false;
+        MARAS_CHECK_EQ(
+            EvaluateChildQuestProtection(true, kAventusBaseLocalId, kAventusRefLocalId, quests).code,
+            ChildQuestProtectionReasonCode::AventusInnocenceLost);
+        quests.db01Completed = true;
+        MARAS_CHECK(!EvaluateChildQuestProtection(true, kAventusBaseLocalId, kAventusRefLocalId, quests).isProtected);
+
+        // 3. Fjotra: pre-T01 blocked, post-T01 default blocked as Sybil, post-T01 + setting unlocked
+        quests.t01Completed = false;
+        quests.allowAdoptFjotraAfterQuest = true;
+        MARAS_CHECK_EQ(
+            EvaluateChildQuestProtection(true, kFjotraBaseLocalId, kFjotraRefLocalId, quests).code,
+            ChildQuestProtectionReasonCode::FjotraHeartOfDibella);
+        quests.t01Completed = true;
+        quests.allowAdoptFjotraAfterQuest = false;
+        MARAS_CHECK_EQ(
+            EvaluateChildQuestProtection(true, kFjotraBaseLocalId, kFjotraRefLocalId, quests).code,
+            ChildQuestProtectionReasonCode::FjotraSybilOfDibella);
+        quests.allowAdoptFjotraAfterQuest = true;
+        MARAS_CHECK(!EvaluateChildQuestProtection(true, kFjotraBaseLocalId, kFjotraRefLocalId, quests).isProtected);
+
+        // 4. Nelkir/Frothar/Dagny (DA08), Haming (MQ101), Svari (SolitudeFreeform03), Braith/Lars (active-only)
+        quests.da08Completed = false;
+        quests.mq101Completed = false;
+        quests.solitudeFreeform03Completed = false;
+        MARAS_CHECK(EvaluateChildQuestProtection(true, kNelkirBaseLocalId, 0u, quests).isProtected);
+        MARAS_CHECK(EvaluateChildQuestProtection(true, 0u, kFrotharRefLocalId, quests).isProtected);
+        MARAS_CHECK(EvaluateChildQuestProtection(true, kDagnyBaseLocalId, kDagnyRefLocalId, quests).isProtected);
+        MARAS_CHECK(EvaluateChildQuestProtection(true, kHamingBaseLocalId, kHamingRefLocalId, quests).isProtected);
+        MARAS_CHECK(EvaluateChildQuestProtection(true, kSvariBaseLocalId, kSvariRefLocalId, quests).isProtected);
+        MARAS_CHECK(!EvaluateChildQuestProtection(true, kBraithBaseLocalId, kBraithRefLocalId, quests).isProtected);
+        quests.freeformWhiterun01ActiveUncompleted = true;
+        MARAS_CHECK(EvaluateChildQuestProtection(true, kBraithBaseLocalId, kBraithRefLocalId, quests).isProtected);
+        MARAS_CHECK(EvaluateChildQuestProtection(true, kLarsBaseLocalId, kLarsRefLocalId, quests).isProtected);
+
+        // 5. Non-Skyrim.esm collision safety + active external mod quest alias + promoted quest filter
+        MARAS_CHECK(!EvaluateChildQuestProtection(false, kBabetteBaseLocalId, kBabetteRefLocalId, quests).isProtected);
+        const auto modProt = EvaluateChildQuestProtection(false, 0x000810u, 0x000811u, quests, "WyrmstoothIntro (Wyrmstooth.esp)");
+        MARAS_CHECK(modProt.isProtected);
+        MARAS_CHECK_EQ(modProt.code, ChildQuestProtectionReasonCode::ActiveModQuest);
+        MARAS_CHECK(ShouldIgnorePromotedQuestForChildProtection("Skyrim.esm", "DialogueWhiterun"));
+        MARAS_CHECK(ShouldIgnorePromotedQuestForChildProtection("IDE Hearthfire.esp", "aaHFChildren"));
+        MARAS_CHECK(!ShouldIgnorePromotedQuestForChildProtection("AlternatePerspective.esp", "AP_HelgenIntro"));
+    }
+
+    MARAS_TEST(DomainLineage, RetiredPlacedChildSource_SkipsDuplicateVanillaScanImport) {
+        const BaseId milaBase{ 0x00013BA8u };
+        const RefId milaRef{ 0x0001A66Eu };
+        const BaseId carlottaBase{ 0x00013BA1u };
+        const RefId carlottaRef{ 0x0001A66Du };
+
+        WorldState ws{};
+        ChildRecord grownMila{};
+        grownMila.childId = ChildId{ 0xFF001234u };  // Spawned Stage 4 Adult actor
+        grownMila.name = "Mila Valentia";
+        grownMila.stage = ChildStage::Adult;
+        grownMila.bioMother = ActorId{ carlottaRef.raw() };
+        grownMila.trainingSourceChildId = FormRawId{ milaRef.raw() };
+        grownMila.trainingSourceBaseNpcId = FormRawId{ milaBase.raw() };
+        ws.lineage.Write().UpsertChild(grownMila);
+
+        MARAS_CHECK(ws.lineage->IsRetiredPlacedChildSource(milaRef.raw()));
+        MARAS_CHECK(ws.lineage->IsRetiredPlacedChildSource(milaBase.raw()));
+        MARAS_CHECK(!ws.lineage->IsRetiredPlacedChildSource(0xFF001234u));
+
+        VanillaChildImportCandidate cand{};
+        cand.childBaseId = milaBase;
+        cand.childRefId = milaRef;
+        cand.parentABaseId = carlottaBase;
+        cand.parentARefId = carlottaRef;
+        cand.isAdopted = false;
+
+        const auto skipped = PlanVanillaChildImport(ws.Snapshot(), cand);
+        MARAS_CHECK(!skipped.shouldRegisterNow);
+        MARAS_CHECK(!skipped.shouldDeferPending);
+
+        // In-place MORWHA adult upgrade (childId == milaRef, stage == Adult) is also skipped by scan import
+        ws.lineage.Write().EraseChild(grownMila.childId);
+        grownMila.childId = ChildId{ milaRef.raw() };
+        grownMila.trainingSourceChildId = {};
+        grownMila.trainingSourceBaseNpcId = {};
+        ws.lineage.Write().UpsertChild(grownMila);
+        MARAS_CHECK(!ws.lineage->IsRetiredPlacedChildSource(milaRef.raw()));
+
+        const auto skippedInPlace = PlanVanillaChildImport(ws.Snapshot(), cand);
+        MARAS_CHECK(!skippedInPlace.shouldRegisterNow);
+        MARAS_CHECK(!skippedInPlace.shouldDeferPending);
     }
 
 }  // namespace MARAS::Tests

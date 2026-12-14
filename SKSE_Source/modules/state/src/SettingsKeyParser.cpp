@@ -196,6 +196,10 @@ namespace MARAS::State {
                   MakeBoolEntry<&SettingsData::autonomousFamilyAllowPlayerPartnerSideChildren>() },
                 { "autonomousfamilyallowtraining",
                   MakeBoolEntry<&SettingsData::autonomousFamilyAllowTraining>() },
+                { "autonomousfamilyallowvanillachildren",
+                  MakeBoolEntry<&SettingsData::autonomousFamilyAllowVanillaChildren>() },
+                { "allowadoptfjotraafterquest",
+                  MakeBoolEntry<&SettingsData::allowAdoptFjotraAfterQuest>() },
 
                 { "bglobalbancritter", MakeBoolEntry<&SettingsData::bGlobalBanCritter>() },
                 { "globalbancritter", MakeBoolEntry<&SettingsData::bGlobalBanCritter>() },

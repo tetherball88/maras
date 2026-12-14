@@ -196,6 +196,12 @@ namespace MARAS {
         (void)GetBardsQuest();
         (void)GetDragonbornQuest();
         (void)GetDB01();
+        (void)GetT01Quest();
+        (void)GetDA08Quest();
+        (void)GetMQ101Quest();
+        (void)GetMS14Quest();
+        (void)GetSolitudeFreeform03Quest();
+        (void)GetFreeformWhiterun01Quest();
         (void)GetC03Quest();
         (void)GetCR13Quest();
         (void)GetCR14Quest();
@@ -922,6 +928,30 @@ namespace MARAS {
 
     RE::TESQuest* FormCache::GetDB01() {
         return LazyLoadSkyrimForm(db01Quest_, 0x1ea50, "DB01 Innocence Lost quest");
+    }
+
+    RE::TESQuest* FormCache::GetT01Quest() {
+        return LazyLoadSkyrimForm(t01Quest_, 0x23B6C, "T01 The Heart of Dibella quest");
+    }
+
+    RE::TESQuest* FormCache::GetDA08Quest() {
+        return LazyLoadSkyrimForm(da08Quest_, 0x4A37B, "DA08 The Whispering Door quest");
+    }
+
+    RE::TESQuest* FormCache::GetMQ101Quest() {
+        return LazyLoadSkyrimForm(mq101Quest_, 0x3372B, "MQ101 Unbound quest");
+    }
+
+    RE::TESQuest* FormCache::GetMS14Quest() {
+        return LazyLoadSkyrimForm(ms14Quest_, 0x25F3E, "MS14 Laid to Rest quest");
+    }
+
+    RE::TESQuest* FormCache::GetSolitudeFreeform03Quest() {
+        return LazyLoadSkyrimForm(solitudeFreeform03Quest_, 0xC7D42, "SolitudeFreeform03 Return to Grace quest");
+    }
+
+    RE::TESQuest* FormCache::GetFreeformWhiterun01Quest() {
+        return LazyLoadSkyrimForm(freeformWhiterun01Quest_, 0x934F9, "FreeformWhiterunQuest01 Bullying Braith quest");
     }
 
     RE::TESQuest* FormCache::GetC03Quest() {

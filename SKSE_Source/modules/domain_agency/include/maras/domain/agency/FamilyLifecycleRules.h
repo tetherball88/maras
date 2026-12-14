@@ -49,9 +49,11 @@ namespace MARAS::Domain::Agency {
         ActorId parentAId{};
         ActorId parentBId{};
         bool hasBeastblood{ false };
+        bool isPreExistingPlacedChild{ false };
         float daysInStage2{ 0.0f };
         std::vector<std::int32_t> eligibleClassIndices{};
-        std::int32_t bestAffinityClassIndex{ -1 };
+        std::vector<std::int32_t> topAffinityClassIndices{};
+        std::vector<std::int32_t> parentAffiliatedClassIndices{};
 
         bool operator==(const FamilyTrainingCandidate&) const = default;
     };
@@ -103,16 +105,29 @@ namespace MARAS::Domain::Agency {
         const State::WorldStateSnapshot& snap,
         float currentGameDay,
         const Domain::Lineage::TrainingCatalog& catalog,
-        const State::IActorMetadataProvider& meta);
+        const State::IActorMetadataProvider& meta,
+        const Domain::Lineage::IParentAffiliationPort* affiliationPort = nullptr);
 
     /**
-     * Deterministic non-SkyrimNet (or No-LLM) world family lifecycle fallback.
+     * Weighted random sampling without replacement (`cand.weight`) for building a compact
+     * LLM prompt shortlist without starving Engaged/Dating/Affair/Lover or higher-FormID couples
+     * behind 20+ vanilla Married couples.
+     */
+    [[nodiscard]] std::vector<FamilyBirthCandidate> SampleBirthShortlistWeighted(
+        const std::vector<FamilyBirthCandidate>& birthCandidates,
+        std::size_t maxCount,
+        Foundation::IRng& rng);
+
+    /**
+     * Non-SkyrimNet (or No-LLM) weighted dice-roll world family lifecycle selection.
      * Produces at most 1 birth proposal and at most 1 training proposal from the
-     * pre-filtered candidate lists.
+     * pre-filtered candidate lists. When `forcePickWhenAvailable` is true (manual UI scan),
+     * skips the 50% cycle-skip coin flip while still using weighted birth & affinity draws.
      */
     [[nodiscard]] AutonomousFamilyRollPlan RollAutonomousFamilyEvents(
         const std::vector<FamilyBirthCandidate>& birthCandidates,
         const std::vector<FamilyTrainingCandidate>& trainingCandidates,
-        Foundation::IRng& rng);
+        Foundation::IRng& rng,
+        bool forcePickWhenAvailable = false);
 
 }  // namespace MARAS::Domain::Agency

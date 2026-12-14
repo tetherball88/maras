@@ -523,6 +523,22 @@ namespace MARAS::State {
         ChildRecord& UpsertChild(ChildRecord record);
         bool EraseChild(ChildId id) noexcept;
 
+        [[nodiscard]] bool IsRetiredPlacedChildSource(std::uint32_t rawRefOrBaseId) const noexcept {
+            if (rawRefOrBaseId == 0u || Foundation::IsDynamicPrefixRawId(rawRefOrBaseId)) {
+                return false;
+            }
+            for (const auto& [cid, rec] : children_) {
+                if (cid.raw() == rawRefOrBaseId) {
+                    continue;
+                }
+                if (rec.trainingSourceChildId.raw() == rawRefOrBaseId ||
+                    rec.trainingSourceBaseNpcId.raw() == rawRefOrBaseId) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         [[nodiscard]] std::vector<ChildId> GetChildrenOfGuardian(ActorId guardian) const;
         [[nodiscard]] std::vector<ChildId> GetChildrenWithGuardianSet(ActorId gA, ActorId gB) const;
         [[nodiscard]] std::vector<ChildId> GetUnbornOfMother(ActorId mother) const;
@@ -1285,6 +1301,10 @@ namespace MARAS::State {
         std::int32_t nativeInfancyDays{ 7 };
         std::int32_t minChildDaysBeforeAutonomousTraining{ 21 };
 
+        // Vanilla child autonomous eligibility & post-T01 Fjotra unlock ('CNFG' subVersion 7+)
+        bool autonomousFamilyAllowVanillaChildren{ true };
+        bool allowAdoptFjotraAfterQuest{ false };
+
         // Optional runtime mirror of enablePolygamy TESGlobal (matches 000006:TT_MARAS.esp default 0)
         bool enablePlayerPolygamy{ false };
 
@@ -1482,6 +1502,8 @@ namespace MARAS::State {
         visit("nativePregnancyDays", &SettingsData::nativePregnancyDays, false);
         visit("nativeInfancyDays", &SettingsData::nativeInfancyDays, false);
         visit("minChildDaysBeforeAutonomousTraining", &SettingsData::minChildDaysBeforeAutonomousTraining, false);
+        visit("autonomousFamilyAllowVanillaChildren", &SettingsData::autonomousFamilyAllowVanillaChildren, false);
+        visit("allowAdoptFjotraAfterQuest", &SettingsData::allowAdoptFjotraAfterQuest, false);
     }
 
 }  // namespace MARAS::State

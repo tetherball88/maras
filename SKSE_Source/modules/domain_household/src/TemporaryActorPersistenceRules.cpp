@@ -127,7 +127,8 @@ namespace MARAS::Domain::Household {
                 for (const auto& [childId, rec] : snap.lineage->AllChildren()) {
                     if (IsPlayerHouseholdChild(snap, childId, rec)) {
                         AssignTier(snap, tiersById, childId.raw(), kTierChildrenAndTraining);
-                        if (!rec.trainingSourceChildId.IsNull()) {
+                        if (!rec.trainingSourceChildId.IsNull() &&
+                            rec.stage == Foundation::ChildStage::Training) {
                             AssignTier(snap, tiersById, rec.trainingSourceChildId.raw(), kTierChildrenAndTraining);
                         }
                     } else if (IsDynamicNonPlayerFollowChild(snap, childId, rec)) {
@@ -212,7 +213,9 @@ namespace MARAS::Domain::Household {
                 return true;
             }
             for (const auto& [cid, rec] : snap.lineage->AllChildren()) {
-                if (rec.trainingSourceChildId.raw() == rawId && IsPlayerHouseholdChild(snap, cid, rec)) {
+                if (rec.trainingSourceChildId.raw() == rawId &&
+                    rec.stage == Foundation::ChildStage::Training &&
+                    IsPlayerHouseholdChild(snap, cid, rec)) {
                     return true;
                 }
                 if (IsDynamicNonPlayerFollowChild(snap, cid, rec) && IsFollowParentOfChild(rec, rawId)) {

@@ -163,7 +163,8 @@ namespace MARAS::Domain::Household {
         State::WorldState& ws,
         std::uint32_t anchorRawId,
         HouseId targetHouseId,
-        bool moveParents) {
+        bool moveParents,
+        const State::IActorMetadataProvider& meta) {
         RelocateFamilyOutcome out{};
         out.targetHouseId = targetHouseId;
         if (anchorRawId == 0 || targetHouseId.IsNull() || !ws.household.Read().FindHouse(targetHouseId)) {
@@ -184,6 +185,10 @@ namespace MARAS::Domain::Household {
         if (isAnchorChild) {
             if (!anchorChild->guardians.HasGuardian(ActorId::Player())) {
                 out.skippedChildCustody.push_back(anchorRawId);
+                return out;
+            }
+            if (meta.IsChildQuestProtected(ChildId{ anchorRawId })) {
+                out.skippedQuestProtectedChildren.push_back(ChildId{ anchorRawId });
                 return out;
             }
             coParent = anchorChild->guardians.OtherGuardian(ActorId::Player());
@@ -213,6 +218,10 @@ namespace MARAS::Domain::Household {
                 continue;
             }
             if (IsDeceased(snap, cid.AsActorId())) {
+                continue;
+            }
+            if (meta.IsChildQuestProtected(cid)) {
+                out.skippedQuestProtectedChildren.push_back(cid);
                 continue;
             }
             if (groupBySolePlayer) {

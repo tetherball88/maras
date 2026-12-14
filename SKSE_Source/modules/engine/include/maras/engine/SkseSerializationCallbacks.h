@@ -62,8 +62,9 @@ namespace MARAS::Serialization {
 
     class SkseFormIdResolver final : public State::IFormIdResolver {
     public:
-        explicit SkseFormIdResolver(SKSE::SerializationInterface* serialization = nullptr) noexcept
-            : serialization_(serialization) {}
+        explicit SkseFormIdResolver(SKSE::SerializationInterface* serialization = nullptr,
+                                    const State::WorldState* stagedState = nullptr) noexcept
+            : serialization_(serialization), stagedState_(stagedState) {}
 
         [[nodiscard]] bool ResolveFormId(std::uint32_t oldRawId, std::uint32_t& outNewRawId) const noexcept override;
         [[nodiscard]] State::ActorSex GetSex(Foundation::ActorId actor) const noexcept override;
@@ -72,9 +73,11 @@ namespace MARAS::Serialization {
         [[nodiscard]] std::string GetActorName(Foundation::ActorId actor) const override;
         [[nodiscard]] Foundation::FormRawId GetActorRaceId(Foundation::ActorId actor) const noexcept override;
         [[nodiscard]] Foundation::BaseId GetActorBaseId(Foundation::ActorId actor) const noexcept override;
+        [[nodiscard]] bool IsChildQuestProtected(Foundation::ChildId child) const noexcept override;
 
     private:
         SKSE::SerializationInterface* serialization_{ nullptr };
+        const State::WorldState* stagedState_{ nullptr };
     };
 
     // SKSE Co-Save Serialization Callbacks

@@ -19,6 +19,7 @@
 #include "maras/engine/BedOwnershipReconciler.h"
 #include "maras/engine/BuffReconciler.h"
 #include "maras/engine/ChildIdentityClassifier.h"
+#include "maras/engine/ChildQuestProtectionInspector.h"
 #include "maras/engine/DeferredActorResolver.h"
 #include "maras/engine/EngineLogging.h"
 #include "maras/engine/FactionReconciler.h"
@@ -159,6 +160,8 @@ namespace MARAS::App {
             State::ActorSex sex{ State::ActorSex::Unknown };
             bool aliveAndValid{ false };
             bool dynamicPresent{ true };
+            bool childQuestProtected{ false };
+            bool childProtectionChecked{ false };
             std::string name{};
             State::FormRawId raceId{};
             State::BaseId baseId{};
@@ -172,7 +175,7 @@ namespace MARAS::App {
                 const std::shared_ptr<const State::WorldStateSnapshot>& snap,
                 std::initializer_list<RE::FormID> explicitIds) {
                 for (const RE::FormID id : explicitIds) {
-                    CaptureSingle(snap, id);
+                    CaptureSingle(snap, id, /*checkChildProtection=*/true);
                 }
                 if (snap && snap->actors) {
                     for (const auto& [refId, prof] : snap->actors->AllProfiles()) {
@@ -181,16 +184,32 @@ namespace MARAS::App {
                         }
                     }
                 }
+                if (snap && snap->lineage) {
+                    for (const auto& [cId, rec] : snap->lineage->AllChildren()) {
+                        CaptureSingle(snap, cId.raw(), /*checkChildProtection=*/true);
+                        CaptureSingle(snap, rec.guardians.slotA.raw());
+                        CaptureSingle(snap, rec.guardians.slotB.raw());
+                    }
+                }
             }
 
             void CaptureSingle(
                 const std::shared_ptr<const State::WorldStateSnapshot>& snap,
-                RE::FormID rawId) {
+                RE::FormID rawId,
+                bool checkChildProtection = false) {
                 if (rawId == 0) {
                     return;
                 }
                 const State::ActorId actorId{ rawId };
-                if (entries_.contains(actorId)) {
+                const bool allowFjotra =
+                    snap && snap->settings ? snap->settings->allowAdoptFjotraAfterQuest : false;
+                if (const auto existingIt = entries_.find(actorId); existingIt != entries_.end()) {
+                    if (checkChildProtection && !existingIt->second.childProtectionChecked &&
+                        !actorId.IsPlayer() && !actorId.IsUnknownFather() && !actorId.IsSyntheticChild()) {
+                        existingIt->second.childProtectionChecked = true;
+                        existingIt->second.childQuestProtected =
+                            Engine::InspectChildQuestProtection(rawId, allowFjotra).isProtected;
+                    }
                     return;
                 }
 
@@ -253,6 +272,11 @@ namespace MARAS::App {
                 if (auto* race = ActorSvc::GetRace(rawId)) {
                     meta.raceId = State::FormRawId{ race->GetFormID() };
                 }
+                if (checkChildProtection) {
+                    meta.childProtectionChecked = true;
+                    meta.childQuestProtected =
+                        Engine::InspectChildQuestProtection(rawId, allowFjotra).isProtected;
+                }
 
                 entries_.emplace(actorId, std::move(meta));
             }
@@ -297,6 +321,13 @@ namespace MARAS::App {
                     return it->second.baseId;
                 }
                 return IActorMetadataProvider::GetActorBaseId(actor);
+            }
+
+            [[nodiscard]] bool IsChildQuestProtected(State::ChildId child) const noexcept override {
+                if (const auto it = entries_.find(State::ActorId{ child.raw() }); it != entries_.end()) {
+                    return it->second.childQuestProtected;
+                }
+                return false;
             }
 
         private:

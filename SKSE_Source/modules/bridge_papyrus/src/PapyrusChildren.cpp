@@ -525,6 +525,28 @@ namespace MARAS::PapyrusInterface {
         return snap->household && snap->household->FindChildState(State::ChildId{ childID }) != nullptr;
     }
 
+    bool IsChildBlockedFromAdoption(RE::StaticFunctionTag*, RE::Actor* child) {
+        if (!child) {
+            return false;
+        }
+
+        std::lock_guard<MARAS::PapyrusDomainMutex> lock(GetPapyrusMutex());
+        return App::LineageUseCases::GetSingleton().IsChildBlockedFromAdoption(child->GetFormID(), nullptr);
+    }
+
+    std::string GetChildAdoptionBlockReason(RE::StaticFunctionTag*, RE::Actor* child) {
+        if (!child) {
+            return {};
+        }
+
+        std::lock_guard<MARAS::PapyrusDomainMutex> lock(GetPapyrusMutex());
+        std::string reason;
+        if (App::LineageUseCases::GetSingleton().IsChildBlockedFromAdoption(child->GetFormID(), &reason)) {
+            return reason;
+        }
+        return {};
+    }
+
     void SetHouseInitialMoveDone(RE::StaticFunctionTag*, RE::BGSLocation* houseLoc, bool done) {
         if (!houseLoc) {
             return;

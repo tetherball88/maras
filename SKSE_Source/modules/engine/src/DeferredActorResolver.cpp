@@ -210,6 +210,13 @@ namespace MARAS {
         if (HasSyncFlag(flagMask, SyncFlags::Package)) {
             PackageReconciler::GetSingleton().ReconcileLoadedActor(actor);
         }
+        if (HasSyncFlag(flagMask, SyncFlags::Disable)) {
+            if (!actor->IsDisabled()) {
+                actor->Disable();
+                MARAS_LOG_INFO("[DeferredActorResolver] Disabled newly loaded parked/retired child actor {:08X}",
+                               actor->GetFormID());
+            }
+        }
     }
 
 }  // namespace MARAS

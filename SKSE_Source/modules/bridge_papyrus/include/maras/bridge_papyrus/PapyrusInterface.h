@@ -131,6 +131,8 @@ namespace MARAS::PapyrusInterface {
     void SetChildIsNewlyAdopted(RE::StaticFunctionTag*, RE::Actor* child, bool isNewlyAdopted, bool clearSameHouse = false);
     bool IsChildNewlyAdopted(RE::StaticFunctionTag*, RE::Actor* child);
     bool IsChildPlayerAdopted(RE::StaticFunctionTag*, RE::Actor* child);
+    bool IsChildBlockedFromAdoption(RE::StaticFunctionTag*, RE::Actor* child);
+    std::string GetChildAdoptionBlockReason(RE::StaticFunctionTag*, RE::Actor* child);
     void SetHouseInitialMoveDone(RE::StaticFunctionTag*, RE::BGSLocation* houseLoc, bool done);
     bool IsHouseInitialMoveDone(RE::StaticFunctionTag*, RE::BGSLocation* houseLoc);
     void SetChildChestIntroduced(RE::StaticFunctionTag*, bool introduced);

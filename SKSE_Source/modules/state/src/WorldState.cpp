@@ -1118,6 +1118,9 @@ namespace MARAS::State {
 
                 // Case A: Spouse brings single-parent or widowed children into Player's household
                 if (childView->guardians.HasGuardian(spouse) && !childView->guardians.HasGuardian(ActorId::Player())) {
+                    if (meta.IsChildQuestProtected(cId)) {
+                        continue;
+                    }
                     const ActorId otherGuardian = childView->guardians.OtherGuardian(spouse);
                     const bool otherGuardianDead =
                         !otherGuardian.IsNull() &&

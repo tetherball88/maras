@@ -1,5 +1,6 @@
 #include "maras/domain/lineage/LineageRules.h"
 
+#include "maras/domain/lineage/ChildQuestProtectionRules.h"
 #include "maras/domain/lineage/FertilityRules.h"
 #include "maras/foundation/Logging.h"
 
@@ -20,12 +21,25 @@ namespace MARAS::Domain::Lineage {
         BaseId childBaseId,
         bool db01ActiveUncompleted,
         std::string* outReason) {
-        const bool isAventus =
-            (childRefId.raw() == kAventusAretinoRefRawId) ||
-            (childBaseId.raw() == kAventusAretinoBaseRawId);
-        if (isAventus && db01ActiveUncompleted) {
+        ChildQuestStateSnapshot quests{};
+        quests.db01Completed = !db01ActiveUncompleted;
+        quests.t01Completed = true;
+        quests.da08Completed = true;
+        quests.mq101Completed = true;
+        quests.solitudeFreeform03Completed = true;
+        quests.allowAdoptFjotraAfterQuest = true;
+
+        const bool isSkyrimOrigin =
+            (childRefId.raw() != 0 && (childRefId.raw() & 0xFF000000u) == 0u) ||
+            (childBaseId.raw() != 0 && (childBaseId.raw() & 0xFF000000u) == 0u);
+        const auto res = EvaluateChildQuestProtection(
+            isSkyrimOrigin,
+            childBaseId.raw() & 0x00FFFFFFu,
+            childRefId.raw() & 0x00FFFFFFu,
+            quests);
+        if (res.isProtected) {
             if (outReason != nullptr) {
-                *outReason = "Performing the Black Sacrament (Innocence Lost in progress)";
+                *outReason = FormatChildQuestProtectionFallbackEn(res);
             }
             return true;
         }

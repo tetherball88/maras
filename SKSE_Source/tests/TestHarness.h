@@ -142,6 +142,7 @@ namespace MARAS::Tests {
         std::unordered_map<Foundation::ActorId, std::string> names{};
         std::unordered_map<Foundation::ActorId, Foundation::FormRawId> races{};
         std::unordered_map<Foundation::ActorId, Foundation::BaseId> baseIds{};
+        std::unordered_set<Foundation::ChildId> questProtectedChildren{};
 
         [[nodiscard]] bool ResolveFormId(std::uint32_t oldRawId, std::uint32_t& outNewRawId) const noexcept override {
             if (oldRawId == 0 || unresolvedRawIds.contains(oldRawId)) {
@@ -205,6 +206,10 @@ namespace MARAS::Tests {
                 return Foundation::BaseId{ actor.raw() };
             }
             return Foundation::BaseId{};
+        }
+
+        [[nodiscard]] bool IsChildQuestProtected(Foundation::ChildId child) const noexcept override {
+            return questProtectedChildren.contains(child);
         }
     };
 

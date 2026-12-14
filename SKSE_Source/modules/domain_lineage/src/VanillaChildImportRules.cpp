@@ -136,6 +136,21 @@ namespace MARAS::Domain::Lineage {
             return plan;
         }
 
+        if (snap.lineage) {
+            if (snap.lineage->IsRetiredPlacedChildSource(candidate.childBaseId.raw()) ||
+                (!candidate.childRefId.IsNull() &&
+                 snap.lineage->IsRetiredPlacedChildSource(candidate.childRefId.raw()))) {
+                return plan;
+            }
+            if (!candidate.childRefId.IsNull()) {
+                if (const auto* existing = snap.lineage->FindChild(Foundation::ChildId{ candidate.childRefId.raw() });
+                    existing && (existing->stage == Foundation::ChildStage::Training ||
+                                 existing->stage == Foundation::ChildStage::Adult)) {
+                    return plan;
+                }
+            }
+        }
+
         BaseId parentABase = candidate.parentABaseId;
         RefId parentARef = candidate.parentARefId;
         BaseId parentBBase = candidate.parentBBaseId;

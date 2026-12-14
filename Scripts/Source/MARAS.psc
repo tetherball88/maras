@@ -364,6 +364,12 @@ bool Function IsChildNewlyAdopted(Actor child) global native
 ;/ Check if a child was adopted by the player /;
 bool Function IsChildPlayerAdopted(Actor child) global native
 
+;/ Check if a child is currently protected from adoption/relocation/training by an active or incomplete quest /;
+bool Function IsChildBlockedFromAdoption(Actor child) global native
+
+;/ Return the localized quest-protection reason blocking adoption for a child (or "" when eligible) /;
+string Function GetChildAdoptionBlockReason(Actor child) global native
+
 ;/ Set whether initial move-in for a house is done /;
 Function SetHouseInitialMoveDone(Location houseLoc, bool done) global native
 

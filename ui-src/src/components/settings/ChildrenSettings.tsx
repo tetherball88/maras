@@ -1,20 +1,27 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { useMarasStore } from '../../store/useMarasStore'
 import { useTranslation } from '../../i18n'
 import { SettingRow } from './SettingRow'
 import { ToggleSwitch } from '../shared/ToggleSwitch'
 import { SliderInput } from '../shared/SliderInput'
+import { AppTooltip } from '../shared/AppTooltip'
+import { TechnicalBadge } from '../shared/TechnicalBadge'
 import { SettingsSectionCard } from './SettingsSectionCard'
 import { SettingsFamilyScanBlock } from './SettingsFamilyScanBlock'
-import { Baby, GraduationCap, Sparkles } from 'lucide-react'
+import { Baby, ChevronDown, ChevronRight, ExternalLink, GraduationCap, ShieldAlert, Sparkles } from 'lucide-react'
 
 export const ChildrenSettings: React.FC = () => {
   const { t, tp } = useTranslation()
   const settings = useMarasStore((s) => s.settings)
   const updateSetting = useMarasStore((s) => s.updateSetting)
+  const openNpcDetail = useMarasStore((s) => s.openNpcDetail)
+  const [protectedListOpen, setProtectedListOpen] = useState(false)
   const trainingDays = settings.childTrainingDurationDays ?? 14
   const trainingCost = settings.childTrainingCost ?? 2000
   const familyEnabled = settings.enableAutonomousFamilyLifecycle ?? true
+  const allowVanillaChildren = settings.autonomousFamilyAllowVanillaChildren ?? true
+  const allowAdoptFjotra = settings.allowAdoptFjotraAfterQuest ?? false
+  const protectedChildren = settings.questProtectedChildren ?? []
   const familyIntervalDays = settings.familyLifecycleIntervalDays ?? 14
   const maxChildrenPerCouple = settings.maxChildrenPerNpcCouple ?? 2
   const nativePregDays = settings.nativePregnancyDays ?? 7
@@ -53,6 +60,99 @@ export const ChildrenSettings: React.FC = () => {
             onChange={(val) => updateSetting('autonomousFamilyAllowTraining', val)}
           />
         </SettingRow>
+
+        <SettingRow
+          label={t('settings.children.allowVanillaChildrenTrainingLabel')}
+          description={t('settings.children.allowVanillaChildrenTrainingDesc')}
+        >
+          <ToggleSwitch
+            checked={allowVanillaChildren}
+            onChange={(val) => updateSetting('autonomousFamilyAllowVanillaChildren', val)}
+          />
+        </SettingRow>
+
+        <SettingRow
+          label={t('settings.children.allowAdoptFjotraAfterQuestLabel')}
+          description={t('settings.children.allowAdoptFjotraAfterQuestDesc')}
+        >
+          <ToggleSwitch
+            checked={allowAdoptFjotra}
+            onChange={(val) => updateSetting('allowAdoptFjotraAfterQuest', val)}
+          />
+        </SettingRow>
+
+        <div className="my-[0.375rem] rounded-sm border border-border-divider bg-panel-inset/60">
+          <button
+            type="button"
+            onClick={() => setProtectedListOpen((prev) => !prev)}
+            className="w-full px-[0.75rem] py-[0.5rem] flex items-center justify-between gap-[0.5rem] text-left hover:bg-interactive-hover transition-colors cursor-pointer"
+          >
+            <div className="flex items-center gap-[0.5rem] min-w-0">
+              <ShieldAlert className="w-[1rem] h-[1rem] text-status-warning shrink-0" />
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-foreground-primary">
+                  {tp('settings.children.protectedChildrenTitle', protectedChildren.length)}
+                </div>
+                <div className="text-[0.6875rem] text-foreground-muted truncate">
+                  {t('settings.children.protectedChildrenSubtitle')}
+                </div>
+              </div>
+            </div>
+            {protectedListOpen ? (
+              <ChevronDown className="w-[1rem] h-[1rem] text-foreground-muted shrink-0" />
+            ) : (
+              <ChevronRight className="w-[1rem] h-[1rem] text-foreground-muted shrink-0" />
+            )}
+          </button>
+
+          {protectedListOpen && (
+            <div className="px-[0.75rem] pb-[0.625rem] pt-[0.375rem] border-t border-border-divider space-y-[0.375rem]">
+              {!allowVanillaChildren && (
+                <div className="p-[0.5rem] rounded-sm bg-status-warning-soft border border-status-warning/35 text-[0.6875rem] text-status-warning">
+                  {t('settings.children.protectedChildrenVanillaOffNotice')}
+                </div>
+              )}
+
+              {protectedChildren.length === 0 ? (
+                <div className="text-[0.6875rem] text-foreground-muted italic py-[0.25rem]">
+                  {t('settings.children.protectedChildrenEmpty')}
+                </div>
+              ) : (
+                <div className="max-h-[14rem] overflow-y-auto space-y-[0.3125rem] pr-[0.25rem]">
+                  {protectedChildren.map((item) => (
+                    <div
+                      key={item.formId}
+                      className="p-[0.5rem] rounded-sm border border-border-subtle bg-panel flex items-start justify-between gap-[0.5rem] text-xs"
+                    >
+                      <div className="min-w-0 space-y-[0.125rem]">
+                        <div className="flex items-center gap-[0.375rem] flex-wrap">
+                          <span className="font-semibold text-foreground-primary">{item.name}</span>
+                          <TechnicalBadge formId={item.formId} pluginName={item.pluginName} />
+                          {item.isPermanent && (
+                            <span className="px-[0.3125rem] py-[0.0625rem] rounded-sm text-[0.625rem] font-semibold bg-status-warning-soft text-status-warning border border-status-warning/40">
+                              {t('settings.children.protectedChildrenPermanentBadge')}
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[0.6875rem] text-status-warning">{item.reason}</div>
+                      </div>
+                      <AppTooltip content={t('settings.children.protectedChildrenInspectTooltip')}>
+                        <button
+                          type="button"
+                          onClick={() => openNpcDetail(item.formId)}
+                          className="p-[0.25rem] rounded-sm text-foreground-muted hover:text-accent hover:bg-panel-inset transition-colors cursor-pointer shrink-0"
+                          aria-label={t('settings.children.protectedChildrenInspectTooltip')}
+                        >
+                          <ExternalLink className="w-[0.875em] h-[0.875em]" />
+                        </button>
+                      </AppTooltip>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
 
         <SettingRow
           label={t('settings.children.familyIntervalLabel')}

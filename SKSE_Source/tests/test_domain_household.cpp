@@ -2046,4 +2046,51 @@ namespace MARAS::Tests {
         MARAS_CHECK_EQ(soloGen.eventChild, aventus);
     }
 
+    MARAS_TEST(DomainHousehold, MarriageCustodyAndRelocateFamilySkipQuestProtectedChildren) {
+        struct ProtectMeta final : IActorMetadataProvider {
+            std::unordered_set<ChildId> protectedKids{};
+            ActorSex GetSex(ActorId a) const noexcept override {
+                return a.raw() == 0x00013BBFu ? ActorSex::Male : ActorSex::Female;
+            }
+            bool IsChildQuestProtected(ChildId c) const noexcept override {
+                return protectedKids.contains(c);
+            }
+        } meta;
+
+        const ActorId balgruuf{ 0x00013BBFu };
+        const ChildId nelkir{ 0x0001A67Bu };
+        const ChildId safeSibling{ 0x0001B141u };
+        const HouseId breezehome{ 0x000165A2u };
+        meta.protectedKids.insert(nelkir);
+
+        WorldState ws{};
+        (void)ApplyRegisterHouse(ws, breezehome, RefId{ 0x000165B0u }, true);
+        for (const ChildId cid : { nelkir, safeSibling }) {
+            ChildRecord rec{};
+            rec.childId = cid;
+            rec.name = (cid == nelkir) ? "Nelkir" : "Lucia";
+            rec.stage = ChildStage::Child;
+            rec.isAdopted = false;
+            rec.bioFather = balgruuf;
+            (void)rec.guardians.Assign(balgruuf, ActorId{});
+            ws.lineage.Write().UpsertChild(rec);
+        }
+
+        // 1. Marrying Balgruuf links safeSibling to Player but leaves quest-protected Nelkir with Balgruuf alone
+        (void)ws.PromoteToMarried(ActorId::Player(), balgruuf, 5.0f, ActorId::Player(), meta);
+        MARAS_CHECK(!ws.lineage->FindChild(nelkir)->guardians.HasGuardian(ActorId::Player()));
+        MARAS_CHECK(ws.household->FindChildState(nelkir) == nullptr);
+        MARAS_CHECK(ws.lineage->FindChild(safeSibling)->guardians.HasSameSet(ActorId::Player(), balgruuf));
+
+        // 2. Even if a child already had Player guardianship, ApplyRelocateFamilyUnit skips quest-protected children
+        (void)ws.lineage.Write().FindChildMutable(nelkir)->guardians.Assign(ActorId::Player(), balgruuf);
+        const auto reloc = ApplyRelocateFamilyUnit(ws, balgruuf.raw(), breezehome, true, meta);
+        MARAS_REQUIRE_EQ(reloc.movedAdults.size(), std::size_t{ 1 });
+        MARAS_REQUIRE_EQ(reloc.movedChildren.size(), std::size_t{ 1 });
+        MARAS_CHECK_EQ(reloc.movedChildren[0], safeSibling);
+        MARAS_REQUIRE_EQ(reloc.skippedQuestProtectedChildren.size(), std::size_t{ 1 });
+        MARAS_CHECK_EQ(reloc.skippedQuestProtectedChildren[0], nelkir);
+        MARAS_CHECK(ws.household->GetTenantHouse(nelkir.raw()).IsNull());
+    }
+
 }  // namespace MARAS::Tests

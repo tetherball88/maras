@@ -166,7 +166,7 @@ Listen for `ttm_event` dispatches serialized by `SkyrimNetEventPayloads` and emi
 - `maras_evaluations/*.prompt` (8 Chat LLM JSON prompts via `PublicSendCustomPromptToLLM`):
   1. `maras_matchmaking_scheduled.prompt` — Multi-pair autonomous matchmaking evaluator (`maras_matchmaking`).
   2. `maras_matchmaking_manual.prompt` — Targeted single-NPC or pair matchmaking evaluator (`maras_matchmaking`).
-  3. `maras_family_lifecycle.prompt` — Autonomous world family milestones evaluator (`maras_matchmaking`): pre-filtered NPC couple conceptions (plus player-partner side open-lover/physical-affair conceptions when enabled) and NPC guild training dispatches for Stage 2 synthetic/MARAS-born children.
+  3. `maras_family_lifecycle.prompt` — Autonomous world family milestones evaluator (`maras_matchmaking`): evaluates a weighted-sampled shortlist of eligible NPC couples for conception (plus player-partner side open-lover/physical-affair conceptions when enabled, with compact parent skill/social-class/settlement backgrounds) and Stage 2 synthetic/MARAS-born NPC children against a single shared `trainingCatalog` block (with Beastblood gating and parent guild-affiliation hints).
   4. `maras_matchmaking_verify.prompt` — Fallback sanity, lore, and relationship validator for proposed matches (`maras_evaluations`).
   5. `maras_event_memories.prompt` — Unified multi-participant episode memory generator (`SkyrimNetMemoryService`, `memory` variant; when disabled, `SkyrimNetMemoryService` builds programmatic first-person memories in C++ without an LLM call).
   6. `maras_paternity_evaluation.prompt` — Fallback evaluator for whether a paternity secret is exposed at birth or from the Dashboard (`maras_evaluations`).

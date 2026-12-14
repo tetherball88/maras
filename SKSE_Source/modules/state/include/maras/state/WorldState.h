@@ -54,6 +54,11 @@ namespace MARAS::State {
             }
             return BaseId{};
         }
+
+        [[nodiscard]] virtual bool IsChildQuestProtected(ChildId child) const noexcept {
+            (void)child;
+            return false;
+        }
     };
 
     class DefaultActorMetadataProvider final : public IActorMetadataProvider {};

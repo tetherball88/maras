@@ -1359,6 +1359,8 @@ namespace MARAS::PapyrusInterface {
         RegisterSynced<SetChildIsNewlyAdopted>(vm, "SetChildIsNewlyAdopted");
         RegisterSynced<IsChildNewlyAdopted>(vm, "IsChildNewlyAdopted");
         RegisterSynced<IsChildPlayerAdopted>(vm, "IsChildPlayerAdopted");
+        RegisterSynced<IsChildBlockedFromAdoption>(vm, "IsChildBlockedFromAdoption");
+        RegisterSynced<GetChildAdoptionBlockReason>(vm, "GetChildAdoptionBlockReason");
         RegisterSynced<SetHouseInitialMoveDone>(vm, "SetHouseInitialMoveDone");
         RegisterSynced<IsHouseInitialMoveDone>(vm, "IsHouseInitialMoveDone");
         RegisterSynced<SetChildChestIntroduced>(vm, "SetChildChestIntroduced");

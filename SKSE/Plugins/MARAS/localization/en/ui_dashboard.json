@@ -603,8 +603,9 @@
       "eligibleStatus": "Eligible for Adoption",
       "selectAdoptiveParentHeader": "Select Adoptive Parent NPC:",
       "searchParentPlaceholder": "Filter adult NPCs/parents/plugins...",
-      "cannotAdoptTitle": "Cannot Adopt {name}",
-      "cannotAdoptFallback": "This child is currently unavailable for adoption.",
+      "cannotAdoptTitle": "Quest Protection — Cannot Adopt {name}",
+      "cannotAdoptFallback": "This child is currently protected by an incomplete or active quest.",
+      "questProtectedBadge": "Quest Protected",
       "noHomesWarningTitle": "No Homes Owned",
       "noHomesWarningDesc": "The Dragonborn must purchase or acquire at least one property before adopting children into the household.",
       "bioParentAndGuardian": "Biological Parent & Guardian",
@@ -1088,7 +1089,11 @@
       "trainingEnrollDesc_other": "Enroll {name} in one of {catalogCount} academies, guilds, or Daedric covenants ({count} day curriculum).",
       "despawnAndTrainBtn": "Despawn Child & Send to Training",
       "despawnTrainingHelp_one": "Sending a spawned child to training will despawn their young child actor, preserve their SkyrimNet childhood biography, and allow you to spawn their adult actor after {count} day.",
-      "despawnTrainingHelp_other": "Sending a spawned child to training will despawn their young child actor, preserve their SkyrimNet childhood biography, and allow you to spawn their adult actor after {count} days."
+      "despawnTrainingHelp_other": "Sending a spawned child to training will despawn their young child actor, preserve their SkyrimNet childhood biography, and allow you to spawn their adult actor after {count} days.",
+      "questProtectedCalloutTitle": "Quest Protection Active",
+      "questProtectedResidenceNote": "Player-house relocation is locked while this child is protected by a quest.",
+      "questProtectedTrainingBtn": "Protected by Quest",
+      "vanillaAutonomousOffNote": "Excluded from automatic world-family training scans while \"Allow Safe Vanilla Children in Autonomous Training\" is disabled in Settings > Children."
     },
     "householdChildren": {
       "title": "Household Children & Offspring ({count})"

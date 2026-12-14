@@ -629,10 +629,13 @@ namespace MARAS::App {
             return relocatedMembers;
         }
 
+        const auto preSnap = State::WorldStore::GetSingleton().Snapshot();
+        const auto meta = LineageUseCases::CaptureWorldActorMetadata(preSnap, { npcFormID });
+
         Domain::Household::RelocateFamilyOutcome outcome{};
         State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) {
             outcome = Domain::Household::ApplyRelocateFamilyUnit(
-                ws, npcFormID, State::HouseId{ playerHouseFormID }, moveParents);
+                ws, npcFormID, State::HouseId{ playerHouseFormID }, moveParents, *meta);
         });
 
         if (!outcome.targetHouseExists) {
@@ -653,6 +656,15 @@ namespace MARAS::App {
                 "HouseholdUseCases::RelocateFamilyUnit: child {:08X} is not in player custody",
                 npcFormID);
             return relocatedMembers;
+        }
+        for (const State::ChildId skippedCid : outcome.skippedQuestProtectedChildren) {
+            std::string protectReason;
+            (void)LineageUseCases::GetSingleton().IsChildBlockedFromAdoption(skippedCid.raw(), &protectReason);
+            MARAS_LOG_INFO(
+                "HouseholdUseCases::RelocateFamilyUnit: skipped relocating quest-protected child {:08X} to house {:08X}: {}",
+                skippedCid.raw(),
+                playerHouseFormID,
+                protectReason);
         }
 
         std::unordered_set<std::uint32_t> changedChildSet;

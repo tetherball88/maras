@@ -303,8 +303,11 @@ namespace MARAS {
         State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) {
             if (auto* mutableRec = ws.lineage.Write().FindChildMutable(State::ChildId{ syntheticId })) {
                 mutableRec->isMorwhaManaged = true;
-                mutableRec->trainingSourceChildId = {};
-                mutableRec->trainingSourceBaseNpcId = {};
+                const RE::FormID srcRaw = mutableRec->trainingSourceChildId.raw();
+                if (srcRaw == 0u || srcRaw == outcome.actorFormId || Foundation::IsDynamicPrefixRawId(srcRaw)) {
+                    mutableRec->trainingSourceChildId = {};
+                    mutableRec->trainingSourceBaseNpcId = {};
+                }
                 if (mutableRec->gender > 1u && outcome.resolvedSex <= 1u) {
                     mutableRec->gender = outcome.resolvedSex;
                 }
@@ -449,8 +452,10 @@ namespace MARAS {
         State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) {
             if (auto* rec = ws.lineage.Write().FindChildMutable(State::ChildId{ syntheticId })) {
                 parkedRefId = rec->trainingSourceChildId.raw();
-                rec->trainingSourceChildId = {};
-                rec->trainingSourceBaseNpcId = {};
+                if (parkedRefId == 0u || Foundation::IsDynamicPrefixRawId(parkedRefId)) {
+                    rec->trainingSourceChildId = {};
+                    rec->trainingSourceBaseNpcId = {};
+                }
             }
         });
 

@@ -164,12 +164,14 @@ namespace MARAS::Tests {
         MARAS_CHECK(IsTrackedPhysicalActorInSnapshot(snap, playerLoverId));
         MARAS_CHECK(IsTrackedPhysicalActorInSnapshot(snap, playerExId));
 
-        // Demoting player partner back to Candidate & removing child drops them cleanly
+        // Demoting player partner back to Candidate, graduating child to Adult, & removing child drops retired parked source
         AddEdge(ws, kPlayerRefRawId, playerLoverId, RelationshipStatus::Candidate);
+        ws.lineage.Write().FindChildMutable(ChildId{ syntheticChildId })->stage = ChildStage::Adult;
         ws.lineage.Write().EraseChild(ChildId{ adoptedChildId });
         const WorldStateSnapshot afterSnap = ws.Snapshot();
         MARAS_CHECK(!IsTrackedPhysicalActorInSnapshot(afterSnap, playerLoverId));
         MARAS_CHECK(!IsTrackedPhysicalActorInSnapshot(afterSnap, adoptedChildId));
+        MARAS_CHECK(!IsTrackedPhysicalActorInSnapshot(afterSnap, parkedTrainingChildId));
     }
 
     MARAS_TEST(DomainHousehold, ClampPersistedActorListEnforces128PapyrusCapPreservingPriority) {

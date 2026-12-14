@@ -20,6 +20,7 @@
 #include "maras/engine/SpatialWorldIndex.h"
 #include "maras/engine/TaskDispatcher.h"
 #include "maras/engine/TrainingCatalogLoader.h"
+#include "maras/foundation/EnumUtils.h"
 #include "maras/foundation/StringUtils.h"
 #include "maras/state/WorldStore.h"
 
@@ -71,6 +72,65 @@ namespace MARAS::App {
         [[nodiscard]] std::string FormatParentNamesDisplay(State::ActorId parentA, State::ActorId parentB) {
             const std::string pA = ResolveActorNameSafe(parentA.raw());
             const std::string pB = (parentB != parentA) ? ResolveActorNameSafe(parentB.raw()) : std::string{};
+            if (pA.empty()) {
+                return pB;
+            }
+            return pB.empty() ? pA : (pA + " & " + pB);
+        }
+
+        [[nodiscard]] std::string ResolveActorSettlementSafe(RE::FormID id) {
+            if (id == 0 || id == kPlayerFormID) {
+                return {};
+            }
+            const auto entry = SpatialWorldIndex::GetSingleton().FindByFormID(id);
+            if (!entry || entry->editorLocationID == 0) {
+                return {};
+            }
+            if (auto* loc = RE::TESForm::LookupByID<RE::BGSLocation>(entry->editorLocationID)) {
+                if (const char* n = loc->GetName(); n && n[0] != '\0') {
+                    return n;
+                }
+            }
+            return {};
+        }
+
+        [[nodiscard]] std::string DescribeParentForPrompt(const State::WorldStateSnapshot& snap, State::ActorId parentId) {
+            if (parentId.IsNull()) {
+                return {};
+            }
+            const std::string name = ResolveActorNameSafe(parentId.raw());
+            if (name.empty()) {
+                return {};
+            }
+            std::vector<std::string> traits;
+            if (snap.actors) {
+                if (const auto* prof = snap.actors->Find(parentId.AsRefId())) {
+                    traits.emplace_back(Foundation::SkillTypeToString(prof->skillType));
+                    traits.emplace_back(Foundation::SocialClassToString(prof->socialClass));
+                }
+            }
+            if (const std::string locName = ResolveActorSettlementSafe(parentId.raw()); !locName.empty()) {
+                traits.push_back(locName);
+            }
+            if (traits.empty()) {
+                return name;
+            }
+            std::string joined;
+            for (std::size_t i = 0; i < traits.size(); ++i) {
+                if (i > 0) {
+                    joined += ", ";
+                }
+                joined += traits[i];
+            }
+            return std::format("{} ({})", name, joined);
+        }
+
+        [[nodiscard]] std::string FormatParentsWithContextForPrompt(
+            const State::WorldStateSnapshot& snap,
+            State::ActorId parentA,
+            State::ActorId parentB) {
+            const std::string pA = DescribeParentForPrompt(snap, parentA);
+            const std::string pB = (parentB != parentA) ? DescribeParentForPrompt(snap, parentB) : std::string{};
             if (pA.empty()) {
                 return pB;
             }
@@ -665,10 +725,12 @@ namespace MARAS::App {
 
         const auto snap = State::WorldStore::GetSingleton().Snapshot();
         const auto meta = LineageUseCases::CaptureWorldActorMetadata(snap);
-        const auto& catalog = Engine::TrainingCatalogLoader::GetSingleton().GetCatalog();
+        const auto& catalogLoader = Engine::TrainingCatalogLoader::GetSingleton();
+        const auto& catalog = catalogLoader.GetCatalog();
 
         auto birthCandidates = Domain::Agency::FilterEligibleBirthCouples(*snap, currentGameDay, *meta);
-        auto trainingCandidates = Domain::Agency::FilterEligibleTrainingChildren(*snap, currentGameDay, catalog, *meta);
+        auto trainingCandidates = Domain::Agency::FilterEligibleTrainingChildren(
+            *snap, currentGameDay, catalog, *meta, &catalogLoader.GetAffiliationPort());
 
         if (birthCandidates.empty() && trainingCandidates.empty()) {
             if (updateScheduleCooldown) {
@@ -683,10 +745,14 @@ namespace MARAS::App {
             return;
         }
 
+        auto rng = LineageUseCases::MakeEngineRng();
         const bool useLLM = GetSkyrimNetGateway().IsAvailable() && snap->settings && snap->settings->matchmakingUseLLM;
         if (!useLLM) {
-            auto rng = LineageUseCases::MakeEngineRng();
-            auto plan = Domain::Agency::RollAutonomousFamilyEvents(birthCandidates, trainingCandidates, rng);
+            const auto plan = Domain::Agency::RollAutonomousFamilyEvents(
+                birthCandidates,
+                trainingCandidates,
+                rng,
+                /*forcePickWhenAvailable=*/!autoApply);
             if (updateScheduleCooldown) {
                 SetLastFamilyLifecycleDay(currentGameDay);
             }
@@ -698,37 +764,6 @@ namespace MARAS::App {
                     ApplyAutonomousTraining(*plan.training);
                 }
             } else {
-                // In manual non-SkyrimNet review mode, always surface a candidate when eligible
-                // so the player can review & decide instead of getting an empty dice miss.
-                if (!plan.birth.has_value() && !birthCandidates.empty()) {
-                    const std::size_t pickIdx = static_cast<std::size_t>(
-                        rng.NextInt(0, static_cast<int>(birthCandidates.size()) - 1));
-                    const auto& pick = birthCandidates[pickIdx];
-                    Domain::Agency::AutonomousBirthProposal prop{};
-                    prop.motherId = pick.motherId;
-                    prop.fatherId = pick.fatherId;
-                    prop.presumedFatherId = pick.presumedFatherId;
-                    prop.isPlayerPartnerSideRelation = pick.isPlayerPartnerSideRelation;
-                    prop.isPhysicalAffair = pick.isPhysicalAffair;
-                    prop.isOpenLover = pick.isOpenLover;
-                    prop.reason = "Eligible couple ready to start or grow their family.";
-                    plan.birth = std::move(prop);
-                }
-                if (!plan.training.has_value() && !trainingCandidates.empty()) {
-                    const std::size_t pickIdx = static_cast<std::size_t>(
-                        rng.NextInt(0, static_cast<int>(trainingCandidates.size()) - 1));
-                    const auto& pick = trainingCandidates[pickIdx];
-                    if (!pick.eligibleClassIndices.empty()) {
-                        const std::size_t classPickIdx = static_cast<std::size_t>(
-                            rng.NextInt(0, static_cast<int>(pick.eligibleClassIndices.size()) - 1));
-                        Domain::Agency::AutonomousTrainingProposal prop{};
-                        prop.childId = pick.childId;
-                        prop.trainingClassIndex = pick.eligibleClassIndices[classPickIdx];
-                        prop.reason = "Eligible child ready to begin guild training.";
-                        plan.training = std::move(prop);
-                    }
-                }
-
                 std::vector<FamilyLifecycleSuggestion> suggestions;
                 if (plan.birth.has_value()) {
                     Foundation::RelationshipStatus relStatus = Foundation::RelationshipStatus::Married;
@@ -755,10 +790,10 @@ namespace MARAS::App {
             return;
         }
 
-        // Trim prompt lists to keep context compact and deterministic.
-        if (birthCandidates.size() > kMaxPromptBirthCouples) {
-            birthCandidates.resize(kMaxPromptBirthCouples);
-        }
+        // Sample up to 20 birth couples via weighted draws without replacement so non-Married and
+        // higher-FormID couples are not perpetually cut off behind 20+ vanilla Married couples.
+        birthCandidates = Domain::Agency::SampleBirthShortlistWeighted(
+            birthCandidates, kMaxPromptBirthCouples, rng);
         if (trainingCandidates.size() > kMaxPromptTrainingChildren) {
             trainingCandidates.resize(kMaxPromptTrainingChildren);
         }
@@ -772,12 +807,14 @@ namespace MARAS::App {
         for (const auto& c : birthCandidates) {
             const std::string mName = ResolveActorNameSafe(c.motherId.raw());
             const std::string fName = ResolveActorNameSafe(c.fatherId.raw());
+            const std::string bg = FormatParentsWithContextForPrompt(*snap, c.motherId, c.fatherId);
             std::string tag = StatusToPromptString(c.relationshipStatus);
             if (c.isPlayerPartnerSideRelation) {
                 tag += c.isPhysicalAffair ? ", side physical affair" : ", open side lover";
             }
-            birthLines += std::format("- Mother: {} | Father: {} | Status: {} | Days together: {:.0f} | Existing shared children: {}\n",
-                                      mName, fName, tag, c.daysTogether, c.coupleLivingChildren);
+            birthLines += std::format(
+                "- Mother: {} | Father: {} | Background: {} | Status: {} | Days together: {:.0f} | Existing shared children: {}\n",
+                mName, fName, bg, tag, c.daysTogether, c.coupleLivingChildren);
         }
         if (birthLines.empty()) {
             birthLines = "(None eligible this cycle)\n";
@@ -785,21 +822,46 @@ namespace MARAS::App {
         ctx["eligibleBirthCouples"] = birthLines;
         ctx["eligibleBirthCount"] = birthCandidates.size();
 
+        std::string catalogLines;
+        if (!trainingCandidates.empty()) {
+            for (const auto& spec : catalog.AllClasses()) {
+                catalogLines += std::format(
+                    "- {}: {} @ {} (discipline: {}{})\n",
+                    spec.id,
+                    spec.className,
+                    spec.locationName,
+                    Foundation::SkillTypeToString(spec.mappedSkillType),
+                    spec.requiresBeastblood ? ", REQUIRES Beastblood" : "");
+            }
+        } else {
+            catalogLines = "(No eligible children this cycle)\n";
+        }
+        ctx["trainingCatalog"] = catalogLines;
+
         std::string trainLines;
         for (const auto& t : trainingCandidates) {
-            const std::string parentsStr = FormatParentNamesDisplay(t.parentAId, t.parentBId);
-            std::string options;
-            for (const std::int32_t classIdx : t.eligibleClassIndices) {
+            const std::string parentsStr = FormatParentsWithContextForPrompt(*snap, t.parentAId, t.parentBId);
+            std::string guildTies;
+            for (const std::int32_t classIdx : t.parentAffiliatedClassIndices) {
                 if (const auto* spec = catalog.FindClass(classIdx)) {
-                    if (!options.empty()) {
-                        options += ", ";
+                    if (!guildTies.empty()) {
+                        guildTies += ", ";
                     }
-                    options += std::format("{} ({} @ {})", spec->id, spec->className, spec->locationName);
+                    guildTies += spec->id;
                 }
             }
-            trainLines += std::format("- ChildId: {:08X} | Name: {} | Parents: {} | Beastblood: {} | Days as child: {:.0f} | Valid trainings: [{}]\n",
-                                      t.childId.raw(), t.childName, parentsStr, t.hasBeastblood ? "yes" : "no",
-                                      t.daysInStage2, options);
+            const std::string tiesSegment =
+                guildTies.empty() ? std::string{} : std::format(" | Parent guild ties: [{}]", guildTies);
+            const std::string daysSegment =
+                t.isPreExistingPlacedChild ? std::string("pre-existing") : std::format("{:.0f}", t.daysInStage2);
+            trainLines += std::format(
+                "- ChildId: {:08X} | Name: {} | Parents: {}{} | Beastblood: {} | Days as child: {}\n",
+                t.childId.raw(),
+                t.childName,
+                parentsStr,
+                tiesSegment,
+                t.hasBeastblood ? "yes" : "no",
+                daysSegment);
         }
         if (trainLines.empty()) {
             trainLines = "(None eligible this cycle)\n";

@@ -88,8 +88,9 @@ export const AdoptionSubPage: React.FC = () => {
     const isAdopted = isAssigned && childRecord?.isAdopted !== false
     const isBiological = isAssigned && childRecord?.isAdopted === false
     const isUnassigned = !isAssigned
-    const blockedReason = child.blockedFromAdoptionReason || null
-    const isBlocked = isUnassigned && Boolean(blockedReason)
+    const blockedReason =
+      child.blockedFromAdoptionReason || childRecord?.blockedFromAdoptionReason || null
+    const isBlocked = Boolean(blockedReason)
 
     const bioParentName =
       childRecord?.bioMotherName ||
@@ -657,7 +658,14 @@ export const AdoptionSubPage: React.FC = () => {
                       <span className="text-xs font-bold truncate">{child.name}</span>
                     </div>
 
-                    <div className="shrink-0 whitespace-nowrap">
+                    <div className="shrink-0 whitespace-nowrap flex items-center gap-[0.25rem]">
+                      {item.isBlocked && (item.isAdopted || item.isBiological) && (
+                        <AppTooltip content={item.blockedReason || t('matchmaking.adoption.blockedTitleFallback')}>
+                          <span className="px-[0.3125rem] py-[0.125rem] rounded-sm text-[0.625rem] font-semibold bg-status-warning-soft text-status-warning border border-status-warning/40 whitespace-nowrap">
+                            {t('matchmaking.adoption.questProtectedBadge')}
+                          </span>
+                        </AppTooltip>
+                      )}
                       {item.isAdopted ? (
                         <span className="px-[0.375rem] py-[0.125rem] rounded-sm text-[0.625rem] font-semibold bg-accent-soft text-accent-bright border border-border-strong whitespace-nowrap">
                           {t('matchmaking.adoption.adoptedNounBadge', { noun: sonOrDaughter, symbol: genderSymbol })}
@@ -806,15 +814,17 @@ export const AdoptionSubPage: React.FC = () => {
 
               {/* Status Pill */}
               <div className="shrink-0 whitespace-nowrap">
-                {selectedChildInfo.isAdopted || selectedChildInfo.isBiological ? (
+                {selectedChildInfo.isBlocked ? (
+                  <AppTooltip content={selectedChildInfo.blockedReason || t('matchmaking.adoption.cannotAdoptTooltipFallback')}>
+                    <span className="px-[0.75rem] py-[0.375rem] rounded text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-[0.375rem]">
+                      <AlertCircle className="w-[1em] h-[1em] text-amber-400" />
+                      <span>{t('matchmaking.adoption.adoptionBlockedStatus')}</span>
+                    </span>
+                  </AppTooltip>
+                ) : selectedChildInfo.isAdopted || selectedChildInfo.isBiological ? (
                   <span className="px-[0.75rem] py-[0.375rem] rounded text-xs font-semibold bg-accent-soft text-accent-bright border border-border-accent flex items-center gap-[0.375rem]">
                     <Heart className="w-[1em] h-[1em] text-accent" />
                     <span>{t('matchmaking.adoption.hasFamilyStatus')}</span>
-                  </span>
-                ) : selectedChildInfo.isBlocked ? (
-                  <span className="px-[0.75rem] py-[0.375rem] rounded text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-[0.375rem]">
-                    <AlertCircle className="w-[1em] h-[1em] text-amber-400" />
-                    <span>{t('matchmaking.adoption.adoptionBlockedStatus')}</span>
                   </span>
                 ) : (
                   <span className="px-[0.75rem] py-[0.375rem] rounded text-xs font-semibold bg-status-success-soft text-status-success border border-status-success flex items-center gap-[0.375rem]">
@@ -966,7 +976,7 @@ export const AdoptionSubPage: React.FC = () => {
                           </span>
                         ) : selectedChildInfo.isBlocked ? (
                           <AppTooltip content={selectedChildInfo.blockedReason || t('matchmaking.adoption.cannotAdoptTooltipFallback')}>
-                            <div>
+                            <span className="inline-flex">
                               <button
                                 disabled
                                 className="px-[0.875rem] py-[0.375rem] bg-panel-inset text-foreground-muted font-semibold text-xs rounded border border-border-divider flex items-center gap-[0.375rem] cursor-not-allowed opacity-60 whitespace-nowrap"
@@ -974,11 +984,11 @@ export const AdoptionSubPage: React.FC = () => {
                                 <AlertCircle className="w-[1em] h-[1em] text-amber-400" />
                                 <span className="whitespace-nowrap">{t('matchmaking.adoption.adoptionBlockedStatus')}</span>
                               </button>
-                            </div>
+                            </span>
                           </AppTooltip>
                         ) : adult.isPlayer && playerHomes.length === 0 ? (
                           <AppTooltip content={t('matchmaking.adoption.requiresOwnedHomeTooltip')}>
-                            <div>
+                            <span className="inline-flex">
                               <button
                                 disabled
                                 className="px-[0.875rem] py-[0.375rem] bg-panel-inset text-foreground-muted font-semibold text-xs rounded border border-border-divider flex items-center gap-[0.375rem] cursor-not-allowed opacity-60 whitespace-nowrap"
@@ -986,7 +996,7 @@ export const AdoptionSubPage: React.FC = () => {
                                 <Home className="w-[1em] h-[1em]" />
                                 <span className="whitespace-nowrap">{t('matchmaking.adoption.noHomeOwnedButton')}</span>
                               </button>
-                            </div>
+                            </span>
                           </AppTooltip>
                         ) : (
                           <button

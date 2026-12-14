@@ -25,6 +25,7 @@
 #include "maras/engine/AwwwIntegrationService.h"
 #include "maras/engine/BedOwnershipReconciler.h"
 #include "maras/engine/BuffReconciler.h"
+#include "maras/engine/ChildSpawnService.h"
 #include "maras/engine/ChildVisualReconciler.h"
 #include "maras/engine/DawnguardVampireSpousePatch.h"
 #include "maras/engine/DeferredActorResolver.h"
@@ -161,6 +162,14 @@ namespace MARAS::App {
             PlayerChildrenEngineOps::GetSingleton().ReassertChildPackagesOnLoad();
             HouseholdUseCases::GetSingleton().ReassertAllTravelOnLoad();
             ChildVisualReconciler::GetSingleton().ReassertAllChildVisualsOnLoad();
+            if (const auto snap = State::WorldStore::GetSingleton().Snapshot(); snap && snap->lineage) {
+                for (const auto& [childId, rec] : snap->lineage->AllChildren()) {
+                    const RE::FormID srcRaw = rec.trainingSourceChildId.raw();
+                    if (srcRaw != 0u && srcRaw != childId.raw() && !Foundation::IsDynamicPrefixRawId(srcRaw)) {
+                        (void)ChildSpawnService::GetSingleton().DisableActorOnly(srcRaw);
+                    }
+                }
+            }
         }
 
         NpcCompatibilityCoordinator::GetSingleton().ReconcileAllKeywordsOnLoad();

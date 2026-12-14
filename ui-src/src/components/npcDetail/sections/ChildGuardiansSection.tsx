@@ -86,6 +86,9 @@ export const ChildGuardiansSection: React.FC<ChildGuardiansSectionProps> = ({
   }, [npcId])
 
   const handleToggleSlotPicker = (slot: ParentSlotKey) => {
+    if ((slot === 'guardianA' || slot === 'guardianB') && questProtectionReason) {
+      return
+    }
     if (activeSlot === slot) {
       setActiveSlot(null)
       setSearchQuery('')
@@ -100,6 +103,9 @@ export const ChildGuardiansSection: React.FC<ChildGuardiansSectionProps> = ({
 
   // Parent resolution for child NPCs
   const childRecord = children.get(npcId)
+  const npcProfile = npcProfiles.get(npcId)
+  const questProtectionReason =
+    childRecord?.blockedFromAdoptionReason || npcProfile?.blockedFromAdoptionReason || null
 
   const isSecretForPartner = Boolean(
     !childRecord?.discoveredByPartner && (childRecord?.isSecretForPartner ?? childRecord?.isSecret),
@@ -366,14 +372,16 @@ export const ChildGuardiansSection: React.FC<ChildGuardiansSectionProps> = ({
                     badgeStyle: 'text-foreground-muted',
                   }
 
-              return (
+              const slotCard = (
                 <div
                   key={slot}
                   onClick={() => handleToggleSlotPicker(slot)}
-                  className={`p-[0.75rem] bg-panel-inset border rounded flex items-center justify-between transition-colors cursor-pointer ${
-                    isSelectedSlot
-                      ? 'border-accent bg-interactive-hover'
-                      : 'border-border-subtle hover:bg-interactive-hover hover:border-border-accent'
+                  className={`p-[0.75rem] bg-panel-inset border rounded flex items-center justify-between transition-colors ${
+                    questProtectionReason
+                      ? 'border-border-divider opacity-75 cursor-not-allowed'
+                      : isSelectedSlot
+                        ? 'border-accent bg-interactive-hover cursor-pointer'
+                        : 'border-border-subtle hover:bg-interactive-hover hover:border-border-accent cursor-pointer'
                   }`}
                 >
                   <div className="min-w-0">
@@ -416,10 +424,14 @@ export const ChildGuardiansSection: React.FC<ChildGuardiansSectionProps> = ({
                     )}
                   </div>
                   <div className="flex items-center gap-[0.375rem] flex-shrink-0 ml-[0.5rem]">
-                    <span className="text-[0.625rem] text-foreground-muted flex items-center gap-[0.25rem]">
-                      <RefreshCw className="w-[0.75em] h-[0.75em]" />
-                      {t('npcDetail.guardians.swap')}
-                    </span>
+                    {questProtectionReason ? (
+                      <Lock className="w-[0.875em] h-[0.875em] text-status-warning" />
+                    ) : (
+                      <span className="text-[0.625rem] text-foreground-muted flex items-center gap-[0.25rem]">
+                        <RefreshCw className="w-[0.75em] h-[0.75em]" />
+                        {t('npcDetail.guardians.swap')}
+                      </span>
+                    )}
                     {profile?.formId && !isPlayerParent && (
                       <AppTooltip content={t('npcDetail.guardians.openProfileTooltip')}>
                         <button
@@ -437,6 +449,14 @@ export const ChildGuardiansSection: React.FC<ChildGuardiansSectionProps> = ({
                     )}
                   </div>
                 </div>
+              )
+
+              return questProtectionReason ? (
+                <AppTooltip key={slot} content={questProtectionReason}>
+                  {slotCard}
+                </AppTooltip>
+              ) : (
+                slotCard
               )
             })}
           </div>

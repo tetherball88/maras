@@ -20,6 +20,7 @@
 #include "maras/engine/ActorService.h"
 #include "maras/engine/BedOwnershipReconciler.h"
 #include "maras/engine/BuffReconciler.h"
+#include "maras/engine/ChildQuestProtectionInspector.h"
 #include "maras/engine/ChildSpawnService.h"
 #include "maras/engine/ChildVisualReconciler.h"
 #include "maras/engine/DeferredActorResolver.h"
@@ -60,13 +61,27 @@ namespace MARAS::App {
                 State::ActorSex sex{ State::ActorSex::Unknown };
                 bool aliveAndValid{ false };
                 bool dynamicPresent{ false };
+                bool childQuestProtected{ false };
+                bool childProtectionChecked{ false };
                 std::string name{};
                 State::FormRawId raceId{};
                 State::BaseId baseId{};
             };
 
-            void Capture(RE::FormID rawId) {
-                if (rawId == 0 || entries_.contains(rawId)) {
+            void SetAllowFjotraAfterQuest(bool allow) noexcept { allowFjotraAfterQuest_ = allow; }
+
+            void Capture(RE::FormID rawId, bool checkChildProtection = false) {
+                if (rawId == 0) {
+                    return;
+                }
+                if (const auto existingIt = entries_.find(rawId); existingIt != entries_.end()) {
+                    const State::ActorId actorId{ rawId };
+                    if (checkChildProtection && !existingIt->second.childProtectionChecked &&
+                        !actorId.IsPlayer() && !actorId.IsUnknownFather() && !actorId.IsSyntheticChild()) {
+                        existingIt->second.childProtectionChecked = true;
+                        existingIt->second.childQuestProtected =
+                            Engine::InspectChildQuestProtection(rawId, allowFjotraAfterQuest_).isProtected;
+                    }
                     return;
                 }
                 Entry e{};
@@ -139,6 +154,11 @@ namespace MARAS::App {
                         e.aliveAndValid = ActorSvc::IsValid(rawId);
                     }
                 }
+                if (checkChildProtection) {
+                    e.childProtectionChecked = true;
+                    e.childQuestProtected =
+                        Engine::InspectChildQuestProtection(rawId, allowFjotraAfterQuest_).isProtected;
+                }
                 entries_.emplace(rawId, std::move(e));
             }
 
@@ -184,7 +204,15 @@ namespace MARAS::App {
                 return {};
             }
 
+            bool IsChildQuestProtected(State::ChildId child) const noexcept override {
+                if (const auto it = entries_.find(child.raw()); it != entries_.end()) {
+                    return it->second.childQuestProtected;
+                }
+                return false;
+            }
+
         private:
+            bool allowFjotraAfterQuest_{ false };
             std::unordered_map<RE::FormID, Entry> entries_{};
         };
 
@@ -400,8 +428,11 @@ namespace MARAS::App {
     std::unique_ptr<State::IActorMetadataProvider> LineageUseCases::CaptureActorMetadata(
         const std::vector<RE::FormID>& actorIDs) {
         auto provider = std::make_unique<CachedActorMetadataProvider>();
+        const auto snap = State::WorldStore::GetSingleton().Snapshot();
+        provider->SetAllowFjotraAfterQuest(
+            snap && snap->settings ? snap->settings->allowAdoptFjotraAfterQuest : false);
         for (const RE::FormID id : actorIDs) {
-            provider->Capture(id);
+            provider->Capture(id, /*checkChildProtection=*/true);
         }
         return provider;
     }
@@ -410,9 +441,11 @@ namespace MARAS::App {
         const std::shared_ptr<const State::WorldStateSnapshot>& snap,
         const std::vector<RE::FormID>& extraActorIDs) {
         auto provider = std::make_unique<CachedActorMetadataProvider>();
+        provider->SetAllowFjotraAfterQuest(
+            snap && snap->settings ? snap->settings->allowAdoptFjotraAfterQuest : false);
         provider->Capture(kPlayerFormID);
         for (const RE::FormID id : extraActorIDs) {
-            provider->Capture(id);
+            provider->Capture(id, /*checkChildProtection=*/true);
         }
         if (snap) {
             for (const auto& [refId, prof] : snap->actors->AllProfiles()) {
@@ -426,7 +459,7 @@ namespace MARAS::App {
             }
             for (const auto& [cId, rec] : snap->lineage->AllChildren()) {
                 (void)cId;
-                provider->Capture(rec.childId.raw());
+                provider->Capture(rec.childId.raw(), /*checkChildProtection=*/true);
                 provider->Capture(rec.guardians.slotA.raw());
                 provider->Capture(rec.guardians.slotB.raw());
                 provider->Capture(rec.bioMother.raw());
@@ -488,28 +521,20 @@ namespace MARAS::App {
     // =========================================================================
 
     bool LineageUseCases::IsChildBlockedFromAdoption(RE::FormID childID, std::string* outReason) const {
-        if (childID == 0) {
+        if (childID == 0 || IsSyntheticId(childID)) {
             return false;
         }
-        Foundation::RefId refId{ childID };
-        Foundation::BaseId baseId{};
-        if (auto* form = RE::TESForm::LookupByID(childID)) {
-            if (auto* refr = form->As<RE::TESObjectREFR>()) {
-                refId = Foundation::RefId{ refr->GetFormID() };
-                if (auto* baseObj = refr->GetBaseObject()) {
-                    baseId = Foundation::BaseId{ baseObj->GetFormID() };
-                }
-            } else if (auto* npc = form->As<RE::TESNPC>()) {
-                baseId = Foundation::BaseId{ npc->GetFormID() };
+        const auto snap = State::WorldStore::GetSingleton().Snapshot();
+        const bool allowFjotra =
+            snap && snap->settings ? snap->settings->allowAdoptFjotraAfterQuest : false;
+        const auto protection = Engine::InspectChildQuestProtection(childID, allowFjotra);
+        if (protection.isProtected) {
+            if (outReason != nullptr) {
+                *outReason = Engine::LocalizeChildQuestProtectionReason(protection);
             }
+            return true;
         }
-        bool db01ActiveUncompleted = false;
-        if (auto* db01 = FormCache::GetSingleton().GetDB01()) {
-            db01ActiveUncompleted =
-                (db01->IsRunning() || (db01->GetCurrentStageID() > 0 && db01->GetCurrentStageID() < 200)) &&
-                !db01->IsCompleted();
-        }
-        return Domain::Lineage::IsChildBlockedFromAdoption(refId, baseId, db01ActiveUncompleted, outReason);
+        return false;
     }
 
     bool LineageUseCases::RegisterChildActor(
@@ -528,10 +553,23 @@ namespace MARAS::App {
             return false;
         }
 
+        const bool involvesPlayerOrHouse =
+            Utils::MatchesActor(guardianAID, kPlayerFormID) ||
+            Utils::MatchesActor(guardianBID, kPlayerFormID) ||
+            houseLocationID != 0;
+        const bool isPassiveNpcBiologicalImport =
+            !involvesPlayerOrHouse &&
+            syntheticID == 0 &&
+            !explicitIsAdopted.value_or(true) &&
+            (bioMotherID != 0 || bioFatherID != 0);
+
         std::string blockReason;
-        if (IsChildBlockedFromAdoption(childID, &blockReason)) {
-            MARAS_LOG_WARN("[Children] RegisterChildActor blocked - child {:08X} cannot be adopted: {}",
+        if (!isPassiveNpcBiologicalImport && IsChildBlockedFromAdoption(childID, &blockReason)) {
+            MARAS_LOG_WARN("[Children] RegisterChildActor blocked - quest-protected child {:08X}: {}",
                            childID, blockReason);
+            if (sendEvent && involvesPlayerOrHouse && !blockReason.empty() && !State::IsLegacyMigrationActive()) {
+                QueueHUDMessage(blockReason);
+            }
             return false;
         }
 
@@ -563,6 +601,13 @@ namespace MARAS::App {
         RE::FormID synthFormID = static_cast<RE::FormID>(syntheticID);
 
         const auto preSnap = State::WorldStore::GetSingleton().Snapshot();
+        if (syntheticID == 0 && !IsSyntheticId(childID) && preSnap && preSnap->lineage &&
+            preSnap->lineage->IsRetiredPlacedChildSource(childID)) {
+            MARAS_LOG_DEBUG(
+                "[Children] RegisterChildActor skipped retired placed training-source child {:08X}",
+                childID);
+            return false;
+        }
         const auto* preChildRec = preSnap->lineage->FindChild(State::ChildId{ childID });
         const bool wasAlreadyAtStage =
             (syntheticID == 0) && (preChildRec != nullptr) && (preChildRec->stage == childStage);
@@ -614,8 +659,11 @@ namespace MARAS::App {
         }
 
         if (!IsSyntheticId(childID)) {
-            rec.trainingSourceChildId = {};
-            rec.trainingSourceBaseNpcId = {};
+            const RE::FormID srcRaw = rec.trainingSourceChildId.raw();
+            if (srcRaw == 0u || srcRaw == childID || Foundation::IsDynamicPrefixRawId(srcRaw)) {
+                rec.trainingSourceChildId = {};
+                rec.trainingSourceBaseNpcId = {};
+            }
             if (!rec.isMorwhaManaged && MorwhaIntegrationService::GetSingleton().IsMorwhaMortal(childID)) {
                 rec.isMorwhaManaged = true;
             }
@@ -985,6 +1033,14 @@ namespace MARAS::App {
         if (childID == 0 || guardianID == 0) {
             return false;
         }
+        if (isAdd && !IsSyntheticId(childID)) {
+            std::string blockReason;
+            if (IsChildBlockedFromAdoption(childID, &blockReason)) {
+                MARAS_LOG_WARN("[Children] SetChildGuardian blocked for quest-protected child {:08X}: {}",
+                               childID, blockReason);
+                return false;
+            }
+        }
         if (isAdd) {
             RelationshipUseCases::GetSingleton().EnsureRegistered(guardianID);
         }
@@ -1026,13 +1082,6 @@ namespace MARAS::App {
         if (childID == 0) {
             return false;
         }
-        if (guardianAID != 0) {
-            RelationshipUseCases::GetSingleton().EnsureRegistered(guardianAID);
-        }
-        if (guardianBID != 0 && guardianBID != guardianAID) {
-            RelationshipUseCases::GetSingleton().EnsureRegistered(guardianBID);
-        }
-
         const auto preSnap = State::WorldStore::GetSingleton().Snapshot();
         RE::FormID preGuardianA = 0;
         RE::FormID preGuardianB = 0;
@@ -1041,6 +1090,23 @@ namespace MARAS::App {
                 preGuardianA = preRec->guardians.slotA.raw();
                 preGuardianB = preRec->guardians.slotB.raw();
             }
+        }
+        const bool addingNewGuardian =
+            (guardianAID != 0 && guardianAID != preGuardianA && guardianAID != preGuardianB) ||
+            (guardianBID != 0 && guardianBID != preGuardianA && guardianBID != preGuardianB);
+        if (addingNewGuardian && !IsSyntheticId(childID)) {
+            std::string blockReason;
+            if (IsChildBlockedFromAdoption(childID, &blockReason)) {
+                MARAS_LOG_WARN("[Children] SetChildGuardians blocked for quest-protected child {:08X}: {}",
+                               childID, blockReason);
+                return false;
+            }
+        }
+        if (guardianAID != 0) {
+            RelationshipUseCases::GetSingleton().EnsureRegistered(guardianAID);
+        }
+        if (guardianBID != 0 && guardianBID != guardianAID) {
+            RelationshipUseCases::GetSingleton().EnsureRegistered(guardianBID);
         }
         auto meta = CaptureWorldActorMetadata(preSnap, { guardianAID, guardianBID });
 
@@ -2226,6 +2292,15 @@ namespace MARAS::App {
             return false;
         }
         const bool isSynthetic = IsSyntheticId(childID);
+        if (!isSynthetic) {
+            std::string blockReason;
+            if (IsChildBlockedFromAdoption(childID, &blockReason)) {
+                MARAS_LOG_INFO(
+                    "[Children] OnChildAddedToHousehold skipped quest-protected child {:08X} (house={:08X}): {}",
+                    childID, houseID, blockReason);
+                return false;
+            }
+        }
         const auto preSnap = State::WorldStore::GetSingleton().Snapshot();
         const auto* childRec = preSnap->lineage->FindChild(State::ChildId{ childID });
         if (childRec && childRec->stage == Foundation::ChildStage::Adult) {
@@ -2360,6 +2435,15 @@ namespace MARAS::App {
     bool LineageUseCases::MoveChildToHouse(RE::FormID childID, RE::FormID houseID, bool moveActor) {
         if (childID == 0 || houseID == 0) {
             return false;
+        }
+        if (!IsSyntheticId(childID)) {
+            std::string blockReason;
+            if (IsChildBlockedFromAdoption(childID, &blockReason)) {
+                MARAS_LOG_INFO(
+                    "MoveChildToHouse: skipped quest-protected child {:08X} (house={:08X}): {}",
+                    childID, houseID, blockReason);
+                return false;
+            }
         }
         const auto snap = State::WorldStore::GetSingleton().Snapshot();
         if (!snap->household->FindHouse(State::HouseId{ houseID })) {
@@ -3162,6 +3246,18 @@ namespace MARAS::App {
                 childID, existing->name, static_cast<int>(existing->stage));
             return false;
         }
+        if (!IsSyntheticId(childID)) {
+            std::string questBlockReason;
+            if (IsChildBlockedFromAdoption(childID, &questBlockReason)) {
+                if (outReason) {
+                    *outReason = questBlockReason;
+                }
+                MARAS_LOG_WARN(
+                    "[Training] Blocked for quest-protected child {:08X} ('{}'): {}",
+                    childID, existing->name, questBlockReason);
+                return false;
+            }
+        }
 
         State::ChildRecord rec = *existing;
         if (!rec.beastbloodEvaluated) {
@@ -3269,20 +3365,29 @@ namespace MARAS::App {
             RemoveChildSandboxAroundParentLinkedRef(childID);
             PackageReconciler::GetSingleton().UnregisterActor(childID);
 
+            const bool isPlacedPluginChild = !Foundation::IsDynamicPrefixRawId(childID);
             const bool parkForMorwha = Domain::Lineage::ShouldParkPhysicalChildForTraining(
                 childID, MorwhaIntegrationService::GetSingleton().IsAvailable());
-            if (parkForMorwha) {
+            if (parkForMorwha || isPlacedPluginChild) {
                 rec.trainingSourceChildId = State::FormRawId{ childID };
                 if (auto* baseNpc = ActorSvc::GetActorBase(childID)) {
                     rec.trainingSourceBaseNpcId = State::FormRawId{ baseNpc->GetFormID() };
+                } else if (const RE::FormID idxBase = SpatialWorldIndex::GetSingleton().GetBaseID(childID);
+                           idxBase != 0u) {
+                    rec.trainingSourceBaseNpcId = State::FormRawId{ idxBase };
                 }
-                if (!rec.isMorwhaManaged && MorwhaIntegrationService::GetSingleton().IsMorwhaMortal(childID)) {
+                if (parkForMorwha && !rec.isMorwhaManaged &&
+                    MorwhaIntegrationService::GetSingleton().IsMorwhaMortal(childID)) {
                     rec.isMorwhaManaged = true;
                 }
                 (void)ChildSpawnService::GetSingleton().DisableActorOnly(childID);
-                MARAS_LOG_INFO(
-                    "[Training] Parked physical child {:08X} (base {:08X}, morwha={}) for MORWHA GrowUpMortal at graduation",
-                    childID, rec.trainingSourceBaseNpcId.raw(), rec.isMorwhaManaged);
+                if (parkForMorwha) {
+                    MARAS_LOG_INFO(
+                        "[Training] Parked physical child {:08X} (base {:08X}, morwha={}) for MORWHA GrowUpMortal at graduation",
+                        childID, rec.trainingSourceBaseNpcId.raw(), rec.isMorwhaManaged);
+                } else {
+                    Engine::NotifyTrackedActorSetShrank();
+                }
             } else {
                 (void)ChildSpawnService::GetSingleton().DisableAndDeleteActor(childID);
                 Engine::NotifyTrackedActorSetShrank();

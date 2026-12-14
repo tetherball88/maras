@@ -117,6 +117,7 @@ export interface ChildRecord {
   discoveredByPartner?: boolean
   discoveredByBioFather?: boolean
   hasBeastblood?: boolean
+  blockedFromAdoptionReason?: string
   trainingDiscounts?: Record<string, TrainingDiscountEntry>
   gender?: 'male' | 'female' | 'unknown' | 'undefined'
 }
@@ -195,6 +196,15 @@ export interface AffectionData {
   permanent: number
   decayMultiplier: number
   daysSinceLastInteraction: number
+}
+
+export interface QuestProtectedChildInfo {
+  formId: string
+  name: string
+  pluginName?: string
+  questCode?: string
+  reason: string
+  isPermanent?: boolean
 }
 
 export interface TrainingCatalogItem {
@@ -288,6 +298,9 @@ export interface MarasSettings {
   nativePregnancyDays?: number
   nativeInfancyDays?: number
   minChildDaysBeforeAutonomousTraining?: number
+  autonomousFamilyAllowVanillaChildren?: boolean
+  allowAdoptFjotraAfterQuest?: boolean
+  questProtectedChildren?: QuestProtectedChildInfo[]
   playerTrainingFactions?: {
     playerGold: number
     [key: string]: boolean | number | undefined

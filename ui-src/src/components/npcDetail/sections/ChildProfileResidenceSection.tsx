@@ -7,7 +7,7 @@ import { AppTooltip } from '../../shared/AppTooltip'
 import { ChildRelocationModal } from '../ChildRelocationModal'
 import { ChildTrainingModal } from '../ChildTrainingModal'
 import { PLAYER_FORM_ID } from '../../../data/mockData'
-import { Baby, Home, GraduationCap, Swords, AlertTriangle, UserPlus, CheckCircle2 } from 'lucide-react'
+import { Baby, Home, GraduationCap, Swords, AlertTriangle, UserPlus, CheckCircle2, Lock, ShieldAlert } from 'lucide-react'
 import { formatGameDay } from '../../../utils/dateUtils'
 import { areSameFormId } from '../../../utils/statusAvailability'
 import { resolveIsFemale } from '../../../utils/childUtils'
@@ -51,6 +51,9 @@ export const ChildProfileResidenceSection: React.FC<ChildProfileResidenceSection
   const stage: ChildStage = childRecord?.stage || npc?.stage || 'child'
   const hasRefID = childRecord?.hasRefID ?? npc?.hasRefID ?? !npcId.startsWith('FF7')
   const hasBeastblood = Boolean(childRecord?.hasBeastblood || npc?.hasBeastblood)
+  const questProtectionReason =
+    childRecord?.blockedFromAdoptionReason || npc?.blockedFromAdoptionReason || null
+  const isVanillaPlacedChild = !npcId.toUpperCase().startsWith('FF')
   const isFemale = resolveIsFemale(childRecord, npc)
 
   const isPlayerParent = childRecord && (areSameFormId(childRecord.guardianAId, PLAYER_FORM_ID) || areSameFormId(childRecord.guardianBId, PLAYER_FORM_ID))
@@ -322,6 +325,16 @@ export const ChildProfileResidenceSection: React.FC<ChildProfileResidenceSection
             )}
           </div>
 
+          {questProtectionReason && (
+            <div className="p-[0.625rem] rounded-sm bg-status-warning-soft border border-status-warning/40 flex items-start gap-[0.5rem] text-status-warning">
+              <ShieldAlert className="w-[1.125em] h-[1.125em] shrink-0 mt-[0.0625rem]" />
+              <div className="min-w-0 space-y-[0.125rem]">
+                <div className="font-semibold text-xs">{t('npcDetail.childResidence.questProtectedCalloutTitle')}</div>
+                <div className="text-[0.6875rem] text-foreground-secondary">{questProtectionReason}</div>
+              </div>
+            </div>
+          )}
+
           {/* Residence Section - Contextual based on developmental stage */}
           <div className="pt-[0.5rem] border-t border-border-divider space-y-[0.25rem]">
             {stage === 'unborn' ? (
@@ -477,6 +490,21 @@ export const ChildProfileResidenceSection: React.FC<ChildProfileResidenceSection
                   {t('npcDetail.childResidence.controlledByCoParent', { spouseName })}
                 </p>
               </div>
+            ) : isPlayerChildResolved && questProtectionReason ? (
+              <div>
+                <span className="text-foreground-muted block mb-[0.125rem]">
+                  {t('npcDetail.childResidence.assignedResidence')}
+                </span>
+                <AppTooltip content={questProtectionReason}>
+                  <span className="font-medium text-foreground-secondary inline-flex items-center gap-[0.25rem]">
+                    <Lock className="w-[0.875em] h-[0.875em] text-status-warning" />
+                    <span>{npc?.currentHome || t('npcDetail.childResidence.unassigned')}</span>
+                  </span>
+                </AppTooltip>
+                <p className="text-[0.625rem] text-status-warning mt-[0.25rem]">
+                  {t('npcDetail.childResidence.questProtectedResidenceNote')}
+                </p>
+              </div>
             ) : isPlayerChildResolved ? (
               <>
                 <label className="text-foreground-muted block mb-[0.125rem] font-medium flex items-center gap-[0.25rem]">
@@ -512,13 +540,17 @@ export const ChildProfileResidenceSection: React.FC<ChildProfileResidenceSection
           </div>
 
           {/* Adolescent Training Initiation — Available for both unspawned and physically spawned Stage 2 children */}
-          {stage === 'child' && childRecord && (() => {
+          {stage === 'child' && (childRecord || questProtectionReason) && (() => {
             const trainingCatalog: TrainingCatalogItem[] = settings.trainingCatalog ?? []
             const requireFaction = (settings.childTrainingRequireFaction ?? true) && isPlayerChildResolved
             const playerFactions = settings.playerTrainingFactions
             const baseCost = isPlayerChildResolved ? Math.max(0, settings.childTrainingCost ?? 2000) : 0
             const playerGold = playerFactions?.playerGold ?? 999999
             const durationDays = Math.max(1, settings.childTrainingDurationDays ?? 14)
+            const vanillaAutonomousOff =
+              !isPlayerChildResolved &&
+              isVanillaPlacedChild &&
+              settings.autonomousFamilyAllowVanillaChildren === false
 
             const isEntryUnlocked = (item: TrainingCatalogItem): boolean => {
               if (item.requirementMet !== undefined) {
@@ -545,41 +577,65 @@ export const ChildProfileResidenceSection: React.FC<ChildProfileResidenceSection
                       })}
                     </p>
                   </div>
-                  <button
-                    onClick={() => setIsTrainingModalOpen(true)}
-                    className="text-xs font-semibold px-[0.875rem] py-[0.4375rem] rounded-sm border transition-colors flex items-center gap-[0.375rem] flex-shrink-0 text-foreground-onAccent bg-accent hover:bg-accent-bright border-border-accent shadow-glow cursor-pointer"
-                  >
-                    <GraduationCap className="w-[0.95em] h-[0.95em]" />
-                    <span>
-                      {hasRefID
-                        ? t('npcDetail.childResidence.despawnAndTrainBtn')
-                        : t('npcDetail.trainingModal.sendToTrainingBtn')}
-                    </span>
-                  </button>
+                  {questProtectionReason ? (
+                    <AppTooltip content={questProtectionReason}>
+                      <span className="inline-flex flex-shrink-0">
+                        <button
+                          disabled
+                          className="text-xs font-semibold px-[0.875rem] py-[0.4375rem] rounded-sm border flex items-center gap-[0.375rem] bg-panel-inset text-foreground-muted border-border-divider cursor-not-allowed opacity-65"
+                        >
+                          <Lock className="w-[0.95em] h-[0.95em] text-status-warning" />
+                          <span>{t('npcDetail.childResidence.questProtectedTrainingBtn')}</span>
+                        </button>
+                      </span>
+                    </AppTooltip>
+                  ) : (
+                    <button
+                      onClick={() => setIsTrainingModalOpen(true)}
+                      className="text-xs font-semibold px-[0.875rem] py-[0.4375rem] rounded-sm border transition-colors flex items-center gap-[0.375rem] flex-shrink-0 text-foreground-onAccent bg-accent hover:bg-accent-bright border-border-accent shadow-glow cursor-pointer"
+                    >
+                      <GraduationCap className="w-[0.95em] h-[0.95em]" />
+                      <span>
+                        {hasRefID
+                          ? t('npcDetail.childResidence.despawnAndTrainBtn')
+                          : t('npcDetail.trainingModal.sendToTrainingBtn')}
+                      </span>
+                    </button>
+                  )}
                 </div>
 
-                {hasRefID && (
+                {questProtectionReason ? (
+                  <p className="text-[0.625rem] text-status-warning">{questProtectionReason}</p>
+                ) : hasRefID ? (
                   <p className="text-[0.625rem] text-foreground-muted">
                     {tp('npcDetail.childResidence.despawnTrainingHelp', durationDays)}
                   </p>
+                ) : null}
+
+                {!questProtectionReason && vanillaAutonomousOff && (
+                  <p className="text-[0.625rem] text-foreground-muted italic">
+                    {t('npcDetail.childResidence.vanillaAutonomousOffNote')}
+                  </p>
                 )}
 
-                <ChildTrainingModal
-                  isOpen={isTrainingModalOpen}
-                  onClose={() => setIsTrainingModalOpen(false)}
-                  onSelectTraining={(classIdx) => sendChildToTraining(npcId, classIdx)}
-                  childName={displayName}
-                  hasRefID={hasRefID}
-                  hasBeastblood={hasBeastblood}
-                  trainingDiscounts={childRecord?.trainingDiscounts}
-                  isPlayerChild={isPlayerChildResolved}
-                  durationDays={durationDays}
-                  baseCost={baseCost}
-                  playerGold={playerGold}
-                  requireFaction={requireFaction}
-                  trainingCatalog={trainingCatalog}
-                  isEntryUnlocked={isEntryUnlocked}
-                />
+                {!questProtectionReason && childRecord && (
+                  <ChildTrainingModal
+                    isOpen={isTrainingModalOpen}
+                    onClose={() => setIsTrainingModalOpen(false)}
+                    onSelectTraining={(classIdx) => sendChildToTraining(npcId, classIdx)}
+                    childName={displayName}
+                    hasRefID={hasRefID}
+                    hasBeastblood={hasBeastblood}
+                    trainingDiscounts={childRecord?.trainingDiscounts}
+                    isPlayerChild={isPlayerChildResolved}
+                    durationDays={durationDays}
+                    baseCost={baseCost}
+                    playerGold={playerGold}
+                    requireFaction={requireFaction}
+                    trainingCatalog={trainingCatalog}
+                    isEntryUnlocked={isEntryUnlocked}
+                  />
+                )}
               </div>
             )
           })()}

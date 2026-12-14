@@ -3,6 +3,7 @@
 #include "maras/domain/lineage/LineageRules.h"
 #include "maras/engine/ActorEngineUtils.h"
 #include "maras/engine/ActorService.h"
+#include "maras/engine/DeferredActorResolver.h"
 #include "maras/engine/FormCache.h"
 #include "maras/engine/SpatialWorldIndex.h"
 #include "maras/foundation/StringUtils.h"
@@ -195,7 +196,12 @@ namespace MARAS {
         }
         auto* actor = RE::TESForm::LookupByID<RE::Actor>(actorId);
         if (!actor) {
-            return false;
+            DeferredActorResolver::GetSingleton().MarkUnloaded(
+                actorId, DeferredActorResolver::SyncFlags::Disable);
+            MARAS_LOG_INFO(
+                "ChildSpawnService::DisableActorOnly: actor {:08X} currently unloaded; deferred disable until cell load",
+                actorId);
+            return true;
         }
         actor->Disable();
         MARAS_LOG_INFO("ChildSpawnService::DisableActorOnly: parked disabled actor {:08X} without deletion", actorId);

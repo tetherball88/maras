@@ -136,6 +136,7 @@ add_library(maras_domain_lineage STATIC
     modules/domain_lineage/src/ChildProfileGuidance.cpp
     modules/domain_lineage/src/VanillaChildImportRules.cpp
     modules/domain_lineage/src/ChildLifecycleRules.cpp
+    modules/domain_lineage/src/ChildQuestProtectionRules.cpp
 )
 target_compile_features(maras_domain_lineage PUBLIC cxx_std_23)
 target_include_directories(maras_domain_lineage
@@ -214,6 +215,7 @@ add_library(maras_engine OBJECT
     modules/engine/src/BuffReconciler.cpp
     modules/engine/src/ChildrenFleeService.cpp
     modules/engine/src/ChildIdentityClassifier.cpp
+    modules/engine/src/ChildQuestProtectionInspector.cpp
     modules/engine/src/ChildRpgSpecBuilder.cpp
     modules/engine/src/ChildSpawnService.cpp
     modules/engine/src/ChildVisualReconciler.cpp

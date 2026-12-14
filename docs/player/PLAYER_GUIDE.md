@@ -248,8 +248,9 @@ Whether you want to adopt every orphan in Skyrim or raise a biological family, M
 
 ![Child Adoption in the Matchmaking Menu](../images/children%20adoption%20list.jpg)
 
-- 🤰 **Biological Pregnancies & Growing Up (*Fertility Mode Reloaded* / *Beeing Female NG*)**:
+- 🤰 **Biological Pregnancies & Growing Up (*Fertility Mode Reloaded* / *Beeing Female NG* + Background *Make a Child*)**:
   - Tracks children from **Expecting / Unborn $\rightarrow$ Newborn Infant $\rightarrow$ Child $\rightarrow$ In Training $\rightarrow$ Adult Offspring** (who become recruitable adult followers!).
+  - You can also create biological child records via **Make a Child** in the Dashboard or let NPC couples grow families via **Autonomous World Family Lifecycle** *(purely background lineage/timer logic with **no** pregnancy body morphs, labor/delivery animations, or fertility cycles—does **not** replace **Fertility Mode Reloaded** or **Beeing Female NG** if you want real physical pregnancy gameplay!)*.
   - Click **`Spawn Child`** on any unspawned child's Dashboard profile to bring their 3D child actor into your home!
 
 ![Household Children and Gestation Status](../images/player%20children%20list.jpg)

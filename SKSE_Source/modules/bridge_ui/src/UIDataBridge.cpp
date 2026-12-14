@@ -25,6 +25,7 @@
 #include "maras/domain/lineage/TrainingCatalog.h"
 #include "maras/engine/ActorService.h"
 #include "maras/engine/BedOwnershipReconciler.h"
+#include "maras/engine/ChildQuestProtectionInspector.h"
 #include "maras/engine/ChildSpawnService.h"
 #include "maras/engine/ChildrenFleeService.h"
 #include "maras/engine/DeferredActorResolver.h"
@@ -1511,6 +1512,7 @@ namespace MARAS::Bridge::Ui {
 
         nlohmann::json j;
         std::int32_t snappedTrainingCost = 0;
+        bool snappedAllowFjotra = false;
         {
             const auto settingsSnap = settingsMgr.Snapshot();
             const auto& settings = *settingsSnap;
@@ -1597,7 +1599,10 @@ namespace MARAS::Bridge::Ui {
             j["nativePregnancyDays"] = settings.nativePregnancyDays;
             j["nativeInfancyDays"] = settings.nativeInfancyDays;
             j["minChildDaysBeforeAutonomousTraining"] = settings.minChildDaysBeforeAutonomousTraining;
+            j["autonomousFamilyAllowVanillaChildren"] = settings.autonomousFamilyAllowVanillaChildren;
+            j["allowAdoptFjotraAfterQuest"] = settings.allowAdoptFjotraAfterQuest;
             snappedTrainingCost = std::max(0, settings.childTrainingCost);
+            snappedAllowFjotra = settings.allowAdoptFjotraAfterQuest;
 
             j["paternityBaseChance"] = settings.paternityBaseChance;
             j["paternityDailyGrowth"] = RoundFloat(settings.paternityDailyGrowth);
@@ -1653,6 +1658,20 @@ namespace MARAS::Bridge::Ui {
 
         j["playerTrainingFactions"] = BuildPlayerTrainingEligibilityJson();
         j["trainingCatalog"] = BuildTrainingCatalogJson(snappedTrainingCost);
+        {
+            nlohmann::json protectedArr = nlohmann::json::array();
+            for (const auto& item : MARAS::Engine::CollectAllQuestProtectedChildren(snappedAllowFjotra)) {
+                nlohmann::json entry;
+                entry["formId"] = FormIDToString(item.formId);
+                entry["name"] = item.name;
+                entry["pluginName"] = item.pluginName;
+                entry["questCode"] = item.questCode;
+                entry["reason"] = item.reason;
+                entry["isPermanent"] = item.isPermanent;
+                protectedArr.push_back(std::move(entry));
+            }
+            j["questProtectedChildren"] = std::move(protectedArr);
+        }
 
         bool playerHasDebug = false;
         if (auto* player = RE::PlayerCharacter::GetSingleton()) {
@@ -1785,9 +1804,6 @@ namespace MARAS::Bridge::Ui {
 
             std::string blockReason;
             if (lineage.IsChildBlockedFromAdoption(npcFormID, &blockReason)) {
-                if (blockReason.starts_with("Performing the Black Sacrament")) {
-                    blockReason = MARAS::Tr("common.adoption_blocked_black_sacrament");
-                }
                 profile["blockedFromAdoptionReason"] = blockReason;
             }
         }
@@ -2028,6 +2044,13 @@ namespace MARAS::Bridge::Ui {
         }
         cObj["isBiologicalChild"] = child.isBiologicalChild;
         cObj["hasBeastblood"] = child.hasBeastblood;
+        if (!MARAS::Foundation::IsSyntheticChildRawId(childID) &&
+            child.stage != MARAS::Foundation::ChildStage::Adult) {
+            std::string blockReason;
+            if (MARAS::App::LineageUseCases::GetSingleton().IsChildBlockedFromAdoption(childID, &blockReason)) {
+                cObj["blockedFromAdoptionReason"] = blockReason;
+            }
+        }
         cObj["trainingDiscounts"] = BuildChildTrainingDiscountsJson(child.childId, view);
 
         const bool isActiveSecret = hasVisibleSecretMeta &&
@@ -2191,7 +2214,19 @@ namespace MARAS::Bridge::Ui {
 
         for (const auto& entry : MARAS::SpatialWorldIndex::GetSingleton().GetAllEntries(MARAS::NPCFilter::ChildOnly)) {
             const RE::FormID childID = entry.refFormID;
-            if (childID == 0 || !addedProfiles.insert(childID).second) {
+            if (childID == 0 || entry.IsKnownDisabledFallback()) {
+                continue;
+            }
+            if (view.IsRetiredPlacedChildSource(childID) ||
+                (entry.baseFormID != 0 && view.IsRetiredPlacedChildSource(entry.baseFormID))) {
+                continue;
+            }
+            if (const auto* actor = MARAS::SpatialWorldIndex::GetSingleton().GetActorFromFormId(childID);
+                actor && (actor->IsDeleted() || actor->IsDead() ||
+                          (actor->IsDisabled() && !view.IsChildVisible(MARAS::State::ChildId{ childID })))) {
+                continue;
+            }
+            if (!addedProfiles.insert(childID).second) {
                 continue;
             }
             nlohmann::json childObj = BuildNPCProfileJson(childID, view);
@@ -2670,7 +2705,9 @@ namespace MARAS::Bridge::Ui {
                     key == "childTrainingDurationDays" || key == "childTrainingCost" ||
                     key == "childTrainingRequireFaction" || key == "bGlobalBanCritter" ||
                     key == "globalBanCritter" || key == "bGlobalBanPet" ||
-                    key == "globalBanPet")) {
+                    key == "globalBanPet" ||
+                    key == "allowAdoptFjotraAfterQuest" ||
+                    key == "autonomousFamilyAllowVanillaChildren")) {
             SendOverviewData();
             if (detailNpcId != 0) {
                 SendNPCDetail(detailNpcId);
@@ -2910,13 +2947,8 @@ namespace MARAS::Bridge::Ui {
         std::string blockReason;
         if (lineage.IsChildBlockedFromAdoption(childID, &blockReason)) {
             MARAS_LOG_WARN("[UIDataBridge] ProcessAddChild blocked for child {:08X}: {}", childID, blockReason);
-            std::string localizedReason = blockReason;
-            if (localizedReason.starts_with("Performing the Black Sacrament")) {
-                localizedReason = MARAS::Tr("common.adoption_blocked_black_sacrament");
-            }
-            if (localizedReason.empty()) {
-                localizedReason = MARAS::Tr("common.action_rejected_default");
-            }
+            const std::string localizedReason =
+                !blockReason.empty() ? blockReason : MARAS::Tr("common.action_rejected_default");
             nlohmann::json rej;
             rej["action"] = "addChild";
             rej["actorA"] = FormIDToString(actorA);

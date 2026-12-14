@@ -262,6 +262,9 @@ namespace MARAS::Projection {
 
         // Child, lineage & pregnancy projections
         [[nodiscard]] bool IsChildVisible(State::ChildId childId) const noexcept;
+        [[nodiscard]] bool IsRetiredPlacedChildSource(std::uint32_t rawRefOrBaseId) const noexcept {
+            return world_ && world_->lineage && world_->lineage->IsRetiredPlacedChildSource(rawRefOrBaseId);
+        }
         [[nodiscard]] bool CanViewerKnowPregnancy(State::ChildId childId) const noexcept;
         [[nodiscard]] bool CanViewerKnowTrueBioFather(State::ChildId childId) const noexcept;
 

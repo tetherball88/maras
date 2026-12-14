@@ -22,6 +22,7 @@ namespace MARAS::Domain::Household {
         std::vector<ChildId> changedHouseChildren{};
         std::vector<ChildId> newlyHousedChildren{};
         std::vector<std::uint32_t> skippedChildCustody{};
+        std::vector<ChildId> skippedQuestProtectedChildren{};
         std::vector<ActorId> dirtyActors{};
     };
 
@@ -63,7 +64,8 @@ namespace MARAS::Domain::Household {
         State::WorldState& ws,
         std::uint32_t anchorRawId,
         HouseId targetHouseId,
-        bool moveParents = true);
+        bool moveParents = true,
+        const State::IActorMetadataProvider& meta = State::DefaultActorMetadataProvider{});
 
     [[nodiscard]] bool HasExpiredChildOrders(
         const State::HouseholdTable& hh,
