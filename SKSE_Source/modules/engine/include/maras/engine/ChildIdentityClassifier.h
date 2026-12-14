@@ -3,7 +3,6 @@
 #include "RE/Skyrim.h"
 
 #include <atomic>
-#include <string>
 #include <unordered_set>
 
 namespace MARAS {
@@ -11,9 +10,9 @@ namespace MARAS {
     /**
      * Read-only child race & actor identity classifier.
      *
-     * Recognizes both standard RACE_DATA::Flag::kChild races and child races whose
-     * kChild flag was stripped by Playable-Child / Killable-Child / child overhaul mods,
-     * without mutating any TESRace record flags in memory.
+     * Recognizes standard RACE_DATA::Flag::kChild races and child races/NPCs whose kChild flag
+     * was stripped by Playable-Child / Killable-Child mods using direct Skyrim engine facts only,
+     * without mutating any TESRace record flags or walking armor/headpart graphs.
      */
     class ChildIdentityClassifier {
     public:
@@ -37,13 +36,7 @@ namespace MARAS {
         ChildIdentityClassifier& operator=(const ChildIdentityClassifier&) = delete;
 
         [[nodiscard]] bool IsChildVoiceType(const RE::BGSVoiceType* voice) const noexcept;
-        [[nodiscard]] bool IsKnownAdultFaceHeadPart(const RE::BGSHeadPart* facePart) const noexcept;
-        [[nodiscard]] bool HasAdultBodyOrHeadSignature(const RE::TESRace* race) const noexcept;
-        [[nodiscard]] bool DoesArmaTargetCanonicalChildRacesOnly(const RE::TESObjectARMA* arma) const noexcept;
-        [[nodiscard]] bool DoesSkinResolveCanonicalChildBodyOnly(
-            const RE::TESObjectARMO* skin,
-            const RE::TESRace* race) const noexcept;
-        [[nodiscard]] bool HasRaceAdultSignature(const RE::TESRace* race) const noexcept;
+        [[nodiscard]] bool IsChildClass(const RE::TESClass* npcClass) const noexcept;
         [[nodiscard]] bool EvaluateRaceDirect(const RE::TESRace* race) const noexcept;
         [[nodiscard]] bool EvaluateNpcWithRace(
             const RE::TESNPC* base,
@@ -55,12 +48,8 @@ namespace MARAS {
 
         RE::BGSVoiceType* maleChildVoice_{ nullptr };
         RE::BGSVoiceType* femaleChildVoice_{ nullptr };
+        RE::TESClass* childClass_{ nullptr };
         RE::TESFaction* adoptableFaction_{ nullptr };
-        std::unordered_set<const RE::TESObjectARMO*> canonicalChildCustomSkins_{};
-        std::unordered_set<const RE::TESObjectARMO*> sharedAdultSkins_{};
-        std::unordered_set<const RE::BGSHeadPart*> adultFaceParts_{};
-        std::unordered_set<std::string> adultFaceModels_{};
-        std::unordered_set<std::string> adultFaceTris_{};
     };
 
     [[nodiscard]] inline bool IsEffectiveChildRace(const RE::TESRace* race) noexcept {

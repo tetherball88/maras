@@ -1797,67 +1797,73 @@ namespace MARAS::Tests {
             MARAS_CHECK(IsEffectiveChildRaceRecord({ .ownSkyrimLocalId = id }));
         }
         MARAS_CHECK(!IsCanonicalSkyrimChildRaceLocalId(kNordAdultRaceSkyrimLocalId));
-        MARAS_CHECK(!IsEffectiveChildRaceRecord({ .ownSkyrimLocalId = kNordAdultRaceSkyrimLocalId, .editorId = "NordRace" }));
-
-        // 2. Non-vanilla child race fallbacks (Playable-Child / RS Children / TKAA / Kidmer with kChild stripped)
-        //    must have juvenile stature (0.40 < height <= 0.86) so full-height custom adult races (e.g. HalfDragonRace 1.03)
-        //    never false-positive on custom DefaultRace ARMAs or shared markers.
-        MARAS_CHECK(IsEffectiveChildRaceRecord({ .maleHeight = 0.80f, .femaleHeight = 0.80f, .hasDefaultChildVoice = true }));
-        MARAS_CHECK(IsEffectiveChildRaceRecord({ .maleHeight = 0.80f, .femaleHeight = 0.80f, .sharesCanonicalChildSkin = true }));
-        MARAS_CHECK(IsEffectiveChildRaceRecord({ .maleHeight = 0.80f, .femaleHeight = 0.80f, .hasChildArmorParent = true }));
-        MARAS_CHECK(IsEffectiveChildRaceRecord({ .maleHeight = 0.80f, .femaleHeight = 0.80f, .hasChildSkeleton = true }));
-        MARAS_CHECK(!IsEffectiveChildRaceRecord({ .maleHeight = 1.03f, .femaleHeight = 1.03f, .sharesCanonicalChildSkin = true, .editorId = "aaaHalfDragonRace" }));
-        MARAS_CHECK(!IsEffectiveChildRaceRecord({ .maleHeight = 1.00f, .femaleHeight = 1.00f, .hasDefaultChildVoice = true }));
-        MARAS_CHECK(!IsEffectiveChildRaceRecord({ .maleHeight = 0.945f, .femaleHeight = 0.945f, .hasChildArmorParent = true, .editorId = "LLKOhmesRahtRace" }));
-        MARAS_CHECK(HasChildSkeletonPathMarker("Actors\\Character\\Character Assets\\skeletonchild.nif"));
-        MARAS_CHECK(HasChildSkeletonPathMarker("Actors\\RSChildren\\skeleton.nif"));
-        MARAS_CHECK(!HasChildSkeletonPathMarker("Actors\\Character\\Character Assets\\skeleton.nif"));
-
-        // 3. Corroborated juvenile stature + EditorID marker (rejects uncorroborated adult names & short adult races)
-        MARAS_CHECK(IsEffectiveChildRaceRecord({ .maleHeight = 0.80f, .femaleHeight = 0.80f, .editorId = "WoodElfChildRace" }));
-        MARAS_CHECK(IsEffectiveChildRaceRecord({ .maleHeight = 0.78f, .femaleHeight = 0.78f, .editorId = "KidmerBosmerRace" }));
-        MARAS_CHECK(IsEffectiveChildRaceRecord({ .maleHeight = 0.80f, .femaleHeight = 0.80f, .editorId = "RSChildrenAltmerRace" }));
-        MARAS_CHECK(IsEffectiveChildRaceRecord({ .maleHeight = 0.80f, .femaleHeight = 0.80f, .editorId = "CHILDRace" }));
-        MARAS_CHECK(IsEffectiveChildRaceRecord({ .maleHeight = 0.80f, .femaleHeight = 0.80f, .editorId = "WOOD_ELF_CHILD_RACE" }));
-        MARAS_CHECK(!IsEffectiveChildRaceRecord({ .maleHeight = 1.0f, .femaleHeight = 1.0f, .editorId = "ChildOfColdharbourRace" }));
-        MARAS_CHECK(!IsEffectiveChildRaceRecord({ .maleHeight = 0.78f, .femaleHeight = 0.78f, .editorId = "DwarfAdultRace" }));
-        MARAS_CHECK(!IsEffectiveChildRaceRecord({ .maleHeight = 0.0f, .femaleHeight = 0.80f, .editorId = "BrokenChildRace" }));
-        MARAS_CHECK(!IsEffectiveChildRaceRecord({ .maleHeight = 0.82f, .femaleHeight = 0.82f, .editorId = "MoonchildFollowerRace" }));
-        MARAS_CHECK(!IsEffectiveChildRaceRecord({ .maleHeight = 0.82f, .femaleHeight = 0.82f, .editorId = "RothschildRace" }));
-        MARAS_CHECK(!IsEffectiveChildRaceRecord({ .maleHeight = 0.82f, .femaleHeight = 0.82f, .editorId = "ChildishFollowerRace" }));
-        MARAS_CHECK(!IsEffectiveChildRaceRecord({ .maleHeight = 0.82f, .femaleHeight = 0.82f, .editorId = "CHILDISH_FOLLOWER_RACE" }));
-        MARAS_CHECK(!IsEffectiveChildRaceRecord({ .maleHeight = 0.82f, .femaleHeight = 0.82f, .editorId = "KIDNAPPER_RACE" }));
-
-        // 3b. Structural creature/animal & adult body/head signature gates
+        MARAS_CHECK(IsCanonicalSkyrimAdultRaceLocalId(kNordAdultRaceSkyrimLocalId));
+        MARAS_CHECK(IsCanonicalSkyrimAdultRaceLocalId(kElderAdultRaceSkyrimLocalId));
         MARAS_CHECK(!IsEffectiveChildRaceRecord({
-            .hasChildFlag = true, .hasFaceGenHead = false, .isNonHumanoidCreatureOrAnimal = true, .editorId = "BFACCA_DeerRace"
-        }));
-        MARAS_CHECK(!IsEffectiveChildRaceRecord({
-            .hasChildFlag = false, .hasHumanoidRigOrNpcKeyword = false, .isNonHumanoidCreatureOrAnimal = true,
-            .maleHeight = 0.75f, .femaleHeight = 0.75f, .editorId = "zzzCHMntrRaceChild"
-        }));
-        MARAS_CHECK(!IsEffectiveChildRaceRecord({
-            .hasAdultBodyOrHeadSignature = true, .maleHeight = 0.82f, .femaleHeight = 0.82f,
-            .hasDefaultChildVoice = true, .editorId = "PetiteChildFollowerRace"
-        }));
-        MARAS_CHECK(!IsEffectiveChildRaceRecord({
-            .usesSharedAdultSkin = true, .maleHeight = 0.80f, .femaleHeight = 0.80f, .editorId = "PetiteAdultSkinRace"
+            .ownSkyrimLocalId = kNordAdultRaceSkyrimLocalId,
+            .maleHeight = 0.80f,
+            .femaleHeight = 0.80f,
+            .hasDefaultChildVoice = true
         }));
 
-        // 4. NPC-level identity rules (Player, non-humanoids & adult-signature races with VTCK child voice are excluded)
+        // 2. Stripped custom child races require juvenile stature plus MaleChild/FemaleChild
+        //    default voice OR chargen preset NPC child voice (e.g. RS Beast playable child races)
+        MARAS_CHECK(IsEffectiveChildRaceRecord({
+            .maleHeight = 0.80f, .femaleHeight = 0.80f, .hasDefaultChildVoice = true
+        }));
+        MARAS_CHECK(IsEffectiveChildRaceRecord({
+            .maleHeight = 0.80f, .femaleHeight = 0.80f, .hasChargenPresetChildVoice = true
+        }));
+        MARAS_CHECK(!IsEffectiveChildRaceRecord({
+            .maleHeight = 1.00f, .femaleHeight = 1.00f, .hasDefaultChildVoice = true
+        }));
+        MARAS_CHECK(!IsEffectiveChildRaceRecord({
+            .maleHeight = 1.00f, .femaleHeight = 1.00f, .hasChargenPresetChildVoice = true
+        }));
+        MARAS_CHECK(!IsEffectiveChildRaceRecord({
+            .ownSkyrimLocalId = kNordAdultRaceSkyrimLocalId,
+            .maleHeight = 0.80f,
+            .femaleHeight = 0.80f,
+            .hasChargenPresetChildVoice = true
+        }));
+        MARAS_CHECK(!IsEffectiveChildRaceRecord({
+            .maleHeight = 0.78f, .femaleHeight = 0.78f, .hasDefaultChildVoice = false
+        }));
+        MARAS_CHECK(!IsEffectiveChildRaceRecord({
+            .maleHeight = 0.0f, .femaleHeight = 0.80f, .hasDefaultChildVoice = true
+        }));
+
+        // 3. Structural humanoid gate rejects creatures/animals/summons even with kChild or child voice
+        MARAS_CHECK(!IsEffectiveChildRaceRecord({
+            .hasChildFlag = true, .hasFaceGenHead = false, .isNonHumanoidCreatureOrAnimal = true
+        }));
+        MARAS_CHECK(!IsEffectiveChildRaceRecord({
+            .hasHumanoidRigOrNpcKeyword = false,
+            .isNonHumanoidCreatureOrAnimal = true,
+            .maleHeight = 0.75f,
+            .femaleHeight = 0.75f,
+            .hasDefaultChildVoice = true
+        }));
+
+        // 4. NPC-level identity rules (Player & non-humanoids excluded; canonical adult races like Hroki
+        //    with Child class or child voice require BYOHRelationshipAdoptableFaction)
         MARAS_CHECK(!IsEffectiveChildNpcRecord({
-            .isPlayer = true, .isEffectiveChildRace = true, .hasChildVoice = true, .isInAdoptableFaction = true
+            .isPlayer = true, .isEffectiveChildRace = true, .hasChildClass = true, .hasChildVoice = true, .isInAdoptableFaction = true
         }));
         MARAS_CHECK(!IsEffectiveChildNpcRecord({
-            .isHumanoidRace = false, .isEffectiveChildRace = true, .hasChildVoice = true
+            .isHumanoidRace = false, .isEffectiveChildRace = true, .hasChildClass = true, .hasChildVoice = true
         }));
         MARAS_CHECK(IsEffectiveChildNpcRecord({ .isEffectiveChildRace = true }));
+        MARAS_CHECK(IsEffectiveChildNpcRecord({ .hasChildClass = true }));
         MARAS_CHECK(IsEffectiveChildNpcRecord({ .hasChildVoice = true }));
-        MARAS_CHECK(!IsEffectiveChildNpcRecord({ .hasAdultRaceSignature = true, .hasChildVoice = true }));
+        MARAS_CHECK(!IsEffectiveChildNpcRecord({ .isCanonicalAdultRace = true, .hasChildClass = true }));
+        MARAS_CHECK(!IsEffectiveChildNpcRecord({ .isCanonicalAdultRace = true, .hasChildVoice = true }));
         MARAS_CHECK(IsEffectiveChildNpcRecord({
-            .hasAdultRaceSignature = true, .hasChildVoice = true, .isInAdoptableFaction = true
+            .isCanonicalAdultRace = true, .hasChildClass = true, .isInAdoptableFaction = true
         }));
-        // Custom/mod adoptable children in BYOHRelationshipAdoptableFaction are recognized directly
+        MARAS_CHECK(IsEffectiveChildNpcRecord({
+            .isCanonicalAdultRace = true, .hasChildVoice = true, .isInAdoptableFaction = true
+        }));
         MARAS_CHECK(IsEffectiveChildNpcRecord({ .isInAdoptableFaction = true }));
         MARAS_CHECK(!IsEffectiveChildNpcRecord({}));
     }
