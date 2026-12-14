@@ -56,9 +56,13 @@ namespace MARAS {
             return false;
         }
 
-        // A child that may flee: alive, awake, and a child actor (child race or active MARAS child).
+        // A child that may flee: alive, awake, non-hostile/out-of-combat, and a child actor.
         bool IsFleeCandidate(RE::Actor* actor, const State::WorldStateSnapshot* worldSnap) {
-            if (!actor || actor->IsDead() || IsSleeping(actor)) {
+            if (!actor || actor->IsPlayerRef() || actor->IsDead() || IsSleeping(actor) || actor->IsInCombat()) {
+                return false;
+            }
+            if (auto* player = RE::PlayerCharacter::GetSingleton();
+                player && actor->IsHostileToActor(player)) {
                 return false;
             }
             return IsChildActor(actor, worldSnap);

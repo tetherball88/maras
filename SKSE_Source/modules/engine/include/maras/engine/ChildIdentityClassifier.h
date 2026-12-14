@@ -3,6 +3,7 @@
 #include "RE/Skyrim.h"
 
 #include <atomic>
+#include <string>
 #include <unordered_set>
 
 namespace MARAS {
@@ -36,17 +37,30 @@ namespace MARAS {
         ChildIdentityClassifier& operator=(const ChildIdentityClassifier&) = delete;
 
         [[nodiscard]] bool IsChildVoiceType(const RE::BGSVoiceType* voice) const noexcept;
+        [[nodiscard]] bool IsKnownAdultFaceHeadPart(const RE::BGSHeadPart* facePart) const noexcept;
+        [[nodiscard]] bool HasAdultBodyOrHeadSignature(const RE::TESRace* race) const noexcept;
+        [[nodiscard]] bool DoesArmaTargetCanonicalChildRacesOnly(const RE::TESObjectARMA* arma) const noexcept;
+        [[nodiscard]] bool DoesSkinResolveCanonicalChildBodyOnly(
+            const RE::TESObjectARMO* skin,
+            const RE::TESRace* race) const noexcept;
+        [[nodiscard]] bool HasRaceAdultSignature(const RE::TESRace* race) const noexcept;
         [[nodiscard]] bool EvaluateRaceDirect(const RE::TESRace* race) const noexcept;
+        [[nodiscard]] bool EvaluateNpcWithRace(
+            const RE::TESNPC* base,
+            const RE::TESRace* effectiveRace,
+            bool liveInAdoptableFaction) const noexcept;
 
         std::atomic<bool> initialized_{ false };
         std::unordered_set<RE::FormID> effectiveChildRaceIds_{};
 
         RE::BGSVoiceType* maleChildVoice_{ nullptr };
         RE::BGSVoiceType* femaleChildVoice_{ nullptr };
-        RE::TESClass* childClass_{ nullptr };
-        RE::TESObjectARMO* skinNakedChild_{ nullptr };
-        RE::TESObjectARMO* sharedChildSkin_{ nullptr };
         RE::TESFaction* adoptableFaction_{ nullptr };
+        std::unordered_set<const RE::TESObjectARMO*> canonicalChildCustomSkins_{};
+        std::unordered_set<const RE::TESObjectARMO*> sharedAdultSkins_{};
+        std::unordered_set<const RE::BGSHeadPart*> adultFaceParts_{};
+        std::unordered_set<std::string> adultFaceModels_{};
+        std::unordered_set<std::string> adultFaceTris_{};
     };
 
     [[nodiscard]] inline bool IsEffectiveChildRace(const RE::TESRace* race) noexcept {
