@@ -3,6 +3,13 @@
     "description": "Proposal gating and overrides for Follower Dialogue Expansion (FDE) romance modules",
     "author": "TangyTweaks & MiskatonicUniv"
   },
+  "__formData|Skyrim.esm|0x01A696": {
+    "comment": "Aela the Huntress (FDE Aela)",
+    "requiredPlugins": [
+      "FDE Aela.esp"
+    ],
+    "ignoreProposal": true
+  },
   "__formData|Skyrim.esm|0x028AD0": {
     "comment": "Aranea Ienith (FDE Aranea)",
     "requiredPlugins": [

@@ -84,10 +84,11 @@ Mods that either use vanilla `RelationshipMarriage` (often unlocked dynamically 
 
 ## 3. Follower Dialogue Expansion (FDE) Romance Modules
 
-All 17 supported FDE modules live in `FollowerDialogueExpansionTypesOverride.json` (*Author: TangyTweaks & MiskatonicUniv*). Each entry gates on its matching `FDE *.esp` via `requiredPlugins` and applies `ignoreProposal: true` so the FDE romance progression unlocks vanilla `RelationshipMarriage` cleanly:
+All 18 supported FDE modules live in `FollowerDialogueExpansionTypesOverride.json` (*Author: TangyTweaks & MiskatonicUniv*). Each entry gates on its matching `FDE *.esp` via `requiredPlugins` and applies `ignoreProposal: true` so the FDE romance progression unlocks vanilla `RelationshipMarriage` cleanly:
 
 | FDE Module (`requiredPlugins`) | NPC | NPC FormKey | Extra Overrides |
 | :--- | :--- | :--- | :--- |
+| `FDE Aela.esp` | Aela the Huntress | `Skyrim.esm\|0x01A696` | — |
 | `FDE Aranea.esp` | Aranea Ienith | `Skyrim.esm\|0x028AD0` | — |
 | `FDE Borgakh.esp` | Borgakh the Steel Heart | `Skyrim.esm\|0x019959` | — |
 | `FDE Calder.esp` | Calder | `Skyrim.esm\|0x0A2C90` | — |
