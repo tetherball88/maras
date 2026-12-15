@@ -226,9 +226,6 @@ namespace MARAS::Domain::Relationships {
                              DialogueCheatingTarget::SpeakerIsCheater, "", -10.0f),
             MakeCheatingRule("maras_player_caught_cheater_join__persuade_failure",
                              DialogueCheatingTarget::SpeakerIsCheater, "", -10.0f),
-            { "maras_no_ai_initiate_sex",
-              DialogueTopicBeginOutcome{ .sceneAction = DialogueSceneAction::SetupQuickSexScene },
-              false },
 
             // Partner suggests opening relationship
             MakeOpenCloseRule("maras_partner_suggest_open_agree",
@@ -657,11 +654,16 @@ namespace MARAS::Domain::Relationships {
             out = DialogueTopicEndOutcome{
                 .papyrusSideEffect = DialogueEndSideEffect::AddParticipantSpeakerPlayer
             };
+        } else if (StringUtils::CaseInsensitiveEquals(promptKey, "maras_no_ai_initiate_sex")) {
+            out = DialogueTopicEndOutcome{
+                .papyrusSideEffect = DialogueEndSideEffect::SetupQuickSexScene
+            };
         }
 
         if (isSpeakerFamilyWithPlayer &&
             (out.papyrusSideEffect == DialogueEndSideEffect::AddParticipantPlayerSpeaker ||
-             out.papyrusSideEffect == DialogueEndSideEffect::AddParticipantSpeakerPlayer)) {
+             out.papyrusSideEffect == DialogueEndSideEffect::AddParticipantSpeakerPlayer ||
+             out.papyrusSideEffect == DialogueEndSideEffect::SetupQuickSexScene)) {
             out.papyrusSideEffect = DialogueEndSideEffect::None;
         }
         return out;
@@ -679,10 +681,9 @@ namespace MARAS::Domain::Relationships {
                 }
                 if (isSpeakerFamilyWithPlayer) {
                     const bool isBlockedScene =
-                        out.sceneAction == DialogueSceneAction::SetupQuickSexScene ||
-                        ((out.sceneAction == DialogueSceneAction::FreeNoticeCheatingPlayer ||
-                          out.sceneAction == DialogueSceneAction::FreeNoticeOpenRelPlayer) &&
-                         !out.breakupWithSpeaker);
+                        (out.sceneAction == DialogueSceneAction::FreeNoticeCheatingPlayer ||
+                         out.sceneAction == DialogueSceneAction::FreeNoticeOpenRelPlayer) &&
+                        !out.breakupWithSpeaker;
                     const bool isBlockedStatus =
                         out.promoteSpeakerStatus.has_value() &&
                         Foundation::IsActivePartnerStatus(*out.promoteSpeakerStatus);

@@ -11,14 +11,13 @@ VirtualMachineAdapter:
   ScriptFragments:
     MutagenObjectType: ScriptFragments
     FileName: TTM_DialogueManagerMisc
-    OnBegin:
+    OnEnd:
       ExtraBindDataVersion: 1
       ScriptName: TTM_DialogueManagerMisc
-      FragmentName: Fragment_0
+      FragmentName: Fragment_2
 Flags:
   Flags:
   - Goodbye
-  ResetHours: 11.999817
 PreviousDialog: Null
 FavorLevel: None
 Responses:

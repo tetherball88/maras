@@ -2,7 +2,6 @@ FormKey: 0005DC:TT_MARAS.esp
 Flags:
   Flags:
   - Goodbye
-  ResetHours: 11.999817
 PreviousDialog: 0005DB:TT_MARAS.esp
 FavorLevel: None
 Responses:

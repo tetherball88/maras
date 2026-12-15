@@ -20,6 +20,7 @@ namespace MARAS::Domain::Relationships {
         AddParticipantPlayerSpeaker = 1,
         AddParticipantSpeakerPlayer = 2,
         EndCaughtCheaterThread = 3,
+        SetupQuickSexScene = 4,
     };
 
     struct DialogueTopicEndOutcome {
@@ -43,7 +44,6 @@ namespace MARAS::Domain::Relationships {
         FreeConfessTalking = 5,
         FreeConfessPhysical = 6,
         FinishPlayerThreadAndFreeNoticeCheating = 7,
-        SetupQuickSexScene = 8,
     };
 
     enum class DialogueCheatingTarget : std::uint8_t {

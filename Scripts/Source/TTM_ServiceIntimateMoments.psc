@@ -104,8 +104,7 @@ Event OnVerifyIntimateThread(string eventName, string framework, float numArg, F
 EndEvent
 
 
-Event OnSexLabStart(string eventName, string strArg, float numArg, Form sender)
-    int threadID = numArg as int
+Event OnSexLabStart(int threadID, bool hasPlayer)
     Actor[] actors = TTM_AdultUtilsSexLab.GetThreadActors(threadID)
     if(actors.Length == 0)
         TTM_Debug.warn("TTM_ServiceIntimateMoments: OnSexLabStart: thread=" + threadID + " not found, skipping")
@@ -119,8 +118,7 @@ Event OnSexLabStart(string eventName, string strArg, float numArg, Form sender)
     TTM_Debug.info("TTM_ServiceIntimateMoments: OnSexLabStart: registered thread=" + threadID + " hasCheaters=" + hasCheaters)
 EndEvent
 
-Event OnSexLabStageStart(string eventName, string strArg, float numArg, Form sender)
-    int threadID = numArg as int
+Event OnSexLabStageStart(int threadID, bool hasPlayer)
     if(MARAS.HasIntimateThreadPlayerParticipants("SexLab", threadID) && TTM_AdultUtilsSexLab.IsThreadSexual(threadID))
         MARAS.MarkIntimateThreadSexual("SexLab", threadID)
     endif
@@ -132,8 +130,7 @@ Event OnSexLabStageStart(string eventName, string strArg, float numArg, Form sen
     TTM_AdultUtilsSexLab.ReportStageInteractions(threadID)
 EndEvent
 
-Event OnSexLabEnd(string eventName, string strArg, float numArg, Form sender)
-    int threadID = numArg as int
+Event OnSexLabEnd(int threadID, bool hasPlayer)
     TTM_Debug.info("TTM_ServiceIntimateMoments: OnSexLabEnd: thread=" + threadID)
     CleanupSexLabThread(threadID)
 EndEvent

@@ -1,25 +1,71 @@
 scriptname TTM_AdultUtilsSexLab
-{SexLab-only implementations. Only call through TTM_AdultUtils after verifying SexLab is installed.}
+{SexLab-only implementations supporting both Classic SexLab (1.63-1.66b) and SexLab P+ (v2+). Must not reference SexLabThread directly so Classic SexLab can link cleanly; P+-only calls live in TTM_AdultUtilsSexLabPPlus.}
+
+bool Function IsSexLabPPlus() global
+    ; Classic SexLab returns 16xxx (e.g. 16602); SexLab P+ returns packed >= 0x02000000 (>= 20000)
+    return SexLabUtil.GetVersion() >= 20000
+EndFunction
+
+int Function StartSceneInternal(SexLabFramework sexLab, Actor[] slActors, ObjectReference slBed, bool allowBed, bool furnitureOptional) global
+    if(!sexLab || slActors.Length == 0)
+        return -1
+    endif
+    if(!sexLab.Enabled)
+        TTM_Debug.warn("TTM_AdultUtilsSexLab: SexLab is disabled or not initialized in MCM")
+        return -1
+    endif
+
+    if(IsSexLabPPlus())
+        return TTM_AdultUtilsSexLabPPlus.StartScene(sexLab, slActors, slBed, allowBed, furnitureOptional)
+    endif
+
+    ; Classic SexLab (1.63 - 1.66b)
+    sslBaseAnimation[] anims = sexLab.PickAnimationsByActors(slActors)
+    if(anims.Length == 0)
+        TTM_Debug.warn("TTM_AdultUtilsSexLab: Classic SexLab PickAnimationsByActors returned 0 animations (ver=" + SexLabUtil.GetVersion() + ", actors=" + slActors + ")")
+        return -1
+    endif
+    int threadID = sexLab.StartSex(slActors, anims, CenterOn = slBed, AllowBed = allowBed)
+    if(threadID < 0 && furnitureOptional && slBed != none)
+        TTM_Debug.debug("TTM_AdultUtilsSexLab: Classic SexLab StartSex with bed failed, retrying without center")
+        threadID = sexLab.StartSex(slActors, anims, CenterOn = none, AllowBed = false)
+    endif
+    if(threadID < 0)
+        TTM_Debug.warn("TTM_AdultUtilsSexLab: Classic SexLab StartSex failed (tid=" + threadID + ", ver=" + SexLabUtil.GetVersion() + ", actors=" + slActors + ", bed=" + slBed + ")")
+        return -1
+    endif
+    return threadID
+EndFunction
 
 Function FinishPlayerThread() global
-    SexLabThread playerThread = SexLabUtil.GetAPI().GetThreadByActor(TTM_Data.GetPlayer())
-    if(playerThread)
-        EndThread(playerThread.GetThreadID())
+    SexLabFramework sexLab = SexLabUtil.GetAPI()
+    if(!sexLab)
+        return
+    endif
+    sslThreadController playerCtrl = sexLab.GetActorController(TTM_Data.GetPlayer())
+    if(playerCtrl)
+        playerCtrl.EndAnimation()
     endif
 EndFunction
 
 int Function AddParticipant(Actor participant, Actor newActor) global
     ; SexLab has no hot swap, so restart the scene with the extra participant
+    if(!participant || !newActor)
+        return -1
+    endif
     SexLabFramework sexLab = SexLabUtil.GetAPI()
-    SexLabThread oldThread = sexLab.GetThreadByActor(participant)
-    if(!oldThread)
+    if(!sexLab)
+        return -1
+    endif
+    sslThreadController oldCtrl = sexLab.GetActorController(participant)
+    if(!oldCtrl)
         TTM_Debug.debug("No SexLab thread for actor " + participant)
         return -1
     endif
-    Actor[] oldPositions = oldThread.GetPositions()
+    Actor[] oldPositions = oldCtrl.Positions
     Actor[] newPositions = PapyrusUtil.PushActor(oldPositions, newActor)
-    oldThread.StopAnimation()
-    ; StopAnimation is asynchronous: wait until all old positions are released
+    oldCtrl.EndAnimation()
+    ; EndAnimation is asynchronous: wait until all old positions are released
     int waited = 0
     bool anyActive = true
     while(anyActive && waited < 20)
@@ -38,105 +84,149 @@ int Function AddParticipant(Actor participant, Actor newActor) global
         TTM_Debug.debug("AddParticipant: SexLab thread did not stop in time")
         return -1
     endif
-    SexLabThread newThread = sexLab.StartScene(newPositions, "")
-    if(!newThread)
-        return -1
-    endif
-    return newThread.GetThreadID()
+    return StartSceneInternal(sexLab, newPositions, none, true, true)
 EndFunction
 
 bool Function HasBedsNearby(Actor npc1) global
-    return SexLabUtil.GetAPI().FindBed(npc1, 1500.0) != none
+    SexLabFramework sexLab = SexLabUtil.GetAPI()
+    if(!sexLab || !npc1)
+        return false
+    endif
+    return sexLab.FindBed(npc1, 1500.0) != none
 EndFunction
 
 int Function SetupQuickScene(Actor npc1, Actor npc2, bool stall, bool furnitureOptional = false) global
+    if(!npc1 || !npc2)
+        return -1
+    endif
     SexLabFramework sexLab = SexLabUtil.GetAPI()
+    if(!sexLab)
+        TTM_Debug.warn("TTM_AdultUtilsSexLab:SetupQuickScene: SexLabUtil.GetAPI() returned none")
+        return -1
+    endif
     ObjectReference slBed = sexLab.FindBed(npc1, 1500.0)
     if(!furnitureOptional && slBed == none)
         TTM_Debug.debug("TTM_AdultUtilsSexLab:SetupQuickScene:No bed found for " + npc1)
         return -1
     endif
     Actor[] slActors = SexLabUtil.MakeActorArray(npc1, npc2)
-    TTM_Debug.debug("TTM_AdultUtilsSexLab:SetupQuickScene:SexLab:" + slBed + ":" + slActors + ": stall:"+stall)
-    SexLabThread slThread = sexLab.StartScene(slActors, "", akCenter = slBed)
-    if(!slThread)
+    TTM_Debug.debug("TTM_AdultUtilsSexLab:SetupQuickScene:SexLab(pPlus=" + IsSexLabPPlus() + "):" + slBed + ":" + slActors + ": stall:" + stall)
+    int slThreadID = StartSceneInternal(sexLab, slActors, slBed, true, furnitureOptional)
+    if(slThreadID < 0)
         return -1
     endif
     if(stall)
-        int slThreadID = slThread.GetThreadID()
         sslThreadController slController = sexLab.GetController(slThreadID)
         if(slController)
             StorageUtil.SetIntValue(none, "TTM_IntimateScene_Thread"+slThreadID+"_OriginalAutoMode", slController.AutoAdvance as int)
             slController.AutoAdvance = false
         endif
-        slThread.DisableOrgasm(npc1, true)
-        slThread.DisableOrgasm(npc2, true)
+        if(IsSexLabPPlus())
+            TTM_AdultUtilsSexLabPPlus.SetOrgasmDisabled(sexLab, slThreadID, slActors, true)
+        endif
     endif
-    return slThread.GetThreadID()
+    return slThreadID
 EndFunction
 
 Function EndThread(int ThreadID) global
-    SexLabThread slThread = SexLabUtil.GetAPI().GetThread(ThreadID)
-    if(slThread)
-        slThread.StopAnimation()
+    SexLabFramework sexLab = SexLabUtil.GetAPI()
+    if(!sexLab)
+        return
+    endif
+    sslThreadController slController = sexLab.GetController(ThreadID)
+    if(slController)
+        slController.EndAnimation()
     endif
 EndFunction
 
 Function EndThreadActor(Actor participant) global
-    SexLabThread slThread = SexLabUtil.GetAPI().GetThreadByActor(participant)
-    if(slThread)
-        slThread.StopAnimation()
+    if(!participant)
+        return
+    endif
+    SexLabFramework sexLab = SexLabUtil.GetAPI()
+    if(!sexLab)
+        return
+    endif
+    sslThreadController slController = sexLab.GetActorController(participant)
+    if(slController)
+        slController.EndAnimation()
     endif
 EndFunction
 
 Function RestoreOriginalAutoMode(int ThreadID) global
-    SexLabThread slThread = SexLabUtil.GetAPI().GetThread(ThreadID)
-    if(slThread)
-        Actor[] positions = slThread.GetPositions()
-        int i = 0
-        while(i < positions.Length)
-            slThread.DisableOrgasm(positions[i], false)
-            i += 1
-        endwhile
-        sslThreadController slController = SexLabUtil.GetAPI().GetController(ThreadID)
-        if(slController)
-            slController.AutoAdvance = StorageUtil.GetIntValue(none, "TTM_IntimateScene_Thread"+ThreadID+"_OriginalAutoMode", 1) as bool
+    SexLabFramework sexLab = SexLabUtil.GetAPI()
+    if(!sexLab)
+        return
+    endif
+    sslThreadController slController = sexLab.GetController(ThreadID)
+    if(slController)
+        if(IsSexLabPPlus())
+            TTM_AdultUtilsSexLabPPlus.SetOrgasmDisabled(sexLab, ThreadID, slController.Positions, false)
         endif
+        slController.AutoAdvance = StorageUtil.GetIntValue(none, "TTM_IntimateScene_Thread"+ThreadID+"_OriginalAutoMode", 1) as bool
     endif
 EndFunction
 
-
 Actor[] Function GetThreadActors(int threadID) global
-    SexLabThread slThread = SexLabUtil.GetAPI().GetThread(threadID)
-    if(!slThread)
+    SexLabFramework sexLab = SexLabUtil.GetAPI()
+    if(!sexLab)
         return PapyrusUtil.ActorArray(0)
     endif
-    return slThread.GetPositions()
+    sslThreadController slController = sexLab.GetController(threadID)
+    if(!slController)
+        return PapyrusUtil.ActorArray(0)
+    endif
+    Actor[] positions = slController.Positions
+    if(positions.Length == 0)
+        return PapyrusUtil.ActorArray(0)
+    endif
+    return positions
 EndFunction
 
 bool Function IsThreadSexual(int threadID) global
-    SexLabThread slThread = SexLabUtil.GetAPI().GetThread(threadID)
-    if(!slThread)
+    SexLabFramework sexLab = SexLabUtil.GetAPI()
+    if(!sexLab)
         return false
     endif
-    return slThread.IsSceneVaginal() || slThread.IsSceneAnal() || slThread.IsSceneOral()
+    if(IsSexLabPPlus())
+        return TTM_AdultUtilsSexLabPPlus.IsThreadSexual(sexLab, threadID)
+    endif
+
+    sslThreadController slController = sexLab.GetController(threadID)
+    if(!slController)
+        return false
+    endif
+    sslBaseAnimation anim = slController.Animation
+    if(!anim)
+        return false
+    endif
+    return anim.HasTag("Vaginal") || anim.HasTag("Anal") || anim.HasTag("Oral") || anim.HasTag("Sex")
 EndFunction
 
 Function ReportStageInteractions(int threadID) global
-    SexLabThread slThread = SexLabUtil.GetAPI().GetThread(threadID)
-    if(!slThread || !(slThread.IsSceneVaginal() || slThread.IsSceneAnal() || slThread.IsSceneOral()))
+    SexLabFramework sexLab = SexLabUtil.GetAPI()
+    if(!sexLab)
         return
     endif
-    Actor[] actors = slThread.GetPositions()
-    int i = 0
-    while i < actors.Length
-        int j = 0
-        while j < actors.Length
-            if(i != j && slThread.GetInteractionTypes(actors[i], actors[j]).Length > 0)
-                MARAS.ReportIntimateInteraction("SexLab", threadID, actors[i], actors[j])
+
+    if(IsSexLabPPlus())
+        TTM_AdultUtilsSexLabPPlus.ReportStageInteractions(sexLab, threadID)
+        return
+    endif
+
+    if(!IsThreadSexual(threadID))
+        return
+    endif
+    Actor[] actors = GetThreadActors(threadID)
+    int a = 0
+    while a < actors.Length
+        int b = 0
+        while b < actors.Length
+            if(a != b && actors[a] && actors[b])
+                MARAS.ReportIntimateInteraction("SexLab", threadID, actors[a], actors[b])
             endif
-            j += 1
+            b += 1
         endwhile
-        i += 1
+        a += 1
     endwhile
 EndFunction

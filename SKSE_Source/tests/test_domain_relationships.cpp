@@ -1288,8 +1288,10 @@ namespace MARAS::Tests {
         MARAS_CHECK(walkinContinue.breakupWithSpeaker);
         MARAS_CHECK_EQ(walkinContinue.PackPapyrusEffectCode(), 1);
 
-        const auto quickSex = EvaluateDialogueTopicBeginOutcome("maras_no_ai_initiate_sex", RelationshipStatus::Dating);
-        MARAS_CHECK_EQ(quickSex.PackPapyrusEffectCode(), 8);
+        const auto quickSexEnd = EvaluateDialogueTopicEndOutcome("maras_no_ai_initiate_sex");
+        MARAS_CHECK(!quickSexEnd.breakupWithSpeaker);
+        MARAS_CHECK_EQ(quickSexEnd.papyrusSideEffect, DialogueEndSideEffect::SetupQuickSexScene);
+        MARAS_CHECK_EQ(EvaluateDialogueTopicBeginOutcome("maras_no_ai_initiate_sex", RelationshipStatus::Dating).PackPapyrusEffectCode(), 0);
     }
 
     MARAS_TEST(DomainRelationships, PostAuditEdgeCasesAffectionDailyChancesSettlementAndIntimacy) {
@@ -1521,7 +1523,7 @@ namespace MARAS::Tests {
 
         // Dialogue begin/end outcomes block romance/sex/join while preserving breakup
         MARAS_CHECK(!EvaluateDialogueTopicBeginOutcome("maras_enable_candidate", RelationshipStatus::Unknown, true).registerCandidate);
-        MARAS_CHECK_EQ(EvaluateDialogueTopicBeginOutcome("maras_no_ai_initiate_sex", RelationshipStatus::Candidate, true).PackPapyrusEffectCode(), 0);
+        MARAS_CHECK_EQ(EvaluateDialogueTopicEndOutcome("maras_no_ai_initiate_sex", true).papyrusSideEffect, DialogueEndSideEffect::None);
         MARAS_CHECK(!EvaluateDialogueTopicBeginOutcome("maras_no_ai_dating", RelationshipStatus::Candidate, true).promoteSpeakerStatus.has_value());
         MARAS_CHECK(!EvaluateDialogueTopicBeginOutcome("maras_no_ai_lover", RelationshipStatus::Candidate, true).promoteSpeakerStatus.has_value());
         MARAS_CHECK(!EvaluateDialogueTopicBeginOutcome("maras_no_ai_engagement", RelationshipStatus::Candidate, true).promoteSpeakerStatus.has_value());

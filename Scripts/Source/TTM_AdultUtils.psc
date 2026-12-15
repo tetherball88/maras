@@ -21,6 +21,9 @@ Function FinishPlayerThread() global
         TTM_AdultUtilsSexLab.FinishPlayerThread()
     elseif(engine == 1)
         EndThread(0)
+    elseif(engine == 0)
+        TTM_AdultUtilsOStim.EndThread(0)
+        TTM_AdultUtilsSexLab.FinishPlayerThread()
     endif
 EndFunction
 
@@ -30,6 +33,12 @@ int Function AddParticipant(Actor participant, Actor newActor) global
         return TTM_AdultUtilsSexLab.AddParticipant(participant, newActor)
     elseif(engine == 1)
         return TTM_AdultUtilsOStim.AddParticipant(participant, newActor)
+    elseif(engine == 0)
+        int tid = TTM_AdultUtilsOStim.AddParticipant(participant, newActor)
+        if(tid != -1)
+            return tid
+        endif
+        return TTM_AdultUtilsSexLab.AddParticipant(participant, newActor)
     endif
 
     return -1
@@ -49,7 +58,7 @@ int Function SetupQuickScene(Actor npc1, Actor npc2, bool stall, bool furnitureO
     int engine = TTM_AdultUtils.GetEngine()
     if(engine == 2)
         return TTM_AdultUtilsSexLab.SetupQuickScene(npc1, npc2, stall, furnitureOptional)
-    elseif(engine == 1)
+    elseif(engine >= 0)
         return TTM_AdultUtilsOStim.SetupQuickScene(npc1, npc2, stall, furnitureOptional)
     endif
 
@@ -60,7 +69,7 @@ Function EndThread(int ThreadID) global
     int engine = TTM_AdultUtils.GetEngine()
     if(engine == 2)
         TTM_AdultUtilsSexLab.EndThread(ThreadID)
-    elseif(engine == 1)
+    elseif(engine >= 0)
         TTM_AdultUtilsOStim.EndThread(ThreadID)
     endif
 
@@ -73,6 +82,9 @@ Function EndThreadActor(Actor participant) global
         TTM_AdultUtilsSexLab.EndThreadActor(participant)
     elseif(engine == 1)
         TTM_AdultUtilsOStim.EndThreadActor(participant)
+    elseif(engine == 0)
+        TTM_AdultUtilsOStim.EndThreadActor(participant)
+        TTM_AdultUtilsSexLab.EndThreadActor(participant)
     endif
 EndFunction
 
