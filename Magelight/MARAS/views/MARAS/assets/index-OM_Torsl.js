@@ -9174,7 +9174,12 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       cheatingDiscoveredLabel: "Cheating: Discovered Scenes",
       cheatingDiscoveredDesc: "Enable dramatic confrontation scenes when an affair is discovered by a primary partner.",
       cheatingCaughtLabel: "Cheating: Caught in the Act Scenes",
-      cheatingCaughtDesc: "Enable walk-in encounters where cheaters are caught mid-act (requires sex framework and interior bed).",
+      cheatingCaughtDesc: "Enable ambient NPC-vs-NPC walk-in encounters where cheating NPCs are caught mid-act (requires sex framework and interior bed).",
+      intimateWalkInsTitle: "Player Intimate Scene Walk-Ins (OStim / SexLab)",
+      intimateWalkInOpenRelLabel: "Open-Relationship Walk-In Interruptions",
+      intimateWalkInOpenRelDesc: "Allow a nearby open-relationship partner to interrupt your active OStim/SexLab scene with someone else (offering to join or wait). Disable to prevent open partners from interrupting your scenes.",
+      intimateWalkInCheatingLabel: "Cheating Walk-In Dialogue Confrontations",
+      intimateWalkInCheatingDesc: "Allow a nearby closed-relationship partner who catches you cheating during an OStim/SexLab scene to immediately interrupt and confront you in dialogue (infidelity is still detected and recorded if caught).",
       interiorsTitle: "Allowed Locations: Interiors",
       locTempleLabel: "Temples (LocTypeTemple)",
       locTempleDesc: "Allow scenes inside temples and sacred places of worship.",
@@ -10274,6 +10279,8 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
     enableScenes_Cheating: true,
     enableScenes_CheatingDiscovered: true,
     enableScenes_CheatingCaught: true,
+    enableIntimateWalkIn_OpenRelationship: true,
+    enableIntimateWalkIn_Cheating: true,
     enableScenes_LocTypeTemple: true,
     enableScenes_LocTypeStore: true,
     enableScenes_LocTypeStewardsDwelling: true,
@@ -33638,7 +33645,7 @@ Defaulting to \`null\`.`;
     ] });
   };
   const PropertiesPage$2 = React$2.lazy(
-    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-Ck1kG6AL.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
+    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-OM_Torsl.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
   );
   const MyHouseholdPage = () => {
     const { t: t2 } = useTranslation();
@@ -41545,6 +41552,44 @@ Defaulting to \`null\`.`;
           /* @__PURE__ */ jsxRuntimeExports.jsx("div", { children: t2("settings.scenes.bannerDesc") })
         ] })
       ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        SettingsSectionCard,
+        {
+          title: t2("settings.scenes.intimateWalkInsTitle"),
+          icon: DoorOpen,
+          searchKeywords: "scenes ostim sexlab walk-in walkin interrupt open relationship cheating join",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              SettingRow,
+              {
+                label: t2("settings.scenes.intimateWalkInOpenRelLabel"),
+                description: t2("settings.scenes.intimateWalkInOpenRelDesc"),
+                children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  ToggleSwitch,
+                  {
+                    checked: settings2.enableIntimateWalkIn_OpenRelationship ?? true,
+                    onChange: (val) => updateSetting("enableIntimateWalkIn_OpenRelationship", val)
+                  }
+                )
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              SettingRow,
+              {
+                label: t2("settings.scenes.intimateWalkInCheatingLabel"),
+                description: t2("settings.scenes.intimateWalkInCheatingDesc"),
+                children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  ToggleSwitch,
+                  {
+                    checked: settings2.enableIntimateWalkIn_Cheating ?? true,
+                    onChange: (val) => updateSetting("enableIntimateWalkIn_Cheating", val)
+                  }
+                )
+              }
+            )
+          ]
+        }
+      ),
       /* @__PURE__ */ jsxRuntimeExports.jsxs(SettingsSectionCard, { title: t2("settings.scenes.generalTitle"), icon: Clapperboard, searchKeywords: "scenes", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           SettingRow,

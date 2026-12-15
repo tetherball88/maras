@@ -6,7 +6,7 @@ import { SettingsSectionCard } from './SettingsSectionCard'
 import { useSettingsSearch } from './SettingsSearchContext'
 import { ToggleSwitch } from '../shared/ToggleSwitch'
 import { SliderInput } from '../shared/SliderInput'
-import { Clapperboard, HeartHandshake, Flame, Info, Building, Home, MapPin } from 'lucide-react'
+import { Clapperboard, HeartHandshake, Flame, Info, Building, Home, MapPin, DoorOpen } from 'lucide-react'
 
 export const ScenesSettings: React.FC = () => {
   const { t, tp } = useTranslation()
@@ -32,6 +32,33 @@ export const ScenesSettings: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Intimate Scene Walk-Ins (OStim / SexLab) */}
+      <SettingsSectionCard
+        title={t('settings.scenes.intimateWalkInsTitle')}
+        icon={DoorOpen}
+        searchKeywords="scenes ostim sexlab walk-in walkin interrupt open relationship cheating join"
+      >
+        <SettingRow
+          label={t('settings.scenes.intimateWalkInOpenRelLabel')}
+          description={t('settings.scenes.intimateWalkInOpenRelDesc')}
+        >
+          <ToggleSwitch
+            checked={settings.enableIntimateWalkIn_OpenRelationship ?? true}
+            onChange={(val) => updateSetting('enableIntimateWalkIn_OpenRelationship', val)}
+          />
+        </SettingRow>
+
+        <SettingRow
+          label={t('settings.scenes.intimateWalkInCheatingLabel')}
+          description={t('settings.scenes.intimateWalkInCheatingDesc')}
+        >
+          <ToggleSwitch
+            checked={settings.enableIntimateWalkIn_Cheating ?? true}
+            onChange={(val) => updateSetting('enableIntimateWalkIn_Cheating', val)}
+          />
+        </SettingRow>
+      </SettingsSectionCard>
 
       {/* Master Toggle & General Rules */}
       <SettingsSectionCard title={t('settings.scenes.generalTitle')} icon={Clapperboard} searchKeywords="scenes">

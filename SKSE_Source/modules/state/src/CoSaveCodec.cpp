@@ -3930,6 +3930,11 @@ namespace MARAS::State {
                      key == "allowAdoptFjotraAfterQuest")) {
                     return;
                 }
+                if (subVersion < 8u &&
+                    (key == "enableIntimateWalkIn_OpenRelationship" ||
+                     key == "enableIntimateWalkIn_Cheating")) {
+                    return;
+                }
 
                 auto& field = staged.*memberPtr;
                 using FieldType = std::decay_t<decltype(field)>;

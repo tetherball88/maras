@@ -128,7 +128,7 @@ When cheating comes to light, the betrayed partner faces three choices:
 
 Any committed couple (`Dating`, `Engaged`, or `Married`) can agree to an **Open Relationship**:
 - **Side Flings Allowed**: Both partners can take casual **Lovers** and enjoy intimate encounters with others without it counting as cheating.
-- **No Walk-In Confrontations**: Walking in on a partner with a side lover won't trigger a cheating breakup.
+- **No Walk-In Confrontations**: Walking in on a partner with a side lover won't trigger a cheating breakup. If a nearby open partner walks in on your OStim/SexLab scene, they may comment or offer to wait/join—you can invite them into the scene (uses **OStim Hot Swap** seamlessly if installed, or automatically restarts the scene with the expanded lineup as a fallback when compatible multi-actor animations are installed), or disable these mid-scene walk-in interruptions anytime under **Dashboard $\rightarrow$ Settings $\rightarrow$ NPC Scenes $\rightarrow$ Player Intimate Scene Walk-Ins**.
 - **Watch Out for Temperaments!**:
   - 🐺 **Independent** partners *love* open relationships (**`+15` Affection**).
   - ❤️ **Romantic** (**`-20`**) and 👀 **Jealous** (**`-35`**) partners hate the idea!

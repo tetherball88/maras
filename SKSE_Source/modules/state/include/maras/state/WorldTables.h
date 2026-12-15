@@ -1318,6 +1318,10 @@ namespace MARAS::State {
         bool autonomousFamilyAllowVanillaChildren{ true };
         bool allowAdoptFjotraAfterQuest{ false };
 
+        // Intimate scene (OStim/SexLab) walk-in dialogue interruptions ('CNFG' subVersion 8+)
+        bool enableIntimateWalkIn_OpenRelationship{ true };
+        bool enableIntimateWalkIn_Cheating{ true };
+
         // Optional runtime mirror of enablePolygamy TESGlobal (matches 000006:TT_MARAS.esp default 0)
         bool enablePlayerPolygamy{ false };
 
@@ -1517,6 +1521,8 @@ namespace MARAS::State {
         visit("minChildDaysBeforeAutonomousTraining", &SettingsData::minChildDaysBeforeAutonomousTraining, false);
         visit("autonomousFamilyAllowVanillaChildren", &SettingsData::autonomousFamilyAllowVanillaChildren, false);
         visit("allowAdoptFjotraAfterQuest", &SettingsData::allowAdoptFjotraAfterQuest, false);
+        visit("enableIntimateWalkIn_OpenRelationship", &SettingsData::enableIntimateWalkIn_OpenRelationship, false);
+        visit("enableIntimateWalkIn_Cheating", &SettingsData::enableIntimateWalkIn_Cheating, false);
     }
 
 }  // namespace MARAS::State

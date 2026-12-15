@@ -331,7 +331,11 @@ Event OnMarasCheatingCaught(string eventName, string jsonPayload, float threadID
     endif
 
     if(cheater == player)
-        npcScenes.PartnerNoticedCheatingPlayer(victim)
+        if(MARAS.GetSettingBool("enableIntimateWalkIn_Cheating"))
+            npcScenes.PartnerNoticedCheatingPlayer(victim)
+        else
+            TTM_Debug.debug("OnMarasCheatingCaught: skipping player walk-in ForceGreet (enableIntimateWalkIn_Cheating=false)")
+        endif
     elseif(cheater != player && victim != player && affairPartner != player)
         npcScenes.StartCheatingScene(cheater, affairPartner, victim)
     endif
@@ -350,7 +354,11 @@ Event OnMarasOpenRelationshipWalkIn(string eventName, string jsonPayload, float 
     endif
 
     if(partner == player)
-        npcScenes.PartnerNoticedOpenRelPlayer(witness)
+        if(MARAS.GetSettingBool("enableIntimateWalkIn_OpenRelationship"))
+            npcScenes.PartnerNoticedOpenRelPlayer(witness)
+        else
+            TTM_Debug.debug("OnMarasOpenRelationshipWalkIn: skipping player walk-in ForceGreet (enableIntimateWalkIn_OpenRelationship=false)")
+        endif
     endif
 EndEvent
 

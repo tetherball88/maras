@@ -84,7 +84,14 @@ Event OnOStimEnd(string eventName, string strArg, float numArg, Form sender)
 EndEvent
 
 Function CleanupOStimThread(int threadID)
+    bool wasPlayerThread = (threadID == 0) || MARAS.HasIntimateThreadPlayerParticipants("OStim", threadID)
     MARAS.ClearIntimateThread("OStim", threadID)
+    if(wasPlayerThread)
+        TTM_NpcsScenes npcScenes = TTM_Data.GetMarasNpcsScenesQuest() as TTM_NpcsScenes
+        if(npcScenes)
+            npcScenes.ClearOpenRelWalkInIfActive()
+        endif
+    endif
 EndFunction
 
 ; Sent by the C++ poll for every tracked thread. Safety net for framework end events that never arrived.
@@ -136,7 +143,14 @@ Event OnSexLabEnd(int threadID, bool hasPlayer)
 EndEvent
 
 Function CleanupSexLabThread(int threadID)
+    bool wasPlayerThread = MARAS.HasIntimateThreadPlayerParticipants("SexLab", threadID)
     MARAS.ClearIntimateThread("SexLab", threadID)
+    if(wasPlayerThread)
+        TTM_NpcsScenes npcScenes = TTM_Data.GetMarasNpcsScenesQuest() as TTM_NpcsScenes
+        if(npcScenes)
+            npcScenes.ClearOpenRelWalkInIfActive()
+        endif
+    endif
 EndFunction
 
 Function RefreshDialogueLoversLedger(Actor npc) global

@@ -631,6 +631,8 @@ export const mockSettings: MarasSettings = {
   enableScenes_Cheating: true,
   enableScenes_CheatingDiscovered: true,
   enableScenes_CheatingCaught: true,
+  enableIntimateWalkIn_OpenRelationship: true,
+  enableIntimateWalkIn_Cheating: true,
   enableScenes_LocTypeTemple: true,
   enableScenes_LocTypeStore: true,
   enableScenes_LocTypeStewardsDwelling: true,

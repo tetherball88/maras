@@ -2,12 +2,89 @@ scriptname TTM_AdultUtilsOStim
 {OStim-only implementations. Only call through TTM_AdultUtils after verifying OStim is installed.}
 
 int Function AddParticipant(Actor participant, Actor newActor) global
-    int ThreadID = OActor.GetSceneID(participant)
-    if(ThreadID == -1)
-        TTM_Debug.debug("ThreadID is -1 for actor " + participant)
+    if(!participant || !newActor)
         return -1
     endif
-    return OStimHotSwap.AddActorToThread(ThreadID, newActor)
+    int ThreadID = OActor.GetSceneID(participant)
+    if(ThreadID == -1)
+        TTM_Debug.debug("TTM_AdultUtilsOStim:AddParticipant: ThreadID is -1 for actor " + participant)
+        return -1
+    endif
+
+    if(SKSE.GetPluginVersion("OStimHotSwap") != -1)
+        int hotSwapResult = OStimHotSwap.AddActorToThread(ThreadID, newActor)
+        if(hotSwapResult != -1)
+            return hotSwapResult
+        endif
+        TTM_Debug.warn("TTM_AdultUtilsOStim:AddParticipant: OStimHotSwap.AddActorToThread failed for thread " + ThreadID + ", falling back to thread restart")
+    endif
+
+    ; Fallback when OStim Hot Swap is not installed (or cannot migrate the thread):
+    ; Stop the current thread and restart OStim with the expanded actor lineup.
+    Actor[] currentActors = OThread.GetActors(ThreadID)
+    if(currentActors.Length == 0)
+        TTM_Debug.debug("TTM_AdultUtilsOStim:AddParticipant: fallback found no actors in thread " + ThreadID)
+        return -1
+    endif
+    if(currentActors.Find(newActor) != -1)
+        TTM_Debug.debug("TTM_AdultUtilsOStim:AddParticipant: actor " + newActor + " is already in thread " + ThreadID)
+        return ThreadID
+    endif
+
+    Actor[] newActors = PapyrusUtil.PushActor(currentActors, newActor)
+    Actor[] sortedActors = OActorUtil.Sort(newActors, OActorUtil.EmptyArray())
+    ObjectReference furnitureRef = OThread.GetFurniture(ThreadID)
+    string furnitureType = OThread.GetFurnitureType(ThreadID)
+    bool wasAutoMode = OThread.IsInAutoMode(ThreadID)
+
+    ; Verify a compatible scene exists for the expanded lineup BEFORE stopping the active thread
+    string compatibleScene = ""
+    if(furnitureRef != none && furnitureType != "" && furnitureType != "bed")
+        compatibleScene = OLibrary.GetRandomFurnitureScene(sortedActors, furnitureType)
+        if(compatibleScene == "")
+            ; Non-bed furniture does not support the new actor count; fall back to floor/regular scenes
+            furnitureRef = none
+        endif
+    endif
+    if(compatibleScene == "")
+        compatibleScene = OLibrary.GetRandomScene(sortedActors)
+    endif
+    if(compatibleScene == "")
+        TTM_Debug.warn("TTM_AdultUtilsOStim:AddParticipant: fallback aborted — no compatible OStim scene for " + sortedActors.Length + " actors")
+        return -1
+    endif
+
+    OThread.Stop(ThreadID)
+    int waited = 0
+    while(OThread.IsRunning(ThreadID) && waited < 20)
+        Utility.Wait(0.25)
+        waited += 1
+    endwhile
+    if(OThread.IsRunning(ThreadID))
+        TTM_Debug.warn("TTM_AdultUtilsOStim:AddParticipant: fallback timed out waiting for thread " + ThreadID + " to stop")
+        return -1
+    endif
+
+    int dialogueWait = 0
+    while(UI.IsMenuOpen("Dialogue Menu") && dialogueWait < 20)
+        Utility.WaitMenuMode(0.1)
+        dialogueWait += 1
+    endwhile
+
+    int builderID = OThreadBuilder.Create(sortedActors)
+    if(builderID == -1)
+        TTM_Debug.warn("TTM_AdultUtilsOStim:AddParticipant: OThreadBuilder.Create failed for " + sortedActors.Length + " actors")
+        return -1
+    endif
+    if(furnitureRef != none)
+        OThreadBuilder.SetFurniture(builderID, furnitureRef)
+    endif
+    if(!wasAutoMode)
+        OThreadBuilder.NoAutoMode(builderID)
+    endif
+    int newThreadID = OThreadBuilder.Start(builderID)
+    TTM_Debug.info("TTM_AdultUtilsOStim:AddParticipant: fallback restarted OStim thread " + ThreadID + " -> " + newThreadID + " with " + sortedActors.Length + " actors (furniture=" + furnitureRef + ")")
+    return newThreadID
 EndFunction
 
 bool Function HasBedsNearby(Actor npc1) global

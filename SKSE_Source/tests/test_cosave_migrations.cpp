@@ -607,8 +607,10 @@ namespace MARAS::Tests {
                     key == "nativeInfancyDays" ||
                     key == "minChildDaysBeforeAutonomousTraining" ||
                     key == "autonomousFamilyAllowVanillaChildren" ||
-                    key == "allowAdoptFjotraAfterQuest") {
-                    // Added in subVersion 5 / 6 / 7
+                    key == "allowAdoptFjotraAfterQuest" ||
+                    key == "enableIntimateWalkIn_OpenRelationship" ||
+                    key == "enableIntimateWalkIn_Cheating") {
+                    // Added in subVersion 5 / 6 / 7 / 8
                     return;
                 }
                 if (key == "matchmakingUseLLM") {
@@ -2234,7 +2236,7 @@ namespace MARAS::Tests {
 
         // 0. Guardrail: fail immediately if ForEachPersistedSettingField changes without bumping kSettingsSubVersion.
         //    Real saves append a 'VER1' trailer after settings, so un-versioned tail additions corrupt older saves!
-        static_assert(CoSaveConstants::kSettingsSubVersion == 7u,
+        static_assert(CoSaveConstants::kSettingsSubVersion == 8u,
                       "Update expected CNFG byte size and add a sub-version + VER1 migration test below.");
         std::size_t currentSettingsBodyBytes = 0;
         SettingsData sample{};
@@ -2246,9 +2248,9 @@ namespace MARAS::Tests {
                 currentSettingsBodyBytes += sizeof(FieldT);
             }
         });
-        MARAS_CHECK_EQ(currentSettingsBodyBytes, std::size_t{ 293u });
+        MARAS_CHECK_EQ(currentSettingsBodyBytes, std::size_t{ 295u });
 
-        // 1. introModalShown + sub-v6/v7 family settings round-trip through v7 'CNFG' (sub-v7) with 'VER1', while INI flags survive load.
+        // 1. introModalShown + sub-v6/v7/v8 settings round-trip through v7 'CNFG' (sub-v8) with 'VER1', while INI flags survive load.
         WorldState saved{};
         saved.settings.Write().introModalShown = true;
         saved.settings.Write().enableAutonomousFamilyLifecycle = false;
@@ -2261,6 +2263,8 @@ namespace MARAS::Tests {
         saved.settings.Write().minChildDaysBeforeAutonomousTraining = 35;
         saved.settings.Write().autonomousFamilyAllowVanillaChildren = false;
         saved.settings.Write().allowAdoptFjotraAfterQuest = true;
+        saved.settings.Write().enableIntimateWalkIn_OpenRelationship = false;
+        saved.settings.Write().enableIntimateWalkIn_Cheating = false;
         saved.settings.Write().suppressIntroOnNewSaves = false;
         saved.settings.Write().dashboardTourCompleted = false;
 
@@ -2274,7 +2278,7 @@ namespace MARAS::Tests {
         InMemoryCoSaveReader reader(writer.Records());
         const CoSaveLoadReport rep = LoadWorldState(loaded, reader, resolver);
         MARAS_REQUIRE(rep.allChunksSucceeded);
-        MARAS_CHECK_EQ(rep.cnfgSubVersion, 7u);
+        MARAS_CHECK_EQ(rep.cnfgSubVersion, 8u);
         MARAS_CHECK_EQ(rep.savedModVersion, "v2.6.3.alpha");
         MARAS_CHECK(loaded.settings->introModalShown);
         MARAS_CHECK(!loaded.settings->enableAutonomousFamilyLifecycle);
@@ -2287,6 +2291,8 @@ namespace MARAS::Tests {
         MARAS_CHECK_EQ(loaded.settings->minChildDaysBeforeAutonomousTraining, 35);
         MARAS_CHECK(!loaded.settings->autonomousFamilyAllowVanillaChildren);
         MARAS_CHECK(loaded.settings->allowAdoptFjotraAfterQuest);
+        MARAS_CHECK(!loaded.settings->enableIntimateWalkIn_OpenRelationship);
+        MARAS_CHECK(!loaded.settings->enableIntimateWalkIn_Cheating);
         MARAS_CHECK(loaded.settings->suppressIntroOnNewSaves);
         MARAS_CHECK(loaded.settings->dashboardTourCompleted);
 
@@ -2309,7 +2315,9 @@ namespace MARAS::Tests {
                 key == "nativeInfancyDays" ||
                 key == "minChildDaysBeforeAutonomousTraining" ||
                 key == "autonomousFamilyAllowVanillaChildren" ||
-                key == "allowAdoptFjotraAfterQuest") {
+                key == "allowAdoptFjotraAfterQuest" ||
+                key == "enableIntimateWalkIn_OpenRelationship" ||
+                key == "enableIntimateWalkIn_Cheating") {
                 return;
             }
             const auto& field = subV5Src.*memberPtr;
@@ -2348,10 +2356,12 @@ namespace MARAS::Tests {
         MARAS_CHECK_EQ(olderLoaded.settings->minChildDaysBeforeAutonomousTraining, 21);
         MARAS_CHECK(olderLoaded.settings->autonomousFamilyAllowVanillaChildren);
         MARAS_CHECK(!olderLoaded.settings->allowAdoptFjotraAfterQuest);
+        MARAS_CHECK(olderLoaded.settings->enableIntimateWalkIn_OpenRelationship);
+        MARAS_CHECK(olderLoaded.settings->enableIntimateWalkIn_Cheating);
         MARAS_CHECK(olderLoaded.settings->suppressIntroOnNewSaves);
         MARAS_CHECK(olderLoaded.settings->dashboardTourCompleted);
 
-        // 3. Sub-v6 save WITH 'VER1' trailer (missing sub-v7 fields) loads cleanly and defaults sub-v7 settings.
+        // 3. Sub-v6 save WITH 'VER1' trailer (missing sub-v7 & sub-v8 fields) loads cleanly and defaults new settings.
         InMemoryCoSaveWriter subV6Writer{};
         MARAS_REQUIRE(subV6Writer.OpenRecord(CoSaveConstants::kChunkCNFG, CoSaveConstants::kDataVersion));
         MARAS_REQUIRE(subV6Writer.WritePod(CoSaveConstants::kSettingsVersionMarker));
@@ -2361,7 +2371,9 @@ namespace MARAS::Tests {
         subV6Src.minChildDaysBeforeAutonomousTraining = 18;
         ForEachPersistedSettingField([&](std::string_view key, auto memberPtr, bool) {
             if (key == "autonomousFamilyAllowVanillaChildren" ||
-                key == "allowAdoptFjotraAfterQuest") {
+                key == "allowAdoptFjotraAfterQuest" ||
+                key == "enableIntimateWalkIn_OpenRelationship" ||
+                key == "enableIntimateWalkIn_Cheating") {
                 return;
             }
             const auto& field = subV6Src.*memberPtr;
@@ -2389,6 +2401,45 @@ namespace MARAS::Tests {
         MARAS_CHECK_EQ(subV6Loaded.settings->minChildDaysBeforeAutonomousTraining, 18);
         MARAS_CHECK(subV6Loaded.settings->autonomousFamilyAllowVanillaChildren);
         MARAS_CHECK(!subV6Loaded.settings->allowAdoptFjotraAfterQuest);
+        MARAS_CHECK(subV6Loaded.settings->enableIntimateWalkIn_OpenRelationship);
+        MARAS_CHECK(subV6Loaded.settings->enableIntimateWalkIn_Cheating);
+
+        // 4. Sub-v7 save WITH 'VER1' trailer (missing sub-v8 walk-in toggles) loads cleanly and defaults both to true.
+        InMemoryCoSaveWriter subV7Writer{};
+        MARAS_REQUIRE(subV7Writer.OpenRecord(CoSaveConstants::kChunkCNFG, CoSaveConstants::kDataVersion));
+        MARAS_REQUIRE(subV7Writer.WritePod(CoSaveConstants::kSettingsVersionMarker));
+        MARAS_REQUIRE(subV7Writer.WritePod(static_cast<std::uint32_t>(7u)));
+        SettingsData subV7Src{};
+        subV7Src.allowAdoptFjotraAfterQuest = true;
+        ForEachPersistedSettingField([&](std::string_view key, auto memberPtr, bool) {
+            if (key == "enableIntimateWalkIn_OpenRelationship" ||
+                key == "enableIntimateWalkIn_Cheating") {
+                return;
+            }
+            const auto& field = subV7Src.*memberPtr;
+            using FieldT = std::decay_t<decltype(field)>;
+            if constexpr (std::is_same_v<FieldT, bool>) {
+                MARAS_REQUIRE(subV7Writer.WritePod(static_cast<std::uint8_t>(field ? 1u : 0u)));
+            } else if constexpr (std::is_enum_v<FieldT>) {
+                MARAS_REQUIRE(subV7Writer.WritePod(static_cast<std::uint8_t>(field)));
+            } else {
+                MARAS_REQUIRE(subV7Writer.WritePod(field));
+            }
+        });
+        MARAS_REQUIRE(subV7Writer.WritePod(CoSaveConstants::kExtSaveMetadataVER1));
+        const std::string v7VerStr = "v2.11.0";
+        MARAS_REQUIRE(subV7Writer.WritePod(static_cast<std::uint32_t>(v7VerStr.size())));
+        MARAS_REQUIRE(subV7Writer.WriteBytes(v7VerStr.data(), static_cast<std::uint32_t>(v7VerStr.size())));
+
+        WorldState subV7Loaded{};
+        InMemoryCoSaveReader subV7Reader(subV7Writer.Records());
+        const CoSaveLoadReport subV7Rep = LoadWorldState(subV7Loaded, subV7Reader, resolver);
+        MARAS_REQUIRE(subV7Rep.allChunksSucceeded);
+        MARAS_CHECK_EQ(subV7Rep.cnfgSubVersion, 7u);
+        MARAS_CHECK_EQ(subV7Rep.savedModVersion, "v2.11.0");
+        MARAS_CHECK(subV7Loaded.settings->allowAdoptFjotraAfterQuest);
+        MARAS_CHECK(subV7Loaded.settings->enableIntimateWalkIn_OpenRelationship);
+        MARAS_CHECK(subV7Loaded.settings->enableIntimateWalkIn_Cheating);
     }
 
     MARAS_TEST(CoSaveMigrations, ChildMorwhaMRW1_OmissionRoundTripRemapOrphanAndRollback) {

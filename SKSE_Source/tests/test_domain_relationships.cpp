@@ -1288,6 +1288,10 @@ namespace MARAS::Tests {
         MARAS_CHECK(walkinContinue.breakupWithSpeaker);
         MARAS_CHECK_EQ(walkinContinue.PackPapyrusEffectCode(), 1);
 
+        const auto walkinOrLater = EvaluateDialogueTopicBeginOutcome("maras_sex_walkin_or_later", RelationshipStatus::Married);
+        MARAS_CHECK(!walkinOrLater.breakupWithSpeaker);
+        MARAS_CHECK_EQ(walkinOrLater.PackPapyrusEffectCode(), 2);
+
         const auto quickSexEnd = EvaluateDialogueTopicEndOutcome("maras_no_ai_initiate_sex");
         MARAS_CHECK(!quickSexEnd.breakupWithSpeaker);
         MARAS_CHECK_EQ(quickSexEnd.papyrusSideEffect, DialogueEndSideEffect::SetupQuickSexScene);

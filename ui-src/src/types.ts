@@ -246,6 +246,8 @@ export interface MarasSettings {
   enableScenes_Cheating?: boolean
   enableScenes_CheatingDiscovered?: boolean
   enableScenes_CheatingCaught?: boolean
+  enableIntimateWalkIn_OpenRelationship?: boolean
+  enableIntimateWalkIn_Cheating?: boolean
   // Location Types for Scenes
   // Interiors
   enableScenes_LocTypeTemple?: boolean

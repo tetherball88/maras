@@ -1646,6 +1646,8 @@ namespace MARAS::Bridge::Ui {
             j["enableScenes_Cheating"] = settings.enableScenes_Cheating;
             j["enableScenes_CheatingDiscovered"] = settings.enableScenes_CheatingDiscovered;
             j["enableScenes_CheatingCaught"] = settings.enableScenes_CheatingCaught;
+            j["enableIntimateWalkIn_OpenRelationship"] = settings.enableIntimateWalkIn_OpenRelationship;
+            j["enableIntimateWalkIn_Cheating"] = settings.enableIntimateWalkIn_Cheating;
             j["enableScenes_LocTypeTemple"] = settings.enableScenes_LocTypeTemple;
             j["enableScenes_LocTypeStore"] = settings.enableScenes_LocTypeStore;
             j["enableScenes_LocTypeStewardsDwelling"] = settings.enableScenes_LocTypeStewardsDwelling;

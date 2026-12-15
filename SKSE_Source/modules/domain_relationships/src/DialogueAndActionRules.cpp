@@ -217,6 +217,9 @@ namespace MARAS::Domain::Relationships {
               DialogueTopicBeginOutcome{ .affectionDelta = -10.0f,
                                            .sceneAction = DialogueSceneAction::FreeNoticeOpenRelPlayer },
               false },
+            { "maras_sex_walkin_or_later",
+              DialogueTopicBeginOutcome{ .sceneAction = DialogueSceneAction::FreeNoticeOpenRelPlayer },
+              false },
 
             // Player caught NPC cheating
             MakeCheatingRule("maras_player_caught_cheater_join__persuade_success",

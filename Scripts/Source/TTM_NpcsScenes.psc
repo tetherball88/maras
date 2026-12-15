@@ -344,13 +344,29 @@ EndFunction
 Function FreePartnerNoticeCheatingPlayer(Actor npc)
     TTM_Debug.debug("TTM_NpcsScenes: FreePartnerNoticeCheatingPlayer: Clearing PlayersPartnerWalkInCheating alias")
     PlayersPartnerWalkInCheating.Clear()
-    npc.EvaluatePackage()
+    if(npc)
+        npc.EvaluatePackage()
+    endif
 EndFunction
 
 Function FreePartnerNoticeOpenRelPlayer(Actor npc)
     TTM_Debug.debug("TTM_NpcsScenes: FreePartnerNoticeOpenRelPlayer: Clearing PlayersPartnerWalkInOpenRelationship alias")
     PlayersPartnerWalkInOpenRelationship.Clear()
-    npc.EvaluatePackage()
+    if(npc)
+        npc.EvaluatePackage()
+    endif
+EndFunction
+
+Function ClearOpenRelWalkInIfActive()
+    if(!PlayersPartnerWalkInOpenRelationship)
+        return
+    endif
+    Actor stuckPartner = PlayersPartnerWalkInOpenRelationship.GetActorRef()
+    if(stuckPartner)
+        TTM_Debug.debug("TTM_NpcsScenes: ClearOpenRelWalkInIfActive: clearing lingering walk-in alias for " + stuckPartner)
+        PlayersPartnerWalkInOpenRelationship.Clear()
+        stuckPartner.EvaluatePackage()
+    endif
 EndFunction
 
 

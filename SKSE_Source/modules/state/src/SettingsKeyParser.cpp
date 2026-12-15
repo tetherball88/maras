@@ -166,6 +166,9 @@ namespace MARAS::State {
                 { "enablescenes_cheatingdiscovered",
                   MakeBoolEntry<&SettingsData::enableScenes_CheatingDiscovered>() },
                 { "enablescenes_cheatingcaught", MakeBoolEntry<&SettingsData::enableScenes_CheatingCaught>() },
+                { "enableintimatewalkin_openrelationship",
+                  MakeBoolEntry<&SettingsData::enableIntimateWalkIn_OpenRelationship>() },
+                { "enableintimatewalkin_cheating", MakeBoolEntry<&SettingsData::enableIntimateWalkIn_Cheating>() },
 
                 { "enablescenes_loctypetemple", MakeBoolEntry<&SettingsData::enableScenes_LocTypeTemple>() },
                 { "enablescenes_loctypestore", MakeBoolEntry<&SettingsData::enableScenes_LocTypeStore>() },

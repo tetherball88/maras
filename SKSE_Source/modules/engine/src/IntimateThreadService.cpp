@@ -144,6 +144,7 @@ namespace MARAS {
 
         const auto& allEdges = snap->relationships->AllEdges();
         const bool enablePolygamy = snap->settings ? snap->settings->enablePlayerPolygamy : false;
+        const bool enableOpenWalkIn = snap->settings ? snap->settings->enableIntimateWalkIn_OpenRelationship : true;
 
         for (RE::FormID actorID : actorIDs) {
             const Foundation::ActorId actor{ actorID };
@@ -185,7 +186,9 @@ namespace MARAS {
 
                     // 3. Open relationship
                     if (pairData.isOpen) {
-                        openPartners.push_back(partnerID);
+                        if (enableOpenWalkIn) {
+                            openPartners.push_back(partnerID);
+                        }
                         continue;
                     }
 
@@ -498,7 +501,9 @@ namespace MARAS {
                 }
 
                 // 2. Process open relationship detection
-                if (threadCopy.hasOpenRelationshipPotential) {
+                const bool enableOpenWalkIn =
+                    snap->settings ? snap->settings->enableIntimateWalkIn_OpenRelationship : true;
+                if (threadCopy.hasOpenRelationshipPotential && enableOpenWalkIn) {
                     auto processOpenWatcher = [&](RE::Actor* partnerActor, RE::Actor* sexPartnerActor,
                                                   RE::FormID partnerID, RE::FormID sexPartnerID) {
                         for (const auto& ow : threadCopy.openRelationshipWatchers) {
@@ -770,6 +775,8 @@ namespace MARAS {
         }
 
         const bool enablePolygamy = snap->settings ? snap->settings->enablePlayerPolygamy : false;
+        const bool enableOpenWalkIn =
+            snap->settings ? snap->settings->enableIntimateWalkIn_OpenRelationship : true;
 
         for (const auto& thread : threadsSnapshot) {
             ThreadKey threadKey{ thread.framework, thread.threadID };
@@ -888,6 +895,9 @@ namespace MARAS {
             }
 
             // 2. Evaluate Open Relationship Watchers
+            if (!enableOpenWalkIn) {
+                continue;
+            }
             for (const auto& ow : thread.openRelationshipWatchers) {
                 // Find all partners this actor engaged in sexual activity with in this thread
                 std::unordered_set<RE::FormID> activeSexPartners;
