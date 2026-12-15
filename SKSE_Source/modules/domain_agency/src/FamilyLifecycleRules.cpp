@@ -194,7 +194,10 @@ namespace MARAS::Domain::Agency {
         if (lastDay < 0.0f) {
             return ScheduledFamilyLifecycleGate::SeedBaseline;
         }
-        const float interval = static_cast<float>(std::clamp(snap.settings->familyLifecycleIntervalDays, 3, 90));
+        const float interval = static_cast<float>(std::clamp(
+            snap.settings->familyLifecycleIntervalDays,
+            State::kMinFamilyLifecycleIntervalDays,
+            State::kMaxFamilyLifecycleIntervalDays));
         if ((currentGameDay - lastDay) < interval) {
             return ScheduledFamilyLifecycleGate::SkipCooldown;
         }
@@ -278,8 +281,8 @@ namespace MARAS::Domain::Agency {
         const std::int32_t maxPerMother = maxPerCouple + 1;
         const float conceptionCooldown = std::max(
             kMinMotherConceptionCooldownDays,
-            static_cast<float>(std::clamp(settings.nativePregnancyDays, 1, 60) +
-                               std::clamp(settings.nativeInfancyDays, 1, 60)));
+            static_cast<float>(std::clamp(settings.nativePregnancyDays, State::kMinNativePregnancyDays, State::kMaxNativePregnancyDays) +
+                               std::clamp(settings.nativeInfancyDays, State::kMinNativeInfancyDays, State::kMaxNativeInfancyDays)));
 
         // Gather unique candidate pairs from active relationship edges AND ongoing physical affairs.
         std::vector<State::CanonicalPairKey> candidatePairs;
@@ -469,7 +472,10 @@ namespace MARAS::Domain::Agency {
             return out;
         }
 
-        const float minDays = static_cast<float>(std::clamp(snap.settings->minChildDaysBeforeAutonomousTraining, 1, 120));
+        const float minDays = static_cast<float>(std::clamp(
+            snap.settings->minChildDaysBeforeAutonomousTraining,
+            State::kMinChildDaysBeforeAutonomousTraining,
+            State::kMaxChildDaysBeforeAutonomousTraining));
 
         auto evaluateParentGuildBonus = [&](ActorId pid, const Domain::Lineage::TrainingClassSpec& spec) -> int {
             if (!affiliationPort || pid.IsNull() || pid.IsPlayer()) {

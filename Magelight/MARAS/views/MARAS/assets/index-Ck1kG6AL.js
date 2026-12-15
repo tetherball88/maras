@@ -33638,7 +33638,7 @@ Defaulting to \`null\`.`;
     ] });
   };
   const PropertiesPage$2 = React$2.lazy(
-    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-1IgoRBdg.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
+    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-Ck1kG6AL.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
   );
   const MyHouseholdPage = () => {
     const { t: t2 } = useTranslation();
@@ -39453,8 +39453,54 @@ Defaulting to \`null\`.`;
     const stepStr = step.toString();
     const decimals = stepStr.includes(".") ? stepStr.split(".")[1].length : 0;
     const roundToStep = (val) => decimals > 0 ? Number(val.toFixed(decimals)) : Math.round(val);
+    const clampAndSnap = (raw) => {
+      const clamped = Math.min(max2, Math.max(min2, raw));
+      const snapped = step > 0 ? min2 + Math.round((clamped - min2) / step) * step : clamped;
+      return roundToStep(Math.min(max2, Math.max(min2, snapped)));
+    };
     const displayValue = roundToStep(value);
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: `flex items-center gap-[0.75rem] ${className} ${disabled ? "opacity-40" : ""}`, children: [
+    const [isEditing, setIsEditing] = reactExports.useState(false);
+    const [draft, setDraft] = reactExports.useState("");
+    const inputWidthClass = Math.abs(max2) >= 1e3 || Math.abs(min2) >= 1e3 ? "w-[3.25rem]" : Math.abs(max2) >= 100 || Math.abs(min2) >= 100 || decimals > 0 ? "w-[2.5rem]" : "w-[2rem]";
+    const commitDraft = (rawText) => {
+      const trimmed = rawText.trim();
+      if (trimmed !== "") {
+        const parsed = Number(trimmed);
+        if (Number.isFinite(parsed)) {
+          const nextVal = clampAndSnap(parsed);
+          if (nextVal !== displayValue) {
+            onChange(nextVal);
+          }
+        }
+      }
+      setIsEditing(false);
+    };
+    const handleKeyDown = (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        commitDraft(draft);
+        e.currentTarget.blur();
+        return;
+      }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        setIsEditing(false);
+        e.currentTarget.blur();
+        return;
+      }
+      if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        e.preventDefault();
+        const delta = (e.key === "ArrowUp" ? 1 : -1) * step * (e.shiftKey ? 10 : 1);
+        const base = Number.isFinite(Number(draft.trim())) && draft.trim() !== "" ? Number(draft.trim()) : displayValue;
+        const nextVal = clampAndSnap(base + delta);
+        setDraft(String(nextVal));
+        if (nextVal !== displayValue) {
+          onChange(nextVal);
+        }
+      }
+    };
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: `flex items-center gap-[0.625rem] ${className} ${disabled ? "opacity-40" : ""}`, children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(
         Slider,
         {
@@ -39463,14 +39509,40 @@ Defaulting to \`null\`.`;
           max: max2,
           step,
           disabled,
-          onValueChange: (vals) => onChange(roundToStep(vals[0])),
-          className: "flex-1 w-[6rem]"
+          onValueChange: (vals) => {
+            setIsEditing(false);
+            onChange(roundToStep(vals[0]));
+          },
+          className: "flex-1 min-w-[6rem]"
         }
       ),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-xs font-mono font-semibold text-accent-bright min-w-[2.5rem] text-right", children: [
-        displayValue,
-        unit
-      ] })
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "div",
+        {
+          className: `inline-flex items-center justify-end gap-[0.125rem] rounded-sm border px-[0.375rem] py-[0.125rem] text-xs font-mono font-semibold transition-colors ${disabled ? "border-transparent bg-transparent text-accent-bright" : "border-border-subtle/70 bg-panel-inset/70 text-accent-bright hover:border-border-accent/60 focus-within:border-border-accent focus-within:bg-panel-inset"}`,
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "input",
+              {
+                type: "text",
+                inputMode: decimals > 0 ? "decimal" : "numeric",
+                disabled,
+                value: isEditing ? draft : String(displayValue),
+                onFocus: (e) => {
+                  setDraft(String(displayValue));
+                  setIsEditing(true);
+                  e.currentTarget.select();
+                },
+                onChange: (e) => setDraft(e.target.value),
+                onBlur: () => commitDraft(draft),
+                onKeyDown: handleKeyDown,
+                className: `${inputWidthClass} bg-transparent text-right text-xs font-mono font-semibold text-accent-bright focus:outline-none disabled:cursor-not-allowed`
+              }
+            ),
+            unit && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-muted font-normal select-none", children: unit })
+          ]
+        }
+      )
     ] });
   };
   const SectionCard = ({
@@ -42038,7 +42110,7 @@ Defaulting to \`null\`.`;
               {
                 value: familyIntervalDays,
                 min: 3,
-                max: 90,
+                max: 365,
                 step: 1,
                 unit: t2("settings.children.unitDaysShort"),
                 onChange: (val) => updateSetting("familyLifecycleIntervalDays", Math.round(val))
@@ -42073,7 +42145,7 @@ Defaulting to \`null\`.`;
               {
                 value: nativePregDays,
                 min: 1,
-                max: 60,
+                max: 365,
                 step: 1,
                 unit: t2("settings.children.unitDaysShort"),
                 onChange: (val) => updateSetting("nativePregnancyDays", Math.round(val))
@@ -42091,7 +42163,7 @@ Defaulting to \`null\`.`;
               {
                 value: nativeInfDays,
                 min: 1,
-                max: 60,
+                max: 365,
                 step: 1,
                 unit: t2("settings.children.unitDaysShort"),
                 onChange: (val) => updateSetting("nativeInfancyDays", Math.round(val))
@@ -42109,7 +42181,7 @@ Defaulting to \`null\`.`;
               {
                 value: minTrainingAgeDays,
                 min: 1,
-                max: 120,
+                max: 730,
                 step: 1,
                 unit: t2("settings.children.unitDaysShort"),
                 onChange: (val) => updateSetting("minChildDaysBeforeAutonomousTraining", Math.round(val))
@@ -42130,7 +42202,7 @@ Defaulting to \`null\`.`;
               {
                 value: trainingDays,
                 min: 1,
-                max: 120,
+                max: 730,
                 step: 1,
                 unit: t2("settings.children.unitDaysShort"),
                 onChange: (val) => updateSetting("childTrainingDurationDays", Math.round(val))

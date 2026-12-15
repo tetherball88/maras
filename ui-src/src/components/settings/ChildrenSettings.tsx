@@ -161,7 +161,7 @@ export const ChildrenSettings: React.FC = () => {
           <SliderInput
             value={familyIntervalDays}
             min={3}
-            max={90}
+            max={365}
             step={1}
             unit={t('settings.children.unitDaysShort')}
             onChange={(val) => updateSetting('familyLifecycleIntervalDays', Math.round(val))}
@@ -188,7 +188,7 @@ export const ChildrenSettings: React.FC = () => {
           <SliderInput
             value={nativePregDays}
             min={1}
-            max={60}
+            max={365}
             step={1}
             unit={t('settings.children.unitDaysShort')}
             onChange={(val) => updateSetting('nativePregnancyDays', Math.round(val))}
@@ -202,7 +202,7 @@ export const ChildrenSettings: React.FC = () => {
           <SliderInput
             value={nativeInfDays}
             min={1}
-            max={60}
+            max={365}
             step={1}
             unit={t('settings.children.unitDaysShort')}
             onChange={(val) => updateSetting('nativeInfancyDays', Math.round(val))}
@@ -216,7 +216,7 @@ export const ChildrenSettings: React.FC = () => {
           <SliderInput
             value={minTrainingAgeDays}
             min={1}
-            max={120}
+            max={730}
             step={1}
             unit={t('settings.children.unitDaysShort')}
             onChange={(val) => updateSetting('minChildDaysBeforeAutonomousTraining', Math.round(val))}
@@ -234,7 +234,7 @@ export const ChildrenSettings: React.FC = () => {
           <SliderInput
             value={trainingDays}
             min={1}
-            max={120}
+            max={730}
             step={1}
             unit={t('settings.children.unitDaysShort')}
             onChange={(val) => updateSetting('childTrainingDurationDays', Math.round(val))}

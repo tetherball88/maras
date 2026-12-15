@@ -2308,6 +2308,34 @@ namespace MARAS::Tests {
         MARAS_CHECK_EQ(ws.lineage.Read().FindChild(nativeKid)->timestamp, 24);
         MARAS_CHECK(!ws.lineage.Read().FindChild(nativeKid)->isNativeAutoAging);
 
+        // 2b. Multi-month native durations (e.g., 9-month 270d pregnancy + 180d infancy) are honored without 60d cap
+        ws.settings.Write().nativePregnancyDays = 270;
+        ws.settings.Write().nativeInfancyDays = 180;
+        const ChildId longPregKid = ws.lineage.Write().AllocateSyntheticChildId();
+        {
+            ChildRecord lp{};
+            lp.childId = longPregKid;
+            lp.name = "LongPregKid";
+            lp.bioMother = mother;
+            lp.bioFather = husband;
+            lp.stage = ChildStage::Unborn;
+            lp.conceptionTimestamp = 100.0f;
+            lp.isNativeAutoAging = true;
+            ws.lineage.Write().UpsertChild(lp);
+        }
+        MARAS_CHECK(EvaluateNativeChildAutoAging(ws, 165.0f, meta, rng).empty());
+        const auto longBirthTr = EvaluateNativeChildAutoAging(ws, 370.0f, meta, rng);
+        MARAS_REQUIRE_EQ(longBirthTr.size(), std::size_t{ 1 });
+        MARAS_CHECK_EQ(longBirthTr[0].childId, longPregKid);
+        MARAS_CHECK_EQ(longBirthTr[0].toStage, ChildStage::Infant);
+        MARAS_CHECK(EvaluateNativeChildAutoAging(ws, 450.0f, meta, rng).empty());
+        const auto longChildTr = EvaluateNativeChildAutoAging(ws, 550.0f, meta, rng);
+        MARAS_REQUIRE_EQ(longChildTr.size(), std::size_t{ 1 });
+        MARAS_CHECK_EQ(longChildTr[0].childId, longPregKid);
+        MARAS_CHECK_EQ(longChildTr[0].toStage, ChildStage::Child);
+        ws.settings.Write().nativePregnancyDays = 7;
+        ws.settings.Write().nativeInfancyDays = 7;
+
         // 3. Two-edge paternity secret + pre-birth Dating breakup clears stale presumedFather while keeping bioFather secret
         const ActorId datingMother{ 0x0002B005u };
         const ActorId boyfriend{ 0x0002B006u };

@@ -196,14 +196,21 @@ namespace MARAS::State {
         s.uiScale = ClampFiniteFloat(s.uiScale, 0.75f, 1.5f, defaults.uiScale);
         s.scenesCooldownHours = ClampFiniteFloat(s.scenesCooldownHours, 0.0f, 720.0f, defaults.scenesCooldownHours);
 
-        s.childTrainingDurationDays = std::clamp(s.childTrainingDurationDays, 1, 120);
+        s.childTrainingDurationDays = std::clamp(
+            s.childTrainingDurationDays, kMinChildTrainingDurationDays, kMaxChildTrainingDurationDays);
         s.childTrainingCost = std::clamp(s.childTrainingCost, 0, 10000);
 
-        s.familyLifecycleIntervalDays = std::clamp(s.familyLifecycleIntervalDays, 3, 90);
+        s.familyLifecycleIntervalDays = std::clamp(
+            s.familyLifecycleIntervalDays, kMinFamilyLifecycleIntervalDays, kMaxFamilyLifecycleIntervalDays);
         s.maxChildrenPerNpcCouple = std::clamp(s.maxChildrenPerNpcCouple, 1, 6);
-        s.nativePregnancyDays = std::clamp(s.nativePregnancyDays, 1, 60);
-        s.nativeInfancyDays = std::clamp(s.nativeInfancyDays, 1, 60);
-        s.minChildDaysBeforeAutonomousTraining = std::clamp(s.minChildDaysBeforeAutonomousTraining, 1, 120);
+        s.nativePregnancyDays = std::clamp(
+            s.nativePregnancyDays, kMinNativePregnancyDays, kMaxNativePregnancyDays);
+        s.nativeInfancyDays = std::clamp(
+            s.nativeInfancyDays, kMinNativeInfancyDays, kMaxNativeInfancyDays);
+        s.minChildDaysBeforeAutonomousTraining = std::clamp(
+            s.minChildDaysBeforeAutonomousTraining,
+            kMinChildDaysBeforeAutonomousTraining,
+            kMaxChildDaysBeforeAutonomousTraining);
     }
 
     void ClampPortableGlobalSettings(PortableGlobalSettings& g) noexcept {

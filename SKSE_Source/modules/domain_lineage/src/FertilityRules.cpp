@@ -194,7 +194,8 @@ namespace MARAS::Domain::Lineage {
              input.initialStage == ChildStage::Child)
                 ? input.initialStage
                 : ChildStage::Unborn;
-        const float pregDays = static_cast<float>(std::clamp(ws.settings.Read().nativePregnancyDays, 1, 60));
+        const float pregDays = static_cast<float>(std::clamp(
+            ws.settings.Read().nativePregnancyDays, State::kMinNativePregnancyDays, State::kMaxNativePregnancyDays));
 
         State::ChildRecord rec{};
         rec.childId = childId;

@@ -1721,6 +1721,9 @@ video {
 .w-\[2\.5em\] {
   width: 2.5em;
 }
+.w-\[2\.5rem\] {
+  width: 2.5rem;
+}
 .w-\[2\.75rem\] {
   width: 2.75rem;
 }
@@ -1750,9 +1753,6 @@ video {
 }
 .w-\[5\.75rem\] {
   width: 5.75rem;
-}
-.w-\[6rem\] {
-  width: 6rem;
 }
 .w-\[72\%\] {
   width: 72%;
@@ -1804,9 +1804,6 @@ video {
 }
 .min-w-\[2\.25rem\] {
   min-width: 2.25rem;
-}
-.min-w-\[2\.5rem\] {
-  min-width: 2.5rem;
 }
 .min-w-\[5\.25rem\] {
   min-width: 5.25rem;
@@ -3493,6 +3490,10 @@ video {
 .outline {
   outline-style: solid;
 }
+.blur {
+  --tw-blur: blur(8px);
+  filter: var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow);
+}
 .grayscale {
   --tw-grayscale: grayscale(100%);
   filter: var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow);
@@ -3653,6 +3654,10 @@ html {
 
 .focus-within\:border-border-accent:focus-within {
   border-color: var(--border-accent);
+}
+
+.focus-within\:bg-panel-inset:focus-within {
+  background-color: var(--inset-bg);
 }
 
 .focus-within\:shadow-glow:focus-within {

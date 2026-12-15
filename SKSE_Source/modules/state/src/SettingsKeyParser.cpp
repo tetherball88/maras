@@ -275,18 +275,28 @@ namespace MARAS::State {
                 { "paternitybiostepupchance", MakeIntEntry<&SettingsData::paternityBioStepUpChance>() },
 
                 { "childtrainingdurationdays",
-                  MakeClampedIntEntry<&SettingsData::childTrainingDurationDays, 1, 120>() },
+                  MakeClampedIntEntry<&SettingsData::childTrainingDurationDays,
+                                      kMinChildTrainingDurationDays,
+                                      kMaxChildTrainingDurationDays>() },
                 { "childtrainingcost", MakeClampedIntEntry<&SettingsData::childTrainingCost, 0, 10000>() },
                 { "familylifecycleintervaldays",
-                  MakeClampedIntEntry<&SettingsData::familyLifecycleIntervalDays, 3, 90>() },
+                  MakeClampedIntEntry<&SettingsData::familyLifecycleIntervalDays,
+                                      kMinFamilyLifecycleIntervalDays,
+                                      kMaxFamilyLifecycleIntervalDays>() },
                 { "maxchildrenpernpccouple",
                   MakeClampedIntEntry<&SettingsData::maxChildrenPerNpcCouple, 1, 6>() },
                 { "nativepregnancydays",
-                  MakeClampedIntEntry<&SettingsData::nativePregnancyDays, 1, 60>() },
+                  MakeClampedIntEntry<&SettingsData::nativePregnancyDays,
+                                      kMinNativePregnancyDays,
+                                      kMaxNativePregnancyDays>() },
                 { "nativeinfancydays",
-                  MakeClampedIntEntry<&SettingsData::nativeInfancyDays, 1, 60>() },
+                  MakeClampedIntEntry<&SettingsData::nativeInfancyDays,
+                                      kMinNativeInfancyDays,
+                                      kMaxNativeInfancyDays>() },
                 { "minchilddaysbeforeautonomoustraining",
-                  MakeClampedIntEntry<&SettingsData::minChildDaysBeforeAutonomousTraining, 1, 120>() }
+                  MakeClampedIntEntry<&SettingsData::minChildDaysBeforeAutonomousTraining,
+                                      kMinChildDaysBeforeAutonomousTraining,
+                                      kMaxChildDaysBeforeAutonomousTraining>() }
             };
             return kMap;
         }

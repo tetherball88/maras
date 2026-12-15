@@ -1139,6 +1139,17 @@ namespace MARAS::State {
     // 10. SettingsData ('CNFG' subVersion 4 + INI runtime defaults)
     // =========================================================================
 
+    inline constexpr std::int32_t kMinChildTrainingDurationDays = 1;
+    inline constexpr std::int32_t kMaxChildTrainingDurationDays = 730;
+    inline constexpr std::int32_t kMinFamilyLifecycleIntervalDays = 3;
+    inline constexpr std::int32_t kMaxFamilyLifecycleIntervalDays = 365;
+    inline constexpr std::int32_t kMinNativePregnancyDays = 1;
+    inline constexpr std::int32_t kMaxNativePregnancyDays = 365;
+    inline constexpr std::int32_t kMinNativeInfancyDays = 1;
+    inline constexpr std::int32_t kMaxNativeInfancyDays = 365;
+    inline constexpr std::int32_t kMinChildDaysBeforeAutonomousTraining = 1;
+    inline constexpr std::int32_t kMaxChildDaysBeforeAutonomousTraining = 730;
+
     struct SettingsData {
         std::uint32_t toggleUIKey{ 0x30u };
         bool toggleUIModCtrl{ false };

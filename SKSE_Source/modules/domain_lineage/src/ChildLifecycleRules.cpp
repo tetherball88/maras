@@ -27,8 +27,10 @@ namespace MARAS::Domain::Lineage {
         }
 
         const auto& settings = ws.settings.Read();
-        const float pregDays = static_cast<float>(std::clamp(settings.nativePregnancyDays, 1, 60));
-        const float infancyDays = static_cast<float>(std::clamp(settings.nativeInfancyDays, 1, 60));
+        const float pregDays = static_cast<float>(std::clamp(
+            settings.nativePregnancyDays, State::kMinNativePregnancyDays, State::kMaxNativePregnancyDays));
+        const float infancyDays = static_cast<float>(std::clamp(
+            settings.nativeInfancyDays, State::kMinNativeInfancyDays, State::kMaxNativeInfancyDays));
 
         // Collect due child IDs first to avoid mutating while iterating.
         std::vector<ChildId> candidateIds;

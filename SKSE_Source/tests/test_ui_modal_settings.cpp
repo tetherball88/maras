@@ -226,7 +226,20 @@ namespace MARAS::Tests {
         MARAS_CHECK_EQ(TrySetIntSetting(s, "matchmakingSuggestionsMax", 6), SettingWriteStatus::Ok);
         MARAS_CHECK(TryGetIntSetting(s, "matchmakingMaxSuggestions", iVal) && iVal == 6);
         MARAS_CHECK_EQ(TrySetIntSetting(s, "childTrainingDurationDays", 999), SettingWriteStatus::Ok);
-        MARAS_CHECK(TryGetIntSetting(s, "childTrainingDurationDays", iVal) && iVal == 120);
+        MARAS_CHECK(TryGetIntSetting(s, "childTrainingDurationDays", iVal) &&
+                    iVal == kMaxChildTrainingDurationDays);
+        MARAS_CHECK_EQ(TrySetIntSetting(s, "nativePregnancyDays", 270), SettingWriteStatus::Ok);
+        MARAS_CHECK(TryGetIntSetting(s, "nativePregnancyDays", iVal) && iVal == 270);
+        MARAS_CHECK_EQ(TrySetIntSetting(s, "nativePregnancyDays", 999), SettingWriteStatus::Ok);
+        MARAS_CHECK(TryGetIntSetting(s, "nativePregnancyDays", iVal) && iVal == kMaxNativePregnancyDays);
+        MARAS_CHECK_EQ(TrySetIntSetting(s, "nativeInfancyDays", 999), SettingWriteStatus::Ok);
+        MARAS_CHECK(TryGetIntSetting(s, "nativeInfancyDays", iVal) && iVal == kMaxNativeInfancyDays);
+        MARAS_CHECK_EQ(TrySetIntSetting(s, "familyLifecycleIntervalDays", 999), SettingWriteStatus::Ok);
+        MARAS_CHECK(TryGetIntSetting(s, "familyLifecycleIntervalDays", iVal) &&
+                    iVal == kMaxFamilyLifecycleIntervalDays);
+        MARAS_CHECK_EQ(TrySetIntSetting(s, "minChildDaysBeforeAutonomousTraining", 999), SettingWriteStatus::Ok);
+        MARAS_CHECK(TryGetIntSetting(s, "minChildDaysBeforeAutonomousTraining", iVal) &&
+                    iVal == kMaxChildDaysBeforeAutonomousTraining);
         MARAS_CHECK_EQ(TrySetIntSetting(s, "childTrainingCost", -50), SettingWriteStatus::Ok);
         MARAS_CHECK(TryGetIntSetting(s, "childTrainingCost", iVal) && iVal == 0);
         MARAS_CHECK_EQ(TrySetIntSetting(s, "matchmakingOrientation", 99), SettingWriteStatus::OutOfRange);
@@ -291,6 +304,11 @@ namespace MARAS::Tests {
         src.uiScale = std::numeric_limits<float>::quiet_NaN();
         src.scenesCooldownHours = -5.0f;
         src.childTrainingCost = 999999;
+        src.childTrainingDurationDays = 1000;
+        src.familyLifecycleIntervalDays = 1000;
+        src.nativePregnancyDays = 1000;
+        src.nativeInfancyDays = 1000;
+        src.minChildDaysBeforeAutonomousTraining = 1000;
         src.autoPauseOnOpen = true;
         src.revealSecretsInUI = true;
         src.matchmakingOrientation = static_cast<MatchmakingOrientation>(77);
@@ -326,6 +344,11 @@ namespace MARAS::Tests {
         MARAS_CHECK(target.uiScale >= 0.99f && target.uiScale <= 1.01f);
         MARAS_CHECK(target.scenesCooldownHours >= 0.0f && target.scenesCooldownHours <= 0.001f);
         MARAS_CHECK_EQ(target.childTrainingCost, 10000);
+        MARAS_CHECK_EQ(target.childTrainingDurationDays, kMaxChildTrainingDurationDays);
+        MARAS_CHECK_EQ(target.familyLifecycleIntervalDays, kMaxFamilyLifecycleIntervalDays);
+        MARAS_CHECK_EQ(target.nativePregnancyDays, kMaxNativePregnancyDays);
+        MARAS_CHECK_EQ(target.nativeInfancyDays, kMaxNativeInfancyDays);
+        MARAS_CHECK_EQ(target.minChildDaysBeforeAutonomousTraining, kMaxChildDaysBeforeAutonomousTraining);
         MARAS_CHECK_EQ(target.matchmakingOrientation, MatchmakingOrientation::Heterosexual);
 
         // Excluded INI, debug, and save-lifecycle fields MUST remain untouched
