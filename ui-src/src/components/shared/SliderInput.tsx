@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
 import { Slider } from '@/components/ui/slider'
 
 interface SliderInputProps {
@@ -35,6 +35,7 @@ export const SliderInput: React.FC<SliderInputProps> = ({
   const displayValue = roundToStep(value)
   const [isEditing, setIsEditing] = useState(false)
   const [draft, setDraft] = useState('')
+  const skipNextBlurCommitRef = useRef(false)
 
   const inputWidthClass =
     Math.abs(max) >= 1000 || Math.abs(min) >= 1000
@@ -61,12 +62,15 @@ export const SliderInput: React.FC<SliderInputProps> = ({
     if (e.key === 'Enter') {
       e.preventDefault()
       commitDraft(draft)
+      skipNextBlurCommitRef.current = true
       e.currentTarget.blur()
       return
     }
     if (e.key === 'Escape') {
       e.preventDefault()
       e.stopPropagation()
+      skipNextBlurCommitRef.current = true
+      setDraft(String(displayValue))
       setIsEditing(false)
       e.currentTarget.blur()
       return
@@ -110,12 +114,19 @@ export const SliderInput: React.FC<SliderInputProps> = ({
           disabled={disabled}
           value={isEditing ? draft : String(displayValue)}
           onFocus={(e) => {
+            skipNextBlurCommitRef.current = false
             setDraft(String(displayValue))
             setIsEditing(true)
             e.currentTarget.select()
           }}
           onChange={(e) => setDraft(e.target.value)}
-          onBlur={() => commitDraft(draft)}
+          onBlur={() => {
+            if (skipNextBlurCommitRef.current) {
+              skipNextBlurCommitRef.current = false
+              return
+            }
+            commitDraft(draft)
+          }}
           onKeyDown={handleKeyDown}
           className={`${inputWidthClass} bg-transparent text-right text-xs font-mono font-semibold text-accent-bright focus:outline-none disabled:cursor-not-allowed`}
         />

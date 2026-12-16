@@ -329,6 +329,8 @@ MARAS_TEST(SpatialSnapshot, ZeroAllocBufferRecyclingAndConcurrency) {
     snap4.reset();
 
     // Concurrent 1-writer / 4-reader stress test
+    std::atomic<std::size_t> readyReaders{ 0 };
+    std::atomic<bool> start{ false };
     std::atomic<bool> stop{ false };
     std::atomic<bool> sawBad{ false };
     std::atomic<std::size_t> reads{ 0 };
@@ -336,6 +338,10 @@ MARAS_TEST(SpatialSnapshot, ZeroAllocBufferRecyclingAndConcurrency) {
     readers.reserve(4);
     for (int r = 0; r < 4; ++r) {
         readers.emplace_back([&]() {
+            readyReaders.fetch_add(1, std::memory_order_acq_rel);
+            while (!start.load(std::memory_order_acquire)) {
+                std::this_thread::yield();
+            }
             std::uint64_t lastSeq = 0;
             while (!stop.load(std::memory_order_acquire)) {
                 const auto s = store.Snapshot();
@@ -353,10 +359,15 @@ MARAS_TEST(SpatialSnapshot, ZeroAllocBufferRecyclingAndConcurrency) {
                     break;
                 }
                 (void)s->GetNearbyCandidates(RefId::Player(), 500.0f);
-                reads.fetch_add(1, std::memory_order_relaxed);
+                reads.fetch_add(1, std::memory_order_acq_rel);
             }
         });
     }
+
+    while (readyReaders.load(std::memory_order_acquire) < readers.size()) {
+        std::this_thread::yield();
+    }
+    start.store(true, std::memory_order_release);
 
     for (std::uint32_t i = 0; i < 200; ++i) {
         store.Publish(static_cast<float>(i), [&](SpatialActorSnapshot& out) {
@@ -365,6 +376,9 @@ MARAS_TEST(SpatialSnapshot, ZeroAllocBufferRecyclingAndConcurrency) {
         });
     }
 
+    while (reads.load(std::memory_order_acquire) < readers.size() && !sawBad.load(std::memory_order_acquire)) {
+        std::this_thread::yield();
+    }
     stop.store(true, std::memory_order_release);
     for (auto& t : readers) {
         t.join();

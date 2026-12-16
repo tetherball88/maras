@@ -37,9 +37,16 @@ int Function AddParticipant(Actor participant, Actor newActor) global
     string furnitureType = OThread.GetFurnitureType(ThreadID)
     bool wasAutoMode = OThread.IsInAutoMode(ThreadID)
 
-    ; Verify a compatible scene exists for the expanded lineup BEFORE stopping the active thread
+    ; Verify a compatible scene exists for the expanded lineup BEFORE stopping the active thread.
+    ; OStim resolves actual beds to leaf subtypes ("doublebed", "singlebed", "bedroll" -> supertype "bed"),
+    ; and regular ("none") OStim scenes play on beds rather than via GetRandomFurnitureScene.
+    bool isBedFurniture = furnitureType == "bed" || furnitureType == "doublebed" || furnitureType == "singlebed" || furnitureType == "bedroll"
+    if(!isBedFurniture && furnitureType != "" && furnitureType != "none" && SKSE.GetPluginVersion("OStim") >= 117637185)
+        isBedFurniture = OFurniture.IsChildOf("bed", furnitureType)
+    endif
+
     string compatibleScene = ""
-    if(furnitureRef != none && furnitureType != "" && furnitureType != "bed")
+    if(furnitureRef != none && furnitureType != "" && furnitureType != "none" && !isBedFurniture)
         compatibleScene = OLibrary.GetRandomFurnitureScene(sortedActors, furnitureType)
         if(compatibleScene == "")
             ; Non-bed furniture does not support the new actor count; fall back to floor/regular scenes
@@ -48,6 +55,9 @@ int Function AddParticipant(Actor participant, Actor newActor) global
     endif
     if(compatibleScene == "")
         compatibleScene = OLibrary.GetRandomScene(sortedActors)
+        if(compatibleScene == "" && furnitureRef != none && isBedFurniture)
+            compatibleScene = OLibrary.GetRandomFurnitureScene(sortedActors, furnitureType)
+        endif
     endif
     if(compatibleScene == "")
         TTM_Debug.warn("TTM_AdultUtilsOStim:AddParticipant: fallback aborted — no compatible OStim scene for " + sortedActors.Length + " actors")

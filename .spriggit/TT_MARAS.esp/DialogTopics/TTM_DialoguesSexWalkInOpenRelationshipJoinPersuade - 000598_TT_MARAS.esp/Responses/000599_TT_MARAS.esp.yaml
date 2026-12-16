@@ -16,6 +16,10 @@ VirtualMachineAdapter:
       ExtraBindDataVersion: 1
       ScriptName: TTM_DialogueManagerMisc
       FragmentName: Fragment_0
+    OnEnd:
+      ExtraBindDataVersion: 1
+      ScriptName: TTM_DialogueManagerMisc
+      FragmentName: Fragment_2
 Flags:
   Flags:
   - Goodbye
