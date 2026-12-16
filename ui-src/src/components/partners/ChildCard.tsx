@@ -56,6 +56,7 @@ interface ChildCardProps {
   onOpenParent?: (parentId: string) => void
   onGrowInfant?: () => void
   onSpawnChild?: () => void
+  canSpawnChildActors?: boolean
   onTeleportTo?: () => void
   onSummon?: () => void
   onRemove: () => void
@@ -78,6 +79,7 @@ export const ChildCard: React.FC<ChildCardProps> = React.memo(
     onOpenParent,
     onGrowInfant,
     onSpawnChild,
+    canSpawnChildActors = true,
     onTeleportTo,
     onSummon,
     onRemove,
@@ -295,35 +297,53 @@ export const ChildCard: React.FC<ChildCardProps> = React.memo(
       }
       if (canSpawnYoungAction) {
         return (
-          <AppTooltip content={t('npcDetail.shell.spawnChildTooltip')}>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation()
-                onSpawnChild?.()
-              }}
-              className="inline-flex items-center gap-[0.25rem] px-[0.5rem] py-[0.2rem] rounded-sm text-[0.6875rem] font-semibold text-status-success bg-status-success-soft hover:bg-status-success/25 border border-status-success/45 transition-colors cursor-pointer"
-            >
-              <UserPlus className="w-[0.9em] h-[0.9em]" />
-              <span>{t('npcDetail.shell.spawnChild')}</span>
-            </button>
+          <AppTooltip
+            content={
+              canSpawnChildActors
+                ? t('npcDetail.shell.spawnChildTooltip')
+                : t('npcDetail.shell.spawnChildRequiresModTooltip')
+            }
+          >
+            <span className="inline-flex" onClick={(e) => e.stopPropagation()}>
+              <button
+                type="button"
+                disabled={!canSpawnChildActors}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  if (canSpawnChildActors) onSpawnChild?.()
+                }}
+                className="inline-flex items-center gap-[0.25rem] px-[0.5rem] py-[0.2rem] rounded-sm text-[0.6875rem] font-semibold text-status-success bg-status-success-soft hover:bg-status-success/25 border border-status-success/45 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-status-success-soft"
+              >
+                <UserPlus className="w-[0.9em] h-[0.9em]" />
+                <span>{t('npcDetail.shell.spawnChild')}</span>
+              </button>
+            </span>
           </AppTooltip>
         )
       }
       if (canSpawnAdultAction) {
         return (
-          <AppTooltip content={t('npcDetail.shell.spawnAdultTooltip')}>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation()
-                onSpawnChild?.()
-              }}
-              className="inline-flex items-center gap-[0.25rem] px-[0.5rem] py-[0.2rem] rounded-sm text-[0.6875rem] font-semibold text-foreground-onAccent bg-accent hover:bg-accent-bright border border-border-accent shadow-glow transition-colors cursor-pointer"
-            >
-              <Swords className="w-[0.9em] h-[0.9em]" />
-              <span>{t('npcDetail.shell.spawnAdult')}</span>
-            </button>
+          <AppTooltip
+            content={
+              canSpawnChildActors
+                ? t('npcDetail.shell.spawnAdultTooltip')
+                : t('npcDetail.shell.spawnChildRequiresModTooltip')
+            }
+          >
+            <span className="inline-flex" onClick={(e) => e.stopPropagation()}>
+              <button
+                type="button"
+                disabled={!canSpawnChildActors}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  if (canSpawnChildActors) onSpawnChild?.()
+                }}
+                className="inline-flex items-center gap-[0.25rem] px-[0.5rem] py-[0.2rem] rounded-sm text-[0.6875rem] font-semibold text-foreground-onAccent bg-accent hover:bg-accent-bright border border-border-accent shadow-glow transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-accent disabled:shadow-none"
+              >
+                <Swords className="w-[0.9em] h-[0.9em]" />
+                <span>{t('npcDetail.shell.spawnAdult')}</span>
+              </button>
+            </span>
           </AppTooltip>
         )
       }

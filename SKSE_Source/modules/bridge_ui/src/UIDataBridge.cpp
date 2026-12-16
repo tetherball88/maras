@@ -2,6 +2,7 @@
 
 #include "maras/app/AgencyWorkflowCoordinator.h"
 #include "maras/app/AppContext.h"
+#include "maras/app/ChildSpawnCoordinator.h"
 #include "maras/app/FamilyLifecycleCoordinator.h"
 #include "maras/bridge_ui/FamilyLifecycleJsonBuilder.h"
 #include "maras/app/FertilityLifecycleCoordinator.h"
@@ -1632,6 +1633,7 @@ namespace MARAS::Bridge::Ui {
             j["hasFmr"] = formCache.HasFmr();
             j["hasLegacyFertilityMode"] = formCache.HasLegacyFertilityMode();
             j["hasBeeingFemale"] = formCache.HasBeeingFemale();
+            j["hasMorwha"] = MARAS::ChildSpawnCoordinator::GetSingleton().IsMorwhaAvailable();
             j["hasOStim"] = formCache.HasOStim();
             j["hasSexLab"] = formCache.HasSexLab();
             j["resolvedLanguage"] =
@@ -3154,20 +3156,35 @@ namespace MARAS::Bridge::Ui {
         if (childID == 0) {
             childID = StringToFormID(GetJsonString(payload, "formId"));
         }
-        if (childID != 0) {
-            MARAS_LOG_INFO("[UIDataBridge] Spawning synthetic child {:08X}; closing dashboard and waiting for focus release",
-                           childID);
-            std::string childIdStr = FormIDToString(childID);
-            const float childIdFloat = static_cast<float>(static_cast<std::int32_t>(childID));
-            CloseDashboardAndRunWhenFocusReleased(
-                [childIdStr = std::move(childIdStr), childIdFloat]() mutable {
-                    MARAS::EmitModCallbackEvent(
-                        "maras_spawn_synthetic_child",
-                        std::move(childIdStr),
-                        childIdFloat,
-                        RE::FormID{ 0 });
-                });
+        if (childID == 0) {
+            return;
         }
+        auto& formCache = MARAS::FormCache::GetSingleton();
+        const bool canSpawn = MARAS::ChildSpawnCoordinator::GetSingleton().IsMorwhaAvailable() ||
+                              formCache.HasFmr() || formCache.HasBeeingFemale();
+        if (!canSpawn) {
+            MARAS_LOG_WARN(
+                "[UIDataBridge] Rejected spawnChild for {:08X}: neither MORWHA nor a supported fertility mod (FMR/Beeing Female NG) is installed",
+                childID);
+            nlohmann::json rej;
+            rej["action"] = "spawnChild";
+            rej["actorA"] = FormIDToString(childID);
+            rej["reason"] = MARAS::Tr("hud.child_spawn_no_provider");
+            UIManager::GetSingleton().SendToUI("onActionRejected", DumpJsonSafe(rej));
+            return;
+        }
+        MARAS_LOG_INFO("[UIDataBridge] Spawning synthetic child {:08X}; closing dashboard and waiting for focus release",
+                       childID);
+        std::string childIdStr = FormIDToString(childID);
+        const float childIdFloat = static_cast<float>(static_cast<std::int32_t>(childID));
+        CloseDashboardAndRunWhenFocusReleased(
+            [childIdStr = std::move(childIdStr), childIdFloat]() mutable {
+                MARAS::EmitModCallbackEvent(
+                    "maras_spawn_synthetic_child",
+                    std::move(childIdStr),
+                    childIdFloat,
+                    RE::FormID{ 0 });
+            });
     }
 
     void UIDataBridge::ProcessGrowInfant(const nlohmann::json& payload) {

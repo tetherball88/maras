@@ -280,28 +280,46 @@ export const NpcDetailShell: React.FC = () => {
               )}
 
               {isChild && !hasRefID && stage === 'child' && (
-                <AppTooltip content={t('npcDetail.shell.spawnChildTooltip')}>
-                  <button
-                    type="button"
-                    onClick={() => spawnChild(npcId)}
-                    className="text-xs font-semibold text-status-success bg-status-success-soft hover:bg-status-success/25 border border-status-success/45 px-[0.625rem] py-[0.3125rem] rounded-sm transition-colors inline-flex items-center gap-[0.25rem] cursor-pointer"
-                  >
-                    <UserPlus className="w-[0.95em] h-[0.95em]" />
-                    <span>{t('npcDetail.shell.spawnChild')}</span>
-                  </button>
+                <AppTooltip
+                  content={
+                    settings.hasMorwha || settings.hasFmr || settings.hasBeeingFemale
+                      ? t('npcDetail.shell.spawnChildTooltip')
+                      : t('npcDetail.shell.spawnChildRequiresModTooltip')
+                  }
+                >
+                  <span className="inline-flex">
+                    <button
+                      type="button"
+                      disabled={!(settings.hasMorwha || settings.hasFmr || settings.hasBeeingFemale)}
+                      onClick={() => spawnChild(npcId)}
+                      className="text-xs font-semibold text-status-success bg-status-success-soft hover:bg-status-success/25 border border-status-success/45 px-[0.625rem] py-[0.3125rem] rounded-sm transition-colors inline-flex items-center gap-[0.25rem] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-status-success-soft"
+                    >
+                      <UserPlus className="w-[0.95em] h-[0.95em]" />
+                      <span>{t('npcDetail.shell.spawnChild')}</span>
+                    </button>
+                  </span>
                 </AppTooltip>
               )}
 
               {isChild && !hasRefID && stage === 'adult' && (
-                <AppTooltip content={t('npcDetail.shell.spawnAdultTooltip')}>
-                  <button
-                    type="button"
-                    onClick={() => spawnChild(npcId)}
-                    className="text-xs font-semibold text-foreground-onAccent bg-accent hover:bg-accent-bright border border-border-accent px-[0.625rem] py-[0.3125rem] rounded-sm transition-colors inline-flex items-center gap-[0.25rem] cursor-pointer shadow-glow"
-                  >
-                    <Swords className="w-[0.95em] h-[0.95em]" />
-                    <span>{t('npcDetail.shell.spawnAdult')}</span>
-                  </button>
+                <AppTooltip
+                  content={
+                    settings.hasMorwha || settings.hasFmr || settings.hasBeeingFemale
+                      ? t('npcDetail.shell.spawnAdultTooltip')
+                      : t('npcDetail.shell.spawnChildRequiresModTooltip')
+                  }
+                >
+                  <span className="inline-flex">
+                    <button
+                      type="button"
+                      disabled={!(settings.hasMorwha || settings.hasFmr || settings.hasBeeingFemale)}
+                      onClick={() => spawnChild(npcId)}
+                      className="text-xs font-semibold text-foreground-onAccent bg-accent hover:bg-accent-bright border border-border-accent px-[0.625rem] py-[0.3125rem] rounded-sm transition-colors inline-flex items-center gap-[0.25rem] cursor-pointer shadow-glow disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-accent disabled:shadow-none"
+                    >
+                      <Swords className="w-[0.95em] h-[0.95em]" />
+                      <span>{t('npcDetail.shell.spawnAdult')}</span>
+                    </button>
+                  </span>
                 </AppTooltip>
               )}
 

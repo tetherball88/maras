@@ -792,6 +792,7 @@
       "spawnChild": "Spawn Child",
       "spawnAdultTooltip": "Spawn physical adult child actor into the world (PlaceAtMe persistent) and carry over childhood SkyrimNet bio",
       "spawnAdult": "Spawn Adult",
+      "spawnChildRequiresModTooltip": "Requires MORWHA, Fertility Mode Reloaded, or Beeing Female NG to spawn physical child actors.",
       "evaluatingSecretTooltip": "Evaluating paternity secret via SkyrimNet LLM...",
       "evaluateSecretTooltip": "Evaluate secret via SkyrimNet AI",
       "evaluatingSecret": "Evaluating...",

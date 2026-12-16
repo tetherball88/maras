@@ -3924,6 +3924,28 @@ html {
   opacity: 0.5;
 }
 
+.disabled\:shadow-none:disabled {
+  --tw-shadow: 0 0 #0000;
+  --tw-shadow-colored: 0 0 #0000;
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+
+.disabled\:hover\:bg-accent:hover:disabled {
+  background-color: var(--accent);
+}
+
+.disabled\:hover\:bg-amber-600\/30:hover:disabled {
+  background-color: rgb(217 119 6 / 0.3);
+}
+
+.disabled\:hover\:bg-emerald-600\/30:hover:disabled {
+  background-color: rgb(5 150 105 / 0.3);
+}
+
+.disabled\:hover\:bg-status-success-soft:hover:disabled {
+  background-color: var(--status-success-soft);
+}
+
 .group:hover .group-hover\:translate-x-\[0\.125rem\] {
   --tw-translate-x: 0.125rem;
   transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));

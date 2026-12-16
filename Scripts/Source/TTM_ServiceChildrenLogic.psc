@@ -1405,6 +1405,7 @@ Function SpawnSyntheticChild(int syntheticID)
 
         if (childBase == None)
             TTM_Debug.err("TTM_ServiceChildrenLogic: Failed to resolve young childBase for child " + syntheticID)
+            MARAS.NotifyLocalized("hud.child_spawn_no_provider")
             return
         endif
 
@@ -1544,6 +1545,7 @@ Function SpawnAdultChild(int syntheticID)
 
         if (adultBase == None)
             TTM_Debug.err("TTM_ServiceChildrenLogic: Failed to resolve adultBase for child " + syntheticID)
+            MARAS.NotifyLocalized("hud.adult_child_spawn_no_provider")
             return
         endif
 

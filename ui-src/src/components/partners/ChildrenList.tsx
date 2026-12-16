@@ -45,6 +45,9 @@ export const ChildrenList: React.FC = () => {
   const fleeChildrenFromCell = useMarasStore((s) => s.fleeChildrenFromCell)
   const growInfant = useMarasStore((s) => s.growInfant)
   const spawnChild = useMarasStore((s) => s.spawnChild)
+  const canSpawnChildActors = useMarasStore((s) =>
+    Boolean(s.settings.hasMorwha || s.settings.hasFmr || s.settings.hasBeeingFemale),
+  )
   const teleportPlayerToNpc = useMarasStore((s) => s.teleportPlayerToNpc)
   const teleportNpcToPlayer = useMarasStore((s) => s.teleportNpcToPlayer)
 
@@ -279,6 +282,7 @@ export const ChildrenList: React.FC = () => {
       onOpenParent={(parentId) => openNpcDetail(parentId)}
       onGrowInfant={() => growInfant(item.record.childId)}
       onSpawnChild={() => spawnChild(item.record.childId)}
+      canSpawnChildActors={canSpawnChildActors}
       onTeleportTo={() => teleportPlayerToNpc(item.record.childId)}
       onSummon={() => teleportNpcToPlayer(item.record.childId)}
       onRemove={() =>

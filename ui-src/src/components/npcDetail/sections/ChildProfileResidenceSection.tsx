@@ -50,6 +50,7 @@ export const ChildProfileResidenceSection: React.FC<ChildProfileResidenceSection
 
   const stage: ChildStage = childRecord?.stage || npc?.stage || 'child'
   const hasRefID = childRecord?.hasRefID ?? npc?.hasRefID ?? !npcId.startsWith('FF7')
+  const canSpawnChildActors = Boolean(settings.hasMorwha || settings.hasFmr || settings.hasBeeingFemale)
   const hasBeastblood = Boolean(childRecord?.hasBeastblood || npc?.hasBeastblood)
   const questProtectionReason =
     childRecord?.blockedFromAdoptionReason || npc?.blockedFromAdoptionReason || null
@@ -432,13 +433,25 @@ export const ChildProfileResidenceSection: React.FC<ChildProfileResidenceSection
                     </div>
                   </div>
                 </div>
-                <button
-                  onClick={() => spawnChild(npcId)}
-                  className="text-xs font-semibold text-amber-100 bg-amber-600/30 hover:bg-amber-600/45 border border-amber-400/50 px-[0.75rem] py-[0.375rem] rounded transition-colors flex items-center gap-[0.375rem] cursor-pointer flex-shrink-0"
+                <AppTooltip
+                  content={
+                    canSpawnChildActors
+                      ? t('npcDetail.shell.spawnAdultTooltip')
+                      : t('npcDetail.shell.spawnChildRequiresModTooltip')
+                  }
                 >
-                  <Swords className="w-[1em] h-[1em] text-amber-300" />
-                  <span>{t('npcDetail.shell.spawnAdult')}</span>
-                </button>
+                  <span className="inline-flex flex-shrink-0">
+                    <button
+                      type="button"
+                      disabled={!canSpawnChildActors}
+                      onClick={() => spawnChild(npcId)}
+                      className="text-xs font-semibold text-amber-100 bg-amber-600/30 hover:bg-amber-600/45 border border-amber-400/50 px-[0.75rem] py-[0.375rem] rounded transition-colors flex items-center gap-[0.375rem] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-amber-600/30"
+                    >
+                      <Swords className="w-[1em] h-[1em] text-amber-300" />
+                      <span>{t('npcDetail.shell.spawnAdult')}</span>
+                    </button>
+                  </span>
+                </AppTooltip>
               </div>
             ) : stage === 'adult' ? (
               <div className="p-[0.625rem] bg-amber-500/10 border border-amber-500/30 rounded flex items-center gap-[0.625rem] text-amber-300">
@@ -465,13 +478,25 @@ export const ChildProfileResidenceSection: React.FC<ChildProfileResidenceSection
                     </div>
                   </div>
                 </div>
-                <button
-                  onClick={() => spawnChild(npcId)}
-                  className="text-xs font-semibold text-emerald-100 bg-emerald-600/30 hover:bg-emerald-600/45 border border-emerald-400/50 px-[0.75rem] py-[0.375rem] rounded transition-colors flex items-center gap-[0.375rem] cursor-pointer flex-shrink-0"
+                <AppTooltip
+                  content={
+                    canSpawnChildActors
+                      ? t('npcDetail.shell.spawnChildTooltip')
+                      : t('npcDetail.shell.spawnChildRequiresModTooltip')
+                  }
                 >
-                  <UserPlus className="w-[1em] h-[1em] text-emerald-300" />
-                  <span>{t('npcDetail.shell.spawnChild')}</span>
-                </button>
+                  <span className="inline-flex flex-shrink-0">
+                    <button
+                      type="button"
+                      disabled={!canSpawnChildActors}
+                      onClick={() => spawnChild(npcId)}
+                      className="text-xs font-semibold text-emerald-100 bg-emerald-600/30 hover:bg-emerald-600/45 border border-emerald-400/50 px-[0.75rem] py-[0.375rem] rounded transition-colors flex items-center gap-[0.375rem] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-emerald-600/30"
+                    >
+                      <UserPlus className="w-[1em] h-[1em] text-emerald-300" />
+                      <span>{t('npcDetail.shell.spawnChild')}</span>
+                    </button>
+                  </span>
+                </AppTooltip>
               </div>
             ) : isPlayerChildResolved && hasSpouseCoParent ? (
               <div>

@@ -33,6 +33,8 @@
     "child_sent_to_training": "{child} has been sent to {location} to train as a {className}.",
     "child_completed_training": "{child} has completed {className} training at {location} and is ready to return as an adult!",
     "child_arrived_in_skyrim": "{actor} has arrived in Skyrim.",
+    "child_spawn_no_provider": "Cannot spawn physical child actor: requires MORWHA, Fertility Mode Reloaded, or Beeing Female NG.",
+    "adult_child_spawn_no_provider": "Cannot spawn physical adult child actor: requires MORWHA, Fertility Mode Reloaded, or a Beeing Female NG adult actor add-on.",
     "legacy_migrated_home_markers": "MARAS: Checked {total} NPCs and migrated {migrated} home markers.",
     "legacy_migrated_settings": "MARAS: Settings migrated to native storage.",
     "awww_refuse_estranged": "They are estranged from you right now.",

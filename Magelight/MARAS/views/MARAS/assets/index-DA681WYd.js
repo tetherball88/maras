@@ -7990,6 +7990,7 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       spawnChild: "Spawn Child",
       spawnAdultTooltip: "Spawn physical adult child actor into the world (PlaceAtMe persistent) and carry over childhood SkyrimNet bio",
       spawnAdult: "Spawn Adult",
+      spawnChildRequiresModTooltip: "Requires MORWHA, Fertility Mode Reloaded, or Beeing Female NG to spawn physical child actors.",
       evaluatingSecretTooltip: "Evaluating paternity secret via SkyrimNet LLM...",
       evaluateSecretTooltip: "Evaluate secret via SkyrimNet AI",
       evaluatingSecret: "Evaluating...",
@@ -32755,6 +32756,7 @@ Defaulting to \`null\`.`;
       onOpenParent,
       onGrowInfant,
       onSpawnChild,
+      canSpawnChildActors = true,
       onTeleportTo,
       onSummon,
       onRemove
@@ -32901,38 +32903,52 @@ Defaulting to \`null\`.`;
           ) });
         }
         if (canSpawnYoungAction) {
-          return /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("npcDetail.shell.spawnChildTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
-            "button",
+          return /* @__PURE__ */ jsxRuntimeExports.jsx(
+            AppTooltip,
             {
-              type: "button",
-              onClick: (e) => {
-                e.stopPropagation();
-                onSpawnChild == null ? void 0 : onSpawnChild();
-              },
-              className: "inline-flex items-center gap-[0.25rem] px-[0.5rem] py-[0.2rem] rounded-sm text-[0.6875rem] font-semibold text-status-success bg-status-success-soft hover:bg-status-success/25 border border-status-success/45 transition-colors cursor-pointer",
-              children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(UserPlus, { className: "w-[0.9em] h-[0.9em]" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("npcDetail.shell.spawnChild") })
-              ]
+              content: canSpawnChildActors ? t2("npcDetail.shell.spawnChildTooltip") : t2("npcDetail.shell.spawnChildRequiresModTooltip"),
+              children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex", onClick: (e) => e.stopPropagation(), children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "button",
+                {
+                  type: "button",
+                  disabled: !canSpawnChildActors,
+                  onClick: (e) => {
+                    e.stopPropagation();
+                    if (canSpawnChildActors) onSpawnChild == null ? void 0 : onSpawnChild();
+                  },
+                  className: "inline-flex items-center gap-[0.25rem] px-[0.5rem] py-[0.2rem] rounded-sm text-[0.6875rem] font-semibold text-status-success bg-status-success-soft hover:bg-status-success/25 border border-status-success/45 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-status-success-soft",
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(UserPlus, { className: "w-[0.9em] h-[0.9em]" }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("npcDetail.shell.spawnChild") })
+                  ]
+                }
+              ) })
             }
-          ) });
+          );
         }
         if (canSpawnAdultAction) {
-          return /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("npcDetail.shell.spawnAdultTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
-            "button",
+          return /* @__PURE__ */ jsxRuntimeExports.jsx(
+            AppTooltip,
             {
-              type: "button",
-              onClick: (e) => {
-                e.stopPropagation();
-                onSpawnChild == null ? void 0 : onSpawnChild();
-              },
-              className: "inline-flex items-center gap-[0.25rem] px-[0.5rem] py-[0.2rem] rounded-sm text-[0.6875rem] font-semibold text-foreground-onAccent bg-accent hover:bg-accent-bright border border-border-accent shadow-glow transition-colors cursor-pointer",
-              children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(Swords, { className: "w-[0.9em] h-[0.9em]" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("npcDetail.shell.spawnAdult") })
-              ]
+              content: canSpawnChildActors ? t2("npcDetail.shell.spawnAdultTooltip") : t2("npcDetail.shell.spawnChildRequiresModTooltip"),
+              children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex", onClick: (e) => e.stopPropagation(), children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "button",
+                {
+                  type: "button",
+                  disabled: !canSpawnChildActors,
+                  onClick: (e) => {
+                    e.stopPropagation();
+                    if (canSpawnChildActors) onSpawnChild == null ? void 0 : onSpawnChild();
+                  },
+                  className: "inline-flex items-center gap-[0.25rem] px-[0.5rem] py-[0.2rem] rounded-sm text-[0.6875rem] font-semibold text-foreground-onAccent bg-accent hover:bg-accent-bright border border-border-accent shadow-glow transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-accent disabled:shadow-none",
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(Swords, { className: "w-[0.9em] h-[0.9em]" }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("npcDetail.shell.spawnAdult") })
+                  ]
+                }
+              ) })
             }
-          ) });
+          );
         }
         return null;
       };
@@ -33169,6 +33185,9 @@ Defaulting to \`null\`.`;
     const fleeChildrenFromCell = useMarasStore((s) => s.fleeChildrenFromCell);
     const growInfant = useMarasStore((s) => s.growInfant);
     const spawnChild = useMarasStore((s) => s.spawnChild);
+    const canSpawnChildActors = useMarasStore(
+      (s) => Boolean(s.settings.hasMorwha || s.settings.hasFmr || s.settings.hasBeeingFemale)
+    );
     const teleportPlayerToNpc = useMarasStore((s) => s.teleportPlayerToNpc);
     const teleportNpcToPlayer = useMarasStore((s) => s.teleportNpcToPlayer);
     const [searchQuery, setSearchQuery] = reactExports.useState("");
@@ -33347,6 +33366,7 @@ Defaulting to \`null\`.`;
         onOpenParent: (parentId) => openNpcDetail(parentId),
         onGrowInfant: () => growInfant(item.record.childId),
         onSpawnChild: () => spawnChild(item.record.childId),
+        canSpawnChildActors,
         onTeleportTo: () => teleportPlayerToNpc(item.record.childId),
         onSummon: () => teleportNpcToPlayer(item.record.childId),
         onRemove: () => confirmRemoveChild(
@@ -33645,7 +33665,7 @@ Defaulting to \`null\`.`;
     ] });
   };
   const PropertiesPage$2 = React$2.lazy(
-    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-OM_Torsl.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
+    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-DA681WYd.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
   );
   const MyHouseholdPage = () => {
     const { t: t2 } = useTranslation();
@@ -39468,6 +39488,7 @@ Defaulting to \`null\`.`;
     const displayValue = roundToStep(value);
     const [isEditing, setIsEditing] = reactExports.useState(false);
     const [draft, setDraft] = reactExports.useState("");
+    const skipNextBlurCommitRef = reactExports.useRef(false);
     const inputWidthClass = Math.abs(max2) >= 1e3 || Math.abs(min2) >= 1e3 ? "w-[3.25rem]" : Math.abs(max2) >= 100 || Math.abs(min2) >= 100 || decimals > 0 ? "w-[2.5rem]" : "w-[2rem]";
     const commitDraft = (rawText) => {
       const trimmed = rawText.trim();
@@ -39486,12 +39507,15 @@ Defaulting to \`null\`.`;
       if (e.key === "Enter") {
         e.preventDefault();
         commitDraft(draft);
+        skipNextBlurCommitRef.current = true;
         e.currentTarget.blur();
         return;
       }
       if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
+        skipNextBlurCommitRef.current = true;
+        setDraft(String(displayValue));
         setIsEditing(false);
         e.currentTarget.blur();
         return;
@@ -39536,12 +39560,19 @@ Defaulting to \`null\`.`;
                 disabled,
                 value: isEditing ? draft : String(displayValue),
                 onFocus: (e) => {
+                  skipNextBlurCommitRef.current = false;
                   setDraft(String(displayValue));
                   setIsEditing(true);
                   e.currentTarget.select();
                 },
                 onChange: (e) => setDraft(e.target.value),
-                onBlur: () => commitDraft(draft),
+                onBlur: () => {
+                  if (skipNextBlurCommitRef.current) {
+                    skipNextBlurCommitRef.current = false;
+                    return;
+                  }
+                  commitDraft(draft);
+                },
                 onKeyDown: handleKeyDown,
                 className: `${inputWidthClass} bg-transparent text-right text-xs font-mono font-semibold text-accent-bright focus:outline-none disabled:cursor-not-allowed`
               }
@@ -46828,6 +46859,7 @@ Defaulting to \`null\`.`;
     const childRecord = children.get(npcId);
     const stage = (childRecord == null ? void 0 : childRecord.stage) || (npc == null ? void 0 : npc.stage) || "child";
     const hasRefID = (childRecord == null ? void 0 : childRecord.hasRefID) ?? (npc == null ? void 0 : npc.hasRefID) ?? !npcId.startsWith("FF7");
+    const canSpawnChildActors = Boolean(settings2.hasMorwha || settings2.hasFmr || settings2.hasBeeingFemale);
     const hasBeastblood = Boolean((childRecord == null ? void 0 : childRecord.hasBeastblood) || (npc == null ? void 0 : npc.hasBeastblood));
     const questProtectionReason = (childRecord == null ? void 0 : childRecord.blockedFromAdoptionReason) || (npc == null ? void 0 : npc.blockedFromAdoptionReason) || null;
     const isVanillaPlacedChild = !npcId.toUpperCase().startsWith("FF");
@@ -47018,15 +47050,23 @@ Defaulting to \`null\`.`;
               /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[0.6875rem] text-amber-200/80 mt-[0.0625rem]", children: t2("npcDetail.childResidence.trainingCompleteDesc") })
             ] })
           ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(
-            "button",
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            AppTooltip,
             {
-              onClick: () => spawnChild(npcId),
-              className: "text-xs font-semibold text-amber-100 bg-amber-600/30 hover:bg-amber-600/45 border border-amber-400/50 px-[0.75rem] py-[0.375rem] rounded transition-colors flex items-center gap-[0.375rem] cursor-pointer flex-shrink-0",
-              children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(Swords, { className: "w-[1em] h-[1em] text-amber-300" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("npcDetail.shell.spawnAdult") })
-              ]
+              content: canSpawnChildActors ? t2("npcDetail.shell.spawnAdultTooltip") : t2("npcDetail.shell.spawnChildRequiresModTooltip"),
+              children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex flex-shrink-0", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "button",
+                {
+                  type: "button",
+                  disabled: !canSpawnChildActors,
+                  onClick: () => spawnChild(npcId),
+                  className: "text-xs font-semibold text-amber-100 bg-amber-600/30 hover:bg-amber-600/45 border border-amber-400/50 px-[0.75rem] py-[0.375rem] rounded transition-colors flex items-center gap-[0.375rem] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-amber-600/30",
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(Swords, { className: "w-[1em] h-[1em] text-amber-300" }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("npcDetail.shell.spawnAdult") })
+                  ]
+                }
+              ) })
             }
           )
         ] }) : stage === "adult" ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.625rem] bg-amber-500/10 border border-amber-500/30 rounded flex items-center gap-[0.625rem] text-amber-300", children: [
@@ -47045,15 +47085,23 @@ Defaulting to \`null\`.`;
               /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[0.6875rem] text-emerald-200/80 mt-[0.0625rem]", children: t2("npcDetail.childResidence.unspawnedYoungDesc") })
             ] })
           ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(
-            "button",
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            AppTooltip,
             {
-              onClick: () => spawnChild(npcId),
-              className: "text-xs font-semibold text-emerald-100 bg-emerald-600/30 hover:bg-emerald-600/45 border border-emerald-400/50 px-[0.75rem] py-[0.375rem] rounded transition-colors flex items-center gap-[0.375rem] cursor-pointer flex-shrink-0",
-              children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(UserPlus, { className: "w-[1em] h-[1em] text-emerald-300" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("npcDetail.shell.spawnChild") })
-              ]
+              content: canSpawnChildActors ? t2("npcDetail.shell.spawnChildTooltip") : t2("npcDetail.shell.spawnChildRequiresModTooltip"),
+              children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex flex-shrink-0", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "button",
+                {
+                  type: "button",
+                  disabled: !canSpawnChildActors,
+                  onClick: () => spawnChild(npcId),
+                  className: "text-xs font-semibold text-emerald-100 bg-emerald-600/30 hover:bg-emerald-600/45 border border-emerald-400/50 px-[0.75rem] py-[0.375rem] rounded transition-colors flex items-center gap-[0.375rem] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-emerald-600/30",
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(UserPlus, { className: "w-[1em] h-[1em] text-emerald-300" }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("npcDetail.shell.spawnChild") })
+                  ]
+                }
+              ) })
             }
           )
         ] }) : isPlayerChildResolved && hasSpouseCoParent ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
@@ -49266,30 +49314,44 @@ Defaulting to \`null\`.`;
                   ]
                 }
               ) }),
-              isChild && !hasRefID && stage === "child" && /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("npcDetail.shell.spawnChildTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                "button",
+              isChild && !hasRefID && stage === "child" && /* @__PURE__ */ jsxRuntimeExports.jsx(
+                AppTooltip,
                 {
-                  type: "button",
-                  onClick: () => spawnChild(npcId),
-                  className: "text-xs font-semibold text-status-success bg-status-success-soft hover:bg-status-success/25 border border-status-success/45 px-[0.625rem] py-[0.3125rem] rounded-sm transition-colors inline-flex items-center gap-[0.25rem] cursor-pointer",
-                  children: [
-                    /* @__PURE__ */ jsxRuntimeExports.jsx(UserPlus, { className: "w-[0.95em] h-[0.95em]" }),
-                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("npcDetail.shell.spawnChild") })
-                  ]
+                  content: settings2.hasMorwha || settings2.hasFmr || settings2.hasBeeingFemale ? t2("npcDetail.shell.spawnChildTooltip") : t2("npcDetail.shell.spawnChildRequiresModTooltip"),
+                  children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                    "button",
+                    {
+                      type: "button",
+                      disabled: !(settings2.hasMorwha || settings2.hasFmr || settings2.hasBeeingFemale),
+                      onClick: () => spawnChild(npcId),
+                      className: "text-xs font-semibold text-status-success bg-status-success-soft hover:bg-status-success/25 border border-status-success/45 px-[0.625rem] py-[0.3125rem] rounded-sm transition-colors inline-flex items-center gap-[0.25rem] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-status-success-soft",
+                      children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(UserPlus, { className: "w-[0.95em] h-[0.95em]" }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("npcDetail.shell.spawnChild") })
+                      ]
+                    }
+                  ) })
                 }
-              ) }),
-              isChild && !hasRefID && stage === "adult" && /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("npcDetail.shell.spawnAdultTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                "button",
+              ),
+              isChild && !hasRefID && stage === "adult" && /* @__PURE__ */ jsxRuntimeExports.jsx(
+                AppTooltip,
                 {
-                  type: "button",
-                  onClick: () => spawnChild(npcId),
-                  className: "text-xs font-semibold text-foreground-onAccent bg-accent hover:bg-accent-bright border border-border-accent px-[0.625rem] py-[0.3125rem] rounded-sm transition-colors inline-flex items-center gap-[0.25rem] cursor-pointer shadow-glow",
-                  children: [
-                    /* @__PURE__ */ jsxRuntimeExports.jsx(Swords, { className: "w-[0.95em] h-[0.95em]" }),
-                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("npcDetail.shell.spawnAdult") })
-                  ]
+                  content: settings2.hasMorwha || settings2.hasFmr || settings2.hasBeeingFemale ? t2("npcDetail.shell.spawnAdultTooltip") : t2("npcDetail.shell.spawnChildRequiresModTooltip"),
+                  children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                    "button",
+                    {
+                      type: "button",
+                      disabled: !(settings2.hasMorwha || settings2.hasFmr || settings2.hasBeeingFemale),
+                      onClick: () => spawnChild(npcId),
+                      className: "text-xs font-semibold text-foreground-onAccent bg-accent hover:bg-accent-bright border border-border-accent px-[0.625rem] py-[0.3125rem] rounded-sm transition-colors inline-flex items-center gap-[0.25rem] cursor-pointer shadow-glow disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-accent disabled:shadow-none",
+                      children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(Swords, { className: "w-[0.95em] h-[0.95em]" }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("npcDetail.shell.spawnAdult") })
+                      ]
+                    }
+                  ) })
                 }
-              ) }),
+              ),
               settings2.hasSkyrimNet && isChild && hasSecret && /* @__PURE__ */ jsxRuntimeExports.jsx(
                 AppTooltip,
                 {
