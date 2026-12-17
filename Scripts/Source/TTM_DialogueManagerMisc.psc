@@ -52,22 +52,37 @@ Actor akSpeaker = akSpeakerRef as Actor
         endif
     endif
     if(sceneOp > 0)
-        if(sceneOp == 7)
-            TTM_AdultUtils.FinishPlayerThread()
-        endif
-        TTM_NpcsScenes npcsScenes = TTM_Data.GetMarasNpcsScenesQuest() as TTM_NpcsScenes
-        if(sceneOp == 1 || sceneOp == 7)
-            npcsScenes.FreePartnerNoticeCheatingPlayer(akSpeaker)
-        elseif(sceneOp == 2)
-            npcsScenes.FreePartnerNoticeOpenRelPlayer(akSpeaker)
-        elseif(sceneOp == 3)
-            npcsScenes.FreePartnerSuggestOpen(akSpeaker)
-        elseif(sceneOp == 4)
-            npcsScenes.FreePartnerSuggestClose(akSpeaker)
-        elseif(sceneOp == 5)
-            npcsScenes.FreePartnerConfessTalking(akSpeaker)
-        elseif(sceneOp == 6)
-            npcsScenes.FreePartnerConfessPhysical(akSpeaker)
+        if(sceneOp == 8 || sceneOp == 9)
+            int dialogueWait = 0
+            while(UI.IsMenuOpen("Dialogue Menu") && dialogueWait < 150)
+                Utility.WaitMenuMode(0.1)
+                dialogueWait += 1
+            endwhile
+            TTM_NpcsScenes npcsScenesJoin = TTM_Data.GetMarasNpcsScenesQuest() as TTM_NpcsScenes
+            if(sceneOp == 8)
+                npcsScenesJoin.FreePartnerNoticeCheatingPlayer(akSpeaker)
+            else
+                npcsScenesJoin.FreePartnerNoticeOpenRelPlayer(akSpeaker)
+            endif
+            TTM_AdultUtils.AddParticipant(TTM_Data.GetPlayer(), akSpeaker)
+        else
+            if(sceneOp == 7)
+                TTM_AdultUtils.FinishPlayerThread()
+            endif
+            TTM_NpcsScenes npcsScenes = TTM_Data.GetMarasNpcsScenesQuest() as TTM_NpcsScenes
+            if(sceneOp == 1 || sceneOp == 7)
+                npcsScenes.FreePartnerNoticeCheatingPlayer(akSpeaker)
+            elseif(sceneOp == 2)
+                npcsScenes.FreePartnerNoticeOpenRelPlayer(akSpeaker)
+            elseif(sceneOp == 3)
+                npcsScenes.FreePartnerSuggestOpen(akSpeaker)
+            elseif(sceneOp == 4)
+                npcsScenes.FreePartnerSuggestClose(akSpeaker)
+            elseif(sceneOp == 5)
+                npcsScenes.FreePartnerConfessTalking(akSpeaker)
+            elseif(sceneOp == 6)
+                npcsScenes.FreePartnerConfessPhysical(akSpeaker)
+            endif
         endif
     endif
 

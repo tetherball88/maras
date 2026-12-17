@@ -61,4 +61,10 @@ EndFunction
 ; Resolution between cheater and victim regarding the exposed affair
 Function ResolveAffair(Actor akActor, string partnerName, string affairPartnerName, string resolution, string reasoning = "")
     MARAS.ExecuteResolveAffairAction(akActor, partnerName, affairPartnerName, resolution, reasoning)
+    if (akActor)
+        TTM_NpcsScenes npcScenes = TTM_Data.GetMarasNpcsScenesQuest() as TTM_NpcsScenes
+        if (npcScenes)
+            npcScenes.ClearWalkInForActor(akActor)
+        endif
+    endif
 EndFunction

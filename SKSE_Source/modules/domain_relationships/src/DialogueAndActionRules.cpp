@@ -184,34 +184,42 @@ namespace MARAS::Domain::Relationships {
                              DialogueSpeechAction::None,
                              DialogueSceneAction::FinishPlayerThreadAndFreeNoticeCheating),
             { "maras_sex_walkin_cheating_sorry_no_persuade_success",
-              DialogueTopicBeginOutcome{ .speechAction = DialogueSpeechAction::Persuade },
+              DialogueTopicBeginOutcome{ .speechAction = DialogueSpeechAction::Persuade,
+                                           .sceneAction = DialogueSceneAction::FreeNoticeCheatingPlayer },
               false },
             { "maras_sex_walkin_cheating_sorry_no_persuade_failure",
-              DialogueTopicBeginOutcome{},
-              false },
-            { "maras_sex_walkin_cheating_join_yes",
               DialogueTopicBeginOutcome{ .sceneAction = DialogueSceneAction::FreeNoticeCheatingPlayer },
               false },
+            { "maras_sex_walkin_cheating_sorry_didnt_forgave_persuade_failure",
+              DialogueTopicBeginOutcome{ .sceneAction = DialogueSceneAction::FreeNoticeCheatingPlayer },
+              false },
+            { "maras_sex_walkin_cheating_join_yes",
+              DialogueTopicBeginOutcome{ .sceneAction = DialogueSceneAction::JoinPlayerThreadAndFreeNoticeCheating },
+              false },
             { "maras_sex_walkin_cheating_join_no",
-              DialogueTopicBeginOutcome{ .affectionDelta = -20.0f },
+              DialogueTopicBeginOutcome{ .affectionDelta = -20.0f,
+                                           .sceneAction = DialogueSceneAction::FreeNoticeCheatingPlayer },
               false },
             { "maras_sex_walkin_cheating_join_no_persuade_success",
               DialogueTopicBeginOutcome{ .speechAction = DialogueSpeechAction::Persuade,
-                                           .sceneAction = DialogueSceneAction::FreeNoticeCheatingPlayer },
+                                           .sceneAction = DialogueSceneAction::JoinPlayerThreadAndFreeNoticeCheating },
+              false },
+            { "maras_sex_walkin_cheating_join_no_persuade_failure",
+              DialogueTopicBeginOutcome{ .sceneAction = DialogueSceneAction::FreeNoticeCheatingPlayer },
               false },
             { "maras_sex_walkin_cheating_continue",
               DialogueTopicBeginOutcome{ .breakupWithSpeaker = true,
                                            .sceneAction = DialogueSceneAction::FreeNoticeCheatingPlayer },
               false },
             { "maras_sex_walkin_or_join_yes",
-              DialogueTopicBeginOutcome{ .sceneAction = DialogueSceneAction::FreeNoticeOpenRelPlayer },
+              DialogueTopicBeginOutcome{ .sceneAction = DialogueSceneAction::JoinPlayerThreadAndFreeNoticeOpenRel },
               false },
             { "maras_sex_walkin_or_join_no",
               DialogueTopicBeginOutcome{ .sceneAction = DialogueSceneAction::FreeNoticeOpenRelPlayer },
               false },
             { "maras_sex_walkin_or_join_no_persuade_success",
               DialogueTopicBeginOutcome{ .speechAction = DialogueSpeechAction::Persuade,
-                                           .sceneAction = DialogueSceneAction::FreeNoticeOpenRelPlayer },
+                                           .sceneAction = DialogueSceneAction::JoinPlayerThreadAndFreeNoticeOpenRel },
               false },
             { "maras_sex_walkin_or_join_no_persuade_failure",
               DialogueTopicBeginOutcome{ .affectionDelta = -10.0f,
@@ -637,13 +645,6 @@ namespace MARAS::Domain::Relationships {
             StringUtils::CaseInsensitiveEquals(promptKey, "maras_sex_walkin_cheating_sorry_didnt_forgave_persuade_failure") ||
             StringUtils::CaseInsensitiveEquals(promptKey, "maras_sex_walkin_cheating_join_no_persuade_failure")) {
             out = DialogueTopicEndOutcome{ .breakupWithSpeaker = true };
-        } else if (StringUtils::CaseInsensitiveEquals(promptKey, "maras_sex_walkin_cheating_join_yes") ||
-                   StringUtils::CaseInsensitiveEquals(promptKey, "maras_sex_walkin_cheating_join_no_persuade_success") ||
-                   StringUtils::CaseInsensitiveEquals(promptKey, "maras_sex_walkin_or_join_yes") ||
-                   StringUtils::CaseInsensitiveEquals(promptKey, "maras_sex_walkin_or_join_no_persuade_success")) {
-            out = DialogueTopicEndOutcome{
-                .papyrusSideEffect = DialogueEndSideEffect::AddParticipantPlayerSpeaker
-            };
         } else if (StringUtils::CaseInsensitiveEquals(promptKey, "maras_no_ai_cheating_demand_success") ||
                    StringUtils::CaseInsensitiveEquals(promptKey, "maras_no_ai_cheating_demand_intimidate_success") ||
                    StringUtils::CaseInsensitiveEquals(promptKey, "maras_no_ai_cheating_demand_persuade_success") ||
@@ -684,9 +685,11 @@ namespace MARAS::Domain::Relationships {
                 }
                 if (isSpeakerFamilyWithPlayer) {
                     const bool isBlockedScene =
-                        (out.sceneAction == DialogueSceneAction::FreeNoticeCheatingPlayer ||
-                         out.sceneAction == DialogueSceneAction::FreeNoticeOpenRelPlayer) &&
-                        !out.breakupWithSpeaker;
+                        out.sceneAction == DialogueSceneAction::JoinPlayerThreadAndFreeNoticeCheating ||
+                        out.sceneAction == DialogueSceneAction::JoinPlayerThreadAndFreeNoticeOpenRel ||
+                        ((out.sceneAction == DialogueSceneAction::FreeNoticeCheatingPlayer ||
+                          out.sceneAction == DialogueSceneAction::FreeNoticeOpenRelPlayer) &&
+                         !out.breakupWithSpeaker);
                     const bool isBlockedStatus =
                         out.promoteSpeakerStatus.has_value() &&
                         Foundation::IsActivePartnerStatus(*out.promoteSpeakerStatus);

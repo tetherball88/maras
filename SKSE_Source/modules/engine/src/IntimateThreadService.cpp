@@ -13,6 +13,7 @@
 #include "maras/engine/TaskDispatcher.h"
 #include "maras/foundation/DomainEnums.h"
 #include "maras/foundation/EnumUtils.h"
+#include "maras/foundation/StringUtils.h"
 #include "maras/foundation/StrongIds.h"
 #include "maras/state/WorldStore.h"
 
@@ -35,6 +36,54 @@ namespace MARAS {
         void AppendUniqueRawId(std::vector<RE::FormID>& dst, RE::FormID id) {
             if (id != 0 && std::find(dst.begin(), dst.end(), id) == dst.end()) {
                 dst.push_back(id);
+            }
+        }
+
+        std::vector<RE::FormID> ComputePlayerWalkInExternalSuppressions(
+            const TrackedIntimateThread& thread,
+            bool enableCheatingWalkIn,
+            bool enableOpenWalkIn) {
+            std::vector<RE::FormID> out;
+            // Suppress OStimNet spectators as soon as the OStim thread starts (before hadSex flips true),
+            // otherwise OStimNet grabs nearby partners during non-sexual intro poses (e.g. OStim2PStandingApartMF).
+            if (!Foundation::StringUtils::CaseInsensitiveEquals(thread.framework, "ostim")) {
+                return out;
+            }
+            if (std::find(thread.actorIDs.begin(), thread.actorIDs.end(), kPlayerFormID) == thread.actorIDs.end()) {
+                return out;
+            }
+            if (enableCheatingWalkIn) {
+                for (const auto& pc : thread.potentialCheaters) {
+                    if (pc.cheaterID == kPlayerFormID) {
+                        for (const RE::FormID victimId : pc.cachedVictimIDs) {
+                            AppendUniqueRawId(out, victimId);
+                        }
+                    }
+                }
+            }
+            if (enableOpenWalkIn) {
+                for (const auto& ow : thread.openRelationshipWatchers) {
+                    if (ow.actorID == kPlayerFormID) {
+                        for (const RE::FormID partnerId : ow.cachedPartnerIDs) {
+                            AppendUniqueRawId(out, partnerId);
+                        }
+                    }
+                }
+            }
+            return out;
+        }
+
+        void EmitExternalSpectatorSuppressionChanges(
+            std::int32_t threadID,
+            const std::vector<RE::FormID>& toSuppress,
+            const std::vector<RE::FormID>& toRelease) {
+            for (const RE::FormID id : toSuppress) {
+                EmitModCallbackEvent("ostimnet_suppress_spectator", "maras_thread",
+                                     static_cast<float>(threadID), id);
+            }
+            for (const RE::FormID id : toRelease) {
+                EmitModCallbackEvent("ostimnet_release_spectator", "maras_thread",
+                                     static_cast<float>(threadID), id);
             }
         }
 
@@ -266,6 +315,13 @@ namespace MARAS {
         }
 
         std::vector<RE::FormID> actorsToAddFaction;
+        std::vector<RE::FormID> toSuppressSpectators;
+        std::vector<RE::FormID> toReleaseSpectators;
+        const auto settingsSnap = State::WorldStore::GetSingleton().Snapshot();
+        const bool enableCheatingWalkIn =
+            settingsSnap && settingsSnap->settings ? settingsSnap->settings->enableIntimateWalkIn_Cheating : true;
+        const bool enableOpenWalkIn =
+            settingsSnap && settingsSnap->settings ? settingsSnap->settings->enableIntimateWalkIn_OpenRelationship : true;
         ThreadKey key{ framework, threadID };
 
         {
@@ -290,6 +346,21 @@ namespace MARAS {
                         actorsToAddFaction.push_back(rawId);
                     }
                 }
+                auto nextSuppressed = ComputePlayerWalkInExternalSuppressions(
+                    it->second, enableCheatingWalkIn, enableOpenWalkIn);
+                for (const RE::FormID id : nextSuppressed) {
+                    if (std::find(it->second.suppressedExternalSpectators.begin(),
+                                  it->second.suppressedExternalSpectators.end(),
+                                  id) == it->second.suppressedExternalSpectators.end()) {
+                        toSuppressSpectators.push_back(id);
+                    }
+                }
+                for (const RE::FormID id : it->second.suppressedExternalSpectators) {
+                    if (std::find(nextSuppressed.begin(), nextSuppressed.end(), id) == nextSuppressed.end()) {
+                        toReleaseSpectators.push_back(id);
+                    }
+                }
+                it->second.suppressedExternalSpectators = std::move(nextSuppressed);
                 MARAS_LOG_INFO(
                     "RegisterIntimateThread: Updated existing thread {} #{} (participants={}, hasCheaters={}, hasOpenWatchers={}, playerPartners={}, caughtFactions={})",
                     framework, threadID, it->second.actorIDs.size(), hasCheatingPotential,
@@ -323,6 +394,7 @@ namespace MARAS {
             hasActiveThreads_.store(!activeThreads_.empty(), std::memory_order_release);
         }
 
+        EmitExternalSpectatorSuppressionChanges(threadID, toSuppressSpectators, toReleaseSpectators);
         ApplyCheatingCaughtFaction(std::move(actorsToAddFaction), /*add=*/true);
         ChildrenFleeService::GetSingleton().QueueRefresh();
 
@@ -589,10 +661,35 @@ namespace MARAS {
 
     void IntimateThreadService::MarkIntimateThreadSexual(const std::string& framework, std::int32_t threadID) {
         ThreadKey key{ framework, threadID };
-        std::lock_guard<std::mutex> lock(mutex_);
-        if (auto it = activeThreads_.find(key); it != activeThreads_.end()) {
-            it->second.hadSex = true;
+        const auto settingsSnap = State::WorldStore::GetSingleton().Snapshot();
+        const bool enableCheatingWalkIn =
+            settingsSnap && settingsSnap->settings ? settingsSnap->settings->enableIntimateWalkIn_Cheating : true;
+        const bool enableOpenWalkIn =
+            settingsSnap && settingsSnap->settings ? settingsSnap->settings->enableIntimateWalkIn_OpenRelationship : true;
+        std::vector<RE::FormID> toSuppressSpectators;
+        std::vector<RE::FormID> toReleaseSpectators;
+        {
+            std::lock_guard<std::mutex> lock(mutex_);
+            if (auto it = activeThreads_.find(key); it != activeThreads_.end()) {
+                it->second.hadSex = true;
+                auto nextSuppressed = ComputePlayerWalkInExternalSuppressions(
+                    it->second, enableCheatingWalkIn, enableOpenWalkIn);
+                for (const RE::FormID id : nextSuppressed) {
+                    if (std::find(it->second.suppressedExternalSpectators.begin(),
+                                  it->second.suppressedExternalSpectators.end(),
+                                  id) == it->second.suppressedExternalSpectators.end()) {
+                        toSuppressSpectators.push_back(id);
+                    }
+                }
+                for (const RE::FormID id : it->second.suppressedExternalSpectators) {
+                    if (std::find(nextSuppressed.begin(), nextSuppressed.end(), id) == nextSuppressed.end()) {
+                        toReleaseSpectators.push_back(id);
+                    }
+                }
+                it->second.suppressedExternalSpectators = std::move(nextSuppressed);
+            }
         }
+        EmitExternalSpectatorSuppressionChanges(threadID, toSuppressSpectators, toReleaseSpectators);
     }
 
     void IntimateThreadService::ClearIntimateThread(const std::string& framework,
@@ -603,6 +700,7 @@ namespace MARAS {
         bool finalHadSex = hadSex;
         std::vector<RE::FormID> recordedPartners;
         std::vector<RE::FormID> actorsToClearFaction;
+        std::vector<RE::FormID> spectatorsToRelease;
         Engine::IEngineEventHooks::IntimateThreadEndedInfo sceneInfo{};
         sceneInfo.framework = framework;
         {
@@ -618,6 +716,8 @@ namespace MARAS {
                     sceneInfo.sexualPairs.emplace_back(sp.actorA, sp.actorB);
                 }
                 std::vector<RE::FormID> candidateClear = std::move(it->second.caughtMidActFactionActors);
+                std::vector<RE::FormID> candidateReleaseSpectators =
+                    std::move(it->second.suppressedExternalSpectators);
                 activeThreads_.erase(it);
                 hasActiveThreads_.store(!activeThreads_.empty(), std::memory_order_release);
 
@@ -636,6 +736,21 @@ namespace MARAS {
                         actorsToClearFaction.push_back(actorId);
                     }
                 }
+                for (const RE::FormID actorId : candidateReleaseSpectators) {
+                    bool stillSuppressedElsewhere = false;
+                    for (const auto& [otherKey, otherThread] : activeThreads_) {
+                        (void)otherKey;
+                        if (std::find(otherThread.suppressedExternalSpectators.begin(),
+                                      otherThread.suppressedExternalSpectators.end(),
+                                      actorId) != otherThread.suppressedExternalSpectators.end()) {
+                            stillSuppressedElsewhere = true;
+                            break;
+                        }
+                    }
+                    if (!stillSuppressedElsewhere) {
+                        spectatorsToRelease.push_back(actorId);
+                    }
+                }
             }
         }
 
@@ -643,6 +758,8 @@ namespace MARAS {
             MARAS_LOG_DEBUG("ClearIntimateThread: Thread {} #{} already cleared", framework, threadID);
             return;
         }
+
+        EmitExternalSpectatorSuppressionChanges(threadID, {}, spectatorsToRelease);
 
         // Resolve human-readable location name outside mutex on game thread
         for (const RE::FormID rawId : sceneInfo.allActorIds) {

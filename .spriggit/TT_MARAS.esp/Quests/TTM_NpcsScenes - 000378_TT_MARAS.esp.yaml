@@ -117,6 +117,7 @@ Aliases:
   - 0005A3:TT_MARAS.esp
   PackageData:
   - 00056C:TT_MARAS.esp
+  - 000DE8:TT_MARAS.esp
   VoiceTypes: Null
 - ID: 5
   Name: PlayersPartnerWalkInOpenRelationship
@@ -126,6 +127,7 @@ Aliases:
   - 0005A4:TT_MARAS.esp
   PackageData:
   - 00056D:TT_MARAS.esp
+  - 000DE8:TT_MARAS.esp
   VoiceTypes: Null
 - ID: 6
   Name: PlayersPartnerSuggestOpen

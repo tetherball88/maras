@@ -588,6 +588,10 @@ Event OnRelationshipChangedFull(String EventName, String jsonPayload, Float stat
             elseif(status == "married")
                 TTM_ServiceMarriageQuest.SkipWedding(nonPlayerPartner)
             elseif(status == "divorced")
+                TTM_NpcsScenes npcScenes = TTM_Data.GetMarasNpcsScenesQuest() as TTM_NpcsScenes
+                if(npcScenes)
+                    npcScenes.ClearWalkInForActor(nonPlayerPartner)
+                endif
                 bool res = TTM_Data.GetDivorceKeyword().SendStoryEventAndWait(akRef1 = nonPlayerPartner)
                 TTM_ServiceSpouseAssets.StopQuest(nonPlayerPartner)
                 Quest affectionEstrangedDivorce = TTM_Data.GetMarasAffectionEstrangedDivorceQuest()
@@ -596,6 +600,11 @@ Event OnRelationshipChangedFull(String EventName, String jsonPayload, Float stat
                     if(questSpouse == nonPlayerPartner)
                         (affectionEstrangedDivorce as TTM_QuestAffectionEstrangedDivorce).FinishQuest(false)
                     endif
+                endif
+            elseif(status == "ex_dating" || status == "ex_lover" || status == "jilted")
+                TTM_NpcsScenes npcScenes = TTM_Data.GetMarasNpcsScenesQuest() as TTM_NpcsScenes
+                if(npcScenes)
+                    npcScenes.ClearWalkInForActor(nonPlayerPartner)
                 endif
             endif
         endif

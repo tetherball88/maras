@@ -1288,6 +1288,40 @@ namespace MARAS::Tests {
         MARAS_CHECK(walkinContinue.breakupWithSpeaker);
         MARAS_CHECK_EQ(walkinContinue.PackPapyrusEffectCode(), 1);
 
+        const auto walkinJoinNo = EvaluateDialogueTopicBeginOutcome("maras_sex_walkin_cheating_join_no", RelationshipStatus::Married);
+        MARAS_CHECK(std::fabs(walkinJoinNo.affectionDelta - (-20.0f)) < 1e-4f);
+        MARAS_CHECK_EQ(walkinJoinNo.PackPapyrusEffectCode(), 1);
+
+        const auto walkinJoinPersuadeFail =
+            EvaluateDialogueTopicBeginOutcome("maras_sex_walkin_cheating_join_no_persuade_failure", RelationshipStatus::Married);
+        MARAS_CHECK_EQ(walkinJoinPersuadeFail.PackPapyrusEffectCode(), 1);
+        MARAS_CHECK(EvaluateDialogueTopicEndOutcome("maras_sex_walkin_cheating_join_no_persuade_failure").breakupWithSpeaker);
+
+        MARAS_CHECK_EQ(
+            EvaluateDialogueTopicBeginOutcome("maras_sex_walkin_cheating_sorry_no_persuade_failure", RelationshipStatus::Married)
+                .PackPapyrusEffectCode(),
+            1);
+        MARAS_CHECK_EQ(
+            EvaluateDialogueTopicBeginOutcome("maras_sex_walkin_cheating_sorry_didnt_forgave_persuade_failure", RelationshipStatus::Married)
+                .PackPapyrusEffectCode(),
+            1);
+
+        const auto walkinJoinYes = EvaluateDialogueTopicBeginOutcome("maras_sex_walkin_cheating_join_yes", RelationshipStatus::Married);
+        MARAS_CHECK_EQ(walkinJoinYes.PackPapyrusEffectCode(), 8);
+        MARAS_CHECK_EQ(EvaluateDialogueTopicEndOutcome("maras_sex_walkin_cheating_join_yes").papyrusSideEffect, DialogueEndSideEffect::None);
+        MARAS_CHECK_EQ(
+            EvaluateDialogueTopicBeginOutcome("maras_sex_walkin_cheating_join_no_persuade_success", RelationshipStatus::Married)
+                .PackPapyrusEffectCode(),
+            108);
+        MARAS_CHECK_EQ(
+            EvaluateDialogueTopicBeginOutcome("maras_sex_walkin_or_join_yes", RelationshipStatus::Married)
+                .PackPapyrusEffectCode(),
+            9);
+        MARAS_CHECK_EQ(
+            EvaluateDialogueTopicBeginOutcome("maras_sex_walkin_or_join_no_persuade_success", RelationshipStatus::Married)
+                .PackPapyrusEffectCode(),
+            109);
+
         const auto walkinOrLater = EvaluateDialogueTopicBeginOutcome("maras_sex_walkin_or_later", RelationshipStatus::Married);
         MARAS_CHECK(!walkinOrLater.breakupWithSpeaker);
         MARAS_CHECK_EQ(walkinOrLater.PackPapyrusEffectCode(), 2);
@@ -1531,7 +1565,8 @@ namespace MARAS::Tests {
         MARAS_CHECK(!EvaluateDialogueTopicBeginOutcome("maras_no_ai_dating", RelationshipStatus::Candidate, true).promoteSpeakerStatus.has_value());
         MARAS_CHECK(!EvaluateDialogueTopicBeginOutcome("maras_no_ai_lover", RelationshipStatus::Candidate, true).promoteSpeakerStatus.has_value());
         MARAS_CHECK(!EvaluateDialogueTopicBeginOutcome("maras_no_ai_engagement", RelationshipStatus::Candidate, true).promoteSpeakerStatus.has_value());
-        MARAS_CHECK_EQ(EvaluateDialogueTopicEndOutcome("maras_sex_walkin_cheating_join_yes", true).papyrusSideEffect, DialogueEndSideEffect::None);
+        MARAS_CHECK_EQ(EvaluateDialogueTopicBeginOutcome("maras_sex_walkin_cheating_join_yes", RelationshipStatus::Married, true).PackPapyrusEffectCode(), 0);
+        MARAS_CHECK_EQ(EvaluateDialogueTopicBeginOutcome("maras_sex_walkin_or_join_yes", RelationshipStatus::Married, true).PackPapyrusEffectCode(), 0);
         MARAS_CHECK_EQ(*EvaluateDialogueTopicBeginOutcome("maras_breakup", RelationshipStatus::Dating, true).promoteSpeakerStatus, RelationshipStatus::ExDating);
 
         // Tracked player status, gifts, and intimate thread evaluation exclude MARAS & engine family

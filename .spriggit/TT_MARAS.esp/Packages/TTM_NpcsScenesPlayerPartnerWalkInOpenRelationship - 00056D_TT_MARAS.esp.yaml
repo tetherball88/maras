@@ -30,6 +30,10 @@ Conditions:
     MutagenObjectType: GetInFactionConditionData
     Faction: 0005A4:TT_MARAS.esp
   ComparisonValue: 1
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetGlobalValueConditionData
+    Global: 0000C4:TT_MARAS.esp
 OwnerQuest: 000378:TT_MARAS.esp
 PackageTemplate: 03C1C4:Skyrim.esm
 DataInputVersion: 18

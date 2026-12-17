@@ -28,6 +28,12 @@ Event OnOStimStart(string eventName, string strArg, float numArg, Form sender)
     TTM_Debug.info("TTM_ServiceIntimateMoments: OnOStimStart: thread=" + threadID + " actors=" + actors.Length)
     bool hasCheaters = MARAS.RegisterIntimateThread("OStim", threadID, actors)
     bool hasPlayer = MARAS.HasIntimateThreadPlayerParticipants("OStim", threadID)
+    if (hasPlayer)
+        TTM_NpcsScenes npcScenes = TTM_Data.GetMarasNpcsScenesQuest() as TTM_NpcsScenes
+        if (npcScenes)
+            npcScenes.ClearWalkInIfActorInArray(actors)
+        endif
+    endif
     if (hasCheaters || hasPlayer)
         string sceneId = OThread.GetScene(threadID)
         int[] actions = OMetadata.FindActionsSuperloadCSVv2(sceneId, AnyActionTag = "sexual")
@@ -55,6 +61,12 @@ Event OnOStimSceneChange(string eventName, string strArg, float numArg, Form sen
     Actor[] actors = OThread.GetActors(threadID)
     bool trackCheaters = MARAS.RegisterIntimateThread("OStim", threadID, actors)
     bool trackIntimacy = MARAS.HasIntimateThreadPlayerParticipants("OStim", threadID)
+    if (trackIntimacy)
+        TTM_NpcsScenes npcScenes = TTM_Data.GetMarasNpcsScenesQuest() as TTM_NpcsScenes
+        if (npcScenes)
+            npcScenes.ClearWalkInIfActorInArray(actors)
+        endif
+    endif
     TTM_Debug.debug("TTM_ServiceIntimateMoments: OnOStimSceneChange: thread=" + threadID + " trackCheaters=" + trackCheaters + " trackIntimacy=" + trackIntimacy)
     if (trackCheaters || trackIntimacy)
         string sceneId = OThread.GetScene(threadID)
@@ -90,6 +102,7 @@ Function CleanupOStimThread(int threadID)
         TTM_NpcsScenes npcScenes = TTM_Data.GetMarasNpcsScenesQuest() as TTM_NpcsScenes
         if(npcScenes)
             npcScenes.ClearOpenRelWalkInIfActive()
+            npcScenes.ClearCheatingWalkInIfActive()
         endif
     endif
 EndFunction
@@ -119,8 +132,14 @@ Event OnSexLabStart(int threadID, bool hasPlayer)
     endif
     TTM_Debug.info("TTM_ServiceIntimateMoments: OnSexLabStart: thread=" + threadID + " actors=" + actors.Length)
     bool hasCheaters = MARAS.RegisterIntimateThread("SexLab", threadID, actors)
-    if(MARAS.HasIntimateThreadPlayerParticipants("SexLab", threadID) && TTM_AdultUtilsSexLab.IsThreadSexual(threadID))
-        MARAS.MarkIntimateThreadSexual("SexLab", threadID)
+    if(MARAS.HasIntimateThreadPlayerParticipants("SexLab", threadID))
+        TTM_NpcsScenes npcScenes = TTM_Data.GetMarasNpcsScenesQuest() as TTM_NpcsScenes
+        if(npcScenes)
+            npcScenes.ClearWalkInIfActorInArray(actors)
+        endif
+        if(TTM_AdultUtilsSexLab.IsThreadSexual(threadID))
+            MARAS.MarkIntimateThreadSexual("SexLab", threadID)
+        endif
     endif
     TTM_Debug.info("TTM_ServiceIntimateMoments: OnSexLabStart: registered thread=" + threadID + " hasCheaters=" + hasCheaters)
 EndEvent
@@ -149,6 +168,7 @@ Function CleanupSexLabThread(int threadID)
         TTM_NpcsScenes npcScenes = TTM_Data.GetMarasNpcsScenesQuest() as TTM_NpcsScenes
         if(npcScenes)
             npcScenes.ClearOpenRelWalkInIfActive()
+            npcScenes.ClearCheatingWalkInIfActive()
         endif
     endif
 EndFunction

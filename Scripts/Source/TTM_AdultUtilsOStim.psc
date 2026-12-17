@@ -88,6 +88,11 @@ int Function AddParticipant(Actor participant, Actor newActor) global
     endif
     if(furnitureRef != none)
         OThreadBuilder.SetFurniture(builderID, furnitureRef)
+    else
+        OThreadBuilder.NoFurniture(builderID)
+    endif
+    if(compatibleScene != "")
+        OThreadBuilder.SetStartingAnimation(builderID, compatibleScene)
     endif
     if(!wasAutoMode)
         OThreadBuilder.NoAutoMode(builderID)

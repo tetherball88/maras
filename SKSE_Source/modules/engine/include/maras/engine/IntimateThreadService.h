@@ -65,6 +65,7 @@ namespace MARAS {
         std::unordered_set<CaughtEventKey, CaughtEventKeyHash> openRelationshipWitnessEvents;
         std::vector<RE::FormID> playerIntimacyPartners;
         std::vector<RE::FormID> caughtMidActFactionActors;
+        std::vector<RE::FormID> suppressedExternalSpectators;
         bool hadSex{ false };
         bool hasCheatingPotential{ false };
         bool hasOpenRelationshipPotential{ false };

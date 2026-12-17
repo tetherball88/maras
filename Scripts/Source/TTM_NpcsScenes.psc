@@ -330,14 +330,34 @@ Function StartCheatingScene(Actor cheater, Actor affairPartner, Actor victim)
 EndFunction
 
 Function PartnerNoticedCheatingPlayer(Actor npc)
+    if(!npc)
+        return
+    endif
+    Actor prev = PlayersPartnerWalkInCheating.GetActorRef()
+    if(prev && prev != npc)
+        PlayersPartnerWalkInCheating.Clear()
+        prev.SendModEvent("ostimnet_release_spectator", "maras_walkin", 0.0)
+        prev.EvaluatePackage()
+    endif
     TTM_Debug.debug("TTM_NpcsScenes: PartnerNoticedCheatingPlayer: npc: " + npc + ": alias: " + PlayersPartnerWalkInCheating)
     PlayersPartnerWalkInCheating.ForceRefTo(npc)
+    npc.SendModEvent("ostimnet_suppress_spectator", "maras_walkin", 0.0)
     npc.EvaluatePackage()
 EndFunction
 
 Function PartnerNoticedOpenRelPlayer(Actor npc)
+    if(!npc)
+        return
+    endif
+    Actor prev = PlayersPartnerWalkInOpenRelationship.GetActorRef()
+    if(prev && prev != npc)
+        PlayersPartnerWalkInOpenRelationship.Clear()
+        prev.SendModEvent("ostimnet_release_spectator", "maras_walkin", 0.0)
+        prev.EvaluatePackage()
+    endif
     TTM_Debug.debug("TTM_NpcsScenes: PartnerNoticedOpenRelPlayer: npc: " + npc + ": alias: " + PlayersPartnerWalkInOpenRelationship)
     PlayersPartnerWalkInOpenRelationship.ForceRefTo(npc)
+    npc.SendModEvent("ostimnet_suppress_spectator", "maras_walkin", 0.0)
     npc.EvaluatePackage()
 EndFunction
 
@@ -345,6 +365,7 @@ Function FreePartnerNoticeCheatingPlayer(Actor npc)
     TTM_Debug.debug("TTM_NpcsScenes: FreePartnerNoticeCheatingPlayer: Clearing PlayersPartnerWalkInCheating alias")
     PlayersPartnerWalkInCheating.Clear()
     if(npc)
+        npc.SendModEvent("ostimnet_release_spectator", "maras_walkin", 0.0)
         npc.EvaluatePackage()
     endif
 EndFunction
@@ -353,6 +374,7 @@ Function FreePartnerNoticeOpenRelPlayer(Actor npc)
     TTM_Debug.debug("TTM_NpcsScenes: FreePartnerNoticeOpenRelPlayer: Clearing PlayersPartnerWalkInOpenRelationship alias")
     PlayersPartnerWalkInOpenRelationship.Clear()
     if(npc)
+        npc.SendModEvent("ostimnet_release_spectator", "maras_walkin", 0.0)
         npc.EvaluatePackage()
     endif
 EndFunction
@@ -365,7 +387,63 @@ Function ClearOpenRelWalkInIfActive()
     if(stuckPartner)
         TTM_Debug.debug("TTM_NpcsScenes: ClearOpenRelWalkInIfActive: clearing lingering walk-in alias for " + stuckPartner)
         PlayersPartnerWalkInOpenRelationship.Clear()
+        stuckPartner.SendModEvent("ostimnet_release_spectator", "maras_walkin", 0.0)
         stuckPartner.EvaluatePackage()
+    endif
+EndFunction
+
+Function ClearCheatingWalkInIfActive()
+    if(!PlayersPartnerWalkInCheating)
+        return
+    endif
+    Actor stuckPartner = PlayersPartnerWalkInCheating.GetActorRef()
+    if(stuckPartner)
+        TTM_Debug.debug("TTM_NpcsScenes: ClearCheatingWalkInIfActive: clearing lingering cheating walk-in alias for " + stuckPartner)
+        PlayersPartnerWalkInCheating.Clear()
+        stuckPartner.SendModEvent("ostimnet_release_spectator", "maras_walkin", 0.0)
+        stuckPartner.EvaluatePackage()
+    endif
+EndFunction
+
+Function ClearWalkInForActor(Actor npc)
+    if(!npc)
+        return
+    endif
+    if(PlayersPartnerWalkInCheating && PlayersPartnerWalkInCheating.GetActorRef() == npc)
+        TTM_Debug.debug("TTM_NpcsScenes: ClearWalkInForActor: releasing cheating walk-in alias for " + npc)
+        PlayersPartnerWalkInCheating.Clear()
+        npc.SendModEvent("ostimnet_release_spectator", "maras_walkin", 0.0)
+        npc.EvaluatePackage()
+    endif
+    if(PlayersPartnerWalkInOpenRelationship && PlayersPartnerWalkInOpenRelationship.GetActorRef() == npc)
+        TTM_Debug.debug("TTM_NpcsScenes: ClearWalkInForActor: releasing open-rel walk-in alias for " + npc)
+        PlayersPartnerWalkInOpenRelationship.Clear()
+        npc.SendModEvent("ostimnet_release_spectator", "maras_walkin", 0.0)
+        npc.EvaluatePackage()
+    endif
+EndFunction
+
+Function ClearWalkInIfActorInArray(Actor[] actors)
+    if(actors.Length == 0)
+        return
+    endif
+    if(PlayersPartnerWalkInCheating)
+        Actor cheatingActor = PlayersPartnerWalkInCheating.GetActorRef()
+        if(cheatingActor && actors.Find(cheatingActor) != -1)
+            TTM_Debug.debug("TTM_NpcsScenes: ClearWalkInIfActorInArray: actor joined thread, releasing cheating walk-in alias for " + cheatingActor)
+            PlayersPartnerWalkInCheating.Clear()
+            cheatingActor.SendModEvent("ostimnet_release_spectator", "maras_walkin", 0.0)
+            cheatingActor.EvaluatePackage()
+        endif
+    endif
+    if(PlayersPartnerWalkInOpenRelationship)
+        Actor openActor = PlayersPartnerWalkInOpenRelationship.GetActorRef()
+        if(openActor && actors.Find(openActor) != -1)
+            TTM_Debug.debug("TTM_NpcsScenes: ClearWalkInIfActorInArray: actor joined thread, releasing open-rel walk-in alias for " + openActor)
+            PlayersPartnerWalkInOpenRelationship.Clear()
+            openActor.SendModEvent("ostimnet_release_spectator", "maras_walkin", 0.0)
+            openActor.EvaluatePackage()
+        endif
     endif
 EndFunction
 

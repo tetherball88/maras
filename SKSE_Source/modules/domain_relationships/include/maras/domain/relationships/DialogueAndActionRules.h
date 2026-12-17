@@ -44,6 +44,8 @@ namespace MARAS::Domain::Relationships {
         FreeConfessTalking = 5,
         FreeConfessPhysical = 6,
         FinishPlayerThreadAndFreeNoticeCheating = 7,
+        JoinPlayerThreadAndFreeNoticeCheating = 8,
+        JoinPlayerThreadAndFreeNoticeOpenRel = 9,
     };
 
     enum class DialogueCheatingTarget : std::uint8_t {
