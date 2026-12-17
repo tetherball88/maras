@@ -683,6 +683,9 @@ export const mockSettings: MarasSettings = {
   minChildDaysBeforeAutonomousTraining: 21,
   autonomousFamilyAllowVanillaChildren: true,
   allowAdoptFjotraAfterQuest: false,
+  protectChildrenInModdedQuests: true,
+  unblockedChildren: [],
+  ignoredProtectionQuests: [],
   questProtectedChildren: [
     {
       formId: '0001B121',

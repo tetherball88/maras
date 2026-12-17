@@ -68,7 +68,9 @@ namespace MARAS::App {
                 State::BaseId baseId{};
             };
 
-            void SetAllowFjotraAfterQuest(bool allow) noexcept { allowFjotraAfterQuest_ = allow; }
+            void SetWorldSnapshot(std::shared_ptr<const State::WorldStateSnapshot> snap) noexcept {
+                worldSnap_ = std::move(snap);
+            }
 
             void Capture(RE::FormID rawId, bool checkChildProtection = false) {
                 if (rawId == 0) {
@@ -80,7 +82,9 @@ namespace MARAS::App {
                         !actorId.IsPlayer() && !actorId.IsUnknownFather() && !actorId.IsSyntheticChild()) {
                         existingIt->second.childProtectionChecked = true;
                         existingIt->second.childQuestProtected =
-                            Engine::InspectChildQuestProtection(rawId, allowFjotraAfterQuest_).isProtected;
+                            Engine::InspectChildQuestProtection(
+                                rawId,
+                                Engine::ChildQuestProtectionPolicy::FromSnapshot(worldSnap_.get())).isProtected;
                     }
                     return;
                 }
@@ -157,7 +161,9 @@ namespace MARAS::App {
                 if (checkChildProtection) {
                     e.childProtectionChecked = true;
                     e.childQuestProtected =
-                        Engine::InspectChildQuestProtection(rawId, allowFjotraAfterQuest_).isProtected;
+                        Engine::InspectChildQuestProtection(
+                            rawId,
+                            Engine::ChildQuestProtectionPolicy::FromSnapshot(worldSnap_.get())).isProtected;
                 }
                 entries_.emplace(rawId, std::move(e));
             }
@@ -212,7 +218,7 @@ namespace MARAS::App {
             }
 
         private:
-            bool allowFjotraAfterQuest_{ false };
+            std::shared_ptr<const State::WorldStateSnapshot> worldSnap_{};
             std::unordered_map<RE::FormID, Entry> entries_{};
         };
 
@@ -428,9 +434,7 @@ namespace MARAS::App {
     std::unique_ptr<State::IActorMetadataProvider> LineageUseCases::CaptureActorMetadata(
         const std::vector<RE::FormID>& actorIDs) {
         auto provider = std::make_unique<CachedActorMetadataProvider>();
-        const auto snap = State::WorldStore::GetSingleton().Snapshot();
-        provider->SetAllowFjotraAfterQuest(
-            snap && snap->settings ? snap->settings->allowAdoptFjotraAfterQuest : false);
+        provider->SetWorldSnapshot(State::WorldStore::GetSingleton().Snapshot());
         for (const RE::FormID id : actorIDs) {
             provider->Capture(id, /*checkChildProtection=*/true);
         }
@@ -441,8 +445,7 @@ namespace MARAS::App {
         const std::shared_ptr<const State::WorldStateSnapshot>& snap,
         const std::vector<RE::FormID>& extraActorIDs) {
         auto provider = std::make_unique<CachedActorMetadataProvider>();
-        provider->SetAllowFjotraAfterQuest(
-            snap && snap->settings ? snap->settings->allowAdoptFjotraAfterQuest : false);
+        provider->SetWorldSnapshot(snap);
         provider->Capture(kPlayerFormID);
         for (const RE::FormID id : extraActorIDs) {
             provider->Capture(id, /*checkChildProtection=*/true);
@@ -525,9 +528,9 @@ namespace MARAS::App {
             return false;
         }
         const auto snap = State::WorldStore::GetSingleton().Snapshot();
-        const bool allowFjotra =
-            snap && snap->settings ? snap->settings->allowAdoptFjotraAfterQuest : false;
-        const auto protection = Engine::InspectChildQuestProtection(childID, allowFjotra);
+        const auto protection = Engine::InspectChildQuestProtection(
+            childID,
+            Engine::ChildQuestProtectionPolicy::FromSnapshot(snap.get()));
         if (protection.isProtected) {
             if (outReason != nullptr) {
                 *outReason = Engine::LocalizeChildQuestProtectionReason(protection);
@@ -535,6 +538,75 @@ namespace MARAS::App {
             return true;
         }
         return false;
+    }
+
+    bool LineageUseCases::SetChildQuestProtectionUnblocked(RE::FormID childID, bool unblocked) {
+        if (childID == 0 || childID == kPlayerFormID || IsSyntheticId(childID)) {
+            return false;
+        }
+
+        RE::FormID canonicalId = childID;
+        RE::FormID refId = 0;
+        RE::FormID baseId = 0;
+        if (const auto entryOpt = SpatialWorldIndex::GetSingleton().FindByFormID(childID); entryOpt.has_value()) {
+            refId = entryOpt->refFormID;
+            baseId = entryOpt->baseFormID;
+            if (refId != 0) {
+                canonicalId = refId;
+            }
+        }
+
+        const bool changed = State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) -> bool {
+            auto& lineage = ws.lineage.Write();
+            const bool wasUnblocked =
+                lineage.IsChildQuestProtectionUnblocked(State::ChildId{ childID }) ||
+                (refId != 0 && lineage.IsChildQuestProtectionUnblocked(State::ChildId{ refId })) ||
+                (baseId != 0 && lineage.IsChildQuestProtectionUnblocked(State::ChildId{ baseId }));
+            if (unblocked) {
+                lineage.SetChildQuestProtectionUnblocked(State::ChildId{ canonicalId }, true);
+                return !wasUnblocked;
+            }
+            lineage.SetChildQuestProtectionUnblocked(State::ChildId{ childID }, false);
+            if (refId != 0) {
+                lineage.SetChildQuestProtectionUnblocked(State::ChildId{ refId }, false);
+            }
+            if (baseId != 0) {
+                lineage.SetChildQuestProtectionUnblocked(State::ChildId{ baseId }, false);
+            }
+            return wasUnblocked;
+        });
+
+        if (changed) {
+            MARAS_LOG_INFO("[Children] Quest protection override for child {:08X} ('{}'): {}",
+                           canonicalId, ActorSvc::GetName(canonicalId), unblocked ? "UNBLOCKED" : "RESTORED");
+        }
+        return changed;
+    }
+
+    bool LineageUseCases::SetModQuestIgnoredForChildProtection(
+        const std::string& questKey,
+        const std::string& displayLabel,
+        bool ignored) {
+        const std::string normalizedKey =
+            Foundation::StringUtils::ToLowerStd(Foundation::StringUtils::TrimView(questKey));
+        if (normalizedKey.empty()) {
+            return false;
+        }
+        const std::string trimmedLabel = std::string(Foundation::StringUtils::TrimView(displayLabel));
+
+        const bool changed = State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) -> bool {
+            auto& lineage = ws.lineage.Write();
+            const bool wasIgnored = lineage.IsModQuestIgnoredForChildProtection(normalizedKey);
+            lineage.SetModQuestIgnoredForChildProtection(normalizedKey, trimmedLabel, ignored);
+            return wasIgnored != ignored;
+        });
+
+        if (changed) {
+            MARAS_LOG_INFO("[Children] Modded quest protection ignore '{}' ('{}'): {}",
+                           normalizedKey, trimmedLabel.empty() ? normalizedKey : trimmedLabel,
+                           ignored ? "IGNORED" : "RESTORED");
+        }
+        return changed;
     }
 
     bool LineageUseCases::RegisterChildActor(

@@ -2462,12 +2462,57 @@ namespace MARAS::Tests {
 
         // 5. Non-Skyrim.esm collision safety + active external mod quest alias + promoted quest filter
         MARAS_CHECK(!EvaluateChildQuestProtection(false, kBabetteBaseLocalId, kBabetteRefLocalId, quests).isProtected);
-        const auto modProt = EvaluateChildQuestProtection(false, 0x000810u, 0x000811u, quests, "WyrmstoothIntro (Wyrmstooth.esp)");
+        const auto modProt = EvaluateChildQuestProtection(
+            false, 0x000810u, 0x000811u, quests, "WyrmstoothIntro (Wyrmstooth.esp)", "wyrmstooth.esp|0012ab");
         MARAS_CHECK(modProt.isProtected);
         MARAS_CHECK_EQ(modProt.code, ChildQuestProtectionReasonCode::ActiveModQuest);
+        MARAS_CHECK_EQ(modProt.activeQuestKey, "wyrmstooth.esp|0012ab");
+        quests.protectChildrenInModdedQuests = false;
+        MARAS_CHECK(!EvaluateChildQuestProtection(
+                         false, 0x000810u, 0x000811u, quests, "WyrmstoothIntro (Wyrmstooth.esp)", "wyrmstooth.esp|0012ab")
+                         .isProtected);
+        quests.protectChildrenInModdedQuests = true;
+
         MARAS_CHECK(ShouldIgnorePromotedQuestForChildProtection("Skyrim.esm", "DialogueWhiterun"));
         MARAS_CHECK(ShouldIgnorePromotedQuestForChildProtection("IDE Hearthfire.esp", "aaHFChildren"));
         MARAS_CHECK(!ShouldIgnorePromotedQuestForChildProtection("AlternatePerspective.esp", "AP_HelgenIntro"));
+        MARAS_CHECK_EQ(FormatCanonicalModQuestKey("AnnaNPC.esp", 0x0012ABu), "annanpc.esp|0012ab");
+
+        // 6. Structural promoted-quest classifier: banter/ambient/VR-disabled skipped; objectives/packages/reserved protected
+        PromotedModQuestCandidate banter{};
+        banter.originPluginName = "AnnaNPC.esp";
+        banter.questEditorId = "AnnaVanillaBanter";
+        banter.isQuestEnabled = true;
+        banter.isQuestRunning = true;
+        banter.isQuestCompleted = false;
+        banter.isStartGameEnabled = true;
+        banter.hasQuestType = false;
+        banter.hasObjectives = false;
+        banter.aliasFoundForActor = true;
+        MARAS_CHECK(!ShouldPromotedModQuestProtectChild(banter));
+
+        // Stopped/disabled quest on Skyrim VR (IsRunning=true, IsEnabled=false) must never block
+        PromotedModQuestCandidate vrStopped = banter;
+        vrStopped.isQuestEnabled = false;
+        vrStopped.hasObjectives = true;
+        MARAS_CHECK(!ShouldPromotedModQuestProtectChild(vrStopped));
+
+        // Alias with AI package override or Reserved/QuestObject flag protects even without objectives
+        PromotedModQuestCandidate pkgControlled = banter;
+        pkgControlled.aliasHasPackages = true;
+        MARAS_CHECK(ShouldPromotedModQuestProtectChild(pkgControlled));
+
+        PromotedModQuestCandidate reservedAlias = banter;
+        reservedAlias.aliasIsReserved = true;
+        MARAS_CHECK(ShouldPromotedModQuestProtectChild(reservedAlias));
+
+        // Real story quest with objectives protects even when StartGameEnabled or passive alias
+        PromotedModQuestCandidate storyQuest = banter;
+        storyQuest.originPluginName = "Wyrmstooth.esp";
+        storyQuest.questEditorId = "WTMainQuest";
+        storyQuest.hasQuestType = true;
+        storyQuest.hasObjectives = true;
+        MARAS_CHECK(ShouldPromotedModQuestProtectChild(storyQuest));
     }
 
     MARAS_TEST(DomainLineage, RetiredPlacedChildSource_SkipsDuplicateVanillaScanImport) {

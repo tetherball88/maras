@@ -609,8 +609,9 @@ namespace MARAS::Tests {
                     key == "autonomousFamilyAllowVanillaChildren" ||
                     key == "allowAdoptFjotraAfterQuest" ||
                     key == "enableIntimateWalkIn_OpenRelationship" ||
-                    key == "enableIntimateWalkIn_Cheating") {
-                    // Added in subVersion 5 / 6 / 7 / 8
+                    key == "enableIntimateWalkIn_Cheating" ||
+                    key == "protectChildrenInModdedQuests") {
+                    // Added in subVersion 5 / 6 / 7 / 8 / 9
                     return;
                 }
                 if (key == "matchmakingUseLLM") {
@@ -2236,7 +2237,7 @@ namespace MARAS::Tests {
 
         // 0. Guardrail: fail immediately if ForEachPersistedSettingField changes without bumping kSettingsSubVersion.
         //    Real saves append a 'VER1' trailer after settings, so un-versioned tail additions corrupt older saves!
-        static_assert(CoSaveConstants::kSettingsSubVersion == 8u,
+        static_assert(CoSaveConstants::kSettingsSubVersion == 9u,
                       "Update expected CNFG byte size and add a sub-version + VER1 migration test below.");
         std::size_t currentSettingsBodyBytes = 0;
         SettingsData sample{};
@@ -2248,9 +2249,9 @@ namespace MARAS::Tests {
                 currentSettingsBodyBytes += sizeof(FieldT);
             }
         });
-        MARAS_CHECK_EQ(currentSettingsBodyBytes, std::size_t{ 295u });
+        MARAS_CHECK_EQ(currentSettingsBodyBytes, std::size_t{ 296u });
 
-        // 1. introModalShown + sub-v6/v7/v8 settings round-trip through v7 'CNFG' (sub-v8) with 'VER1', while INI flags survive load.
+        // 1. introModalShown + sub-v6/v7/v8/v9 settings round-trip through v7 'CNFG' (sub-v9) with 'VER1', while INI flags survive load.
         WorldState saved{};
         saved.settings.Write().introModalShown = true;
         saved.settings.Write().enableAutonomousFamilyLifecycle = false;
@@ -2265,6 +2266,7 @@ namespace MARAS::Tests {
         saved.settings.Write().allowAdoptFjotraAfterQuest = true;
         saved.settings.Write().enableIntimateWalkIn_OpenRelationship = false;
         saved.settings.Write().enableIntimateWalkIn_Cheating = false;
+        saved.settings.Write().protectChildrenInModdedQuests = false;
         saved.settings.Write().suppressIntroOnNewSaves = false;
         saved.settings.Write().dashboardTourCompleted = false;
 
@@ -2278,7 +2280,7 @@ namespace MARAS::Tests {
         InMemoryCoSaveReader reader(writer.Records());
         const CoSaveLoadReport rep = LoadWorldState(loaded, reader, resolver);
         MARAS_REQUIRE(rep.allChunksSucceeded);
-        MARAS_CHECK_EQ(rep.cnfgSubVersion, 8u);
+        MARAS_CHECK_EQ(rep.cnfgSubVersion, 9u);
         MARAS_CHECK_EQ(rep.savedModVersion, "v2.6.3.alpha");
         MARAS_CHECK(loaded.settings->introModalShown);
         MARAS_CHECK(!loaded.settings->enableAutonomousFamilyLifecycle);
@@ -2293,6 +2295,7 @@ namespace MARAS::Tests {
         MARAS_CHECK(loaded.settings->allowAdoptFjotraAfterQuest);
         MARAS_CHECK(!loaded.settings->enableIntimateWalkIn_OpenRelationship);
         MARAS_CHECK(!loaded.settings->enableIntimateWalkIn_Cheating);
+        MARAS_CHECK(!loaded.settings->protectChildrenInModdedQuests);
         MARAS_CHECK(loaded.settings->suppressIntroOnNewSaves);
         MARAS_CHECK(loaded.settings->dashboardTourCompleted);
 
@@ -2317,7 +2320,8 @@ namespace MARAS::Tests {
                 key == "autonomousFamilyAllowVanillaChildren" ||
                 key == "allowAdoptFjotraAfterQuest" ||
                 key == "enableIntimateWalkIn_OpenRelationship" ||
-                key == "enableIntimateWalkIn_Cheating") {
+                key == "enableIntimateWalkIn_Cheating" ||
+                key == "protectChildrenInModdedQuests") {
                 return;
             }
             const auto& field = subV5Src.*memberPtr;
@@ -2373,7 +2377,8 @@ namespace MARAS::Tests {
             if (key == "autonomousFamilyAllowVanillaChildren" ||
                 key == "allowAdoptFjotraAfterQuest" ||
                 key == "enableIntimateWalkIn_OpenRelationship" ||
-                key == "enableIntimateWalkIn_Cheating") {
+                key == "enableIntimateWalkIn_Cheating" ||
+                key == "protectChildrenInModdedQuests") {
                 return;
             }
             const auto& field = subV6Src.*memberPtr;
@@ -2413,7 +2418,8 @@ namespace MARAS::Tests {
         subV7Src.allowAdoptFjotraAfterQuest = true;
         ForEachPersistedSettingField([&](std::string_view key, auto memberPtr, bool) {
             if (key == "enableIntimateWalkIn_OpenRelationship" ||
-                key == "enableIntimateWalkIn_Cheating") {
+                key == "enableIntimateWalkIn_Cheating" ||
+                key == "protectChildrenInModdedQuests") {
                 return;
             }
             const auto& field = subV7Src.*memberPtr;
@@ -2440,6 +2446,42 @@ namespace MARAS::Tests {
         MARAS_CHECK(subV7Loaded.settings->allowAdoptFjotraAfterQuest);
         MARAS_CHECK(subV7Loaded.settings->enableIntimateWalkIn_OpenRelationship);
         MARAS_CHECK(subV7Loaded.settings->enableIntimateWalkIn_Cheating);
+        MARAS_CHECK(subV7Loaded.settings->protectChildrenInModdedQuests);
+
+        // 5. Sub-v8 save WITH 'VER1' trailer (missing sub-v9 protectChildrenInModdedQuests) loads cleanly and defaults to true.
+        InMemoryCoSaveWriter subV8Writer{};
+        MARAS_REQUIRE(subV8Writer.OpenRecord(CoSaveConstants::kChunkCNFG, CoSaveConstants::kDataVersion));
+        MARAS_REQUIRE(subV8Writer.WritePod(CoSaveConstants::kSettingsVersionMarker));
+        MARAS_REQUIRE(subV8Writer.WritePod(static_cast<std::uint32_t>(8u)));
+        SettingsData subV8Src{};
+        subV8Src.enableIntimateWalkIn_Cheating = false;
+        ForEachPersistedSettingField([&](std::string_view key, auto memberPtr, bool) {
+            if (key == "protectChildrenInModdedQuests") {
+                return;
+            }
+            const auto& field = subV8Src.*memberPtr;
+            using FieldT = std::decay_t<decltype(field)>;
+            if constexpr (std::is_same_v<FieldT, bool>) {
+                MARAS_REQUIRE(subV8Writer.WritePod(static_cast<std::uint8_t>(field ? 1u : 0u)));
+            } else if constexpr (std::is_enum_v<FieldT>) {
+                MARAS_REQUIRE(subV8Writer.WritePod(static_cast<std::uint8_t>(field)));
+            } else {
+                MARAS_REQUIRE(subV8Writer.WritePod(field));
+            }
+        });
+        MARAS_REQUIRE(subV8Writer.WritePod(CoSaveConstants::kExtSaveMetadataVER1));
+        const std::string v8VerStr = "v2.11.2";
+        MARAS_REQUIRE(subV8Writer.WritePod(static_cast<std::uint32_t>(v8VerStr.size())));
+        MARAS_REQUIRE(subV8Writer.WriteBytes(v8VerStr.data(), static_cast<std::uint32_t>(v8VerStr.size())));
+
+        WorldState subV8Loaded{};
+        InMemoryCoSaveReader subV8Reader(subV8Writer.Records());
+        const CoSaveLoadReport subV8Rep = LoadWorldState(subV8Loaded, subV8Reader, resolver);
+        MARAS_REQUIRE(subV8Rep.allChunksSucceeded);
+        MARAS_CHECK_EQ(subV8Rep.cnfgSubVersion, 8u);
+        MARAS_CHECK_EQ(subV8Rep.savedModVersion, "v2.11.2");
+        MARAS_CHECK(!subV8Loaded.settings->enableIntimateWalkIn_Cheating);
+        MARAS_CHECK(subV8Loaded.settings->protectChildrenInModdedQuests);
     }
 
     MARAS_TEST(CoSaveMigrations, ChildMorwhaMRW1_OmissionRoundTripRemapOrphanAndRollback) {
@@ -2981,6 +3023,78 @@ namespace MARAS::Tests {
         MARAS_CHECK(loaded.household->FindChildState(nelkir) == nullptr);
         MARAS_REQUIRE(loaded.lineage->FindChild(safeSibling) != nullptr);
         MARAS_CHECK(loaded.lineage->FindChild(safeSibling)->guardians.HasSameSet(ActorId::Player(), balgruuf));
+    }
+
+    MARAS_TEST(CoSaveMigrations, ChildProtectionOverridesCPR1_OmissionRoundTripPruneAndRollback) {
+        auto findNpcrPayload = [](const std::vector<CoSaveRecordChunk>& chunks) -> std::vector<std::uint8_t> {
+            for (const auto& c : chunks) {
+                if (c.type == CoSaveConstants::kChunkNPCR) {
+                    return c.payload;
+                }
+            }
+            return {};
+        };
+        auto hasTag = [](const std::vector<std::uint8_t>& bytes, std::uint32_t tag) {
+            std::array<std::uint8_t, sizeof(std::uint32_t)> needle{};
+            std::memcpy(needle.data(), &tag, sizeof(tag));
+            return std::search(bytes.begin(), bytes.end(), needle.begin(), needle.end()) != bytes.end();
+        };
+
+        // 1. Default state omits 'CPR1'
+        {
+            WorldState empty{};
+            InMemoryCoSaveWriter w{};
+            MARAS_REQUIRE(SaveWorldState(empty, w));
+            MARAS_CHECK(!hasTag(findNpcrPayload(w.Records()), CoSaveConstants::kExtChildProtectionOverridesCPR1));
+        }
+
+        // 2. Round-trip unblocked children (with FormID remap + orphan 0xFF pruning) and ignored quests
+        const ChildId oldPlacedKid{ 0x05001234u };
+        const ChildId newPlacedKid{ 0x07001234u };
+        const ChildId orphanDynKid{ 0xFF805555u };
+        MockFormIdResolver resolver{};
+        resolver.remapTable[oldPlacedKid.raw()] = newPlacedKid.raw();
+        resolver.missingDynamicRefs.insert(RefId{ orphanDynKid.raw() });
+
+        WorldState src{};
+        src.lineage.Write().SetChildQuestProtectionUnblocked(oldPlacedKid, true);
+        src.lineage.Write().SetChildQuestProtectionUnblocked(orphanDynKid, true);
+        src.lineage.Write().SetModQuestIgnoredForChildProtection(
+            "annanpc.esp|0012ab", "Vanilla Banter (AnnaNPC.esp)", true);
+
+        InMemoryCoSaveWriter writer{};
+        MARAS_REQUIRE(SaveWorldState(src, writer));
+        MARAS_CHECK(hasTag(findNpcrPayload(writer.Records()), CoSaveConstants::kExtChildProtectionOverridesCPR1));
+
+        WorldState dst{};
+        InMemoryCoSaveReader reader(writer.Records());
+        const CoSaveLoadReport rep = LoadWorldState(dst, reader, resolver);
+        MARAS_REQUIRE(rep.allChunksSucceeded);
+        MARAS_CHECK(dst.lineage->IsChildQuestProtectionUnblocked(newPlacedKid));
+        MARAS_CHECK(!dst.lineage->IsChildQuestProtectionUnblocked(orphanDynKid));
+        MARAS_CHECK(dst.lineage->IsModQuestIgnoredForChildProtection("annanpc.esp|0012ab"));
+        MARAS_CHECK_EQ(
+            dst.lineage->AllQuestProtectionIgnoredQuests().at("annanpc.esp|0012ab"),
+            "Vanilla Banter (AnnaNPC.esp)");
+
+        // 3. Revert clears both override collections cleanly
+        dst.Revert();
+        MARAS_CHECK(dst.lineage->AllQuestProtectionUnblockedChildren().empty());
+        MARAS_CHECK(dst.lineage->AllQuestProtectionIgnoredQuests().empty());
+
+        // 4. Truncating 'NPCR' inside 'CPR1' rolls back atomically
+        for (auto& c : writer.MutableRecords()) {
+            if (c.type == CoSaveConstants::kChunkNPCR) {
+                c.payload.resize(c.payload.size() - 3u);
+                break;
+            }
+        }
+        WorldState rollback{};
+        rollback.lineage.Write().SetModQuestIgnoredForChildProtection("keep.esp|000100", "Keep", true);
+        InMemoryCoSaveReader badReader(writer.Records());
+        const CoSaveLoadReport badRep = LoadWorldState(rollback, badReader, resolver);
+        MARAS_CHECK(!badRep.allChunksSucceeded);
+        MARAS_CHECK(rollback.lineage->IsModQuestIgnoredForChildProtection("keep.esp|000100"));
     }
 
 }  // namespace MARAS::Tests

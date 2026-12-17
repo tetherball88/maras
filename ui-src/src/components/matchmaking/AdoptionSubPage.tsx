@@ -12,10 +12,12 @@ import { CreateChildModal } from '../npcDetail/CreateChildModal'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import {
   Baby,
+  Ban,
   User,
   Home,
   Users,
   ShieldCheck,
+  ShieldOff,
   Heart,
   ExternalLink,
   PlusCircle,
@@ -24,6 +26,10 @@ import {
 
 import { formatGameDay } from '../../utils/dateUtils'
 import { resolveIsFemale, getChildGenderNouns } from '../../utils/childUtils'
+import {
+  confirmIgnoreModQuestProtection,
+  confirmUnblockChildProtection,
+} from '../../utils/childProtectionModals'
 import { useTranslation } from '../../i18n'
 
 export const AdoptionSubPage: React.FC = () => {
@@ -39,6 +45,8 @@ export const AdoptionSubPage: React.FC = () => {
   const playerHomes = useMarasStore((s) => s.playerHomes)
   const addChild = useMarasStore((s) => s.addChild)
   const openNpcDetail = useMarasStore((s) => s.openNpcDetail)
+  const setChildQuestProtectionUnblocked = useMarasStore((s) => s.setChildQuestProtectionUnblocked)
+  const setModQuestProtectionIgnored = useMarasStore((s) => s.setModQuestProtectionIgnored)
   const currentGameDay = useMarasStore((s) => s.currentGameDay)
 
   useEffect(() => {
@@ -119,6 +127,13 @@ export const AdoptionSubPage: React.FC = () => {
     const isUnassigned = !isAssigned
     const blockedReason =
       child.blockedFromAdoptionReason || childRecord?.blockedFromAdoptionReason || null
+    const blockedIsPermanent = Boolean(
+      child.blockedFromAdoptionIsPermanent ?? childRecord?.blockedFromAdoptionIsPermanent,
+    )
+    const blockedQuestKey =
+      child.blockedFromAdoptionQuestKey || childRecord?.blockedFromAdoptionQuestKey || null
+    const blockedQuestLabel =
+      child.blockedFromAdoptionQuestLabel || childRecord?.blockedFromAdoptionQuestLabel || null
     const isBlocked = Boolean(blockedReason)
 
     const bioParentName =
@@ -136,6 +151,9 @@ export const AdoptionSubPage: React.FC = () => {
       isUnassigned,
       isBlocked,
       blockedReason,
+      blockedIsPermanent,
+      blockedQuestKey,
+      blockedQuestLabel,
       childRecord,
       parentAName,
       parentBName,
@@ -900,15 +918,64 @@ export const AdoptionSubPage: React.FC = () => {
 
             {/* Blocked Child Warning Banner */}
             {selectedChildInfo.isBlocked && (
-              <div className="p-[0.75rem] rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex items-center gap-[0.625rem] shadow-sm">
-                <AlertCircle className="w-[1.25rem] h-[1.25rem] flex-shrink-0 text-amber-400" />
-                <div>
-                  <span className="font-semibold block">
-                    {t('matchmaking.adoption.cannotAdoptTitle', { name: selectedChildInfo.profile.name })}
-                  </span>
-                  <span className="text-[0.6875rem] text-foreground-muted">
-                    {selectedChildInfo.blockedReason || t('matchmaking.adoption.cannotAdoptFallback')}
-                  </span>
+              <div className="p-[0.75rem] rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex flex-wrap items-center justify-between gap-[0.625rem] shadow-sm">
+                <div className="flex items-center gap-[0.625rem] min-w-0 flex-1">
+                  <AlertCircle className="w-[1.25rem] h-[1.25rem] flex-shrink-0 text-amber-400" />
+                  <div className="min-w-0">
+                    <span className="font-semibold block">
+                      {t('matchmaking.adoption.cannotAdoptTitle', { name: selectedChildInfo.profile.name })}
+                    </span>
+                    <span className="text-[0.6875rem] text-foreground-muted">
+                      {selectedChildInfo.blockedReason || t('matchmaking.adoption.cannotAdoptFallback')}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-[0.375rem] shrink-0 flex-wrap">
+                  <AppTooltip content={t('settings.children.unblockChildTooltip')}>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        confirmUnblockChildProtection({
+                          childId: selectedChildInfo.profile.formId,
+                          childName: selectedChildInfo.profile.name,
+                          reason: selectedChildInfo.blockedReason,
+                          isPermanent: selectedChildInfo.blockedIsPermanent,
+                          t,
+                          onConfirm: () =>
+                            setChildQuestProtectionUnblocked(selectedChildInfo.profile.formId, true),
+                        })
+                      }
+                      className="inline-flex items-center gap-[0.25rem] px-[0.5rem] py-[0.25rem] rounded-sm text-[0.6875rem] font-semibold border border-amber-500/50 bg-panel text-amber-300 hover:bg-amber-500/20 transition-colors cursor-pointer"
+                    >
+                      <ShieldOff className="w-[0.9em] h-[0.9em]" />
+                      <span>{t('settings.children.unblockChildButton')}</span>
+                    </button>
+                  </AppTooltip>
+                  {selectedChildInfo.blockedQuestKey && (
+                    <AppTooltip content={t('settings.children.ignoreQuestTooltip')}>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          confirmIgnoreModQuestProtection({
+                            questKey: selectedChildInfo.blockedQuestKey!,
+                            questLabel:
+                              selectedChildInfo.blockedQuestLabel || selectedChildInfo.blockedQuestKey!,
+                            t,
+                            onConfirm: () =>
+                              setModQuestProtectionIgnored(
+                                selectedChildInfo.blockedQuestKey!,
+                                selectedChildInfo.blockedQuestLabel || selectedChildInfo.blockedQuestKey!,
+                                true,
+                              ),
+                          })
+                        }
+                        className="inline-flex items-center gap-[0.25rem] px-[0.5rem] py-[0.25rem] rounded-sm text-[0.6875rem] font-semibold border border-border-subtle bg-panel text-foreground-secondary hover:text-amber-300 hover:border-amber-500/40 transition-colors cursor-pointer"
+                      >
+                        <Ban className="w-[0.9em] h-[0.9em]" />
+                        <span>{t('settings.children.ignoreQuestButton')}</span>
+                      </button>
+                    </AppTooltip>
+                  )}
                 </div>
               </div>
             )}

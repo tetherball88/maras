@@ -201,14 +201,13 @@ namespace MARAS::App {
                     return;
                 }
                 const State::ActorId actorId{ rawId };
-                const bool allowFjotra =
-                    snap && snap->settings ? snap->settings->allowAdoptFjotraAfterQuest : false;
+                const auto childProtectionPolicy = Engine::ChildQuestProtectionPolicy::FromSnapshot(snap.get());
                 if (const auto existingIt = entries_.find(actorId); existingIt != entries_.end()) {
                     if (checkChildProtection && !existingIt->second.childProtectionChecked &&
                         !actorId.IsPlayer() && !actorId.IsUnknownFather() && !actorId.IsSyntheticChild()) {
                         existingIt->second.childProtectionChecked = true;
                         existingIt->second.childQuestProtected =
-                            Engine::InspectChildQuestProtection(rawId, allowFjotra).isProtected;
+                            Engine::InspectChildQuestProtection(rawId, childProtectionPolicy).isProtected;
                     }
                     return;
                 }
@@ -275,7 +274,7 @@ namespace MARAS::App {
                 if (checkChildProtection) {
                     meta.childProtectionChecked = true;
                     meta.childQuestProtected =
-                        Engine::InspectChildQuestProtection(rawId, allowFjotra).isProtected;
+                        Engine::InspectChildQuestProtection(rawId, childProtectionPolicy).isProtected;
                 }
 
                 entries_.emplace(actorId, std::move(meta));

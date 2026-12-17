@@ -2,6 +2,8 @@
 
 #include "maras/foundation/StringUtils.h"
 
+#include <format>
+
 namespace MARAS::Domain::Lineage {
 
     namespace {
@@ -29,7 +31,8 @@ namespace MARAS::Domain::Lineage {
         std::uint32_t localBaseId,
         std::uint32_t localRefId,
         const ChildQuestStateSnapshot& quests,
-        std::string_view activeExternalQuestLabel) {
+        std::string_view activeExternalQuestLabel,
+        std::string_view activeExternalQuestKey) {
         const std::uint32_t maskedBase = localBaseId & 0x00FFFFFFu;
         const std::uint32_t maskedRef = localRefId & 0x00FFFFFFu;
 
@@ -123,15 +126,19 @@ namespace MARAS::Domain::Lineage {
             }
         }
 
-        const std::string_view trimmedLabel = Foundation::StringUtils::TrimView(activeExternalQuestLabel);
-        if (!trimmedLabel.empty()) {
-            return ChildQuestProtectionResult{
-                .isProtected = true,
-                .isPermanent = false,
-                .code = ChildQuestProtectionReasonCode::ActiveModQuest,
-                .questCode = std::string(trimmedLabel),
-                .activeQuestLabel = std::string(trimmedLabel),
-            };
+        if (quests.protectChildrenInModdedQuests) {
+            const std::string_view trimmedLabel = Foundation::StringUtils::TrimView(activeExternalQuestLabel);
+            if (!trimmedLabel.empty()) {
+                const std::string_view trimmedKey = Foundation::StringUtils::TrimView(activeExternalQuestKey);
+                return ChildQuestProtectionResult{
+                    .isProtected = true,
+                    .isPermanent = false,
+                    .code = ChildQuestProtectionReasonCode::ActiveModQuest,
+                    .questCode = std::string(trimmedLabel),
+                    .activeQuestLabel = std::string(trimmedLabel),
+                    .activeQuestKey = std::string(trimmedKey),
+                };
+            }
         }
 
         return ChildQuestProtectionResult{};
@@ -156,7 +163,10 @@ namespace MARAS::Domain::Lineage {
             CaseInsensitiveEquals(plugin, "BeeingFemale.esm") ||
             CaseInsensitiveEquals(plugin, "MORWHA.esp") ||
             CaseInsensitiveEquals(plugin, "Awww.esp") ||
-            CaseInsensitiveEquals(plugin, "SkyrimNet.esp")) {
+            CaseInsensitiveEquals(plugin, "SkyrimNet.esp") ||
+            CaseInsensitiveEquals(plugin, "HearthfireMultiKid.esp") ||
+            CaseInsensitiveEquals(plugin, "ImprovedAdoptions.esp") ||
+            CaseInsensitiveEquals(plugin, "Relationship Dialogue Overhaul.esp")) {
             return true;
         }
 
@@ -172,6 +182,44 @@ namespace MARAS::Domain::Lineage {
         }
 
         return false;
+    }
+
+    bool ShouldPromotedModQuestProtectChild(
+        const PromotedModQuestCandidate& candidate) noexcept {
+        // Must be genuinely enabled, running, and not completed (guards Skyrim VR IsRunning quirk).
+        if (!candidate.isQuestEnabled || !candidate.isQuestRunning || candidate.isQuestCompleted) {
+            return false;
+        }
+        if (ShouldIgnorePromotedQuestForChildProtection(candidate.originPluginName, candidate.questEditorId)) {
+            return false;
+        }
+
+        // If the quest's alias for this child actively controls or reserves them, treat as quest-critical.
+        if (candidate.aliasFoundForActor &&
+            (candidate.aliasIsReserved || candidate.aliasIsQuestObject || candidate.aliasHasPackages)) {
+            return true;
+        }
+
+        // Passive alias (no AI packages, not reserved, not quest object):
+        // Filter out ambient banter, follower commentary, dialogue, and always-on framework quests
+        // that have no journal objectives and either have no quest type or stay StartGameEnabled forever.
+        if (!candidate.hasObjectives && (!candidate.hasQuestType || candidate.isStartGameEnabled)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    std::string FormatCanonicalModQuestKey(
+        std::string_view originPluginName,
+        std::uint32_t localQuestFormId) {
+        const std::string_view trimmedPlugin = Foundation::StringUtils::TrimView(originPluginName);
+        if (trimmedPlugin.empty()) {
+            return std::format("runtime|{:08x}", localQuestFormId);
+        }
+        return std::format("{}|{:06x}",
+                           Foundation::StringUtils::ToLowerStd(trimmedPlugin),
+                           localQuestFormId & 0x00FFFFFFu);
     }
 
     std::string_view GetChildQuestProtectionTranslationKey(

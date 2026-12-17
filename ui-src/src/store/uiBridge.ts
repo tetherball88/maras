@@ -341,6 +341,11 @@ export function initializeUIBridge() {
       currentPet: item.currentPet,
       pluginName: item.pluginName,
       blockedFromAdoptionReason: item.blockedFromAdoptionReason,
+      blockedFromAdoptionIsPermanent: item.blockedFromAdoptionIsPermanent,
+      blockedFromAdoptionQuestKey: item.blockedFromAdoptionQuestKey,
+      blockedFromAdoptionQuestLabel: item.blockedFromAdoptionQuestLabel,
+      questProtectionOverridden: item.questProtectionOverridden,
+      questProtectionUnderlyingReason: item.questProtectionUnderlyingReason,
       gender: item.gender ?? 'male',
       pendingIntent: item.pendingIntent,
       hasBeastblood: item.hasBeastblood,
@@ -400,6 +405,11 @@ export function initializeUIBridge() {
           currentCritter: detail.currentCritter,
           currentPet: detail.currentPet,
           blockedFromAdoptionReason: detail.blockedFromAdoptionReason,
+          blockedFromAdoptionIsPermanent: detail.blockedFromAdoptionIsPermanent,
+          blockedFromAdoptionQuestKey: detail.blockedFromAdoptionQuestKey,
+          blockedFromAdoptionQuestLabel: detail.blockedFromAdoptionQuestLabel,
+          questProtectionOverridden: detail.questProtectionOverridden,
+          questProtectionUnderlyingReason: detail.questProtectionUnderlyingReason,
           gender: detail.gender ?? existing?.gender ?? 'male',
           pendingIntent: detail.pendingIntent,
           hasBeastblood: detail.hasBeastblood,
@@ -463,7 +473,19 @@ export function initializeUIBridge() {
     const child = parsePayload(rawChild)
     console.log('[UIBridge] onChildUpdated:', child)
     if (child && child.childId) {
-      useMarasStore.getState().updateChild(child.childId, child, true)
+      useMarasStore.getState().updateChild(
+        child.childId,
+        {
+          blockedFromAdoptionReason: undefined,
+          blockedFromAdoptionIsPermanent: undefined,
+          blockedFromAdoptionQuestKey: undefined,
+          blockedFromAdoptionQuestLabel: undefined,
+          questProtectionOverridden: undefined,
+          questProtectionUnderlyingReason: undefined,
+          ...child,
+        },
+        true,
+      )
     }
   }
 

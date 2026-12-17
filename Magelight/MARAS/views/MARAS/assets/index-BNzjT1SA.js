@@ -8290,6 +8290,7 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       despawnTrainingHelp_one: "Sending a spawned child to training will despawn their young child actor, preserve their SkyrimNet childhood biography, and allow you to spawn their adult actor after {count} day.",
       despawnTrainingHelp_other: "Sending a spawned child to training will despawn their young child actor, preserve their SkyrimNet childhood biography, and allow you to spawn their adult actor after {count} days.",
       questProtectedCalloutTitle: "Quest Protection Active",
+      questProtectionOverriddenTitle: "Quest Protection Manually Overridden",
       questProtectedResidenceNote: "Player-house relocation is locked while this child is protected by a quest.",
       questProtectedTrainingBtn: "Protected by Quest",
       vanillaAutonomousOffNote: 'Excluded from automatic world-family training scans while "Allow Safe Vanilla Children in Autonomous Training" is disabled in Settings > Children.'
@@ -9227,13 +9228,38 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       allowVanillaChildrenTrainingDesc: "Allows non-protected vanilla and mod-placed NPC children (with living NPC parents) to enter guild training and grow up during autonomous world family scans. Children participating in incomplete quests are always protected.",
       allowAdoptFjotraAfterQuestLabel: 'Unlock Fjotra After "The Heart of Dibella"',
       allowAdoptFjotraAfterQuestDesc: `By default, Fjotra remains protected in Markarth's Temple of Dibella as the Sybil even after completing "The Heart of Dibella" (T01). Enable this to allow adopting, housing, or training Fjotra once T01 is completed.`,
+      protectChildrenInModdedQuestsLabel: "Protect Children in Modded Quests",
+      protectChildrenInModdedQuestsDesc: "Automatically protects children held by active external modded quests with quest objectives, reserved aliases, or AI package overrides (passive banter/commentary quests are skipped automatically). Disable to only enforce built-in vanilla quest protections.",
       protectedChildrenTitle_one: "Quest-Protected Children ({count})",
       protectedChildrenTitle_other: "Quest-Protected Children ({count})",
+      protectedOverridesBadge_one: "{count} Override",
+      protectedOverridesBadge_other: "{count} Overrides",
       protectedChildrenSubtitle: "Automatically excluded from adoption, player-house sandbox relocation, and guild training to prevent breaking vanilla or modded quests.",
       protectedChildrenVanillaOffNotice: "All vanilla and mod-placed children are currently excluded from autonomous training scans while the setting above is off. Quest-protected children below also remain protected from manual adoption, housing, and training.",
       protectedChildrenEmpty: "No children are currently blocked by active or incomplete quests.",
       protectedChildrenPermanentBadge: "Permanent",
       protectedChildrenInspectTooltip: "Open child profile",
+      unblockChildButton: "Unblock",
+      unblockChildTooltip: "Manually bypass quest protection for this child (may break associated quests)",
+      ignoreQuestButton: "Ignore Quest",
+      ignoreQuestTooltip: "Ignore this modded quest for all children",
+      restoreButton: "Restore",
+      restoreProtectionTooltip: "Re-enable automatic quest protection for this child",
+      restoreQuestTooltip: "Stop ignoring this modded quest for child protection",
+      unblockedChildrenTitle_one: "Manually Unblocked Children ({count})",
+      unblockedChildrenTitle_other: "Manually Unblocked Children ({count})",
+      unblockedNoActiveRule: "No active protection rule currently applies to this child.",
+      ignoredQuestsTitle_one: "Ignored Modded Quests ({count})",
+      ignoredQuestsTitle_other: "Ignored Modded Quests ({count})",
+      unblockModalTitle: "Unblock {name}?",
+      unblockModalMessage: "{name} is currently protected from adoption, player-house relocation, and training:\n\n{reason}\n\nManually unblocking this child allows adoption, housing, and training immediately, but may break or soft-lock the associated quest if they are moved or despawned. You can restore protection later in Settings > Children.",
+      unblockPermanentModalMessage: "{name} has a permanent lore/engine quest protection:\n\n{reason}\n\nForcing adoption, relocation, or training on permanently protected NPCs (such as Babette or Helgi) can permanently break vanilla quests or cause unexpected behavior. Proceed only if you accept the risk.",
+      unblockModalReasonFallback: "Protected by an active or incomplete quest.",
+      unblockModalConfirm: "Unblock Anyway",
+      unblockModalCancel: "Cancel",
+      ignoreQuestModalTitle: "Ignore Modded Quest?",
+      ignoreQuestModalMessage: 'Ignore "{quest}" for child quest protection across all children?\n\nChildren referenced only by this quest will become eligible for adoption, housing, and training immediately. Only ignore ambient, banter, or utility quests that do not depend on keeping a child at their original location. You can restore this quest later in Settings > Children.',
+      ignoreQuestModalConfirm: "Ignore Quest",
       familyIntervalLabel: "World Family Scan Interval (Days)",
       familyIntervalDesc_one: "In-game days between autonomous world family scans ({count} day).",
       familyIntervalDesc_other: "In-game days between autonomous world family scans ({count} days).",
@@ -10332,6 +10358,9 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
     minChildDaysBeforeAutonomousTraining: 21,
     autonomousFamilyAllowVanillaChildren: true,
     allowAdoptFjotraAfterQuest: false,
+    protectChildrenInModdedQuests: true,
+    unblockedChildren: [],
+    ignoredProtectionQuests: [],
     questProtectedChildren: [
       {
         formId: "0001B121",
@@ -14173,6 +14202,11 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
         currentPet: item.currentPet,
         pluginName: item.pluginName,
         blockedFromAdoptionReason: item.blockedFromAdoptionReason,
+        blockedFromAdoptionIsPermanent: item.blockedFromAdoptionIsPermanent,
+        blockedFromAdoptionQuestKey: item.blockedFromAdoptionQuestKey,
+        blockedFromAdoptionQuestLabel: item.blockedFromAdoptionQuestLabel,
+        questProtectionOverridden: item.questProtectionOverridden,
+        questProtectionUnderlyingReason: item.questProtectionUnderlyingReason,
         gender: item.gender ?? "male",
         pendingIntent: item.pendingIntent,
         hasBeastblood: item.hasBeastblood
@@ -14225,6 +14259,11 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
             currentCritter: detail.currentCritter,
             currentPet: detail.currentPet,
             blockedFromAdoptionReason: detail.blockedFromAdoptionReason,
+            blockedFromAdoptionIsPermanent: detail.blockedFromAdoptionIsPermanent,
+            blockedFromAdoptionQuestKey: detail.blockedFromAdoptionQuestKey,
+            blockedFromAdoptionQuestLabel: detail.blockedFromAdoptionQuestLabel,
+            questProtectionOverridden: detail.questProtectionOverridden,
+            questProtectionUnderlyingReason: detail.questProtectionUnderlyingReason,
             gender: detail.gender ?? (existing == null ? void 0 : existing.gender) ?? "male",
             pendingIntent: detail.pendingIntent,
             hasBeastblood: detail.hasBeastblood,
@@ -14271,7 +14310,19 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       const child = parsePayload(rawChild);
       console.log("[UIBridge] onChildUpdated:", child);
       if (child && child.childId) {
-        useMarasStore.getState().updateChild(child.childId, child, true);
+        useMarasStore.getState().updateChild(
+          child.childId,
+          {
+            blockedFromAdoptionReason: void 0,
+            blockedFromAdoptionIsPermanent: void 0,
+            blockedFromAdoptionQuestKey: void 0,
+            blockedFromAdoptionQuestLabel: void 0,
+            questProtectionOverridden: void 0,
+            questProtectionUnderlyingReason: void 0,
+            ...child
+          },
+          true
+        );
       }
     };
     window.onChildRemoved = (rawData) => {
@@ -20707,6 +20758,16 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       },
     
       */
+    setChildQuestProtectionUnblocked: (childId, unblocked) => {
+      if (!childId) return;
+      sendMarasAction("setChildQuestProtectionUnblocked", { childId, unblocked });
+      return;
+    },
+    setModQuestProtectionIgnored: (questKey, questLabel, ignored) => {
+      if (!questKey) return;
+      sendMarasAction("setModQuestProtectionIgnored", { questKey, questLabel, ignored });
+      return;
+    },
     updateSetting: (key, value) => {
       let normalizedValue = value;
       if (key === "uiScale" && typeof value === "number") {
@@ -21109,6 +21170,16 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
         key: "5yv0yz"
       }
     ]
+  ]);
+  /**
+   * @license lucide-react v0.460.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   */
+  const Ban = createLucideIcon("Ban", [
+    ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+    ["path", { d: "m4.9 4.9 14.2 14.2", key: "1m5liu" }]
   ]);
   /**
    * @license lucide-react v0.460.0 - ISC
@@ -22282,6 +22353,29 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       }
     ],
     ["path", { d: "m9 12 2 2 4-4", key: "dzmm74" }]
+  ]);
+  /**
+   * @license lucide-react v0.460.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   */
+  const ShieldOff = createLucideIcon("ShieldOff", [
+    ["path", { d: "m2 2 20 20", key: "1ooewy" }],
+    [
+      "path",
+      {
+        d: "M5 5a1 1 0 0 0-1 1v7c0 5 3.5 7.5 7.67 8.94a1 1 0 0 0 .67.01c2.35-.82 4.48-1.97 5.9-3.71",
+        key: "1jlk70"
+      }
+    ],
+    [
+      "path",
+      {
+        d: "M9.309 3.652A12.252 12.252 0 0 0 11.24 2.28a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1v7a9.784 9.784 0 0 1-.08 1.264",
+        key: "18rp1v"
+      }
+    ]
   ]);
   /**
    * @license lucide-react v0.460.0 - ISC
@@ -33665,7 +33759,7 @@ Defaulting to \`null\`.`;
     ] });
   };
   const PropertiesPage$2 = React$2.lazy(
-    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-DFy6TsBF.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
+    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-BNzjT1SA.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
   );
   const MyHouseholdPage = () => {
     const { t: t2 } = useTranslation();
@@ -37764,6 +37858,72 @@ Defaulting to \`null\`.`;
       }
     );
   };
+  function confirmUnblockChildProtection(opts) {
+    const { childId, childName, reason, isPermanent, t: t2, onConfirm } = opts;
+    const detailReason = reason || t2("settings.children.unblockModalReasonFallback");
+    const message = isPermanent ? t2("settings.children.unblockPermanentModalMessage", {
+      name: childName,
+      reason: detailReason
+    }) : t2("settings.children.unblockModalMessage", {
+      name: childName,
+      reason: detailReason
+    });
+    useModalStore.getState().showModal(
+      {
+        modalId: `child_unblock_${childId}_${Date.now()}`,
+        title: t2("settings.children.unblockModalTitle", { name: childName }),
+        message,
+        tone: isPermanent ? "danger" : "warning",
+        buttons: [
+          {
+            id: "confirm",
+            label: t2("settings.children.unblockModalConfirm"),
+            variant: isPermanent ? "danger" : "default"
+          },
+          {
+            id: "cancel",
+            label: t2("settings.children.unblockModalCancel"),
+            variant: "secondary"
+          }
+        ]
+      },
+      (buttonId) => {
+        if (buttonId === "confirm") {
+          onConfirm();
+        }
+      }
+    );
+  }
+  function confirmIgnoreModQuestProtection(opts) {
+    const { questKey, questLabel, t: t2, onConfirm } = opts;
+    useModalStore.getState().showModal(
+      {
+        modalId: `quest_ignore_${questKey}_${Date.now()}`,
+        title: t2("settings.children.ignoreQuestModalTitle"),
+        message: t2("settings.children.ignoreQuestModalMessage", {
+          quest: questLabel || questKey
+        }),
+        tone: "warning",
+        buttons: [
+          {
+            id: "confirm",
+            label: t2("settings.children.ignoreQuestModalConfirm"),
+            variant: "default"
+          },
+          {
+            id: "cancel",
+            label: t2("settings.children.unblockModalCancel"),
+            variant: "secondary"
+          }
+        ]
+      },
+      (buttonId) => {
+        if (buttonId === "confirm") {
+          onConfirm();
+        }
+      }
+    );
+  }
   const AdoptionSubPage = () => {
     var _a2;
     const { t: t2, revision } = useTranslation();
@@ -37778,6 +37938,8 @@ Defaulting to \`null\`.`;
     const playerHomes = useMarasStore((s) => s.playerHomes);
     const addChild = useMarasStore((s) => s.addChild);
     const openNpcDetail = useMarasStore((s) => s.openNpcDetail);
+    const setChildQuestProtectionUnblocked = useMarasStore((s) => s.setChildQuestProtectionUnblocked);
+    const setModQuestProtectionIgnored = useMarasStore((s) => s.setModQuestProtectionIgnored);
     const currentGameDay = useMarasStore((s) => s.currentGameDay);
     reactExports.useEffect(() => {
       if (allSkyrimNpcs.length === 0 && !isLoadingAllNpcs) {
@@ -37834,6 +37996,11 @@ Defaulting to \`null\`.`;
       const isBiological = isAssigned && (childRecord == null ? void 0 : childRecord.isAdopted) === false;
       const isUnassigned = !isAssigned;
       const blockedReason = child.blockedFromAdoptionReason || (childRecord == null ? void 0 : childRecord.blockedFromAdoptionReason) || null;
+      const blockedIsPermanent = Boolean(
+        child.blockedFromAdoptionIsPermanent ?? (childRecord == null ? void 0 : childRecord.blockedFromAdoptionIsPermanent)
+      );
+      const blockedQuestKey = child.blockedFromAdoptionQuestKey || (childRecord == null ? void 0 : childRecord.blockedFromAdoptionQuestKey) || null;
+      const blockedQuestLabel = child.blockedFromAdoptionQuestLabel || (childRecord == null ? void 0 : childRecord.blockedFromAdoptionQuestLabel) || null;
       const isBlocked = Boolean(blockedReason);
       const bioParentName = (childRecord == null ? void 0 : childRecord.bioMotherName) || getActorName(childRecord == null ? void 0 : childRecord.bioMotherId) || (childRecord == null ? void 0 : childRecord.bioFatherName) || getActorName(childRecord == null ? void 0 : childRecord.bioFatherId) || null;
       return {
@@ -37844,6 +38011,9 @@ Defaulting to \`null\`.`;
         isUnassigned,
         isBlocked,
         blockedReason,
+        blockedIsPermanent,
+        blockedQuestKey,
+        blockedQuestLabel,
         childRecord,
         parentAName,
         parentBName,
@@ -38401,11 +38571,55 @@ Defaulting to \`null\`.`;
           }
         )
       ] }),
-      selectedChildInfo.isBlocked && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.75rem] rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex items-center gap-[0.625rem] shadow-sm", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(CircleAlert, { className: "w-[1.25rem] h-[1.25rem] flex-shrink-0 text-amber-400" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold block", children: t2("matchmaking.adoption.cannotAdoptTitle", { name: selectedChildInfo.profile.name }) }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[0.6875rem] text-foreground-muted", children: selectedChildInfo.blockedReason || t2("matchmaking.adoption.cannotAdoptFallback") })
+      selectedChildInfo.isBlocked && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.75rem] rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex flex-wrap items-center justify-between gap-[0.625rem] shadow-sm", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.625rem] min-w-0 flex-1", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(CircleAlert, { className: "w-[1.25rem] h-[1.25rem] flex-shrink-0 text-amber-400" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold block", children: t2("matchmaking.adoption.cannotAdoptTitle", { name: selectedChildInfo.profile.name }) }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[0.6875rem] text-foreground-muted", children: selectedChildInfo.blockedReason || t2("matchmaking.adoption.cannotAdoptFallback") })
+          ] })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.375rem] shrink-0 flex-wrap", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("settings.children.unblockChildTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              onClick: () => confirmUnblockChildProtection({
+                childId: selectedChildInfo.profile.formId,
+                childName: selectedChildInfo.profile.name,
+                reason: selectedChildInfo.blockedReason,
+                isPermanent: selectedChildInfo.blockedIsPermanent,
+                t: t2,
+                onConfirm: () => setChildQuestProtectionUnblocked(selectedChildInfo.profile.formId, true)
+              }),
+              className: "inline-flex items-center gap-[0.25rem] px-[0.5rem] py-[0.25rem] rounded-sm text-[0.6875rem] font-semibold border border-amber-500/50 bg-panel text-amber-300 hover:bg-amber-500/20 transition-colors cursor-pointer",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(ShieldOff, { className: "w-[0.9em] h-[0.9em]" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.children.unblockChildButton") })
+              ]
+            }
+          ) }),
+          selectedChildInfo.blockedQuestKey && /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("settings.children.ignoreQuestTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              onClick: () => confirmIgnoreModQuestProtection({
+                questKey: selectedChildInfo.blockedQuestKey,
+                questLabel: selectedChildInfo.blockedQuestLabel || selectedChildInfo.blockedQuestKey,
+                t: t2,
+                onConfirm: () => setModQuestProtectionIgnored(
+                  selectedChildInfo.blockedQuestKey,
+                  selectedChildInfo.blockedQuestLabel || selectedChildInfo.blockedQuestKey,
+                  true
+                )
+              }),
+              className: "inline-flex items-center gap-[0.25rem] px-[0.5rem] py-[0.25rem] rounded-sm text-[0.6875rem] font-semibold border border-border-subtle bg-panel text-foreground-secondary hover:text-amber-300 hover:border-amber-500/40 transition-colors cursor-pointer",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Ban, { className: "w-[0.9em] h-[0.9em]" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.children.ignoreQuestButton") })
+              ]
+            }
+          ) })
         ] })
       ] }),
       playerHomes.length === 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.75rem] rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex items-center gap-[0.625rem] shadow-sm", children: [
@@ -42040,15 +42254,22 @@ Defaulting to \`null\`.`;
   const ChildrenSettings = () => {
     const { t: t2, tp: tp2 } = useTranslation();
     const settings2 = useMarasStore((s) => s.settings);
+    const npcProfiles = useMarasStore((s) => s.npcProfiles);
     const updateSetting = useMarasStore((s) => s.updateSetting);
     const openNpcDetail = useMarasStore((s) => s.openNpcDetail);
+    const setChildQuestProtectionUnblocked = useMarasStore((s) => s.setChildQuestProtectionUnblocked);
+    const setModQuestProtectionIgnored = useMarasStore((s) => s.setModQuestProtectionIgnored);
     const [protectedListOpen, setProtectedListOpen] = reactExports.useState(false);
     const trainingDays = settings2.childTrainingDurationDays ?? 14;
     const trainingCost = settings2.childTrainingCost ?? 2e3;
     const familyEnabled = settings2.enableAutonomousFamilyLifecycle ?? true;
     const allowVanillaChildren = settings2.autonomousFamilyAllowVanillaChildren ?? true;
     const allowAdoptFjotra = settings2.allowAdoptFjotraAfterQuest ?? false;
+    const protectModdedQuests = settings2.protectChildrenInModdedQuests ?? true;
     const protectedChildren = settings2.questProtectedChildren ?? [];
+    const unblockedChildren = settings2.unblockedChildren ?? [];
+    const ignoredQuests = settings2.ignoredProtectionQuests ?? [];
+    const overrideCount = unblockedChildren.length + ignoredQuests.length;
     const familyIntervalDays = settings2.familyLifecycleIntervalDays ?? 14;
     const maxChildrenPerCouple = settings2.maxChildrenPerNpcCouple ?? 2;
     const nativePregDays = settings2.nativePregnancyDays ?? 7;
@@ -42126,6 +42347,20 @@ Defaulting to \`null\`.`;
             )
           }
         ),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          SettingRow,
+          {
+            label: t2("settings.children.protectChildrenInModdedQuestsLabel"),
+            description: t2("settings.children.protectChildrenInModdedQuestsDesc"),
+            children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+              ToggleSwitch,
+              {
+                checked: protectModdedQuests,
+                onChange: (val) => updateSetting("protectChildrenInModdedQuests", val)
+              }
+            )
+          }
+        ),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "my-[0.375rem] rounded-sm border border-border-divider bg-panel-inset/60", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs(
             "button",
@@ -42137,7 +42372,10 @@ Defaulting to \`null\`.`;
                 /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.5rem] min-w-0", children: [
                   /* @__PURE__ */ jsxRuntimeExports.jsx(ShieldAlert, { className: "w-[1rem] h-[1rem] text-status-warning shrink-0" }),
                   /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
-                    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs font-semibold text-foreground-primary", children: tp2("settings.children.protectedChildrenTitle", protectedChildren.length) }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "text-xs font-semibold text-foreground-primary flex items-center gap-[0.375rem] flex-wrap", children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: tp2("settings.children.protectedChildrenTitle", protectedChildren.length) }),
+                      overrideCount > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "px-[0.3125rem] py-[0.0625rem] rounded-sm text-[0.625rem] font-semibold bg-accent-soft text-accent-bright border border-border-strong", children: tp2("settings.children.protectedOverridesBadge", overrideCount) })
+                    ] }),
                     /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[0.6875rem] text-foreground-muted truncate", children: t2("settings.children.protectedChildrenSubtitle") })
                   ] })
                 ] }),
@@ -42145,7 +42383,7 @@ Defaulting to \`null\`.`;
               ]
             }
           ),
-          protectedListOpen && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "px-[0.75rem] pb-[0.625rem] pt-[0.375rem] border-t border-border-divider space-y-[0.375rem]", children: [
+          protectedListOpen && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "px-[0.75rem] pb-[0.625rem] pt-[0.375rem] border-t border-border-divider space-y-[0.5rem]", children: [
             !allowVanillaChildren && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "p-[0.5rem] rounded-sm bg-status-warning-soft border border-status-warning/35 text-[0.6875rem] text-status-warning", children: t2("settings.children.protectedChildrenVanillaOffNotice") }),
             protectedChildren.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[0.6875rem] text-foreground-muted italic py-[0.25rem]", children: t2("settings.children.protectedChildrenEmpty") }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "max-h-[14rem] overflow-y-auto space-y-[0.3125rem] pr-[0.25rem]", children: protectedChildren.map((item) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
               "div",
@@ -42160,20 +42398,133 @@ Defaulting to \`null\`.`;
                     ] }),
                     /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[0.6875rem] text-status-warning", children: item.reason })
                   ] }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("settings.children.protectedChildrenInspectTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx(
-                    "button",
-                    {
-                      type: "button",
-                      onClick: () => openNpcDetail(item.formId),
-                      className: "p-[0.25rem] rounded-sm text-foreground-muted hover:text-accent hover:bg-panel-inset transition-colors cursor-pointer shrink-0",
-                      "aria-label": t2("settings.children.protectedChildrenInspectTooltip"),
-                      children: /* @__PURE__ */ jsxRuntimeExports.jsx(ExternalLink, { className: "w-[0.875em] h-[0.875em]" })
-                    }
-                  ) })
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.25rem] shrink-0", children: [
+                    item.canIgnoreQuest && item.activeQuestKey && /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("settings.children.ignoreQuestTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                      "button",
+                      {
+                        type: "button",
+                        onClick: () => confirmIgnoreModQuestProtection({
+                          questKey: item.activeQuestKey,
+                          questLabel: item.activeQuestLabel || item.questCode || item.activeQuestKey,
+                          t: t2,
+                          onConfirm: () => setModQuestProtectionIgnored(
+                            item.activeQuestKey,
+                            item.activeQuestLabel || item.questCode || item.activeQuestKey,
+                            true
+                          )
+                        }),
+                        className: "inline-flex items-center gap-[0.25rem] px-[0.375rem] py-[0.1875rem] rounded-sm text-[0.6875rem] font-semibold border border-border-subtle bg-panel-inset text-foreground-secondary hover:text-status-warning hover:border-status-warning/40 transition-colors cursor-pointer",
+                        children: [
+                          /* @__PURE__ */ jsxRuntimeExports.jsx(Ban, { className: "w-[0.875em] h-[0.875em]" }),
+                          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.children.ignoreQuestButton") })
+                        ]
+                      }
+                    ) }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("settings.children.unblockChildTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                      "button",
+                      {
+                        type: "button",
+                        onClick: () => confirmUnblockChildProtection({
+                          childId: item.formId,
+                          childName: item.name,
+                          reason: item.reason,
+                          isPermanent: item.isPermanent,
+                          t: t2,
+                          onConfirm: () => setChildQuestProtectionUnblocked(item.formId, true)
+                        }),
+                        className: "inline-flex items-center gap-[0.25rem] px-[0.375rem] py-[0.1875rem] rounded-sm text-[0.6875rem] font-semibold border border-status-warning/40 bg-status-warning-soft text-status-warning hover:bg-status-warning/20 transition-colors cursor-pointer",
+                        children: [
+                          /* @__PURE__ */ jsxRuntimeExports.jsx(ShieldOff, { className: "w-[0.875em] h-[0.875em]" }),
+                          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.children.unblockChildButton") })
+                        ]
+                      }
+                    ) }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("settings.children.protectedChildrenInspectTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                      "button",
+                      {
+                        type: "button",
+                        onClick: () => openNpcDetail(item.formId),
+                        className: "p-[0.25rem] rounded-sm text-foreground-muted hover:text-accent hover:bg-panel-inset transition-colors cursor-pointer shrink-0",
+                        "aria-label": t2("settings.children.protectedChildrenInspectTooltip"),
+                        children: /* @__PURE__ */ jsxRuntimeExports.jsx(ExternalLink, { className: "w-[0.875em] h-[0.875em]" })
+                      }
+                    ) })
+                  ] })
                 ]
               },
               item.formId
-            )) })
+            )) }),
+            unblockedChildren.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "pt-[0.375rem] border-t border-border-divider space-y-[0.3125rem]", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[0.6875rem] font-semibold text-foreground-secondary uppercase tracking-wider", children: tp2("settings.children.unblockedChildrenTitle", unblockedChildren.length) }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "max-h-[10rem] overflow-y-auto space-y-[0.25rem] pr-[0.25rem]", children: unblockedChildren.map((item) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "div",
+                {
+                  className: "p-[0.4375rem] rounded-sm border border-border-subtle bg-panel flex items-start justify-between gap-[0.5rem] text-xs",
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 space-y-[0.125rem]", children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.375rem] flex-wrap", children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-foreground-primary", children: item.name }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(TechnicalBadge, { formId: item.formId, pluginName: item.pluginName })
+                      ] }),
+                      item.underlyingReason ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[0.6875rem] text-foreground-muted", children: item.underlyingReason }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[0.6875rem] text-foreground-muted italic", children: t2("settings.children.unblockedNoActiveRule") })
+                    ] }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.25rem] shrink-0", children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("settings.children.restoreProtectionTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                        "button",
+                        {
+                          type: "button",
+                          onClick: () => setChildQuestProtectionUnblocked(item.formId, false),
+                          className: "inline-flex items-center gap-[0.25rem] px-[0.375rem] py-[0.1875rem] rounded-sm text-[0.6875rem] font-semibold border border-border-subtle bg-panel-inset text-foreground-secondary hover:text-accent-bright hover:border-border-strong transition-colors cursor-pointer",
+                          children: [
+                            /* @__PURE__ */ jsxRuntimeExports.jsx(RotateCcw, { className: "w-[0.875em] h-[0.875em]" }),
+                            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.children.restoreButton") })
+                          ]
+                        }
+                      ) }),
+                      npcProfiles.has(item.formId) && /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("settings.children.protectedChildrenInspectTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                        "button",
+                        {
+                          type: "button",
+                          onClick: () => openNpcDetail(item.formId),
+                          className: "p-[0.25rem] rounded-sm text-foreground-muted hover:text-accent hover:bg-panel-inset transition-colors cursor-pointer shrink-0",
+                          "aria-label": t2("settings.children.protectedChildrenInspectTooltip"),
+                          children: /* @__PURE__ */ jsxRuntimeExports.jsx(ExternalLink, { className: "w-[0.875em] h-[0.875em]" })
+                        }
+                      ) })
+                    ] })
+                  ]
+                },
+                item.formId
+              )) })
+            ] }),
+            ignoredQuests.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "pt-[0.375rem] border-t border-border-divider space-y-[0.3125rem]", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[0.6875rem] font-semibold text-foreground-secondary uppercase tracking-wider", children: tp2("settings.children.ignoredQuestsTitle", ignoredQuests.length) }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "max-h-[10rem] overflow-y-auto space-y-[0.25rem] pr-[0.25rem]", children: ignoredQuests.map((item) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "div",
+                {
+                  className: "p-[0.4375rem] rounded-sm border border-border-subtle bg-panel flex items-center justify-between gap-[0.5rem] text-xs",
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-semibold text-foreground-primary truncate", children: item.label }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[0.625rem] font-mono text-foreground-muted truncate", children: item.questKey })
+                    ] }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("settings.children.restoreQuestTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                      "button",
+                      {
+                        type: "button",
+                        onClick: () => setModQuestProtectionIgnored(item.questKey, item.label, false),
+                        className: "inline-flex items-center gap-[0.25rem] px-[0.375rem] py-[0.1875rem] rounded-sm text-[0.6875rem] font-semibold border border-border-subtle bg-panel-inset text-foreground-secondary hover:text-accent-bright hover:border-border-strong transition-colors cursor-pointer shrink-0",
+                        children: [
+                          /* @__PURE__ */ jsxRuntimeExports.jsx(RotateCcw, { className: "w-[0.875em] h-[0.875em]" }),
+                          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.children.restoreButton") })
+                        ]
+                      }
+                    ) })
+                  ]
+                },
+                item.questKey
+              )) })
+            ] })
           ] })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -46854,6 +47205,8 @@ Defaulting to \`null\`.`;
     const spawnChild = useMarasStore((s) => s.spawnChild);
     const sendChildToTraining = useMarasStore((s) => s.sendChildToTraining);
     const completeChildTraining = useMarasStore((s) => s.completeChildTraining);
+    const setChildQuestProtectionUnblocked = useMarasStore((s) => s.setChildQuestProtectionUnblocked);
+    const setModQuestProtectionIgnored = useMarasStore((s) => s.setModQuestProtectionIgnored);
     const [isTrainingModalOpen, setIsTrainingModalOpen] = reactExports.useState(false);
     const npc = npcProfiles.get(npcId);
     const childRecord = children.get(npcId);
@@ -46862,6 +47215,15 @@ Defaulting to \`null\`.`;
     const canSpawnChildActors = Boolean(settings2.hasMorwha || settings2.hasFmr || settings2.hasBeeingFemale);
     const hasBeastblood = Boolean((childRecord == null ? void 0 : childRecord.hasBeastblood) || (npc == null ? void 0 : npc.hasBeastblood));
     const questProtectionReason = (childRecord == null ? void 0 : childRecord.blockedFromAdoptionReason) || (npc == null ? void 0 : npc.blockedFromAdoptionReason) || null;
+    const questProtectionIsPermanent = Boolean(
+      (childRecord == null ? void 0 : childRecord.blockedFromAdoptionIsPermanent) ?? (npc == null ? void 0 : npc.blockedFromAdoptionIsPermanent)
+    );
+    const questProtectionQuestKey = (childRecord == null ? void 0 : childRecord.blockedFromAdoptionQuestKey) || (npc == null ? void 0 : npc.blockedFromAdoptionQuestKey) || null;
+    const questProtectionQuestLabel = (childRecord == null ? void 0 : childRecord.blockedFromAdoptionQuestLabel) || (npc == null ? void 0 : npc.blockedFromAdoptionQuestLabel) || null;
+    const questProtectionOverridden = Boolean(
+      (childRecord == null ? void 0 : childRecord.questProtectionOverridden) ?? (npc == null ? void 0 : npc.questProtectionOverridden)
+    );
+    const questProtectionUnderlyingReason = (childRecord == null ? void 0 : childRecord.questProtectionUnderlyingReason) || (npc == null ? void 0 : npc.questProtectionUnderlyingReason) || null;
     const isVanillaPlacedChild = !npcId.toUpperCase().startsWith("FF");
     const isFemale = resolveIsFemale(childRecord, npc);
     const isPlayerParent = childRecord && (areSameFormId(childRecord.guardianAId, PLAYER_FORM_ID) || areSameFormId(childRecord.guardianBId, PLAYER_FORM_ID));
@@ -46978,12 +47340,77 @@ Defaulting to \`null\`.`;
             /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-accent-bright", children: spouseName })
           ] })
         ] }),
-        questProtectionReason && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.625rem] rounded-sm bg-status-warning-soft border border-status-warning/40 flex items-start gap-[0.5rem] text-status-warning", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(ShieldAlert, { className: "w-[1.125em] h-[1.125em] shrink-0 mt-[0.0625rem]" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 space-y-[0.125rem]", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-semibold text-xs", children: t2("npcDetail.childResidence.questProtectedCalloutTitle") }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[0.6875rem] text-foreground-secondary", children: questProtectionReason })
+        questProtectionReason && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.625rem] rounded-sm bg-status-warning-soft border border-status-warning/40 flex flex-col gap-[0.5rem] text-status-warning", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start gap-[0.5rem]", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(ShieldAlert, { className: "w-[1.125em] h-[1.125em] shrink-0 mt-[0.0625rem]" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 space-y-[0.125rem] flex-1", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-semibold text-xs", children: t2("npcDetail.childResidence.questProtectedCalloutTitle") }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[0.6875rem] text-foreground-secondary", children: questProtectionReason })
+            ] })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.375rem] flex-wrap pl-[1.625rem]", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("settings.children.unblockChildTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "button",
+              {
+                type: "button",
+                onClick: () => confirmUnblockChildProtection({
+                  childId: npcId,
+                  childName: displayName,
+                  reason: questProtectionReason,
+                  isPermanent: questProtectionIsPermanent,
+                  t: t2,
+                  onConfirm: () => setChildQuestProtectionUnblocked(npcId, true)
+                }),
+                className: "inline-flex items-center gap-[0.25rem] px-[0.5rem] py-[0.25rem] rounded-sm text-[0.6875rem] font-semibold border border-status-warning/50 bg-panel text-status-warning hover:bg-status-warning/15 transition-colors cursor-pointer",
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(ShieldOff, { className: "w-[0.9em] h-[0.9em]" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.children.unblockChildButton") })
+                ]
+              }
+            ) }),
+            questProtectionQuestKey && /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("settings.children.ignoreQuestTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "button",
+              {
+                type: "button",
+                onClick: () => confirmIgnoreModQuestProtection({
+                  questKey: questProtectionQuestKey,
+                  questLabel: questProtectionQuestLabel || questProtectionQuestKey,
+                  t: t2,
+                  onConfirm: () => setModQuestProtectionIgnored(
+                    questProtectionQuestKey,
+                    questProtectionQuestLabel || questProtectionQuestKey,
+                    true
+                  )
+                }),
+                className: "inline-flex items-center gap-[0.25rem] px-[0.5rem] py-[0.25rem] rounded-sm text-[0.6875rem] font-semibold border border-border-subtle bg-panel text-foreground-secondary hover:text-status-warning hover:border-status-warning/40 transition-colors cursor-pointer",
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(Ban, { className: "w-[0.9em] h-[0.9em]" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.children.ignoreQuestButton") })
+                ]
+              }
+            ) })
           ] })
+        ] }),
+        !questProtectionReason && questProtectionOverridden && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.5rem] rounded-sm bg-panel-inset border border-border-strong flex items-center justify-between gap-[0.5rem]", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 space-y-[0.0625rem]", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "text-xs font-semibold text-foreground-primary flex items-center gap-[0.375rem]", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(ShieldOff, { className: "w-[1em] h-[1em] text-status-warning shrink-0" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("npcDetail.childResidence.questProtectionOverriddenTitle") })
+            ] }),
+            questProtectionUnderlyingReason && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[0.6875rem] text-foreground-muted", children: questProtectionUnderlyingReason })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("settings.children.restoreProtectionTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              onClick: () => setChildQuestProtectionUnblocked(npcId, false),
+              className: "inline-flex items-center gap-[0.25rem] px-[0.5rem] py-[0.25rem] rounded-sm text-[0.6875rem] font-semibold border border-border-subtle bg-panel text-foreground-secondary hover:text-accent-bright hover:border-border-strong transition-colors cursor-pointer shrink-0",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(RotateCcw, { className: "w-[0.9em] h-[0.9em]" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("settings.children.restoreButton") })
+              ]
+            }
+          ) })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "pt-[0.5rem] border-t border-border-divider space-y-[0.25rem]", children: stage === "unborn" ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-[0.625rem] bg-pink-500/10 border border-pink-500/30 rounded flex items-center gap-[0.625rem] text-pink-300", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-base flex-shrink-0", children: "🤰" }),

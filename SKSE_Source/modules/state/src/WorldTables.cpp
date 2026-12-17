@@ -1135,11 +1135,53 @@ namespace MARAS::State {
         return pendingChildrenByBase_.erase(childBaseId) > 0;
     }
 
+    bool LineageTable::IsChildQuestProtectionUnblocked(ChildId id) const noexcept {
+        return !id.IsNull() && questProtectionUnblockedChildren_.contains(id);
+    }
+
+    void LineageTable::SetChildQuestProtectionUnblocked(ChildId id, bool unblocked) {
+        if (id.IsNull() || id.IsSynthetic()) {
+            return;
+        }
+        if (unblocked) {
+            questProtectionUnblockedChildren_.insert(id);
+        } else {
+            questProtectionUnblockedChildren_.erase(id);
+        }
+    }
+
+    bool LineageTable::IsModQuestIgnoredForChildProtection(std::string_view canonicalQuestKey) const noexcept {
+        if (canonicalQuestKey.empty()) {
+            return false;
+        }
+        return questProtectionIgnoredQuests_.find(std::string(canonicalQuestKey)) !=
+               questProtectionIgnoredQuests_.end();
+    }
+
+    void LineageTable::SetModQuestIgnoredForChildProtection(
+        std::string canonicalQuestKey,
+        std::string displayLabel,
+        bool ignored) {
+        if (canonicalQuestKey.empty()) {
+            return;
+        }
+        if (ignored) {
+            if (displayLabel.empty()) {
+                displayLabel = canonicalQuestKey;
+            }
+            questProtectionIgnoredQuests_[std::move(canonicalQuestKey)] = std::move(displayLabel);
+        } else {
+            questProtectionIgnoredQuests_.erase(canonicalQuestKey);
+        }
+    }
+
     void LineageTable::Clear() noexcept {
         nextSyntheticChildRaw_ = Foundation::kSyntheticChildMinRawId + 1u;
         children_.clear();
         pendingChildrenByBase_.clear();
         activeDeliveryBatches_.clear();
+        questProtectionUnblockedChildren_.clear();
+        questProtectionIgnoredQuests_.clear();
     }
 
     // =========================================================================

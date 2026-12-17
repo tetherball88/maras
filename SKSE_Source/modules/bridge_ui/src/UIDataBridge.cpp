@@ -14,6 +14,7 @@
 #include "maras/domain/household/PropertyRules.h"
 #include "maras/app/RelationshipUseCases.h"
 #include "maras/app/SettingsCoordinator.h"
+#include "maras/bridge_ui/ChildQuestProtectionBridge.h"
 #include "maras/bridge_ui/CompatibilityJsonBuilder.h"
 #include "maras/bridge_ui/HouseholdBuffsJsonBuilder.h"
 #include "maras/bridge_ui/LocaleJsonBuilder.h"
@@ -852,6 +853,11 @@ namespace MARAS::Bridge::Ui {
                        payload,
                        lastRequestedDetailNpcID_.load(std::memory_order_relaxed))) {
             return;
+        } else if (ChildQuestProtectionBridge::HandleAction(
+                       type,
+                       payload,
+                       lastRequestedDetailNpcID_.load(std::memory_order_relaxed))) {
+            return;
         } else {
             MARAS_LOG_WARN("[UIDataBridge] Unknown action '{}'", type);
         }
@@ -1519,7 +1525,6 @@ namespace MARAS::Bridge::Ui {
 
         nlohmann::json j;
         std::int32_t snappedTrainingCost = 0;
-        bool snappedAllowFjotra = false;
         {
             const auto settingsSnap = settingsMgr.Snapshot();
             const auto& settings = *settingsSnap;
@@ -1608,8 +1613,8 @@ namespace MARAS::Bridge::Ui {
             j["minChildDaysBeforeAutonomousTraining"] = settings.minChildDaysBeforeAutonomousTraining;
             j["autonomousFamilyAllowVanillaChildren"] = settings.autonomousFamilyAllowVanillaChildren;
             j["allowAdoptFjotraAfterQuest"] = settings.allowAdoptFjotraAfterQuest;
+            j["protectChildrenInModdedQuests"] = settings.protectChildrenInModdedQuests;
             snappedTrainingCost = std::max(0, settings.childTrainingCost);
-            snappedAllowFjotra = settings.allowAdoptFjotraAfterQuest;
 
             j["paternityBaseChance"] = settings.paternityBaseChance;
             j["paternityDailyGrowth"] = RoundFloat(settings.paternityDailyGrowth);
@@ -1669,20 +1674,7 @@ namespace MARAS::Bridge::Ui {
 
         j["playerTrainingFactions"] = BuildPlayerTrainingEligibilityJson();
         j["trainingCatalog"] = BuildTrainingCatalogJson(snappedTrainingCost);
-        {
-            nlohmann::json protectedArr = nlohmann::json::array();
-            for (const auto& item : MARAS::Engine::CollectAllQuestProtectedChildren(snappedAllowFjotra)) {
-                nlohmann::json entry;
-                entry["formId"] = FormIDToString(item.formId);
-                entry["name"] = item.name;
-                entry["pluginName"] = item.pluginName;
-                entry["questCode"] = item.questCode;
-                entry["reason"] = item.reason;
-                entry["isPermanent"] = item.isPermanent;
-                protectedArr.push_back(std::move(entry));
-            }
-            j["questProtectedChildren"] = std::move(protectedArr);
-        }
+        ChildQuestProtectionBridge::AppendSettingsProtectionFields(j);
 
         bool playerHasDebug = false;
         if (auto* player = RE::PlayerCharacter::GetSingleton()) {
@@ -1813,10 +1805,7 @@ namespace MARAS::Bridge::Ui {
                 profile["currentPet"] = nullptr;
             }
 
-            std::string blockReason;
-            if (lineage.IsChildBlockedFromAdoption(npcFormID, &blockReason)) {
-                profile["blockedFromAdoptionReason"] = blockReason;
-            }
+            ChildQuestProtectionBridge::AppendChildProtectionFields(profile, npcFormID);
         }
 
         const auto& catalog = MARAS::Engine::TrainingCatalogLoader::GetSingleton().GetCatalog();
@@ -2057,10 +2046,7 @@ namespace MARAS::Bridge::Ui {
         cObj["hasBeastblood"] = child.hasBeastblood;
         if (!MARAS::Foundation::IsSyntheticChildRawId(childID) &&
             child.stage != MARAS::Foundation::ChildStage::Adult) {
-            std::string blockReason;
-            if (MARAS::App::LineageUseCases::GetSingleton().IsChildBlockedFromAdoption(childID, &blockReason)) {
-                cObj["blockedFromAdoptionReason"] = blockReason;
-            }
+            ChildQuestProtectionBridge::AppendChildProtectionFields(cObj, childID);
         }
         cObj["trainingDiscounts"] = BuildChildTrainingDiscountsJson(child.childId, view);
 
@@ -2718,8 +2704,10 @@ namespace MARAS::Bridge::Ui {
                     key == "globalBanCritter" || key == "bGlobalBanPet" ||
                     key == "globalBanPet" ||
                     key == "allowAdoptFjotraAfterQuest" ||
+                    key == "protectChildrenInModdedQuests" ||
                     key == "autonomousFamilyAllowVanillaChildren")) {
             SendOverviewData();
+            SendSettingsData();
             if (detailNpcId != 0) {
                 SendNPCDetail(detailNpcId);
             }

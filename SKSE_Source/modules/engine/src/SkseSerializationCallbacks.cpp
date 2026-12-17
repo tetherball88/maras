@@ -170,13 +170,18 @@ namespace MARAS::Serialization {
         if (child.IsNull() || child.IsSynthetic()) {
             return false;
         }
-        bool allowFjotra = false;
+        Engine::ChildQuestProtectionPolicy policy{};
+        std::shared_ptr<const State::WorldStateSnapshot> snap;
         if (stagedState_) {
-            allowFjotra = stagedState_->settings.Read().allowAdoptFjotraAfterQuest;
-        } else if (const auto snap = State::WorldStore::GetSingleton().Snapshot(); snap && snap->settings) {
-            allowFjotra = snap->settings->allowAdoptFjotraAfterQuest;
+            const auto& settings = stagedState_->settings.Read();
+            policy.allowAdoptFjotraAfterQuest = settings.allowAdoptFjotraAfterQuest;
+            policy.protectChildrenInModdedQuests = settings.protectChildrenInModdedQuests;
+            policy.lineage = &stagedState_->lineage.Read();
+        } else {
+            snap = State::WorldStore::GetSingleton().Snapshot();
+            policy = Engine::ChildQuestProtectionPolicy::FromSnapshot(snap.get());
         }
-        return Engine::InspectChildQuestProtection(child.raw(), allowFjotra).isProtected;
+        return Engine::InspectChildQuestProtection(child.raw(), policy).isProtected;
     }
 
     void SaveCallback(SKSE::SerializationInterface* serialization) {

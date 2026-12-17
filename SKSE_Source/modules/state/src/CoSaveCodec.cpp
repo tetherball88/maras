@@ -682,6 +682,43 @@ namespace MARAS::State {
                 }
             }
 
+            // 6j. Optional Inline Extension Block 'CPR1' (omitted when no manual child quest-protection overrides exist)
+            const auto& unblockedChildren = lineage.AllQuestProtectionUnblockedChildren();
+            const auto& ignoredQuests = lineage.AllQuestProtectionIgnoredQuests();
+            if (!unblockedChildren.empty() || !ignoredQuests.empty()) {
+                std::vector<ChildId> sortedUnblocked(unblockedChildren.begin(), unblockedChildren.end());
+                std::sort(sortedUnblocked.begin(), sortedUnblocked.end());
+
+                std::vector<std::string> sortedIgnoredKeys;
+                sortedIgnoredKeys.reserve(ignoredQuests.size());
+                for (const auto& [questKey, label] : ignoredQuests) {
+                    (void)label;
+                    sortedIgnoredKeys.push_back(questKey);
+                }
+                std::sort(sortedIgnoredKeys.begin(), sortedIgnoredKeys.end());
+
+                if (!writer.WritePod(CoSaveConstants::kExtChildProtectionOverridesCPR1) ||
+                    !writer.WritePod(static_cast<std::uint32_t>(sortedUnblocked.size()))) {
+                    return false;
+                }
+                for (const ChildId cId : sortedUnblocked) {
+                    if (!writer.WritePod(cId.raw())) {
+                        return false;
+                    }
+                }
+                if (!writer.WritePod(static_cast<std::uint32_t>(sortedIgnoredKeys.size()))) {
+                    return false;
+                }
+                for (const auto& questKey : sortedIgnoredKeys) {
+                    const auto it = ignoredQuests.find(questKey);
+                    const std::string_view label = (it != ignoredQuests.end()) ? std::string_view(it->second) : std::string_view(questKey);
+                    if (!WriteLengthPrefixedString(writer, questKey) ||
+                        !WriteLengthPrefixedString(writer, label)) {
+                        return false;
+                    }
+                }
+            }
+
             return true;
         }
 
@@ -2526,6 +2563,48 @@ namespace MARAS::State {
                                                                 }
                                                             }
                                                         }
+                                                        if (nextExtMagic == CoSaveConstants::kExtChildProtectionOverridesCPR1) {
+                                                            std::uint32_t unblockedCount = 0;
+                                                            if (!chunk.ReadValue(unblockedCount) || unblockedCount > kMaxSerializedEntries) {
+                                                                return false;
+                                                            }
+                                                            for (std::uint32_t uIdx = 0; uIdx < unblockedCount; ++uIdx) {
+                                                                std::uint32_t oldChild = 0;
+                                                                if (!chunk.ReadValue(oldChild)) {
+                                                                    return false;
+                                                                }
+                                                                std::uint32_t newChild = 0;
+                                                                if (ResolveActorOrSpecialRaw(resolver, oldChild, newChild, false, false, false, true)) {
+                                                                    stagedLineage.SetChildQuestProtectionUnblocked(ChildId{ newChild }, true);
+                                                                }
+                                                            }
+
+                                                            std::uint32_t ignoredQuestCount = 0;
+                                                            if (!chunk.ReadValue(ignoredQuestCount) || ignoredQuestCount > kMaxSerializedEntries) {
+                                                                return false;
+                                                            }
+                                                            for (std::uint32_t qIdx = 0; qIdx < ignoredQuestCount; ++qIdx) {
+                                                                std::string questKey;
+                                                                std::string displayLabel;
+                                                                if (!chunk.ReadLengthPrefixedString(questKey, kMaxChildStringLen) ||
+                                                                    !chunk.ReadLengthPrefixedString(displayLabel, kMaxChildStringLen)) {
+                                                                    return false;
+                                                                }
+                                                                if (!questKey.empty()) {
+                                                                    stagedLineage.SetModQuestIgnoredForChildProtection(
+                                                                        std::move(questKey),
+                                                                        std::move(displayLabel),
+                                                                        true);
+                                                                }
+                                                            }
+
+                                                            nextExtMagic = 0;
+                                                            if (chunk.HasRemaining(sizeof(std::uint32_t))) {
+                                                                if (!chunk.ReadValue(nextExtMagic)) {
+                                                                    return false;
+                                                                }
+                                                            }
+                                                        }
                                                         if (nextExtMagic != 0) {
                                                             return false;
                                                         }
@@ -3935,6 +4014,10 @@ namespace MARAS::State {
                      key == "enableIntimateWalkIn_Cheating")) {
                     return;
                 }
+                if (subVersion < 9u &&
+                    key == "protectChildrenInModdedQuests") {
+                    return;
+                }
 
                 auto& field = staged.*memberPtr;
                 using FieldType = std::decay_t<decltype(field)>;
@@ -4129,6 +4212,18 @@ namespace MARAS::State {
                     result.changed = true;
                     result.MarkChildDirty(cId);
                 }
+            }
+
+            std::vector<ChildId> orphanedUnblockedChildren;
+            for (const ChildId cId : state.lineage->AllQuestProtectionUnblockedChildren()) {
+                if (isOrphanedDynamicRaw(cId.raw())) {
+                    orphanedUnblockedChildren.push_back(cId);
+                }
+            }
+            for (const ChildId cId : orphanedUnblockedChildren) {
+                state.lineage.Write().SetChildQuestProtectionUnblocked(cId, false);
+                result.changed = true;
+                result.MarkChildDirty(cId);
             }
 
             std::unordered_set<ActorId> orphanedAdults;

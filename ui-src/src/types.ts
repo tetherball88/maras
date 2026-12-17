@@ -118,6 +118,11 @@ export interface ChildRecord {
   discoveredByBioFather?: boolean
   hasBeastblood?: boolean
   blockedFromAdoptionReason?: string
+  blockedFromAdoptionIsPermanent?: boolean
+  blockedFromAdoptionQuestKey?: string
+  blockedFromAdoptionQuestLabel?: string
+  questProtectionOverridden?: boolean
+  questProtectionUnderlyingReason?: string
   trainingDiscounts?: Record<string, TrainingDiscountEntry>
   gender?: 'male' | 'female' | 'unknown' | 'undefined'
 }
@@ -178,6 +183,11 @@ export interface NPCProfile {
   currentPet?: ChildCompanionInfo | null
   pluginName?: string
   blockedFromAdoptionReason?: string
+  blockedFromAdoptionIsPermanent?: boolean
+  blockedFromAdoptionQuestKey?: string
+  blockedFromAdoptionQuestLabel?: string
+  questProtectionOverridden?: boolean
+  questProtectionUnderlyingReason?: string
   pendingIntent?: string
   hasBeastblood?: boolean
   compatibility?: NpcCompatibilityDetail
@@ -205,6 +215,22 @@ export interface QuestProtectedChildInfo {
   questCode?: string
   reason: string
   isPermanent?: boolean
+  canIgnoreQuest?: boolean
+  activeQuestKey?: string
+  activeQuestLabel?: string
+}
+
+export interface UnblockedChildInfo {
+  formId: string
+  name: string
+  pluginName?: string
+  underlyingReason?: string
+  isPermanent?: boolean
+}
+
+export interface IgnoredProtectionQuestInfo {
+  questKey: string
+  label: string
 }
 
 export interface TrainingCatalogItem {
@@ -302,7 +328,10 @@ export interface MarasSettings {
   minChildDaysBeforeAutonomousTraining?: number
   autonomousFamilyAllowVanillaChildren?: boolean
   allowAdoptFjotraAfterQuest?: boolean
+  protectChildrenInModdedQuests?: boolean
   questProtectedChildren?: QuestProtectedChildInfo[]
+  unblockedChildren?: UnblockedChildInfo[]
+  ignoredProtectionQuests?: IgnoredProtectionQuestInfo[]
   playerTrainingFactions?: {
     playerGold: number
     [key: string]: boolean | number | undefined

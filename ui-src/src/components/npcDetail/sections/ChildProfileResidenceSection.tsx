@@ -7,10 +7,14 @@ import { AppTooltip } from '../../shared/AppTooltip'
 import { ChildRelocationModal } from '../ChildRelocationModal'
 import { ChildTrainingModal } from '../ChildTrainingModal'
 import { PLAYER_FORM_ID } from '../../../data/mockData'
-import { Baby, Home, GraduationCap, Swords, AlertTriangle, UserPlus, CheckCircle2, Lock, ShieldAlert } from 'lucide-react'
+import { Baby, Ban, Home, GraduationCap, RotateCcw, Swords, AlertTriangle, UserPlus, CheckCircle2, Lock, ShieldAlert, ShieldOff } from 'lucide-react'
 import { formatGameDay } from '../../../utils/dateUtils'
 import { areSameFormId } from '../../../utils/statusAvailability'
 import { resolveIsFemale } from '../../../utils/childUtils'
+import {
+  confirmIgnoreModQuestProtection,
+  confirmUnblockChildProtection,
+} from '../../../utils/childProtectionModals'
 import { RelationshipStatus, ChildStage, TrainingCatalogItem } from '../../../types'
 
 interface ChildProfileResidenceSectionProps {
@@ -40,6 +44,8 @@ export const ChildProfileResidenceSection: React.FC<ChildProfileResidenceSection
   const spawnChild = useMarasStore((s) => s.spawnChild)
   const sendChildToTraining = useMarasStore((s) => s.sendChildToTraining)
   const completeChildTraining = useMarasStore((s) => s.completeChildTraining)
+  const setChildQuestProtectionUnblocked = useMarasStore((s) => s.setChildQuestProtectionUnblocked)
+  const setModQuestProtectionIgnored = useMarasStore((s) => s.setModQuestProtectionIgnored)
 
   const [isTrainingModalOpen, setIsTrainingModalOpen] = useState<boolean>(false)
 
@@ -54,6 +60,18 @@ export const ChildProfileResidenceSection: React.FC<ChildProfileResidenceSection
   const hasBeastblood = Boolean(childRecord?.hasBeastblood || npc?.hasBeastblood)
   const questProtectionReason =
     childRecord?.blockedFromAdoptionReason || npc?.blockedFromAdoptionReason || null
+  const questProtectionIsPermanent = Boolean(
+    childRecord?.blockedFromAdoptionIsPermanent ?? npc?.blockedFromAdoptionIsPermanent,
+  )
+  const questProtectionQuestKey =
+    childRecord?.blockedFromAdoptionQuestKey || npc?.blockedFromAdoptionQuestKey || null
+  const questProtectionQuestLabel =
+    childRecord?.blockedFromAdoptionQuestLabel || npc?.blockedFromAdoptionQuestLabel || null
+  const questProtectionOverridden = Boolean(
+    childRecord?.questProtectionOverridden ?? npc?.questProtectionOverridden,
+  )
+  const questProtectionUnderlyingReason =
+    childRecord?.questProtectionUnderlyingReason || npc?.questProtectionUnderlyingReason || null
   const isVanillaPlacedChild = !npcId.toUpperCase().startsWith('FF')
   const isFemale = resolveIsFemale(childRecord, npc)
 
@@ -327,12 +345,85 @@ export const ChildProfileResidenceSection: React.FC<ChildProfileResidenceSection
           </div>
 
           {questProtectionReason && (
-            <div className="p-[0.625rem] rounded-sm bg-status-warning-soft border border-status-warning/40 flex items-start gap-[0.5rem] text-status-warning">
-              <ShieldAlert className="w-[1.125em] h-[1.125em] shrink-0 mt-[0.0625rem]" />
-              <div className="min-w-0 space-y-[0.125rem]">
-                <div className="font-semibold text-xs">{t('npcDetail.childResidence.questProtectedCalloutTitle')}</div>
-                <div className="text-[0.6875rem] text-foreground-secondary">{questProtectionReason}</div>
+            <div className="p-[0.625rem] rounded-sm bg-status-warning-soft border border-status-warning/40 flex flex-col gap-[0.5rem] text-status-warning">
+              <div className="flex items-start gap-[0.5rem]">
+                <ShieldAlert className="w-[1.125em] h-[1.125em] shrink-0 mt-[0.0625rem]" />
+                <div className="min-w-0 space-y-[0.125rem] flex-1">
+                  <div className="font-semibold text-xs">{t('npcDetail.childResidence.questProtectedCalloutTitle')}</div>
+                  <div className="text-[0.6875rem] text-foreground-secondary">{questProtectionReason}</div>
+                </div>
               </div>
+              <div className="flex items-center gap-[0.375rem] flex-wrap pl-[1.625rem]">
+                <AppTooltip content={t('settings.children.unblockChildTooltip')}>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      confirmUnblockChildProtection({
+                        childId: npcId,
+                        childName: displayName,
+                        reason: questProtectionReason,
+                        isPermanent: questProtectionIsPermanent,
+                        t,
+                        onConfirm: () => setChildQuestProtectionUnblocked(npcId, true),
+                      })
+                    }
+                    className="inline-flex items-center gap-[0.25rem] px-[0.5rem] py-[0.25rem] rounded-sm text-[0.6875rem] font-semibold border border-status-warning/50 bg-panel text-status-warning hover:bg-status-warning/15 transition-colors cursor-pointer"
+                  >
+                    <ShieldOff className="w-[0.9em] h-[0.9em]" />
+                    <span>{t('settings.children.unblockChildButton')}</span>
+                  </button>
+                </AppTooltip>
+                {questProtectionQuestKey && (
+                  <AppTooltip content={t('settings.children.ignoreQuestTooltip')}>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        confirmIgnoreModQuestProtection({
+                          questKey: questProtectionQuestKey,
+                          questLabel: questProtectionQuestLabel || questProtectionQuestKey,
+                          t,
+                          onConfirm: () =>
+                            setModQuestProtectionIgnored(
+                              questProtectionQuestKey,
+                              questProtectionQuestLabel || questProtectionQuestKey,
+                              true,
+                            ),
+                        })
+                      }
+                      className="inline-flex items-center gap-[0.25rem] px-[0.5rem] py-[0.25rem] rounded-sm text-[0.6875rem] font-semibold border border-border-subtle bg-panel text-foreground-secondary hover:text-status-warning hover:border-status-warning/40 transition-colors cursor-pointer"
+                    >
+                      <Ban className="w-[0.9em] h-[0.9em]" />
+                      <span>{t('settings.children.ignoreQuestButton')}</span>
+                    </button>
+                  </AppTooltip>
+                )}
+              </div>
+            </div>
+          )}
+
+          {!questProtectionReason && questProtectionOverridden && (
+            <div className="p-[0.5rem] rounded-sm bg-panel-inset border border-border-strong flex items-center justify-between gap-[0.5rem]">
+              <div className="min-w-0 space-y-[0.0625rem]">
+                <div className="text-xs font-semibold text-foreground-primary flex items-center gap-[0.375rem]">
+                  <ShieldOff className="w-[1em] h-[1em] text-status-warning shrink-0" />
+                  <span>{t('npcDetail.childResidence.questProtectionOverriddenTitle')}</span>
+                </div>
+                {questProtectionUnderlyingReason && (
+                  <div className="text-[0.6875rem] text-foreground-muted">
+                    {questProtectionUnderlyingReason}
+                  </div>
+                )}
+              </div>
+              <AppTooltip content={t('settings.children.restoreProtectionTooltip')}>
+                <button
+                  type="button"
+                  onClick={() => setChildQuestProtectionUnblocked(npcId, false)}
+                  className="inline-flex items-center gap-[0.25rem] px-[0.5rem] py-[0.25rem] rounded-sm text-[0.6875rem] font-semibold border border-border-subtle bg-panel text-foreground-secondary hover:text-accent-bright hover:border-border-strong transition-colors cursor-pointer shrink-0"
+                >
+                  <RotateCcw className="w-[0.9em] h-[0.9em]" />
+                  <span>{t('settings.children.restoreButton')}</span>
+                </button>
+              </AppTooltip>
             </div>
           )}
 

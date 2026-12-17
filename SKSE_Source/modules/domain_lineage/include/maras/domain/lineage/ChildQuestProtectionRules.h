@@ -68,6 +68,7 @@ namespace MARAS::Domain::Lineage {
         bool solitudeFreeform03Completed{ false };
         bool freeformWhiterun01ActiveUncompleted{ false };
         bool allowAdoptFjotraAfterQuest{ false };
+        bool protectChildrenInModdedQuests{ true };
 
         bool operator==(const ChildQuestStateSnapshot&) const = default;
     };
@@ -78,8 +79,29 @@ namespace MARAS::Domain::Lineage {
         ChildQuestProtectionReasonCode code{ ChildQuestProtectionReasonCode::None };
         std::string questCode{};
         std::string activeQuestLabel{};
+        std::string activeQuestKey{};
 
         bool operator==(const ChildQuestProtectionResult&) const = default;
+    };
+
+    /**
+     * Pure snapshot of a single external modded quest referencing a child actor via RE::ExtraPromotedRef.
+     * Used by ShouldPromotedModQuestProtectChild to distinguish genuine gameplay/story quests from
+     * passive banter, dialogue commentary, or background overhaul framework quests.
+     */
+    struct PromotedModQuestCandidate {
+        std::string originPluginName{};
+        std::string questEditorId{};
+        bool isQuestEnabled{ false };
+        bool isQuestRunning{ false };
+        bool isQuestCompleted{ false };
+        bool isStartGameEnabled{ false };
+        bool hasQuestType{ false };          // RE::QUEST_DATA::Type != kNone
+        bool hasObjectives{ false };         // !quest->objectives.empty()
+        bool aliasFoundForActor{ false };
+        bool aliasIsReserved{ false };       // RE::BGSBaseAlias::FLAGS::kReserved
+        bool aliasIsQuestObject{ false };    // RE::BGSBaseAlias::FLAGS::kQuestObject
+        bool aliasHasPackages{ false };      // alias attaches AI package override(s) to the child
     };
 
     /**
@@ -90,15 +112,17 @@ namespace MARAS::Domain::Lineage {
      * @param isOriginSkyrimEsm True when the child's base or placed ref originates in Skyrim.esm (mod index 0x00).
      * @param localBaseId       24-bit local base NPC FormID (baseFormId & 0x00FFFFFF).
      * @param localRefId        24-bit local placed reference FormID (refFormId & 0x00FFFFFF).
-     * @param quests            Snapshot of vanilla quest completion/running states and Fjotra setting.
+     * @param quests            Snapshot of vanilla quest completion/running states and policy settings.
      * @param activeExternalQuestLabel Display label for an active non-completed modded quest holding this child in an alias.
+     * @param activeExternalQuestKey   Canonical load-order-independent key (e.g. "annanpc.esp|0012ab") for per-quest ignore.
      */
     [[nodiscard]] ChildQuestProtectionResult EvaluateChildQuestProtection(
         bool isOriginSkyrimEsm,
         std::uint32_t localBaseId,
         std::uint32_t localRefId,
         const ChildQuestStateSnapshot& quests,
-        std::string_view activeExternalQuestLabel = {});
+        std::string_view activeExternalQuestLabel = {},
+        std::string_view activeExternalQuestKey = {});
 
     /**
      * Pure filter determining whether a promoted quest owner on RE::ExtraPromotedRef should be
@@ -109,6 +133,23 @@ namespace MARAS::Domain::Lineage {
     [[nodiscard]] bool ShouldIgnorePromotedQuestForChildProtection(
         std::string_view originPluginName,
         std::string_view questEditorId) noexcept;
+
+    /**
+     * Pure structural classifier deciding whether a promoted external modded quest should block a child.
+     * Filters out stopped/unenabled quests (including Skyrim VR), ignored infrastructure plugins/prefixes,
+     * and passive banter/commentary/framework quests that neither define quest objectives nor actively
+     * reserve/override the child's AI packages.
+     */
+    [[nodiscard]] bool ShouldPromotedModQuestProtectChild(
+        const PromotedModQuestCandidate& candidate) noexcept;
+
+    /**
+     * Formats a stable, lowercase, load-order-independent quest key ("plugin.esp|0012ab")
+     * suitable for persisting user-ignored external mod quests across load-order changes.
+     */
+    [[nodiscard]] std::string FormatCanonicalModQuestKey(
+        std::string_view originPluginName,
+        std::uint32_t localQuestFormId);
 
     /**
      * Returns the canonical localization key in hud_and_modals.json (`common.child_protection_*`)

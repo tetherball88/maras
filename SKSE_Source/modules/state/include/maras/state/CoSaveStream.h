@@ -63,6 +63,7 @@ namespace MARAS::State {
         inline constexpr std::uint32_t kExtChildSkyrimNetUuidSNU1 = MakeFourCC('S', 'N', 'U', '1');
         inline constexpr std::uint32_t kExtChildMorwhaMRW1 = MakeFourCC('M', 'R', 'W', '1');
         inline constexpr std::uint32_t kExtChildNativeAgingNAG1 = MakeFourCC('N', 'A', 'G', '1');
+        inline constexpr std::uint32_t kExtChildProtectionOverridesCPR1 = MakeFourCC('C', 'P', 'R', '1');
 
         // Optional inline extension magic inside 'DCSD' (omitted when no deceased secrecy flags exist)
         inline constexpr std::uint32_t kExtDeceasedSecrecyDCS1 = MakeFourCC('D', 'C', 'S', '1');
@@ -91,7 +92,7 @@ namespace MARAS::State {
 
         // 'CNFG' sub-version header
         inline constexpr std::uint8_t kSettingsVersionMarker = 0xFFu;
-        inline constexpr std::uint32_t kSettingsSubVersion = 8u;
+        inline constexpr std::uint32_t kSettingsSubVersion = 9u;
     }  // namespace CoSaveConstants
 
     /**

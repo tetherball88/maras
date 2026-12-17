@@ -564,6 +564,22 @@ namespace MARAS::State {
             return activeDeliveryBatches_;
         }
 
+        // Manual child quest-protection overrides ('NPCR' inline extension 'CPR1')
+        [[nodiscard]] bool IsChildQuestProtectionUnblocked(ChildId id) const noexcept;
+        void SetChildQuestProtectionUnblocked(ChildId id, bool unblocked);
+        [[nodiscard]] const std::unordered_set<ChildId>& AllQuestProtectionUnblockedChildren() const noexcept {
+            return questProtectionUnblockedChildren_;
+        }
+
+        [[nodiscard]] bool IsModQuestIgnoredForChildProtection(std::string_view canonicalQuestKey) const noexcept;
+        void SetModQuestIgnoredForChildProtection(
+            std::string canonicalQuestKey,
+            std::string displayLabel,
+            bool ignored);
+        [[nodiscard]] const std::unordered_map<std::string, std::string>& AllQuestProtectionIgnoredQuests() const noexcept {
+            return questProtectionIgnoredQuests_;
+        }
+
         [[nodiscard]] std::size_t Size() const noexcept { return children_.size(); }
 
         void Clear() noexcept;
@@ -574,6 +590,8 @@ namespace MARAS::State {
         std::unordered_map<ChildId, ChildRecord> children_;
         std::unordered_map<BaseId, PendingChildEntry> pendingChildrenByBase_;
         std::unordered_map<ActorId, ActiveDeliveryBatch> activeDeliveryBatches_;
+        std::unordered_set<ChildId> questProtectionUnblockedChildren_;
+        std::unordered_map<std::string, std::string> questProtectionIgnoredQuests_;
     };
 
     // =========================================================================
@@ -1322,6 +1340,9 @@ namespace MARAS::State {
         bool enableIntimateWalkIn_OpenRelationship{ true };
         bool enableIntimateWalkIn_Cheating{ true };
 
+        // Heuristic external modded-quest alias protection for children ('CNFG' subVersion 9+)
+        bool protectChildrenInModdedQuests{ true };
+
         // Optional runtime mirror of enablePolygamy TESGlobal (matches 000006:TT_MARAS.esp default 0)
         bool enablePlayerPolygamy{ false };
 
@@ -1523,6 +1544,7 @@ namespace MARAS::State {
         visit("allowAdoptFjotraAfterQuest", &SettingsData::allowAdoptFjotraAfterQuest, false);
         visit("enableIntimateWalkIn_OpenRelationship", &SettingsData::enableIntimateWalkIn_OpenRelationship, false);
         visit("enableIntimateWalkIn_Cheating", &SettingsData::enableIntimateWalkIn_Cheating, false);
+        visit("protectChildrenInModdedQuests", &SettingsData::protectChildrenInModdedQuests, false);
     }
 
 }  // namespace MARAS::State

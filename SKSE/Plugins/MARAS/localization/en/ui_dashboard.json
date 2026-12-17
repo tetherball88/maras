@@ -1092,6 +1092,7 @@
       "despawnTrainingHelp_one": "Sending a spawned child to training will despawn their young child actor, preserve their SkyrimNet childhood biography, and allow you to spawn their adult actor after {count} day.",
       "despawnTrainingHelp_other": "Sending a spawned child to training will despawn their young child actor, preserve their SkyrimNet childhood biography, and allow you to spawn their adult actor after {count} days.",
       "questProtectedCalloutTitle": "Quest Protection Active",
+      "questProtectionOverriddenTitle": "Quest Protection Manually Overridden",
       "questProtectedResidenceNote": "Player-house relocation is locked while this child is protected by a quest.",
       "questProtectedTrainingBtn": "Protected by Quest",
       "vanillaAutonomousOffNote": "Excluded from automatic world-family training scans while \"Allow Safe Vanilla Children in Autonomous Training\" is disabled in Settings > Children."

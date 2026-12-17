@@ -8,20 +8,42 @@ import { AppTooltip } from '../shared/AppTooltip'
 import { TechnicalBadge } from '../shared/TechnicalBadge'
 import { SettingsSectionCard } from './SettingsSectionCard'
 import { SettingsFamilyScanBlock } from './SettingsFamilyScanBlock'
-import { Baby, ChevronDown, ChevronRight, ExternalLink, GraduationCap, ShieldAlert, Sparkles } from 'lucide-react'
+import {
+  confirmIgnoreModQuestProtection,
+  confirmUnblockChildProtection,
+} from '../../utils/childProtectionModals'
+import {
+  Baby,
+  Ban,
+  ChevronDown,
+  ChevronRight,
+  ExternalLink,
+  GraduationCap,
+  RotateCcw,
+  ShieldAlert,
+  ShieldOff,
+  Sparkles,
+} from 'lucide-react'
 
 export const ChildrenSettings: React.FC = () => {
   const { t, tp } = useTranslation()
   const settings = useMarasStore((s) => s.settings)
+  const npcProfiles = useMarasStore((s) => s.npcProfiles)
   const updateSetting = useMarasStore((s) => s.updateSetting)
   const openNpcDetail = useMarasStore((s) => s.openNpcDetail)
+  const setChildQuestProtectionUnblocked = useMarasStore((s) => s.setChildQuestProtectionUnblocked)
+  const setModQuestProtectionIgnored = useMarasStore((s) => s.setModQuestProtectionIgnored)
   const [protectedListOpen, setProtectedListOpen] = useState(false)
   const trainingDays = settings.childTrainingDurationDays ?? 14
   const trainingCost = settings.childTrainingCost ?? 2000
   const familyEnabled = settings.enableAutonomousFamilyLifecycle ?? true
   const allowVanillaChildren = settings.autonomousFamilyAllowVanillaChildren ?? true
   const allowAdoptFjotra = settings.allowAdoptFjotraAfterQuest ?? false
+  const protectModdedQuests = settings.protectChildrenInModdedQuests ?? true
   const protectedChildren = settings.questProtectedChildren ?? []
+  const unblockedChildren = settings.unblockedChildren ?? []
+  const ignoredQuests = settings.ignoredProtectionQuests ?? []
+  const overrideCount = unblockedChildren.length + ignoredQuests.length
   const familyIntervalDays = settings.familyLifecycleIntervalDays ?? 14
   const maxChildrenPerCouple = settings.maxChildrenPerNpcCouple ?? 2
   const nativePregDays = settings.nativePregnancyDays ?? 7
@@ -81,6 +103,16 @@ export const ChildrenSettings: React.FC = () => {
           />
         </SettingRow>
 
+        <SettingRow
+          label={t('settings.children.protectChildrenInModdedQuestsLabel')}
+          description={t('settings.children.protectChildrenInModdedQuestsDesc')}
+        >
+          <ToggleSwitch
+            checked={protectModdedQuests}
+            onChange={(val) => updateSetting('protectChildrenInModdedQuests', val)}
+          />
+        </SettingRow>
+
         <div className="my-[0.375rem] rounded-sm border border-border-divider bg-panel-inset/60">
           <button
             type="button"
@@ -90,8 +122,13 @@ export const ChildrenSettings: React.FC = () => {
             <div className="flex items-center gap-[0.5rem] min-w-0">
               <ShieldAlert className="w-[1rem] h-[1rem] text-status-warning shrink-0" />
               <div className="min-w-0">
-                <div className="text-xs font-semibold text-foreground-primary">
-                  {tp('settings.children.protectedChildrenTitle', protectedChildren.length)}
+                <div className="text-xs font-semibold text-foreground-primary flex items-center gap-[0.375rem] flex-wrap">
+                  <span>{tp('settings.children.protectedChildrenTitle', protectedChildren.length)}</span>
+                  {overrideCount > 0 && (
+                    <span className="px-[0.3125rem] py-[0.0625rem] rounded-sm text-[0.625rem] font-semibold bg-accent-soft text-accent-bright border border-border-strong">
+                      {tp('settings.children.protectedOverridesBadge', overrideCount)}
+                    </span>
+                  )}
                 </div>
                 <div className="text-[0.6875rem] text-foreground-muted truncate">
                   {t('settings.children.protectedChildrenSubtitle')}
@@ -106,7 +143,7 @@ export const ChildrenSettings: React.FC = () => {
           </button>
 
           {protectedListOpen && (
-            <div className="px-[0.75rem] pb-[0.625rem] pt-[0.375rem] border-t border-border-divider space-y-[0.375rem]">
+            <div className="px-[0.75rem] pb-[0.625rem] pt-[0.375rem] border-t border-border-divider space-y-[0.5rem]">
               {!allowVanillaChildren && (
                 <div className="p-[0.5rem] rounded-sm bg-status-warning-soft border border-status-warning/35 text-[0.6875rem] text-status-warning">
                   {t('settings.children.protectedChildrenVanillaOffNotice')}
@@ -136,18 +173,150 @@ export const ChildrenSettings: React.FC = () => {
                         </div>
                         <div className="text-[0.6875rem] text-status-warning">{item.reason}</div>
                       </div>
-                      <AppTooltip content={t('settings.children.protectedChildrenInspectTooltip')}>
-                        <button
-                          type="button"
-                          onClick={() => openNpcDetail(item.formId)}
-                          className="p-[0.25rem] rounded-sm text-foreground-muted hover:text-accent hover:bg-panel-inset transition-colors cursor-pointer shrink-0"
-                          aria-label={t('settings.children.protectedChildrenInspectTooltip')}
-                        >
-                          <ExternalLink className="w-[0.875em] h-[0.875em]" />
-                        </button>
-                      </AppTooltip>
+                      <div className="flex items-center gap-[0.25rem] shrink-0">
+                        {item.canIgnoreQuest && item.activeQuestKey && (
+                          <AppTooltip content={t('settings.children.ignoreQuestTooltip')}>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                confirmIgnoreModQuestProtection({
+                                  questKey: item.activeQuestKey!,
+                                  questLabel: item.activeQuestLabel || item.questCode || item.activeQuestKey!,
+                                  t,
+                                  onConfirm: () =>
+                                    setModQuestProtectionIgnored(
+                                      item.activeQuestKey!,
+                                      item.activeQuestLabel || item.questCode || item.activeQuestKey!,
+                                      true,
+                                    ),
+                                })
+                              }
+                              className="inline-flex items-center gap-[0.25rem] px-[0.375rem] py-[0.1875rem] rounded-sm text-[0.6875rem] font-semibold border border-border-subtle bg-panel-inset text-foreground-secondary hover:text-status-warning hover:border-status-warning/40 transition-colors cursor-pointer"
+                            >
+                              <Ban className="w-[0.875em] h-[0.875em]" />
+                              <span>{t('settings.children.ignoreQuestButton')}</span>
+                            </button>
+                          </AppTooltip>
+                        )}
+                        <AppTooltip content={t('settings.children.unblockChildTooltip')}>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              confirmUnblockChildProtection({
+                                childId: item.formId,
+                                childName: item.name,
+                                reason: item.reason,
+                                isPermanent: item.isPermanent,
+                                t,
+                                onConfirm: () => setChildQuestProtectionUnblocked(item.formId, true),
+                              })
+                            }
+                            className="inline-flex items-center gap-[0.25rem] px-[0.375rem] py-[0.1875rem] rounded-sm text-[0.6875rem] font-semibold border border-status-warning/40 bg-status-warning-soft text-status-warning hover:bg-status-warning/20 transition-colors cursor-pointer"
+                          >
+                            <ShieldOff className="w-[0.875em] h-[0.875em]" />
+                            <span>{t('settings.children.unblockChildButton')}</span>
+                          </button>
+                        </AppTooltip>
+                        <AppTooltip content={t('settings.children.protectedChildrenInspectTooltip')}>
+                          <button
+                            type="button"
+                            onClick={() => openNpcDetail(item.formId)}
+                            className="p-[0.25rem] rounded-sm text-foreground-muted hover:text-accent hover:bg-panel-inset transition-colors cursor-pointer shrink-0"
+                            aria-label={t('settings.children.protectedChildrenInspectTooltip')}
+                          >
+                            <ExternalLink className="w-[0.875em] h-[0.875em]" />
+                          </button>
+                        </AppTooltip>
+                      </div>
                     </div>
                   ))}
+                </div>
+              )}
+
+              {unblockedChildren.length > 0 && (
+                <div className="pt-[0.375rem] border-t border-border-divider space-y-[0.3125rem]">
+                  <div className="text-[0.6875rem] font-semibold text-foreground-secondary uppercase tracking-wider">
+                    {tp('settings.children.unblockedChildrenTitle', unblockedChildren.length)}
+                  </div>
+                  <div className="max-h-[10rem] overflow-y-auto space-y-[0.25rem] pr-[0.25rem]">
+                    {unblockedChildren.map((item) => (
+                      <div
+                        key={item.formId}
+                        className="p-[0.4375rem] rounded-sm border border-border-subtle bg-panel flex items-start justify-between gap-[0.5rem] text-xs"
+                      >
+                        <div className="min-w-0 space-y-[0.125rem]">
+                          <div className="flex items-center gap-[0.375rem] flex-wrap">
+                            <span className="font-semibold text-foreground-primary">{item.name}</span>
+                            <TechnicalBadge formId={item.formId} pluginName={item.pluginName} />
+                          </div>
+                          {item.underlyingReason ? (
+                            <div className="text-[0.6875rem] text-foreground-muted">{item.underlyingReason}</div>
+                          ) : (
+                            <div className="text-[0.6875rem] text-foreground-muted italic">
+                              {t('settings.children.unblockedNoActiveRule')}
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-[0.25rem] shrink-0">
+                          <AppTooltip content={t('settings.children.restoreProtectionTooltip')}>
+                            <button
+                              type="button"
+                              onClick={() => setChildQuestProtectionUnblocked(item.formId, false)}
+                              className="inline-flex items-center gap-[0.25rem] px-[0.375rem] py-[0.1875rem] rounded-sm text-[0.6875rem] font-semibold border border-border-subtle bg-panel-inset text-foreground-secondary hover:text-accent-bright hover:border-border-strong transition-colors cursor-pointer"
+                            >
+                              <RotateCcw className="w-[0.875em] h-[0.875em]" />
+                              <span>{t('settings.children.restoreButton')}</span>
+                            </button>
+                          </AppTooltip>
+                          {npcProfiles.has(item.formId) && (
+                            <AppTooltip content={t('settings.children.protectedChildrenInspectTooltip')}>
+                              <button
+                                type="button"
+                                onClick={() => openNpcDetail(item.formId)}
+                                className="p-[0.25rem] rounded-sm text-foreground-muted hover:text-accent hover:bg-panel-inset transition-colors cursor-pointer shrink-0"
+                                aria-label={t('settings.children.protectedChildrenInspectTooltip')}
+                              >
+                                <ExternalLink className="w-[0.875em] h-[0.875em]" />
+                              </button>
+                            </AppTooltip>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {ignoredQuests.length > 0 && (
+                <div className="pt-[0.375rem] border-t border-border-divider space-y-[0.3125rem]">
+                  <div className="text-[0.6875rem] font-semibold text-foreground-secondary uppercase tracking-wider">
+                    {tp('settings.children.ignoredQuestsTitle', ignoredQuests.length)}
+                  </div>
+                  <div className="max-h-[10rem] overflow-y-auto space-y-[0.25rem] pr-[0.25rem]">
+                    {ignoredQuests.map((item) => (
+                      <div
+                        key={item.questKey}
+                        className="p-[0.4375rem] rounded-sm border border-border-subtle bg-panel flex items-center justify-between gap-[0.5rem] text-xs"
+                      >
+                        <div className="min-w-0">
+                          <div className="font-semibold text-foreground-primary truncate">{item.label}</div>
+                          <div className="text-[0.625rem] font-mono text-foreground-muted truncate">
+                            {item.questKey}
+                          </div>
+                        </div>
+                        <AppTooltip content={t('settings.children.restoreQuestTooltip')}>
+                          <button
+                            type="button"
+                            onClick={() => setModQuestProtectionIgnored(item.questKey, item.label, false)}
+                            className="inline-flex items-center gap-[0.25rem] px-[0.375rem] py-[0.1875rem] rounded-sm text-[0.6875rem] font-semibold border border-border-subtle bg-panel-inset text-foreground-secondary hover:text-accent-bright hover:border-border-strong transition-colors cursor-pointer shrink-0"
+                          >
+                            <RotateCcw className="w-[0.875em] h-[0.875em]" />
+                            <span>{t('settings.children.restoreButton')}</span>
+                          </button>
+                        </AppTooltip>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>

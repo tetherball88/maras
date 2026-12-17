@@ -218,6 +218,8 @@ interface MarasState {
   updateChild: (childId: string, updates: Partial<ChildRecord>, skipBridge?: boolean) => void
   relocateFamilyUnit: (params: { childId: string; home: string; coParentId?: string; siblingIds?: string[] }) => void
   setPaternitySecretEdges: (childId: string, isSecretForBioFather: boolean, isSecretForPartner: boolean, isPregnancySecretForPartner?: boolean) => void
+  setChildQuestProtectionUnblocked: (childId: string, unblocked: boolean) => void
+  setModQuestProtectionIgnored: (questKey: string, questLabel: string, ignored: boolean) => void
   updateSetting: <K extends keyof MarasSettings>(key: K, value: MarasSettings[K]) => void
 
   // Diagnostics & Data Export
@@ -2275,6 +2277,184 @@ export const useMarasStore = create<MarasState>((set, get) => ({
   },
 
   */
+  setChildQuestProtectionUnblocked: (childId: string, unblocked: boolean) => {
+    if (!childId) return
+    sendMarasAction('setChildQuestProtectionUnblocked', { childId, unblocked })
+    if (checkIsInGame()) return
+    set((state) => {
+      const protectedList = [...(state.settings.questProtectedChildren ?? [])]
+      const unblockedList = [...(state.settings.unblockedChildren ?? [])]
+      const nextProfiles = new Map(state.npcProfiles)
+      const nextRawChildren = new Map(state.rawChildren)
+      const nextChildren = new Map(state.children)
+      if (unblocked) {
+        const idx = protectedList.findIndex((p) => p.formId === childId)
+        const removed = idx >= 0 ? protectedList.splice(idx, 1)[0] : undefined
+        if (!unblockedList.some((u) => u.formId === childId)) {
+          const prof = nextProfiles.get(childId)
+          unblockedList.push({
+            formId: childId,
+            name: removed?.name || prof?.name || childId,
+            pluginName: removed?.pluginName || prof?.pluginName,
+            underlyingReason: removed?.reason || prof?.blockedFromAdoptionReason || '',
+            isPermanent: removed?.isPermanent || prof?.blockedFromAdoptionIsPermanent,
+          })
+        }
+        const prof = nextProfiles.get(childId)
+        if (prof) {
+          nextProfiles.set(childId, {
+            ...prof,
+            questProtectionOverridden: true,
+            questProtectionUnderlyingReason: prof.blockedFromAdoptionReason || removed?.reason,
+            blockedFromAdoptionReason: undefined,
+            blockedFromAdoptionIsPermanent: undefined,
+            blockedFromAdoptionQuestKey: undefined,
+            blockedFromAdoptionQuestLabel: undefined,
+          })
+        }
+        const rawChildRec = nextRawChildren.get(childId)
+        if (rawChildRec) {
+          nextRawChildren.set(childId, {
+            ...rawChildRec,
+            questProtectionOverridden: true,
+            questProtectionUnderlyingReason: rawChildRec.blockedFromAdoptionReason || removed?.reason,
+            blockedFromAdoptionReason: undefined,
+            blockedFromAdoptionIsPermanent: undefined,
+            blockedFromAdoptionQuestKey: undefined,
+            blockedFromAdoptionQuestLabel: undefined,
+          })
+        }
+        const childRec = nextChildren.get(childId)
+        if (childRec) {
+          nextChildren.set(childId, {
+            ...childRec,
+            questProtectionOverridden: true,
+            questProtectionUnderlyingReason: childRec.blockedFromAdoptionReason || removed?.reason,
+            blockedFromAdoptionReason: undefined,
+            blockedFromAdoptionIsPermanent: undefined,
+            blockedFromAdoptionQuestKey: undefined,
+            blockedFromAdoptionQuestLabel: undefined,
+          })
+        }
+      } else {
+        const idx = unblockedList.findIndex((u) => u.formId === childId)
+        const restored = idx >= 0 ? unblockedList.splice(idx, 1)[0] : undefined
+        if (restored?.underlyingReason && !protectedList.some((p) => p.formId === childId)) {
+          protectedList.push({
+            formId: restored.formId,
+            name: restored.name,
+            pluginName: restored.pluginName,
+            reason: restored.underlyingReason,
+            isPermanent: restored.isPermanent,
+          })
+        }
+        const prof = nextProfiles.get(childId)
+        if (prof) {
+          nextProfiles.set(childId, {
+            ...prof,
+            questProtectionOverridden: false,
+            blockedFromAdoptionReason: restored?.underlyingReason || prof.questProtectionUnderlyingReason,
+            questProtectionUnderlyingReason: undefined,
+          })
+        }
+        const rawChildRec = nextRawChildren.get(childId)
+        if (rawChildRec) {
+          nextRawChildren.set(childId, {
+            ...rawChildRec,
+            questProtectionOverridden: false,
+            blockedFromAdoptionReason: restored?.underlyingReason || rawChildRec.questProtectionUnderlyingReason,
+            questProtectionUnderlyingReason: undefined,
+          })
+        }
+        const childRec = nextChildren.get(childId)
+        if (childRec) {
+          nextChildren.set(childId, {
+            ...childRec,
+            questProtectionOverridden: false,
+            blockedFromAdoptionReason: restored?.underlyingReason || childRec.questProtectionUnderlyingReason,
+            questProtectionUnderlyingReason: undefined,
+          })
+        }
+      }
+      return {
+        npcProfiles: nextProfiles,
+        rawChildren: nextRawChildren,
+        children: nextChildren,
+        settings: {
+          ...state.settings,
+          questProtectedChildren: protectedList,
+          unblockedChildren: unblockedList,
+        },
+      }
+    })
+  },
+
+  setModQuestProtectionIgnored: (questKey: string, questLabel: string, ignored: boolean) => {
+    if (!questKey) return
+    sendMarasAction('setModQuestProtectionIgnored', { questKey, questLabel, ignored })
+    if (checkIsInGame()) return
+    set((state) => {
+      const normalized = questKey.trim().toLowerCase()
+      const ignoredList = [...(state.settings.ignoredProtectionQuests ?? [])]
+      let protectedList = [...(state.settings.questProtectedChildren ?? [])]
+      const nextProfiles = new Map(state.npcProfiles)
+      const nextRawChildren = new Map(state.rawChildren)
+      const nextChildren = new Map(state.children)
+      if (ignored) {
+        if (!ignoredList.some((q) => q.questKey === normalized)) {
+          ignoredList.push({ questKey: normalized, label: questLabel || questKey })
+        }
+        protectedList = protectedList.filter((p) => p.activeQuestKey !== normalized)
+        for (const [id, prof] of nextProfiles.entries()) {
+          if (prof.blockedFromAdoptionQuestKey?.trim().toLowerCase() === normalized) {
+            nextProfiles.set(id, {
+              ...prof,
+              blockedFromAdoptionReason: undefined,
+              blockedFromAdoptionIsPermanent: undefined,
+              blockedFromAdoptionQuestKey: undefined,
+              blockedFromAdoptionQuestLabel: undefined,
+            })
+          }
+        }
+        for (const [id, rec] of nextRawChildren.entries()) {
+          if (rec.blockedFromAdoptionQuestKey?.trim().toLowerCase() === normalized) {
+            nextRawChildren.set(id, {
+              ...rec,
+              blockedFromAdoptionReason: undefined,
+              blockedFromAdoptionIsPermanent: undefined,
+              blockedFromAdoptionQuestKey: undefined,
+              blockedFromAdoptionQuestLabel: undefined,
+            })
+          }
+        }
+        for (const [id, rec] of nextChildren.entries()) {
+          if (rec.blockedFromAdoptionQuestKey?.trim().toLowerCase() === normalized) {
+            nextChildren.set(id, {
+              ...rec,
+              blockedFromAdoptionReason: undefined,
+              blockedFromAdoptionIsPermanent: undefined,
+              blockedFromAdoptionQuestKey: undefined,
+              blockedFromAdoptionQuestLabel: undefined,
+            })
+          }
+        }
+      } else {
+        const idx = ignoredList.findIndex((q) => q.questKey === normalized)
+        if (idx >= 0) ignoredList.splice(idx, 1)
+      }
+      return {
+        npcProfiles: nextProfiles,
+        rawChildren: nextRawChildren,
+        children: nextChildren,
+        settings: {
+          ...state.settings,
+          questProtectedChildren: protectedList,
+          ignoredProtectionQuests: ignoredList,
+        },
+      }
+    })
+  },
+
   updateSetting: <K extends keyof MarasSettings>(key: K, value: MarasSettings[K]) => {
     let normalizedValue = value
     if (key === 'uiScale' && typeof value === 'number') {

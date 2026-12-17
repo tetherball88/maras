@@ -113,6 +113,11 @@ namespace MARAS::App {
         void UpdateAllSpousesChildrenFaction();
 
         [[nodiscard]] bool IsChildBlockedFromAdoption(RE::FormID childID, std::string* outReason = nullptr) const;
+        bool SetChildQuestProtectionUnblocked(RE::FormID childID, bool unblocked);
+        bool SetModQuestIgnoredForChildProtection(
+            const std::string& questKey,
+            const std::string& displayLabel,
+            bool ignored);
         void SendChildEvent(
             const std::string& eventType,
             RE::FormID childID,

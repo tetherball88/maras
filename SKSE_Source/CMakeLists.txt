@@ -353,6 +353,7 @@ target_link_libraries(maras_bridge_papyrus PRIVATE maras_app maras_engine)
 target_precompile_headers(maras_bridge_papyrus REUSE_FROM maras_pch_engine)
 
 add_library(maras_bridge_ui OBJECT
+    modules/bridge_ui/src/ChildQuestProtectionBridge.cpp
     modules/bridge_ui/src/CompatibilityJsonBuilder.cpp
     modules/bridge_ui/src/ConfirmationModal.cpp
     modules/bridge_ui/src/FamilyLifecycleJsonBuilder.cpp
