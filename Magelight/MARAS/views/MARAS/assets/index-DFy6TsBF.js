@@ -9178,9 +9178,9 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       cheatingCaughtDesc: "Enable ambient NPC-vs-NPC walk-in encounters where cheating NPCs are caught mid-act (requires sex framework and interior bed).",
       intimateWalkInsTitle: "Player Intimate Scene Walk-Ins (OStim / SexLab)",
       intimateWalkInOpenRelLabel: "Open-Relationship Walk-In Interruptions",
-      intimateWalkInOpenRelDesc: "Allow a nearby open-relationship partner to interrupt your active OStim/SexLab scene with someone else (offering to join or wait). Disable to prevent open partners from interrupting your scenes.",
-      intimateWalkInCheatingLabel: "Cheating Walk-In Dialogue Confrontations",
-      intimateWalkInCheatingDesc: "Allow a nearby closed-relationship partner who catches you cheating during an OStim/SexLab scene to immediately interrupt and confront you in dialogue (infidelity is still detected and recorded if caught).",
+      intimateWalkInOpenRelDesc: "Allow a nearby open-relationship partner to walk over during your active OStim/SexLab scene with someone else (stays near the scene for AI talk-through with SkyrimNet, or opens join/wait dialogue without SkyrimNet). Disable to prevent open partners from interrupting your scenes.",
+      intimateWalkInCheatingLabel: "Cheating Walk-In Confrontations",
+      intimateWalkInCheatingDesc: "Allow a nearby closed-relationship partner who catches you cheating during an OStim/SexLab scene to run over and confront you (stays near the scene for AI talk-through with SkyrimNet, or opens confrontation dialogue without SkyrimNet; infidelity is still detected and recorded if disabled).",
       interiorsTitle: "Allowed Locations: Interiors",
       locTempleLabel: "Temples (LocTypeTemple)",
       locTempleDesc: "Allow scenes inside temples and sacred places of worship.",
@@ -33665,7 +33665,7 @@ Defaulting to \`null\`.`;
     ] });
   };
   const PropertiesPage$2 = React$2.lazy(
-    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-DA681WYd.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
+    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-DFy6TsBF.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
   );
   const MyHouseholdPage = () => {
     const { t: t2 } = useTranslation();

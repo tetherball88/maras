@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.11.2 - 2026-12-17
+
+### Added
+- **Partner Scene Walk-In Toggles & SkyrimNet Watch Mode**: Added **Open-Relationship Walk-In Interruptions** and **Cheating Walk-In Confrontations** toggles under **Settings -> NPC Scenes**. With **SkyrimNet** installed, walking-in partners now move nearby under a watch package to talk through the moment via AI (coordinating with optional scene spectators to avoid duplicate reactions) instead of forcing vanilla dialogue, while non-SkyrimNet setups keep classic dialogue and caught infidelity continues to be recorded when disabled.
+- **Directly Editable Dashboard Slider Values**: Slider numeric readouts across **Settings** are now clickable text inputs supporting direct number entry, `Enter`/`Escape`, and `Up`/`Down` arrow adjustments (`Shift` for 10x steps) with automatic clamping and snapping.
+
+### Changed
+- **Extended Child & Family Lifecycle Duration Caps**: Raised the maximum day limits for **Autonomous Family Lifecycle Scan Interval** (`3–365` days, up from `90`), **Native Pregnancy Days** and **Native Infancy Days** (`1–365` days each, up from `60`), and **Minimum Child Days Before Autonomous Training** and **Child Training Duration** (`1–730` days each, up from `120`) across Settings, presets, and runtime clamps.
+- **Child Spawn Provider Guards**: Disabled the Dashboard **Spawn Child** and **Spawn Adult** buttons with clear tooltips (and added runtime guards) when no compatible physical child spawner (**M.O.R.W.H.A**, **Fertility Mode Reloaded**, or **Beeing Female NG**) is installed.
+
+### Fixed
+- **Beeing Female Children & Banter Couples Permanently Silenced in SkyrimNet**: Purged stale negative `SkyrimNet_ActorBlacklistFaction` entries left behind in actor faction changes after unmuting *Beeing Female NG* Stage 1 infants promoted to Stage 2 children and NPC banter scene participants, and automatically healed previously affected children and adults on save load so they can converse normally via **SkyrimNet**.
+- **Optional Intimate Scene Integration Compatibility & Tracking**: Fixed scene startup, event tracking (affection, infidelity detection, and children leaving the room), dual-framework load orders, and multi-actor join fallbacks across optional intimate scene integrations (including OStim Standalone without OStim Hot Swap, Classic SexLab 1.63–1.66b, and SexLab P+ v2+).
+- **Partner Scene Dialogue Timing & Stuck Walk-Ins**: Fixed partner intimate dialogue triggering before conversation closed, removed an unintended 12-hour global lockout between partners, and added missing alias cleanup on walk-in dialogue responses and scene end so partners never get stuck after walk-in encounters.
+
 ## 2.11.1 - 2026-12-14
 
 ### Changed
