@@ -394,6 +394,10 @@ namespace MARAS {
             actor,
             plan.isHousedAdultTenant && !suppressHousedShopForCommuter,
             plan.isRelevantAdult);
+
+        if (auto* filterFac = fc.GetSkyrimNetFilterFaction()) {
+            (void)Utils::PurgeNegativeFactionChange(actor, filterFac);
+        }
     }
 
     void FactionReconciler::ReconcileChildFactions(
@@ -443,6 +447,7 @@ namespace MARAS {
             actor->AllowPCDialogue(true);
             if (auto* filterFac = fc.GetSkyrimNetFilterFaction()) {
                 (void)SyncActorFaction(actor, filterFac, std::nullopt, false);
+                (void)Utils::PurgeNegativeFactionChange(actor, filterFac);
             }
         }
 
@@ -521,6 +526,10 @@ namespace MARAS {
         AwwwIntegrationService::GetSingleton().ClearActorRefusal(actor->GetFormID());
 
         ReconcileMerchantFactions(actor, false, false);
+
+        if (auto* filterFac = fc.GetSkyrimNetFilterFaction()) {
+            (void)Utils::PurgeNegativeFactionChange(actor, filterFac);
+        }
     }
 
     void FactionReconciler::ClearChildHouseholdFactions(RE::Actor* actor) {

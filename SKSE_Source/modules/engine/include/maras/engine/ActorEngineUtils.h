@@ -43,6 +43,12 @@ namespace MARAS::Utils {
     bool RemoveFromFaction(RE::Actor* a_actor, RE::TESFaction* a_faction);
     bool RemoveFromFaction(RE::FormID a_formID, RE::TESFaction* a_faction);
 
+    // Erases stale rank < 0 tombstones for a_faction from ExtraFactionChanges when a_faction is not
+    // natively present at rank >= 0 on the actor's base TESNPC (prevents SkyrimNet ActorFilter
+    // false positives on builds whose VisitFactions callback ignores negative ranks).
+    bool PurgeNegativeFactionChange(RE::Actor* a_actor, RE::TESFaction* a_faction);
+    bool PurgeNegativeFactionChange(RE::FormID a_formID, RE::TESFaction* a_faction);
+
     bool AddToFaction(RE::Actor* a_actor, RE::TESFaction* a_faction, std::int8_t a_rank);
     bool AddToFaction(RE::FormID a_formID, RE::TESFaction* a_faction, std::int8_t a_rank);
 

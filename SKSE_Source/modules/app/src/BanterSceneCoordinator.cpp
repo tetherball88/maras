@@ -862,6 +862,7 @@ namespace MARAS::App {
         for (const Foundation::ActorId aid : toUnmute) {
             if (HasPhysicalActor(aid.raw())) {
                 Utils::RemoveFromFaction(aid.raw(), faction);
+                Utils::PurgeNegativeFactionChange(aid.raw(), faction);
                 unmutedAny = true;
             }
         }
@@ -898,6 +899,7 @@ namespace MARAS::App {
             for (const Foundation::ActorId aid : stale) {
                 if (HasPhysicalActor(aid.raw())) {
                     Utils::RemoveFromFaction(aid.raw(), faction);
+                    Utils::PurgeNegativeFactionChange(aid.raw(), faction);
                 }
             }
         }

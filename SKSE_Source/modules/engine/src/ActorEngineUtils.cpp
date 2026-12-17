@@ -273,6 +273,57 @@ namespace MARAS::Utils {
         return RemoveFromFaction(actor, a_faction);
     }
 
+    bool PurgeNegativeFactionChange(RE::Actor* a_actor, RE::TESFaction* a_faction) {
+        if (!a_actor || !a_faction || a_actor->IsDeleted()) {
+            return false;
+        }
+
+        if (const auto* base = a_actor->GetActorBase()) {
+            for (const auto& entry : base->factions) {
+                if (entry.faction == a_faction && entry.rank >= 0) {
+                    return false;
+                }
+            }
+        }
+
+        auto* xFac = a_actor->extraList.GetByType<RE::ExtraFactionChanges>();
+        if (!xFac) {
+            return false;
+        }
+
+        bool removedAny = false;
+        auto& changes = xFac->factionChanges;
+        for (auto it = changes.begin(); it != changes.end();) {
+            if (it->faction == a_faction && it->rank < 0) {
+                it = changes.erase(it);
+                removedAny = true;
+            } else {
+                ++it;
+            }
+        }
+
+        if (removedAny) {
+            MARAS_LOG_DEBUG("[ActorEngineUtils] Purged negative ExtraFactionChanges tombstone {:08X} from {} ({:08X})",
+                            a_faction->GetFormID(),
+                            a_actor->GetName() ? a_actor->GetName() : "Unknown",
+                            a_actor->GetFormID());
+        }
+        return removedAny;
+    }
+
+    bool PurgeNegativeFactionChange(RE::FormID a_formID, RE::TESFaction* a_faction) {
+        if (!a_faction || !HasPhysicalActor(a_formID)) {
+            return false;
+        }
+
+        auto* actor = RE::TESForm::LookupByID<RE::Actor>(a_formID);
+        if (!actor || actor->IsDeleted()) {
+            return false;
+        }
+
+        return PurgeNegativeFactionChange(actor, a_faction);
+    }
+
     bool AddToFaction(RE::Actor* a_actor, RE::TESFaction* a_faction, std::int8_t a_rank) {
         if (!a_actor || !a_faction) {
             return false;
