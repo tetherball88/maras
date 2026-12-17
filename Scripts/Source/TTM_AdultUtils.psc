@@ -15,6 +15,21 @@ int Function GetEngine() global
     return -1
 EndFunction
 
+bool Function IsActorInScene(Actor participant) global
+    if(!participant)
+        return false
+    endif
+    int engine = GetEngine()
+    if(engine == 2)
+        return TTM_AdultUtilsSexLab.IsActorInScene(participant)
+    elseif(engine == 1)
+        return TTM_AdultUtilsOStim.IsActorInScene(participant)
+    elseif(engine == 0)
+        return TTM_AdultUtilsOStim.IsActorInScene(participant) || TTM_AdultUtilsSexLab.IsActorInScene(participant)
+    endif
+    return false
+EndFunction
+
 Function FinishPlayerThread() global
     int engine = GetEngine()
     if(engine == 2)

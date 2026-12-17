@@ -224,6 +224,10 @@ Function ReassertActiveSceneOnLoad()
     elseif (ActiveScene != None || ActiveSceneKind != 0 || ActiveDeferExposure1 || ActiveDeferExposure2 || WasInterruptedByPlayer)
         ClearActiveSceneTracking()
     endif
+    if (!TTM_AdultUtils.IsActorInScene(TTM_Data.GetPlayer()))
+        ClearOpenRelWalkInIfActive()
+        ClearCheatingWalkInIfActive()
+    endif
 EndFunction
 
 Function InterruptActiveScene()

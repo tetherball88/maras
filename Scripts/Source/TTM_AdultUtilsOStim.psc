@@ -1,6 +1,14 @@
 scriptname TTM_AdultUtilsOStim
 {OStim-only implementations. Only call through TTM_AdultUtils after verifying OStim is installed.}
 
+bool Function IsActorInScene(Actor participant) global
+    if(!participant)
+        return false
+    endif
+    int threadID = OActor.GetSceneID(participant)
+    return threadID != -1 && OThread.IsRunning(threadID)
+EndFunction
+
 int Function AddParticipant(Actor participant, Actor newActor) global
     if(!participant || !newActor)
         return -1

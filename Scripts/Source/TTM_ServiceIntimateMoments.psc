@@ -157,12 +157,12 @@ Event OnSexLabStageStart(int threadID, bool hasPlayer)
 EndEvent
 
 Event OnSexLabEnd(int threadID, bool hasPlayer)
-    TTM_Debug.info("TTM_ServiceIntimateMoments: OnSexLabEnd: thread=" + threadID)
-    CleanupSexLabThread(threadID)
+    TTM_Debug.info("TTM_ServiceIntimateMoments: OnSexLabEnd: thread=" + threadID + " hasPlayer=" + hasPlayer)
+    CleanupSexLabThread(threadID, hasPlayer)
 EndEvent
 
-Function CleanupSexLabThread(int threadID)
-    bool wasPlayerThread = MARAS.HasIntimateThreadPlayerParticipants("SexLab", threadID)
+Function CleanupSexLabThread(int threadID, bool hasPlayer = false)
+    bool wasPlayerThread = hasPlayer || MARAS.HasIntimateThreadPlayerParticipants("SexLab", threadID)
     MARAS.ClearIntimateThread("SexLab", threadID)
     if(wasPlayerThread)
         TTM_NpcsScenes npcScenes = TTM_Data.GetMarasNpcsScenesQuest() as TTM_NpcsScenes

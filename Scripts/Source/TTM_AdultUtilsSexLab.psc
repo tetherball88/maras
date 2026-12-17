@@ -37,6 +37,17 @@ int Function StartSceneInternal(SexLabFramework sexLab, Actor[] slActors, Object
     return threadID
 EndFunction
 
+bool Function IsActorInScene(Actor participant) global
+    if(!participant)
+        return false
+    endif
+    SexLabFramework sexLab = SexLabUtil.GetAPI()
+    if(!sexLab)
+        return false
+    endif
+    return sexLab.GetActorController(participant) != none
+EndFunction
+
 Function FinishPlayerThread() global
     SexLabFramework sexLab = SexLabUtil.GetAPI()
     if(!sexLab)

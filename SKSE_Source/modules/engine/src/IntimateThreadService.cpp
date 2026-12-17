@@ -73,6 +73,62 @@ namespace MARAS {
             return out;
         }
 
+        template <typename ThreadKeyT, typename ThreadMapT>
+        void SyncThreadExternalSpectatorSuppressions(
+            const ThreadKeyT& currentKey,
+            TrackedIntimateThread& targetThread,
+            const ThreadMapT& activeThreads,
+            bool enableCheatingWalkIn,
+            bool enableOpenWalkIn,
+            std::vector<RE::FormID>& outToSuppress,
+            std::vector<RE::FormID>& outToRelease) {
+            auto nextSuppressed = ComputePlayerWalkInExternalSuppressions(
+                targetThread, enableCheatingWalkIn, enableOpenWalkIn);
+            for (const RE::FormID id : nextSuppressed) {
+                if (std::find(targetThread.suppressedExternalSpectators.begin(),
+                              targetThread.suppressedExternalSpectators.end(),
+                              id) != targetThread.suppressedExternalSpectators.end()) {
+                    continue;
+                }
+                bool alreadySuppressedElsewhere = false;
+                for (const auto& [otherKey, otherThread] : activeThreads) {
+                    if (otherKey == currentKey) {
+                        continue;
+                    }
+                    if (std::find(otherThread.suppressedExternalSpectators.begin(),
+                                  otherThread.suppressedExternalSpectators.end(),
+                                  id) != otherThread.suppressedExternalSpectators.end()) {
+                        alreadySuppressedElsewhere = true;
+                        break;
+                    }
+                }
+                if (!alreadySuppressedElsewhere) {
+                    outToSuppress.push_back(id);
+                }
+            }
+            for (const RE::FormID id : targetThread.suppressedExternalSpectators) {
+                if (std::find(nextSuppressed.begin(), nextSuppressed.end(), id) != nextSuppressed.end()) {
+                    continue;
+                }
+                bool stillSuppressedElsewhere = false;
+                for (const auto& [otherKey, otherThread] : activeThreads) {
+                    if (otherKey == currentKey) {
+                        continue;
+                    }
+                    if (std::find(otherThread.suppressedExternalSpectators.begin(),
+                                  otherThread.suppressedExternalSpectators.end(),
+                                  id) != otherThread.suppressedExternalSpectators.end()) {
+                        stillSuppressedElsewhere = true;
+                        break;
+                    }
+                }
+                if (!stillSuppressedElsewhere) {
+                    outToRelease.push_back(id);
+                }
+            }
+            targetThread.suppressedExternalSpectators = std::move(nextSuppressed);
+        }
+
         void EmitExternalSpectatorSuppressionChanges(
             std::int32_t threadID,
             const std::vector<RE::FormID>& toSuppress,
@@ -346,26 +402,15 @@ namespace MARAS {
                         actorsToAddFaction.push_back(rawId);
                     }
                 }
-                auto nextSuppressed = ComputePlayerWalkInExternalSuppressions(
-                    it->second, enableCheatingWalkIn, enableOpenWalkIn);
-                for (const RE::FormID id : nextSuppressed) {
-                    if (std::find(it->second.suppressedExternalSpectators.begin(),
-                                  it->second.suppressedExternalSpectators.end(),
-                                  id) == it->second.suppressedExternalSpectators.end()) {
-                        toSuppressSpectators.push_back(id);
-                    }
-                }
-                for (const RE::FormID id : it->second.suppressedExternalSpectators) {
-                    if (std::find(nextSuppressed.begin(), nextSuppressed.end(), id) == nextSuppressed.end()) {
-                        toReleaseSpectators.push_back(id);
-                    }
-                }
-                it->second.suppressedExternalSpectators = std::move(nextSuppressed);
+                SyncThreadExternalSpectatorSuppressions(
+                    key, it->second, activeThreads_, enableCheatingWalkIn, enableOpenWalkIn,
+                    toSuppressSpectators, toReleaseSpectators);
                 MARAS_LOG_INFO(
-                    "RegisterIntimateThread: Updated existing thread {} #{} (participants={}, hasCheaters={}, hasOpenWatchers={}, playerPartners={}, caughtFactions={})",
+                    "RegisterIntimateThread: Updated existing thread {} #{} (participants={}, hasCheaters={}, hasOpenWatchers={}, playerPartners={}, caughtFactions={}, suppressedSpectators={})",
                     framework, threadID, it->second.actorIDs.size(), hasCheatingPotential,
                     hasOpenRelationshipPotential, it->second.playerIntimacyPartners.size(),
-                    it->second.caughtMidActFactionActors.size());
+                    it->second.caughtMidActFactionActors.size(),
+                    it->second.suppressedExternalSpectators.size());
             } else {
                 TrackedIntimateThread thread;
                 thread.framework = framework;
@@ -384,11 +429,15 @@ namespace MARAS {
                 thread.hasCheatingPotential = hasCheatingPotential;
                 thread.hasOpenRelationshipPotential = hasOpenRelationshipPotential;
                 auto [insertedIt, _] = activeThreads_.emplace(key, std::move(thread));
+                SyncThreadExternalSpectatorSuppressions(
+                    key, insertedIt->second, activeThreads_, enableCheatingWalkIn, enableOpenWalkIn,
+                    toSuppressSpectators, toReleaseSpectators);
                 MARAS_LOG_INFO(
-                    "RegisterIntimateThread: Registered new thread {} #{} (participants={}, hasCheaters={}, hasOpenWatchers={}, playerPartners={}, caughtFactions={})",
+                    "RegisterIntimateThread: Registered new thread {} #{} (participants={}, hasCheaters={}, hasOpenWatchers={}, playerPartners={}, caughtFactions={}, suppressedSpectators={})",
                     framework, threadID, insertedIt->second.actorIDs.size(), hasCheatingPotential,
                     hasOpenRelationshipPotential, insertedIt->second.playerIntimacyPartners.size(),
-                    insertedIt->second.caughtMidActFactionActors.size());
+                    insertedIt->second.caughtMidActFactionActors.size(),
+                    insertedIt->second.suppressedExternalSpectators.size());
             }
 
             hasActiveThreads_.store(!activeThreads_.empty(), std::memory_order_release);
@@ -672,21 +721,9 @@ namespace MARAS {
             std::lock_guard<std::mutex> lock(mutex_);
             if (auto it = activeThreads_.find(key); it != activeThreads_.end()) {
                 it->second.hadSex = true;
-                auto nextSuppressed = ComputePlayerWalkInExternalSuppressions(
-                    it->second, enableCheatingWalkIn, enableOpenWalkIn);
-                for (const RE::FormID id : nextSuppressed) {
-                    if (std::find(it->second.suppressedExternalSpectators.begin(),
-                                  it->second.suppressedExternalSpectators.end(),
-                                  id) == it->second.suppressedExternalSpectators.end()) {
-                        toSuppressSpectators.push_back(id);
-                    }
-                }
-                for (const RE::FormID id : it->second.suppressedExternalSpectators) {
-                    if (std::find(nextSuppressed.begin(), nextSuppressed.end(), id) == nextSuppressed.end()) {
-                        toReleaseSpectators.push_back(id);
-                    }
-                }
-                it->second.suppressedExternalSpectators = std::move(nextSuppressed);
+                SyncThreadExternalSpectatorSuppressions(
+                    key, it->second, activeThreads_, enableCheatingWalkIn, enableOpenWalkIn,
+                    toSuppressSpectators, toReleaseSpectators);
             }
         }
         EmitExternalSpectatorSuppressionChanges(threadID, toSuppressSpectators, toReleaseSpectators);

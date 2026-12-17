@@ -331,10 +331,12 @@ Event OnMarasCheatingCaught(string eventName, string jsonPayload, float threadID
     endif
 
     if(cheater == player)
-        if(MARAS.GetSettingBool("enableIntimateWalkIn_Cheating"))
-            npcScenes.PartnerNoticedCheatingPlayer(victim)
-        else
+        if(!MARAS.GetSettingBool("enableIntimateWalkIn_Cheating"))
             TTM_Debug.debug("OnMarasCheatingCaught: skipping player walk-in ForceGreet (enableIntimateWalkIn_Cheating=false)")
+        elseif(TTM_Data.GetHasSkyrimNet() && !TTM_AdultUtils.IsActorInScene(player))
+            TTM_Debug.debug("OnMarasCheatingCaught: skipping SkyrimNet walk-in watch alias — player has no active OStim/SexLab scene")
+        else
+            npcScenes.PartnerNoticedCheatingPlayer(victim)
         endif
     elseif(cheater != player && victim != player && affairPartner != player)
         npcScenes.StartCheatingScene(cheater, affairPartner, victim)
@@ -354,10 +356,12 @@ Event OnMarasOpenRelationshipWalkIn(string eventName, string jsonPayload, float 
     endif
 
     if(partner == player)
-        if(MARAS.GetSettingBool("enableIntimateWalkIn_OpenRelationship"))
-            npcScenes.PartnerNoticedOpenRelPlayer(witness)
-        else
+        if(!MARAS.GetSettingBool("enableIntimateWalkIn_OpenRelationship"))
             TTM_Debug.debug("OnMarasOpenRelationshipWalkIn: skipping player walk-in ForceGreet (enableIntimateWalkIn_OpenRelationship=false)")
+        elseif(!TTM_AdultUtils.IsActorInScene(player))
+            TTM_Debug.debug("OnMarasOpenRelationshipWalkIn: skipping player walk-in alias — player intimate scene already ended")
+        else
+            npcScenes.PartnerNoticedOpenRelPlayer(witness)
         endif
     endif
 EndEvent
