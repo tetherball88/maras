@@ -86,12 +86,150 @@ namespace MARAS::Domain::Relationships {
         return outcome;
     }
 
+    IntimateThreadRelationshipTargets EvaluateIntimateThreadRelationshipTargets(
+        const State::WorldStateSnapshot& snap,
+        std::span<const ActorId> participants,
+        std::span<const ActorId> nonConsensualVictims) {
+        IntimateThreadRelationshipTargets result{};
+        if (!snap.relationships || participants.empty()) {
+            return result;
+        }
+
+        std::vector<ActorId> uniqueParticipants;
+        uniqueParticipants.reserve(participants.size());
+        for (const ActorId actor : participants) {
+            if (!actor.IsNull() && !ContainsActor(uniqueParticipants, actor)) {
+                uniqueParticipants.push_back(actor);
+            }
+        }
+        if (uniqueParticipants.empty()) {
+            return result;
+        }
+
+        const auto& allEdges = snap.relationships->AllEdges();
+        const bool enableCheatingDetection =
+            snap.settings ? snap.settings->enableIntimateCheatingDetection : true;
+        const bool enablePolygamy = snap.settings ? snap.settings->enablePlayerPolygamy : false;
+        const bool enableOpenWalkIn =
+            snap.settings ? snap.settings->enableIntimateWalkIn_OpenRelationship : true;
+
+        for (const ActorId actor : uniqueParticipants) {
+            if (ContainsActor(nonConsensualVictims, actor)) {
+                continue;
+            }
+
+            std::vector<ActorId> absentClosedPartners;
+            std::vector<ActorId> absentOpenPartners;
+
+            for (const auto& [pairKey, pairData] : allEdges) {
+                if (!pairKey.Contains(actor) || !Foundation::IsMainTierStatus(pairData.status)) {
+                    continue;
+                }
+                const ActorId partner = pairKey.Other(actor);
+                if (partner.IsNull()) {
+                    continue;
+                }
+
+                // 1. Group scene exemption: partner is participating in the thread
+                if (ContainsActor(uniqueParticipants, partner)) {
+                    continue;
+                }
+
+                // 2. Co-spouse intimacy exemption: two or more Player co-spouses intimate with no non-co-spouse third party
+                if (partner.IsPlayer() && IsPlayerActiveMainPartner(snap, actor)) {
+                    bool hasNonCoSpouseOther = false;
+                    for (const ActorId other : uniqueParticipants) {
+                        if (other.IsNull() || other == actor || other.IsPlayer()) {
+                            continue;
+                        }
+                        if (!IsPlayerActiveMainPartner(snap, other)) {
+                            hasNonCoSpouseOther = true;
+                            break;
+                        }
+                    }
+                    if (!hasNonCoSpouseOther) {
+                        continue;
+                    }
+                }
+
+                // 3. Open relationship
+                if (pairData.isOpen) {
+                    if (enableOpenWalkIn) {
+                        absentOpenPartners.push_back(partner);
+                    }
+                    continue;
+                }
+
+                // 4. Master cheating detection toggle & Player polygamy exemption
+                if (!enableCheatingDetection) {
+                    continue;
+                }
+                if (actor.IsPlayer() && enablePolygamy) {
+                    continue;
+                }
+
+                absentClosedPartners.push_back(partner);
+            }
+
+            if (!absentClosedPartners.empty()) {
+                result.potentialCheaters.push_back(IntimatePotentialCheater{
+                    .cheater = actor,
+                    .absentClosedPartners = std::move(absentClosedPartners),
+                });
+            }
+            if (!absentOpenPartners.empty()) {
+                result.openRelationshipWatchers.push_back(IntimateOpenWatcher{
+                    .participant = actor,
+                    .absentOpenPartners = std::move(absentOpenPartners),
+                });
+            }
+        }
+
+        return result;
+    }
+
+    bool IsIntimateCheatingPairEligible(
+        const State::WorldStateSnapshot& snap,
+        ActorId cheater,
+        ActorId affairPartner,
+        ActorId absentPartner,
+        std::span<const ActorId> threadParticipants,
+        std::span<const ActorId> nonConsensualVictims) noexcept {
+        if (!snap.relationships ||
+            cheater.IsNull() || affairPartner.IsNull() || absentPartner.IsNull() ||
+            cheater == affairPartner || absentPartner == cheater || absentPartner == affairPartner) {
+            return false;
+        }
+        const bool enableCheatingDetection =
+            snap.settings ? snap.settings->enableIntimateCheatingDetection : true;
+        if (!enableCheatingDetection) {
+            return false;
+        }
+        if (ContainsActor(nonConsensualVictims, cheater)) {
+            return false;
+        }
+        if (cheater.IsPlayer() && snap.settings && snap.settings->enablePlayerPolygamy) {
+            return false;
+        }
+        if (ContainsActor(threadParticipants, absentPartner)) {
+            return false;
+        }
+        if (absentPartner.IsPlayer() &&
+            IsPlayerActiveMainPartner(snap, cheater) &&
+            IsPlayerActiveMainPartner(snap, affairPartner)) {
+            return false;
+        }
+        const auto* pairData = snap.relationships->FindEdge(cheater, absentPartner);
+        return pairData && Foundation::IsMainTierStatus(pairData->status) && !pairData->isOpen;
+    }
+
     IntimateThreadParticipantEvaluation EvaluateIntimateThreadParticipants(
         const State::WorldStateSnapshot& snap,
         std::span<const ActorId> participants,
         bool hasThreadCheatingOrOpenPotential,
         std::span<const ActorId> engineFamilyWithPlayer,
-        const State::IActorMetadataProvider* meta) {
+        const State::IActorMetadataProvider* meta,
+        std::span<const ActorId> nonConsensualVictims) {
         IntimateThreadParticipantEvaluation eval{};
         bool hasPlayer = false;
         std::vector<ActorId> uniqueParticipants;
@@ -110,15 +248,24 @@ namespace MARAS::Domain::Relationships {
             }
         }
 
+        const bool enableCheatingDetection =
+            snap.settings ? snap.settings->enableIntimateCheatingDetection : true;
+        const bool playerIsVictim = ContainsActor(nonConsensualVictims, ActorId::Player());
+
         for (const ActorId actor : uniqueParticipants) {
             if (actor.IsPlayer()) {
                 continue;
             }
+            const bool actorIsVictim = ContainsActor(nonConsensualVictims, actor);
             if (hasPlayer &&
+                !playerIsVictim &&
+                !actorIsVictim &&
                 HasTrackedPlayerStatus(snap, actor, meta, ContainsActor(engineFamilyWithPlayer, actor))) {
                 eval.playerIntimacyPartners.push_back(actor);
             }
-            if (hasThreadCheatingOrOpenPotential &&
+            if (enableCheatingDetection &&
+                !actorIsVictim &&
+                hasThreadCheatingOrOpenPotential &&
                 snap.relationships &&
                 Foundation::IsMainTierStatus(snap.relationships->GetStatus(actor, ActorId::Player())) &&
                 IsActorCheating(snap, actor) &&

@@ -17,6 +17,7 @@ namespace MARAS::App {
     struct IntimateSceneHistoryInfo {
         std::string framework{};
         std::vector<RE::FormID> allActorIds{};
+        std::vector<RE::FormID> victimActorIds{};
         std::vector<std::pair<RE::FormID, RE::FormID>> sexualPairs{};
         bool hadSex{ false };
         std::string locationName{};

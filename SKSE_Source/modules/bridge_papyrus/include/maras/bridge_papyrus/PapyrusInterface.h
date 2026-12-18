@@ -357,7 +357,11 @@ namespace MARAS::PapyrusInterface {
     // Intimate Framework Bridge & Children Fleeing
     // ========================================
 
-    bool RegisterIntimateThread(RE::StaticFunctionTag*, std::string framework, int32_t threadID, std::vector<RE::Actor*> actors);
+    bool RegisterIntimateThread(RE::StaticFunctionTag*,
+                                std::string framework,
+                                int32_t threadID,
+                                std::vector<RE::Actor*> actors,
+                                std::vector<RE::Actor*> nonConsentVictims = {});
     void ReportIntimateInteraction(RE::StaticFunctionTag*, std::string framework, int32_t threadID, RE::Actor* actorA, RE::Actor* actorB);
     bool IsIntimateThreadTracked(RE::StaticFunctionTag*, std::string framework, int32_t threadID);
     bool HasIntimateThreadPlayerParticipants(RE::StaticFunctionTag*, std::string framework, int32_t threadID);

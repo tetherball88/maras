@@ -1343,6 +1343,9 @@ namespace MARAS::State {
         // Heuristic external modded-quest alias protection for children ('CNFG' subVersion 9+)
         bool protectChildrenInModdedQuests{ true };
 
+        // Intimate scene (OStim/SexLab) cheating detection master toggle ('CNFG' subVersion 10+)
+        bool enableIntimateCheatingDetection{ true };
+
         // Optional runtime mirror of enablePolygamy TESGlobal (matches 000006:TT_MARAS.esp default 0)
         bool enablePlayerPolygamy{ false };
 
@@ -1545,6 +1548,7 @@ namespace MARAS::State {
         visit("enableIntimateWalkIn_OpenRelationship", &SettingsData::enableIntimateWalkIn_OpenRelationship, false);
         visit("enableIntimateWalkIn_Cheating", &SettingsData::enableIntimateWalkIn_Cheating, false);
         visit("protectChildrenInModdedQuests", &SettingsData::protectChildrenInModdedQuests, false);
+        visit("enableIntimateCheatingDetection", &SettingsData::enableIntimateCheatingDetection, false);
     }
 
 }  // namespace MARAS::State

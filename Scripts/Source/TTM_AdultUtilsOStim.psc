@@ -158,3 +158,47 @@ Function RestoreOriginalAutoMode(int ThreadID) global
     OThread.PermitClimax(ThreadID)
 EndFunction
 
+bool Function IsOStimNetIntentPending(int ThreadID) global
+    if(ThreadID < 0 || !OThread.IsRunning(ThreadID) || Game.GetModByName("TT_OStimNet.esp") == 255)
+        return false
+    endif
+    string intent = OStimNet.GetThreadIntent(ThreadID)
+    return intent == "" || intent == "unset"
+EndFunction
+
+Actor[] Function GetThreadVictims(int ThreadID) global
+    if(ThreadID < 0 || !OThread.IsRunning(ThreadID) || Game.GetModByName("TT_OStimNet.esp") == 255)
+        return PapyrusUtil.ActorArray(0)
+    endif
+    if(OStimNet.GetThreadIntent(ThreadID) != "aggressive")
+        return PapyrusUtil.ActorArray(0)
+    endif
+
+    Actor[] secondary = OStimNet.GetSecondaryActors(ThreadID)
+    if(secondary.Length > 0)
+        return secondary
+    endif
+
+    Actor[] actors = OThread.GetActors(ThreadID)
+    if(actors.Length == 0)
+        return PapyrusUtil.ActorArray(0)
+    endif
+
+    Actor[] main = OStimNet.GetMainActors(ThreadID)
+    if(main.Length > 0)
+        Actor[] derivedVictims = PapyrusUtil.ActorArray(0)
+        int i = 0
+        while(i < actors.Length)
+            if(actors[i] && main.Find(actors[i]) == -1)
+                derivedVictims = PapyrusUtil.PushActor(derivedVictims, actors[i])
+            endif
+            i += 1
+        endwhile
+        if(derivedVictims.Length > 0)
+            return derivedVictims
+        endif
+    endif
+
+    return actors
+EndFunction
+

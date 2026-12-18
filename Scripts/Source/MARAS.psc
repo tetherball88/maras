@@ -187,10 +187,10 @@ bool Function IsRelationshipCheating(Actor actorA, Actor actorB) global native
 
 
 ; ── Intimate Threads & Cheating Detection ──────────────────────────────
-;/ Registers an intimate scene thread with its participants.
-   Evaluates whether any participant has an absent committed partner.
-   Returns true if any participant is a potential cheater (instructing Papyrus to track scenes). /;
-bool Function RegisterIntimateThread(string framework, int threadID, Actor[] actors) global native
+;/ Registers an intimate scene thread with its participants and optional non-consensual victims.
+   Evaluates whether any non-victim participant has an absent committed partner.
+   Returns true if any non-victim participant is a potential cheater or open-relationship target (instructing Papyrus to track scenes). /;
+bool Function RegisterIntimateThread(string framework, int threadID, Actor[] actors, Actor[] nonConsentVictims = None) global native
 
 ;/ Reports a confirmed sexual action between two actors within an active thread.
    Checks if either actor is a potential cheater, records the affair, and tests for immediate exposure. /;

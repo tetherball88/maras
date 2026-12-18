@@ -58,6 +58,7 @@ namespace MARAS {
         std::string framework;
         std::int32_t threadID{ 0 };
         std::vector<RE::FormID> actorIDs;
+        std::vector<RE::FormID> victimActorIDs;
         std::vector<PotentialCheater> potentialCheaters;
         std::vector<OpenRelationshipWatcher> openRelationshipWatchers;
         std::vector<SexualPairRecord> sexualPairs;
@@ -100,7 +101,8 @@ namespace MARAS {
         // Papyrus-facing interface
         bool RegisterIntimateThread(const std::string& framework,
                                     std::int32_t threadID,
-                                    const std::vector<RE::Actor*>& actors);
+                                    const std::vector<RE::Actor*>& actors,
+                                    const std::vector<RE::Actor*>& nonConsentVictims = {});
         void ReportIntimateInteraction(const std::string& framework,
                                        std::int32_t threadID,
                                        RE::Actor* actorA,
@@ -126,6 +128,7 @@ namespace MARAS {
         IntimateThreadService& operator=(const IntimateThreadService&) = delete;
 
         static void EvaluateParticipants(const std::vector<RE::FormID>& actorIDs,
+                                         const std::vector<RE::FormID>& victimActorIDs,
                                          std::vector<PotentialCheater>& outCheaters,
                                          std::vector<OpenRelationshipWatcher>& outOpenWatchers,
                                          bool& outHasCheatingPotential,

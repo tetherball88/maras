@@ -146,6 +146,7 @@ namespace MARAS::Engine {
         struct IntimateThreadEndedInfo {
             std::string framework{};
             std::vector<RE::FormID> allActorIds{};
+            std::vector<RE::FormID> victimActorIds{};
             std::vector<std::pair<RE::FormID, RE::FormID>> sexualPairs{};
             std::string locationName{};
         };

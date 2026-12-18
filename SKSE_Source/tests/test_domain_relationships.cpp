@@ -2127,4 +2127,60 @@ namespace MARAS::Tests {
         MARAS_CHECK(!ParseTopicInfoTriggerSpec("bad|Mod.esp|0x123:end").has_value());
     }
 
+    MARAS_TEST(DomainRelationships, IntimateThreadCheatingToggleAndNonConsensualVictimExemptions) {
+        using namespace MARAS::Domain::Relationships;
+        WorldState ws{};
+        StubMetadataProvider meta{};
+        const ActorId closedSpouse{ 0x0001A601u };
+        const ActorId openSpouse{ 0x0001A602u };
+        const ActorId committedAggressor{ 0x0001A603u };
+        const ActorId aggressorPartner{ 0x0001A604u };
+        const ActorId openPartner{ 0x0001A605u };
+
+        for (const ActorId id : { closedSpouse, openSpouse, committedAggressor, aggressorPartner, openPartner }) {
+            RegisterAdult(ws, id);
+        }
+        (void)ApplyRelationshipTransition(ws, ActorId::Player(), closedSpouse, RelationshipStatus::Married, 1.0f, ActorId::Player(), meta);
+        (void)ApplyRelationshipTransition(ws, openPartner, openSpouse, RelationshipStatus::Married, 1.0f, openPartner, meta);
+        (void)ws.SetPairOpen(openPartner, openSpouse, true, 1.0f);
+        (void)ApplyRelationshipTransition(ws, committedAggressor, aggressorPartner, RelationshipStatus::Married, 1.0f, committedAggressor, meta);
+        (void)ApplyRecordCheating(
+            ws, closedSpouse, ActorId::Player(), committedAggressor, true, AffairType::Casual, AffairStatus::Ongoing, AffairStage::Physical, 1.5f);
+
+        const std::vector<ActorId> assaultThread{ closedSpouse, openSpouse, committedAggressor };
+        const std::vector<ActorId> victims{ closedSpouse, openSpouse };
+
+        // 1. Assaulted partners are excluded from potentialCheaters, openWatchers, and 0x5C4 mid-act faction;
+        //    the non-victim committed aggressor is still flagged as a potential cheater against aggressorPartner.
+        const auto snapDefault = ws.Snapshot();
+        const auto targetsWithVictims = EvaluateIntimateThreadRelationshipTargets(snapDefault, assaultThread, victims);
+        MARAS_REQUIRE_EQ(targetsWithVictims.potentialCheaters.size(), std::size_t{ 1 });
+        MARAS_CHECK_EQ(targetsWithVictims.potentialCheaters[0].cheater, committedAggressor);
+        MARAS_CHECK(targetsWithVictims.openRelationshipWatchers.empty());
+        MARAS_CHECK(!IsIntimateCheatingPairEligible(snapDefault, closedSpouse, committedAggressor, ActorId::Player(), assaultThread, victims));
+        MARAS_CHECK(IsIntimateCheatingPairEligible(snapDefault, committedAggressor, closedSpouse, aggressorPartner, assaultThread, victims));
+
+        const auto partEvalWithVictims = EvaluateIntimateThreadParticipants(snapDefault, assaultThread, true, {}, &meta, victims);
+        MARAS_CHECK(partEvalWithVictims.cheatersCaughtMidAct.empty());
+
+        // 2. Non-consensual thread involving Player (either Player or partner is victim) suppresses intimacy affection partners.
+        const std::vector<ActorId> playerThread{ ActorId::Player(), closedSpouse };
+        const std::vector<ActorId> playerVictim{ ActorId::Player() };
+        const std::vector<ActorId> partnerVictim{ closedSpouse };
+        MARAS_CHECK(EvaluateIntimateThreadParticipants(snapDefault, playerThread, false, {}, &meta, playerVictim).playerIntimacyPartners.empty());
+        MARAS_CHECK(EvaluateIntimateThreadParticipants(snapDefault, playerThread, false, {}, &meta, partnerVictim).playerIntimacyPartners.empty());
+
+        // 3. Master setting enableIntimateCheatingDetection = false disables cheating targets & 0x5C4 mid-act faction
+        //    even on consensual threads, while keeping consensual open-relationship watchers and player intimacy partners intact.
+        ws.settings.Write().enableIntimateCheatingDetection = false;
+        const auto snapDisabled = ws.Snapshot();
+        const auto consensualTargets = EvaluateIntimateThreadRelationshipTargets(snapDisabled, assaultThread);
+        MARAS_CHECK(!consensualTargets.HasCheatingPotential());
+        MARAS_REQUIRE_EQ(consensualTargets.openRelationshipWatchers.size(), std::size_t{ 1 });
+        MARAS_CHECK_EQ(consensualTargets.openRelationshipWatchers[0].participant, openSpouse);
+        MARAS_CHECK(!IsIntimateCheatingPairEligible(snapDisabled, closedSpouse, committedAggressor, ActorId::Player(), assaultThread));
+        MARAS_CHECK(EvaluateIntimateThreadParticipants(snapDisabled, assaultThread, true, {}, &meta).cheatersCaughtMidAct.empty());
+        MARAS_REQUIRE_EQ(EvaluateIntimateThreadParticipants(snapDisabled, playerThread, false, {}, &meta).playerIntimacyPartners.size(), std::size_t{ 1 });
+    }
+
 }  // namespace MARAS::Tests

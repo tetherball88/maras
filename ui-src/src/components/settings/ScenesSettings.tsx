@@ -17,6 +17,7 @@ export const ScenesSettings: React.FC = () => {
 
   const masterEnabled = settings.enableScenes ?? true
   const isMasterDisabled = !masterEnabled
+  const cheatingDetectionEnabled = settings.enableIntimateCheatingDetection ?? true
 
   return (
     <>
@@ -33,12 +34,34 @@ export const ScenesSettings: React.FC = () => {
         </div>
       )}
 
-      {/* Intimate Scene Walk-Ins (OStim / SexLab) */}
+      {/* Intimate Scenes & Walk-Ins (OStim / SexLab) */}
       <SettingsSectionCard
         title={t('settings.scenes.intimateWalkInsTitle')}
         icon={DoorOpen}
-        searchKeywords="scenes ostim sexlab walk-in walkin interrupt open relationship cheating join"
+        searchKeywords="scenes ostim sexlab walk-in walkin interrupt open relationship cheating join detect infidelity assault defeat"
       >
+        <SettingRow
+          label={t('settings.scenes.intimateCheatingDetectionLabel')}
+          description={t('settings.scenes.intimateCheatingDetectionDesc')}
+        >
+          <ToggleSwitch
+            checked={cheatingDetectionEnabled}
+            onChange={(val) => updateSetting('enableIntimateCheatingDetection', val)}
+          />
+        </SettingRow>
+
+        <SettingRow
+          label={t('settings.scenes.intimateWalkInCheatingLabel')}
+          description={t('settings.scenes.intimateWalkInCheatingDesc')}
+          disabled={!cheatingDetectionEnabled}
+        >
+          <ToggleSwitch
+            checked={settings.enableIntimateWalkIn_Cheating ?? true}
+            onChange={(val) => updateSetting('enableIntimateWalkIn_Cheating', val)}
+            disabled={!cheatingDetectionEnabled}
+          />
+        </SettingRow>
+
         <SettingRow
           label={t('settings.scenes.intimateWalkInOpenRelLabel')}
           description={t('settings.scenes.intimateWalkInOpenRelDesc')}
@@ -46,16 +69,6 @@ export const ScenesSettings: React.FC = () => {
           <ToggleSwitch
             checked={settings.enableIntimateWalkIn_OpenRelationship ?? true}
             onChange={(val) => updateSetting('enableIntimateWalkIn_OpenRelationship', val)}
-          />
-        </SettingRow>
-
-        <SettingRow
-          label={t('settings.scenes.intimateWalkInCheatingLabel')}
-          description={t('settings.scenes.intimateWalkInCheatingDesc')}
-        >
-          <ToggleSwitch
-            checked={settings.enableIntimateWalkIn_Cheating ?? true}
-            onChange={(val) => updateSetting('enableIntimateWalkIn_Cheating', val)}
           />
         </SettingRow>
       </SettingsSectionCard>

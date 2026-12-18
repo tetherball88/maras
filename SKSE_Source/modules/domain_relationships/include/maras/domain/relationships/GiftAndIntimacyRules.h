@@ -49,6 +49,43 @@ namespace MARAS::Domain::Relationships {
         const State::IActorMetadataProvider* meta = nullptr,
         bool isReceiverEngineFamilyWithPlayer = false);
 
+    struct IntimatePotentialCheater {
+        ActorId cheater{};
+        std::vector<ActorId> absentClosedPartners{};
+
+        bool operator==(const IntimatePotentialCheater&) const = default;
+    };
+
+    struct IntimateOpenWatcher {
+        ActorId participant{};
+        std::vector<ActorId> absentOpenPartners{};
+
+        bool operator==(const IntimateOpenWatcher&) const = default;
+    };
+
+    struct IntimateThreadRelationshipTargets {
+        std::vector<IntimatePotentialCheater> potentialCheaters{};
+        std::vector<IntimateOpenWatcher> openRelationshipWatchers{};
+
+        [[nodiscard]] bool HasCheatingPotential() const noexcept { return !potentialCheaters.empty(); }
+        [[nodiscard]] bool HasOpenRelationshipPotential() const noexcept { return !openRelationshipWatchers.empty(); }
+
+        bool operator==(const IntimateThreadRelationshipTargets&) const = default;
+    };
+
+    [[nodiscard]] IntimateThreadRelationshipTargets EvaluateIntimateThreadRelationshipTargets(
+        const State::WorldStateSnapshot& snap,
+        std::span<const ActorId> participants,
+        std::span<const ActorId> nonConsensualVictims = {});
+
+    [[nodiscard]] bool IsIntimateCheatingPairEligible(
+        const State::WorldStateSnapshot& snap,
+        ActorId cheater,
+        ActorId affairPartner,
+        ActorId absentPartner,
+        std::span<const ActorId> threadParticipants,
+        std::span<const ActorId> nonConsensualVictims = {}) noexcept;
+
     struct IntimateThreadParticipantEvaluation {
         std::vector<ActorId> playerIntimacyPartners{};
         std::vector<ActorId> cheatersCaughtMidAct{};
@@ -61,7 +98,8 @@ namespace MARAS::Domain::Relationships {
         std::span<const ActorId> participants,
         bool hasThreadCheatingOrOpenPotential,
         std::span<const ActorId> engineFamilyWithPlayer = {},
-        const State::IActorMetadataProvider* meta = nullptr);
+        const State::IActorMetadataProvider* meta = nullptr,
+        std::span<const ActorId> nonConsensualVictims = {});
 
     struct IntimateThreadCompletionOutcome {
         float baseAffection{ 8.0f };

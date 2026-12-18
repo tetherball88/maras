@@ -40,6 +40,22 @@ bool Function IsThreadSexual(SexLabFramework sexLab, int threadID) global
     return slThread.IsSceneVaginal() || slThread.IsSceneAnal() || slThread.IsSceneOral()
 EndFunction
 
+Actor[] Function GetThreadVictims(SexLabFramework sexLab, int threadID) global
+    SexLabThread slThread = sexLab.GetThread(threadID)
+    if(!slThread)
+        return PapyrusUtil.ActorArray(0)
+    endif
+    Actor[] subs = slThread.GetSubmissives()
+    if(subs.Length > 0)
+        return subs
+    endif
+    bool isNonConsent = !slThread.IsConsent() || slThread.HasTag("Aggressive") || slThread.HasTag("Forced") || slThread.HasSceneTag("Aggressive") || slThread.HasSceneTag("Forced") || slThread.HasStageTag("Aggressive") || slThread.HasStageTag("Forced")
+    if(isNonConsent)
+        return slThread.GetPositions()
+    endif
+    return PapyrusUtil.ActorArray(0)
+EndFunction
+
 Function ReportStageInteractions(SexLabFramework sexLab, int threadID) global
     SexLabThread slThread = sexLab.GetThread(threadID)
     if(!slThread || !(slThread.IsSceneVaginal() || slThread.IsSceneAnal() || slThread.IsSceneOral()))

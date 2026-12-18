@@ -984,9 +984,14 @@ namespace MARAS::PapyrusInterface {
     // Intimate scene & Banter Coordinator bindings
     // ========================================
 
-    bool RegisterIntimateThread(RE::StaticFunctionTag*, std::string framework, int32_t threadID, std::vector<RE::Actor*> actors) {
+    bool RegisterIntimateThread(RE::StaticFunctionTag*,
+                                std::string framework,
+                                int32_t threadID,
+                                std::vector<RE::Actor*> actors,
+                                std::vector<RE::Actor*> nonConsentVictims) {
         std::lock_guard lock(GetPapyrusMutex());
-        return IntimateThreadService::GetSingleton().RegisterIntimateThread(framework, threadID, actors);
+        return IntimateThreadService::GetSingleton().RegisterIntimateThread(
+            framework, threadID, actors, nonConsentVictims);
     }
 
     void ReportIntimateInteraction(RE::StaticFunctionTag*, std::string framework, int32_t threadID, RE::Actor* actorA, RE::Actor* actorB) {

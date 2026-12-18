@@ -641,6 +641,7 @@ namespace MARAS::App {
             PersonalHistoryRecorder::RecordIntimateScene(IntimateSceneHistoryInfo{
                 .framework = sceneInfo.framework,
                 .allActorIds = sceneInfo.allActorIds,
+                .victimActorIds = sceneInfo.victimActorIds,
                 .sexualPairs = sceneInfo.sexualPairs,
                 .hadSex = hadSex,
                 .locationName = sceneInfo.locationName,

@@ -646,7 +646,16 @@ namespace MARAS::App {
         };
         std::vector<PendingSceneEntry> toAppend;
 
+        auto isNonConsentVictim = [&](RE::FormID id) noexcept {
+            return id != 0 &&
+                   std::find(info.victimActorIds.begin(), info.victimActorIds.end(), id) !=
+                       info.victimActorIds.end();
+        };
+
         for (const auto& [rawA, rawB] : pairs) {
+            if (isNonConsentVictim(rawA) || isNonConsentVictim(rawB)) {
+                continue;
+            }
             const bool trackA = IsTrackedOrPlayerActor(*snap, rawA);
             const bool trackB = IsTrackedOrPlayerActor(*snap, rawB);
             if (!trackA && !trackB) {

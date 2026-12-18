@@ -33,10 +33,25 @@ namespace MARAS {
                 snap.relationships->GetStatus(Foundation::ActorId{ id }, Foundation::ActorId::Player()));
         }
 
+        [[nodiscard]] bool ContainsRawId(const std::vector<RE::FormID>& ids, RE::FormID id) noexcept {
+            return id != 0 && std::find(ids.begin(), ids.end(), id) != ids.end();
+        }
+
         void AppendUniqueRawId(std::vector<RE::FormID>& dst, RE::FormID id) {
             if (id != 0 && std::find(dst.begin(), dst.end(), id) == dst.end()) {
                 dst.push_back(id);
             }
+        }
+
+        [[nodiscard]] std::vector<Foundation::ActorId> ToStrongActorIds(const std::vector<RE::FormID>& rawIds) {
+            std::vector<Foundation::ActorId> out;
+            out.reserve(rawIds.size());
+            for (const RE::FormID raw : rawIds) {
+                if (raw != 0) {
+                    out.emplace_back(raw);
+                }
+            }
+            return out;
         }
 
         std::vector<RE::FormID> ComputePlayerWalkInExternalSuppressions(
@@ -233,6 +248,7 @@ namespace MARAS {
     }
 
     void IntimateThreadService::EvaluateParticipants(const std::vector<RE::FormID>& actorIDs,
+                                                     const std::vector<RE::FormID>& victimActorIDs,
                                                      std::vector<PotentialCheater>& outCheaters,
                                                      std::vector<OpenRelationshipWatcher>& outOpenWatchers,
                                                      bool& outHasCheatingPotential,
@@ -247,81 +263,39 @@ namespace MARAS {
             return;
         }
 
-        const auto& allEdges = snap->relationships->AllEdges();
-        const bool enablePolygamy = snap->settings ? snap->settings->enablePlayerPolygamy : false;
-        const bool enableOpenWalkIn = snap->settings ? snap->settings->enableIntimateWalkIn_OpenRelationship : true;
+        const auto strongActors = ToStrongActorIds(actorIDs);
+        const auto strongVictims = ToStrongActorIds(victimActorIDs);
+        const auto eval = Domain::Relationships::EvaluateIntimateThreadRelationshipTargets(
+            *snap, strongActors, strongVictims);
 
-        for (RE::FormID actorID : actorIDs) {
-            const Foundation::ActorId actor{ actorID };
-            std::vector<RE::FormID> victims;
-            std::vector<RE::FormID> openPartners;
-
-            for (const auto& [pairKey, pairData] : allEdges) {
-                if (pairKey.Contains(actor) && Foundation::IsMainTierStatus(pairData.status)) {
-                    const RE::FormID partnerID = pairKey.Other(actor).raw();
-                    if (partnerID == 0) {
-                        continue;
-                    }
-
-                    // 1. Group scene exemption: partner is participating in the thread
-                    if (std::find(actorIDs.begin(), actorIDs.end(), partnerID) != actorIDs.end()) {
-                        continue;
-                    }
-
-                    // 2. Co-spouse intimacy exemption: if two or more co-spouses of the Player are intimate
-                    // with each other (and no non-co-spouse third party is in the thread), it is not cheating on the Player.
-                    if (partnerID == kPlayerFormID && IsPlayerActiveMainPartner(*snap, actorID)) {
-                        bool hasNonCoSpouseOther = false;
-                        for (RE::FormID otherID : actorIDs) {
-                            if (otherID == 0 || otherID == actorID || otherID == kPlayerFormID) {
-                                continue;
-                            }
-                            if (!IsPlayerActiveMainPartner(*snap, otherID)) {
-                                hasNonCoSpouseOther = true;
-                                break;
-                            }
-                        }
-                        if (!hasNonCoSpouseOther) {
-                            MARAS_LOG_DEBUG(
-                                "EvaluateParticipants: Co-spouse intimacy exemption applied for {:08X} ({}) — all other thread participants are Player co-spouses",
-                                actorID, ActorSvc::GetName(actorID));
-                            continue;
-                        }
-                    }
-
-                    // 3. Open relationship
-                    if (pairData.isOpen) {
-                        if (enableOpenWalkIn) {
-                            openPartners.push_back(partnerID);
-                        }
-                        continue;
-                    }
-
-                    // 4. Player polygamy exemption
-                    if (actorID == kPlayerFormID && enablePolygamy) {
-                        continue;
-                    }
-
-                    // Absent committed partner: potential victim of infidelity
-                    victims.push_back(partnerID);
-                }
+        outCheaters.reserve(eval.potentialCheaters.size());
+        for (const auto& pc : eval.potentialCheaters) {
+            std::vector<RE::FormID> rawVictims;
+            rawVictims.reserve(pc.absentClosedPartners.size());
+            for (const auto partner : pc.absentClosedPartners) {
+                rawVictims.push_back(partner.raw());
             }
-
-            if (!victims.empty()) {
-                outCheaters.push_back(PotentialCheater{ actorID, std::move(victims) });
-                outHasCheatingPotential = true;
-            }
-
-            if (!openPartners.empty()) {
-                outOpenWatchers.push_back(OpenRelationshipWatcher{ actorID, std::move(openPartners) });
-                outHasOpenRelationshipPotential = true;
-            }
+            outCheaters.push_back(PotentialCheater{ pc.cheater.raw(), std::move(rawVictims) });
         }
+
+        outOpenWatchers.reserve(eval.openRelationshipWatchers.size());
+        for (const auto& ow : eval.openRelationshipWatchers) {
+            std::vector<RE::FormID> rawOpen;
+            rawOpen.reserve(ow.absentOpenPartners.size());
+            for (const auto partner : ow.absentOpenPartners) {
+                rawOpen.push_back(partner.raw());
+            }
+            outOpenWatchers.push_back(OpenRelationshipWatcher{ ow.participant.raw(), std::move(rawOpen) });
+        }
+
+        outHasCheatingPotential = eval.HasCheatingPotential();
+        outHasOpenRelationshipPotential = eval.HasOpenRelationshipPotential();
     }
 
     bool IntimateThreadService::RegisterIntimateThread(const std::string& framework,
                                                        std::int32_t threadID,
-                                                       const std::vector<RE::Actor*>& actors) {
+                                                       const std::vector<RE::Actor*>& actors,
+                                                       const std::vector<RE::Actor*>& nonConsentVictims) {
         if (actors.empty()) {
             MARAS_LOG_WARN("RegisterIntimateThread: Called with 0 actors (framework={}, threadID={})",
                            framework, threadID);
@@ -332,10 +306,7 @@ namespace MARAS {
         actorIDs.reserve(actors.size());
         for (auto* actor : actors) {
             if (actor) {
-                const RE::FormID id = actor->GetFormID();
-                if (std::find(actorIDs.begin(), actorIDs.end(), id) == actorIDs.end()) {
-                    actorIDs.push_back(id);
-                }
+                AppendUniqueRawId(actorIDs, actor->GetFormID());
             }
         }
 
@@ -345,59 +316,107 @@ namespace MARAS {
             return false;
         }
 
+        std::vector<RE::FormID> effectiveVictimIDs;
+        effectiveVictimIDs.reserve(nonConsentVictims.size());
+        for (auto* victim : nonConsentVictims) {
+            if (victim) {
+                AppendUniqueRawId(effectiveVictimIDs, victim->GetFormID());
+            }
+        }
+
+        ThreadKey key{ framework, threadID };
+
         std::vector<PotentialCheater> evaluatedCheaters;
         std::vector<OpenRelationshipWatcher> evaluatedOpenWatchers;
         bool hasCheatingPotential = false;
         bool hasOpenRelationshipPotential = false;
-        EvaluateParticipants(actorIDs, evaluatedCheaters, evaluatedOpenWatchers, hasCheatingPotential,
-                             hasOpenRelationshipPotential);
+        EvaluateParticipants(actorIDs, effectiveVictimIDs, evaluatedCheaters, evaluatedOpenWatchers,
+                             hasCheatingPotential, hasOpenRelationshipPotential);
 
-        std::vector<Foundation::ActorId> strongActorIds;
+        const auto strongActorIds = ToStrongActorIds(actorIDs);
+        const auto strongVictimIds = ToStrongActorIds(effectiveVictimIDs);
         std::vector<Foundation::ActorId> engineFamilyWithPlayer;
-        strongActorIds.reserve(actorIDs.size());
         for (const RE::FormID id : actorIDs) {
-            strongActorIds.emplace_back(id);
             if (id != kPlayerFormID && Utils::AreVanillaEngineFamily(id, kPlayerFormID)) {
                 engineFamilyWithPlayer.emplace_back(id);
             }
         }
+        const auto settingsSnap = State::WorldStore::GetSingleton().Snapshot();
         Domain::Relationships::IntimateThreadParticipantEvaluation participantEval{};
-        if (const auto snap = State::WorldStore::GetSingleton().Snapshot()) {
+        if (settingsSnap) {
             participantEval = Domain::Relationships::EvaluateIntimateThreadParticipants(
-                *snap,
+                *settingsSnap,
                 strongActorIds,
-                hasCheatingPotential || hasOpenRelationshipPotential,
-                engineFamilyWithPlayer);
+                hasCheatingPotential,
+                engineFamilyWithPlayer,
+                nullptr,
+                strongVictimIds);
         }
 
         std::vector<RE::FormID> actorsToAddFaction;
+        std::vector<RE::FormID> actorsToRemoveFaction;
         std::vector<RE::FormID> toSuppressSpectators;
         std::vector<RE::FormID> toReleaseSpectators;
-        const auto settingsSnap = State::WorldStore::GetSingleton().Snapshot();
+        const bool enableCheatingDetection =
+            settingsSnap && settingsSnap->settings ? settingsSnap->settings->enableIntimateCheatingDetection : true;
         const bool enableCheatingWalkIn =
-            settingsSnap && settingsSnap->settings ? settingsSnap->settings->enableIntimateWalkIn_Cheating : true;
+            enableCheatingDetection &&
+            (settingsSnap && settingsSnap->settings ? settingsSnap->settings->enableIntimateWalkIn_Cheating : true);
         const bool enableOpenWalkIn =
             settingsSnap && settingsSnap->settings ? settingsSnap->settings->enableIntimateWalkIn_OpenRelationship : true;
-        ThreadKey key{ framework, threadID };
 
         {
             std::lock_guard<std::mutex> lock(mutex_);
             auto it = activeThreads_.find(key);
             if (it != activeThreads_.end()) {
-                // Update existing thread actors and potential cheaters/open watchers while preserving existing sexualPairs/hadSex
+                // Update existing thread actors, non-consensual victims, and potential cheaters/open watchers
+                // while preserving existing sexualPairs/hadSex.
                 it->second.actorIDs = std::move(actorIDs);
+                it->second.victimActorIDs = std::move(effectiveVictimIDs);
                 it->second.potentialCheaters = std::move(evaluatedCheaters);
                 it->second.openRelationshipWatchers = std::move(evaluatedOpenWatchers);
                 it->second.hasCheatingPotential = hasCheatingPotential;
                 it->second.hasOpenRelationshipPotential = hasOpenRelationshipPotential;
+
+                if (ContainsRawId(it->second.victimActorIDs, kPlayerFormID)) {
+                    it->second.playerIntimacyPartners.clear();
+                } else if (!it->second.victimActorIDs.empty()) {
+                    std::erase_if(it->second.playerIntimacyPartners, [&](RE::FormID partnerId) {
+                        return ContainsRawId(it->second.victimActorIDs, partnerId);
+                    });
+                }
                 for (const auto partnerId : participantEval.playerIntimacyPartners) {
                     AppendUniqueRawId(it->second.playerIntimacyPartners, partnerId.raw());
                 }
+
+                if (!enableCheatingDetection || !it->second.victimActorIDs.empty()) {
+                    std::vector<RE::FormID> droppedCaught;
+                    std::erase_if(it->second.caughtMidActFactionActors, [&](RE::FormID rawId) {
+                        if (!enableCheatingDetection || ContainsRawId(it->second.victimActorIDs, rawId)) {
+                            droppedCaught.push_back(rawId);
+                            return true;
+                        }
+                        return false;
+                    });
+                    for (const RE::FormID droppedId : droppedCaught) {
+                        bool stillCaughtElsewhere = false;
+                        for (const auto& [otherKey, otherThread] : activeThreads_) {
+                            if (otherKey == key) {
+                                continue;
+                            }
+                            if (ContainsRawId(otherThread.caughtMidActFactionActors, droppedId)) {
+                                stillCaughtElsewhere = true;
+                                break;
+                            }
+                        }
+                        if (!stillCaughtElsewhere) {
+                            AppendUniqueRawId(actorsToRemoveFaction, droppedId);
+                        }
+                    }
+                }
                 for (const auto cheaterId : participantEval.cheatersCaughtMidAct) {
                     const RE::FormID rawId = cheaterId.raw();
-                    if (std::find(it->second.caughtMidActFactionActors.begin(),
-                                  it->second.caughtMidActFactionActors.end(),
-                                  rawId) == it->second.caughtMidActFactionActors.end()) {
+                    if (!ContainsRawId(it->second.caughtMidActFactionActors, rawId)) {
                         it->second.caughtMidActFactionActors.push_back(rawId);
                         actorsToAddFaction.push_back(rawId);
                     }
@@ -406,9 +425,10 @@ namespace MARAS {
                     key, it->second, activeThreads_, enableCheatingWalkIn, enableOpenWalkIn,
                     toSuppressSpectators, toReleaseSpectators);
                 MARAS_LOG_INFO(
-                    "RegisterIntimateThread: Updated existing thread {} #{} (participants={}, hasCheaters={}, hasOpenWatchers={}, playerPartners={}, caughtFactions={}, suppressedSpectators={})",
-                    framework, threadID, it->second.actorIDs.size(), hasCheatingPotential,
-                    hasOpenRelationshipPotential, it->second.playerIntimacyPartners.size(),
+                    "RegisterIntimateThread: Updated existing thread {} #{} (participants={}, victims={}, hasCheaters={}, hasOpenWatchers={}, playerPartners={}, caughtFactions={}, suppressedSpectators={})",
+                    framework, threadID, it->second.actorIDs.size(), it->second.victimActorIDs.size(),
+                    hasCheatingPotential, hasOpenRelationshipPotential,
+                    it->second.playerIntimacyPartners.size(),
                     it->second.caughtMidActFactionActors.size(),
                     it->second.suppressedExternalSpectators.size());
             } else {
@@ -416,6 +436,7 @@ namespace MARAS {
                 thread.framework = framework;
                 thread.threadID = threadID;
                 thread.actorIDs = std::move(actorIDs);
+                thread.victimActorIDs = std::move(effectiveVictimIDs);
                 thread.potentialCheaters = std::move(evaluatedCheaters);
                 thread.openRelationshipWatchers = std::move(evaluatedOpenWatchers);
                 for (const auto partnerId : participantEval.playerIntimacyPartners) {
@@ -433,9 +454,11 @@ namespace MARAS {
                     key, insertedIt->second, activeThreads_, enableCheatingWalkIn, enableOpenWalkIn,
                     toSuppressSpectators, toReleaseSpectators);
                 MARAS_LOG_INFO(
-                    "RegisterIntimateThread: Registered new thread {} #{} (participants={}, hasCheaters={}, hasOpenWatchers={}, playerPartners={}, caughtFactions={}, suppressedSpectators={})",
-                    framework, threadID, insertedIt->second.actorIDs.size(), hasCheatingPotential,
-                    hasOpenRelationshipPotential, insertedIt->second.playerIntimacyPartners.size(),
+                    "RegisterIntimateThread: Registered new thread {} #{} (participants={}, victims={}, hasCheaters={}, hasOpenWatchers={}, playerPartners={}, caughtFactions={}, suppressedSpectators={})",
+                    framework, threadID, insertedIt->second.actorIDs.size(),
+                    insertedIt->second.victimActorIDs.size(),
+                    hasCheatingPotential, hasOpenRelationshipPotential,
+                    insertedIt->second.playerIntimacyPartners.size(),
                     insertedIt->second.caughtMidActFactionActors.size(),
                     insertedIt->second.suppressedExternalSpectators.size());
             }
@@ -444,6 +467,7 @@ namespace MARAS {
         }
 
         EmitExternalSpectatorSuppressionChanges(threadID, toSuppressSpectators, toReleaseSpectators);
+        ApplyCheatingCaughtFaction(std::move(actorsToRemoveFaction), /*add=*/false);
         ApplyCheatingCaughtFaction(std::move(actorsToAddFaction), /*add=*/true);
         ChildrenFleeService::GetSingleton().QueueRefresh();
 
@@ -466,6 +490,7 @@ namespace MARAS {
 
         ThreadKey key{ framework, threadID };
         std::vector<RE::FormID> currentActorIDs;
+        std::vector<RE::FormID> currentVictimIDs;
 
         {
             std::lock_guard<std::mutex> lock(mutex_);
@@ -487,15 +512,10 @@ namespace MARAS {
 
             // Ensure both interacting actors are recorded in the thread's participant list
             // even if one joined dynamically before RegisterIntimateThread was re-called.
-            if (std::find(it->second.actorIDs.begin(), it->second.actorIDs.end(), idA) ==
-                it->second.actorIDs.end()) {
-                it->second.actorIDs.push_back(idA);
-            }
-            if (std::find(it->second.actorIDs.begin(), it->second.actorIDs.end(), idB) ==
-                it->second.actorIDs.end()) {
-                it->second.actorIDs.push_back(idB);
-            }
+            AppendUniqueRawId(it->second.actorIDs, idA);
+            AppendUniqueRawId(it->second.actorIDs, idB);
             currentActorIDs = it->second.actorIDs;
+            currentVictimIDs = it->second.victimActorIDs;
         }
 
         // Re-evaluate participant relationships against live WorldStore state so any
@@ -504,8 +524,8 @@ namespace MARAS {
         std::vector<OpenRelationshipWatcher> refreshedOpenWatchers;
         bool hasCheatingPotential = false;
         bool hasOpenRelationshipPotential = false;
-        EvaluateParticipants(currentActorIDs, refreshedCheaters, refreshedOpenWatchers, hasCheatingPotential,
-                             hasOpenRelationshipPotential);
+        EvaluateParticipants(currentActorIDs, currentVictimIDs, refreshedCheaters, refreshedOpenWatchers,
+                             hasCheatingPotential, hasOpenRelationshipPotential);
 
         TrackedIntimateThread threadCopy;
         bool found = false;
@@ -536,15 +556,21 @@ namespace MARAS {
                     return;
                 }
 
-                const bool enablePolygamy = snap->settings ? snap->settings->enablePlayerPolygamy : false;
+                const bool enableCheatingDetection =
+                    snap->settings ? snap->settings->enableIntimateCheatingDetection : true;
+                const auto participantActorIds = ToStrongActorIds(threadCopy.actorIDs);
+                const auto nonConsentVictimIds = ToStrongActorIds(threadCopy.victimActorIDs);
                 auto* actorA = RE::TESForm::LookupByID<RE::Actor>(idA);
                 auto* actorB = RE::TESForm::LookupByID<RE::Actor>(idB);
 
                 // 1. Process potential cheating
-                if (threadCopy.hasCheatingPotential) {
+                if (threadCopy.hasCheatingPotential && enableCheatingDetection) {
                     auto processCheater = [&](RE::Actor* cheaterActor, RE::Actor* partnerActor,
                                               RE::FormID cheaterID, RE::FormID partnerID) {
-                        if (cheaterID == kPlayerFormID && enablePolygamy) {
+                        if (ContainsRawId(threadCopy.victimActorIDs, cheaterID)) {
+                            MARAS_LOG_DEBUG(
+                                "ReportIntimateInteraction: Skipping cheating evaluation for non-consensual victim {:08X} ({}) in thread {} #{}",
+                                cheaterID, ActorSvc::GetName(cheaterID), key.framework, key.threadID);
                             return;
                         }
 
@@ -554,24 +580,13 @@ namespace MARAS {
                             }
 
                             for (RE::FormID victimID : pc.cachedVictimIDs) {
-                                if (victimID == 0 || victimID == partnerID || victimID == cheaterID) {
-                                    continue;
-                                }
-                                if (std::find(threadCopy.actorIDs.begin(), threadCopy.actorIDs.end(), victimID) !=
-                                    threadCopy.actorIDs.end()) {
-                                    continue;
-                                }
-                                // Co-spouse intimacy exemption: two co-spouses of the Player being intimate is never cheating on the Player
-                                if (victimID == kPlayerFormID &&
-                                    IsPlayerActiveMainPartner(*snap, cheaterID) &&
-                                    IsPlayerActiveMainPartner(*snap, partnerID)) {
-                                    continue;
-                                }
-
-                                const auto* pairData = snap->relationships->FindEdge(
-                                    Foundation::ActorId{ cheaterID }, Foundation::ActorId{ victimID });
-                                if (!pairData || !Foundation::IsMainTierStatus(pairData->status) ||
-                                    pairData->isOpen) {
+                                if (!Domain::Relationships::IsIntimateCheatingPairEligible(
+                                        *snap,
+                                        Foundation::ActorId{ cheaterID },
+                                        Foundation::ActorId{ partnerID },
+                                        Foundation::ActorId{ victimID },
+                                        participantActorIds,
+                                        nonConsentVictimIds)) {
                                     continue;
                                 }
 
@@ -627,6 +642,9 @@ namespace MARAS {
                 if (threadCopy.hasOpenRelationshipPotential && enableOpenWalkIn) {
                     auto processOpenWatcher = [&](RE::Actor* partnerActor, RE::Actor* sexPartnerActor,
                                                   RE::FormID partnerID, RE::FormID sexPartnerID) {
+                        if (ContainsRawId(threadCopy.victimActorIDs, partnerID)) {
+                            return;
+                        }
                         for (const auto& ow : threadCopy.openRelationshipWatchers) {
                             if (ow.actorID != partnerID) {
                                 continue;
@@ -711,8 +729,11 @@ namespace MARAS {
     void IntimateThreadService::MarkIntimateThreadSexual(const std::string& framework, std::int32_t threadID) {
         ThreadKey key{ framework, threadID };
         const auto settingsSnap = State::WorldStore::GetSingleton().Snapshot();
+        const bool enableCheatingDetection =
+            settingsSnap && settingsSnap->settings ? settingsSnap->settings->enableIntimateCheatingDetection : true;
         const bool enableCheatingWalkIn =
-            settingsSnap && settingsSnap->settings ? settingsSnap->settings->enableIntimateWalkIn_Cheating : true;
+            enableCheatingDetection &&
+            (settingsSnap && settingsSnap->settings ? settingsSnap->settings->enableIntimateWalkIn_Cheating : true);
         const bool enableOpenWalkIn =
             settingsSnap && settingsSnap->settings ? settingsSnap->settings->enableIntimateWalkIn_OpenRelationship : true;
         std::vector<RE::FormID> toSuppressSpectators;
@@ -748,6 +769,7 @@ namespace MARAS {
                 finalHadSex = it->second.hadSex || hadSex;
                 recordedPartners = std::move(it->second.playerIntimacyPartners);
                 sceneInfo.allActorIds = std::move(it->second.actorIDs);
+                sceneInfo.victimActorIds = std::move(it->second.victimActorIDs);
                 sceneInfo.sexualPairs.reserve(it->second.sexualPairs.size());
                 for (const auto& sp : it->second.sexualPairs) {
                     sceneInfo.sexualPairs.emplace_back(sp.actorA, sp.actorB);
@@ -928,122 +950,127 @@ namespace MARAS {
             return;
         }
 
-        const bool enablePolygamy = snap->settings ? snap->settings->enablePlayerPolygamy : false;
+        const bool enableCheatingDetection =
+            snap->settings ? snap->settings->enableIntimateCheatingDetection : true;
         const bool enableOpenWalkIn =
             snap->settings ? snap->settings->enableIntimateWalkIn_OpenRelationship : true;
 
         for (const auto& thread : threadsSnapshot) {
             ThreadKey threadKey{ thread.framework, thread.threadID };
+            const auto participantActorIds = ToStrongActorIds(thread.actorIDs);
+            const auto nonConsentVictimIds = ToStrongActorIds(thread.victimActorIDs);
 
             // 1. Evaluate Cheaters
-            for (const auto& pc : thread.potentialCheaters) {
-                if (pc.cheaterID == kPlayerFormID && enablePolygamy) {
-                    continue;
-                }
-
-                // Find all partners this cheater engaged in sexual activity with in this thread
-                std::unordered_set<RE::FormID> activeAffairPartners;
-                for (const auto& sp : thread.sexualPairs) {
-                    if (sp.actorA == pc.cheaterID) {
-                        activeAffairPartners.insert(sp.actorB);
-                    } else if (sp.actorB == pc.cheaterID) {
-                        activeAffairPartners.insert(sp.actorA);
-                    }
-                }
-
-                if (activeAffairPartners.empty()) {
-                    continue;  // Scene hasn't reached sexual activity for this actor yet
-                }
-
-                auto* cheaterActor = RE::TESForm::LookupByID<RE::Actor>(pc.cheaterID);
-                if (!cheaterActor) {
-                    continue;
-                }
-
-                for (RE::FormID victimID : pc.cachedVictimIDs) {
-                    if (victimID == 0 || victimID == pc.cheaterID) {
-                        continue;
-                    }
-                    if (std::find(thread.actorIDs.begin(), thread.actorIDs.end(), victimID) !=
-                        thread.actorIDs.end()) {
+            if (enableCheatingDetection) {
+                for (const auto& pc : thread.potentialCheaters) {
+                    if (ContainsRawId(thread.victimActorIDs, pc.cheaterID)) {
                         continue;
                     }
 
-                    // Re-verify that (cheaterID, victimID) is still a closed main-tier relationship
-                    const auto* pairData = snap->relationships->FindEdge(
-                        Foundation::ActorId{ pc.cheaterID }, Foundation::ActorId{ victimID });
-                    if (!pairData || !Foundation::IsMainTierStatus(pairData->status) || pairData->isOpen) {
+                    // Find all partners this cheater engaged in sexual activity with in this thread
+                    std::unordered_set<RE::FormID> activeAffairPartners;
+                    for (const auto& sp : thread.sexualPairs) {
+                        if (sp.actorA == pc.cheaterID) {
+                            activeAffairPartners.insert(sp.actorB);
+                        } else if (sp.actorB == pc.cheaterID) {
+                            activeAffairPartners.insert(sp.actorA);
+                        }
+                    }
+
+                    if (activeAffairPartners.empty()) {
+                        continue;  // Scene hasn't reached sexual activity for this actor yet
+                    }
+
+                    auto* cheaterActor = RE::TESForm::LookupByID<RE::Actor>(pc.cheaterID);
+                    if (!cheaterActor) {
                         continue;
                     }
 
-                    auto* victimActor = RE::TESForm::LookupByID<RE::Actor>(victimID);
-                    if (!CheckVictimExposure(victimActor, cheaterActor)) {
-                        continue;
-                    }
-
-                    // Victim is present and has LOS or close proximity
-                    for (RE::FormID affairPartnerID : activeAffairPartners) {
-                        if (affairPartnerID == 0 || affairPartnerID == victimID || affairPartnerID == pc.cheaterID) {
+                    for (RE::FormID victimID : pc.cachedVictimIDs) {
+                        if (victimID == 0 || victimID == pc.cheaterID) {
                             continue;
                         }
-                        if (victimID == kPlayerFormID &&
-                            IsPlayerActiveMainPartner(*snap, pc.cheaterID) &&
-                            IsPlayerActiveMainPartner(*snap, affairPartnerID)) {
+                        if (ContainsRawId(thread.actorIDs, victimID)) {
                             continue;
                         }
 
-                        CaughtEventKey caughtKey{ pc.cheaterID, victimID, affairPartnerID };
+                        // Re-verify that (cheaterID, victimID) is still a closed main-tier relationship
+                        const auto* pairData = snap->relationships->FindEdge(
+                            Foundation::ActorId{ pc.cheaterID }, Foundation::ActorId{ victimID });
+                        if (!pairData || !Foundation::IsMainTierStatus(pairData->status) || pairData->isOpen) {
+                            continue;
+                        }
 
-                        // Deduplicate within the same thread session
-                        {
-                            std::lock_guard<std::mutex> lock(mutex_);
-                            auto it = activeThreads_.find(threadKey);
-                            if (it != activeThreads_.end()) {
-                                if (it->second.caughtEvents.contains(caughtKey)) {
-                                    continue;
+                        auto* victimActor = RE::TESForm::LookupByID<RE::Actor>(victimID);
+                        if (!CheckVictimExposure(victimActor, cheaterActor)) {
+                            continue;
+                        }
+
+                        // Victim is present and has LOS or close proximity
+                        for (RE::FormID affairPartnerID : activeAffairPartners) {
+                            if (!Domain::Relationships::IsIntimateCheatingPairEligible(
+                                    *snap,
+                                    Foundation::ActorId{ pc.cheaterID },
+                                    Foundation::ActorId{ affairPartnerID },
+                                    Foundation::ActorId{ victimID },
+                                    participantActorIds,
+                                    nonConsentVictimIds)) {
+                                continue;
+                            }
+
+                            CaughtEventKey caughtKey{ pc.cheaterID, victimID, affairPartnerID };
+
+                            // Deduplicate within the same thread session
+                            {
+                                std::lock_guard<std::mutex> lock(mutex_);
+                                auto it = activeThreads_.find(threadKey);
+                                if (it != activeThreads_.end()) {
+                                    if (it->second.caughtEvents.contains(caughtKey)) {
+                                        continue;
+                                    }
+                                    it->second.caughtEvents.insert(caughtKey);
                                 }
-                                it->second.caughtEvents.insert(caughtKey);
                             }
-                        }
 
-                        // Check if the affair is actually secret from this victim
-                        bool isSecretAffair = false;
-                        const Foundation::CanonicalPairKey couplePair{
-                            Foundation::ActorId{ pc.cheaterID },
-                            Foundation::ActorId{ victimID },
-                        };
-                        for (const auto& rec : snap->affairs->GetForCouplePair(couplePair)) {
-                            if (rec.cheater.raw() == pc.cheaterID &&
-                                rec.paramour.raw() == affairPartnerID &&
-                                rec.affairStatus == State::AffairStatus::Ongoing &&
-                                rec.isSecret) {
-                                isSecretAffair = true;
-                                break;
+                            // Check if the affair is actually secret from this victim
+                            bool isSecretAffair = false;
+                            const Foundation::CanonicalPairKey couplePair{
+                                Foundation::ActorId{ pc.cheaterID },
+                                Foundation::ActorId{ victimID },
+                            };
+                            for (const auto& rec : snap->affairs->GetForCouplePair(couplePair)) {
+                                if (rec.cheater.raw() == pc.cheaterID &&
+                                    rec.paramour.raw() == affairPartnerID &&
+                                    rec.affairStatus == State::AffairStatus::Ongoing &&
+                                    rec.isSecret) {
+                                    isSecretAffair = true;
+                                    break;
+                                }
                             }
+
+                            if (!isSecretAffair) {
+                                // Affair was already discovered / known, do not re-expose or re-log
+                                continue;
+                            }
+
+                            MARAS_LOG_INFO(
+                                "PollActiveThreads: Walk-in caught! Cheater {:08X} with {:08X} caught by victim {:08X} in thread {} #{}",
+                                pc.cheaterID, affairPartnerID, victimID, thread.framework, thread.threadID);
+
+                            auto* partnerActor = RE::TESForm::LookupByID<RE::Actor>(affairPartnerID);
+                            if (victimID == kPlayerFormID) {
+                                std::string cName = cheaterActor->GetDisplayFullName();
+                                std::string pName = partnerActor ? partnerActor->GetDisplayFullName()
+                                                                 : ActorSvc::GetName(affairPartnerID);
+                                std::string msg = TrFmt("hud.caught_cheating",
+                                                        { { "cheater", cName }, { "partner", pName } });
+                                QueueHUDMessage(std::move(msg));
+                            }
+
+                            // Notify Layer 4 + emit maras_cheating_caught event with victim as sender
+                            SendCheatingCaughtEvent(victimActor, cheaterActor, partnerActor, thread.framework,
+                                                    thread.threadID, /*isWalkIn=*/true, affairPartnerID);
                         }
-
-                        if (!isSecretAffair) {
-                            // Affair was already discovered / known, do not re-expose or re-log
-                            continue;
-                        }
-
-                        MARAS_LOG_INFO(
-                            "PollActiveThreads: Walk-in caught! Cheater {:08X} with {:08X} caught by victim {:08X} in thread {} #{}",
-                            pc.cheaterID, affairPartnerID, victimID, thread.framework, thread.threadID);
-
-                        auto* partnerActor = RE::TESForm::LookupByID<RE::Actor>(affairPartnerID);
-                        if (victimID == kPlayerFormID) {
-                            std::string cName = cheaterActor->GetDisplayFullName();
-                            std::string pName = partnerActor ? partnerActor->GetDisplayFullName()
-                                                             : ActorSvc::GetName(affairPartnerID);
-                            std::string msg = TrFmt("hud.caught_cheating",
-                                                    { { "cheater", cName }, { "partner", pName } });
-                            QueueHUDMessage(std::move(msg));
-                        }
-
-                        // Notify Layer 4 + emit maras_cheating_caught event with victim as sender
-                        SendCheatingCaughtEvent(victimActor, cheaterActor, partnerActor, thread.framework,
-                                                thread.threadID, /*isWalkIn=*/true, affairPartnerID);
                     }
                 }
             }
@@ -1053,6 +1080,9 @@ namespace MARAS {
                 continue;
             }
             for (const auto& ow : thread.openRelationshipWatchers) {
+                if (ContainsRawId(thread.victimActorIDs, ow.actorID)) {
+                    continue;
+                }
                 // Find all partners this actor engaged in sexual activity with in this thread
                 std::unordered_set<RE::FormID> activeSexPartners;
                 for (const auto& sp : thread.sexualPairs) {

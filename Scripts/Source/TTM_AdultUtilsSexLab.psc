@@ -214,6 +214,43 @@ bool Function IsThreadSexual(int threadID) global
     return anim.HasTag("Vaginal") || anim.HasTag("Anal") || anim.HasTag("Oral") || anim.HasTag("Sex")
 EndFunction
 
+Actor[] Function GetThreadVictims(int threadID) global
+    SexLabFramework sexLab = SexLabUtil.GetAPI()
+    if(!sexLab)
+        return PapyrusUtil.ActorArray(0)
+    endif
+    if(IsSexLabPPlus())
+        return TTM_AdultUtilsSexLabPPlus.GetThreadVictims(sexLab, threadID)
+    endif
+
+    sslThreadController slController = sexLab.GetController(threadID)
+    if(!slController)
+        return PapyrusUtil.ActorArray(0)
+    endif
+    Actor[] positions = slController.Positions
+    if(positions.Length == 0)
+        return PapyrusUtil.ActorArray(0)
+    endif
+    Actor[] victims = PapyrusUtil.ActorArray(0)
+    int i = 0
+    while i < positions.Length
+        if(positions[i] && slController.IsVictim(positions[i]))
+            victims = PapyrusUtil.PushActor(victims, positions[i])
+        endif
+        i += 1
+    endwhile
+    if(victims.Length > 0)
+        return victims
+    endif
+
+    sslBaseAnimation anim = slController.Animation
+    bool isNonConsent = slController.IsAggressive || (anim && (anim.HasTag("Aggressive") || anim.HasTag("Forced") || anim.HasTag("Rape") || anim.HasTag("NonConsent")))
+    if(isNonConsent)
+        return positions
+    endif
+    return victims
+EndFunction
+
 Function ReportStageInteractions(int threadID) global
     SexLabFramework sexLab = SexLabUtil.GetAPI()
     if(!sexLab)
