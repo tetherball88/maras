@@ -86,6 +86,14 @@ namespace MARAS::Domain::Relationships {
         std::span<const ActorId> threadParticipants,
         std::span<const ActorId> nonConsensualVictims = {}) noexcept;
 
+    [[nodiscard]] bool IsIntimateOpenRelationshipPairEligible(
+        const State::WorldStateSnapshot& snap,
+        ActorId participant,
+        ActorId sexPartner,
+        ActorId absentOpenPartner,
+        std::span<const ActorId> threadParticipants,
+        std::span<const ActorId> nonConsensualVictims = {}) noexcept;
+
     struct IntimateThreadParticipantEvaluation {
         std::vector<ActorId> playerIntimacyPartners{};
         std::vector<ActorId> cheatersCaughtMidAct{};

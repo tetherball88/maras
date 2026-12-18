@@ -270,7 +270,7 @@ EndFunction
 Function MuteParticipants(Actor npc1, Actor npc2, Actor npc1Partner, bool shouldMutePartner)
     if(TTM_Data.GetHasSkyrimNet())
         MARAS.MuteBanterSceneParticipants(npc1, npc2, npc1Partner, shouldMutePartner)
-        if(Game.GetModByName("TT_OStimNet.esp") != 255)
+        if(Game.IsPluginInstalled("TT_OStimNet.esp"))
             OStimNet.SetMuted(true)
         endif
     endif
@@ -278,7 +278,7 @@ EndFunction
 
 Function UnMuteParticipants()
     bool wasMuted = MARAS.UnMuteBanterSceneParticipants()
-    if(wasMuted && Game.GetModByName("TT_OStimNet.esp") != 255)
+    if(wasMuted && Game.IsPluginInstalled("TT_OStimNet.esp"))
         OStimNet.SetMuted(false)
     endif
 EndFunction

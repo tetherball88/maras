@@ -159,15 +159,14 @@ Function RestoreOriginalAutoMode(int ThreadID) global
 EndFunction
 
 bool Function IsOStimNetIntentPending(int ThreadID) global
-    if(ThreadID < 0 || !OThread.IsRunning(ThreadID) || Game.GetModByName("TT_OStimNet.esp") == 255)
+    if(ThreadID < 0 || !OThread.IsRunning(ThreadID) || !Game.IsPluginInstalled("TT_OStimNet.esp"))
         return false
     endif
-    string intent = OStimNet.GetThreadIntent(ThreadID)
-    return intent == "" || intent == "unset"
+    return OStimNet.IsThreadPending(ThreadID)
 EndFunction
 
 Actor[] Function GetThreadVictims(int ThreadID) global
-    if(ThreadID < 0 || !OThread.IsRunning(ThreadID) || Game.GetModByName("TT_OStimNet.esp") == 255)
+    if(ThreadID < 0 || !OThread.IsRunning(ThreadID) || !Game.IsPluginInstalled("TT_OStimNet.esp"))
         return PapyrusUtil.ActorArray(0)
     endif
     if(OStimNet.GetThreadIntent(ThreadID) != "aggressive")

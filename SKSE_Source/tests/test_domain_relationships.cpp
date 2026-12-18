@@ -2150,15 +2150,29 @@ namespace MARAS::Tests {
         const std::vector<ActorId> assaultThread{ closedSpouse, openSpouse, committedAggressor };
         const std::vector<ActorId> victims{ closedSpouse, openSpouse };
 
-        // 1. Assaulted partners are excluded from potentialCheaters, openWatchers, and 0x5C4 mid-act faction;
-        //    the non-victim committed aggressor is still flagged as a potential cheater against aggressorPartner.
+        // 1. Assaulted partners are excluded from potentialCheaters, openWatchers, 0x5C4 mid-act faction,
+        //    and ongoing paramour / open-walkin pairing (so assault victims are never stored as paramours).
         const auto snapDefault = ws.Snapshot();
         const auto targetsWithVictims = EvaluateIntimateThreadRelationshipTargets(snapDefault, assaultThread, victims);
-        MARAS_REQUIRE_EQ(targetsWithVictims.potentialCheaters.size(), std::size_t{ 1 });
-        MARAS_CHECK_EQ(targetsWithVictims.potentialCheaters[0].cheater, committedAggressor);
+        MARAS_CHECK(targetsWithVictims.potentialCheaters.empty());
         MARAS_CHECK(targetsWithVictims.openRelationshipWatchers.empty());
         MARAS_CHECK(!IsIntimateCheatingPairEligible(snapDefault, closedSpouse, committedAggressor, ActorId::Player(), assaultThread, victims));
-        MARAS_CHECK(IsIntimateCheatingPairEligible(snapDefault, committedAggressor, closedSpouse, aggressorPartner, assaultThread, victims));
+        MARAS_CHECK(!IsIntimateCheatingPairEligible(snapDefault, committedAggressor, closedSpouse, aggressorPartner, assaultThread, victims));
+        MARAS_CHECK(!IsIntimateOpenRelationshipPairEligible(snapDefault, openSpouse, committedAggressor, openPartner, assaultThread, victims));
+
+        // 1b. In a mixed thread with two non-victim actors plus one victim, non-victim <-> victim interactions remain
+        //     excluded from cheating & open walk-ins, while consensual non-victim <-> non-victim interactions remain eligible.
+        const std::vector<ActorId> mixedThread{ closedSpouse, committedAggressor, openSpouse };
+        const std::vector<ActorId> singleVictim{ closedSpouse };
+        const auto mixedTargets = EvaluateIntimateThreadRelationshipTargets(snapDefault, mixedThread, singleVictim);
+        MARAS_REQUIRE_EQ(mixedTargets.potentialCheaters.size(), std::size_t{ 1 });
+        MARAS_CHECK_EQ(mixedTargets.potentialCheaters[0].cheater, committedAggressor);
+        MARAS_REQUIRE_EQ(mixedTargets.openRelationshipWatchers.size(), std::size_t{ 1 });
+        MARAS_CHECK_EQ(mixedTargets.openRelationshipWatchers[0].participant, openSpouse);
+        MARAS_CHECK(!IsIntimateCheatingPairEligible(snapDefault, committedAggressor, closedSpouse, aggressorPartner, mixedThread, singleVictim));
+        MARAS_CHECK(IsIntimateCheatingPairEligible(snapDefault, committedAggressor, openSpouse, aggressorPartner, mixedThread, singleVictim));
+        MARAS_CHECK(!IsIntimateOpenRelationshipPairEligible(snapDefault, openSpouse, closedSpouse, openPartner, mixedThread, singleVictim));
+        MARAS_CHECK(IsIntimateOpenRelationshipPairEligible(snapDefault, openSpouse, committedAggressor, openPartner, mixedThread, singleVictim));
 
         const auto partEvalWithVictims = EvaluateIntimateThreadParticipants(snapDefault, assaultThread, true, {}, &meta, victims);
         MARAS_CHECK(partEvalWithVictims.cheatersCaughtMidAct.empty());

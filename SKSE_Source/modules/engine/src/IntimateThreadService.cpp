@@ -642,7 +642,8 @@ namespace MARAS {
                 if (threadCopy.hasOpenRelationshipPotential && enableOpenWalkIn) {
                     auto processOpenWatcher = [&](RE::Actor* partnerActor, RE::Actor* sexPartnerActor,
                                                   RE::FormID partnerID, RE::FormID sexPartnerID) {
-                        if (ContainsRawId(threadCopy.victimActorIDs, partnerID)) {
+                        if (ContainsRawId(threadCopy.victimActorIDs, partnerID) ||
+                            ContainsRawId(threadCopy.victimActorIDs, sexPartnerID)) {
                             return;
                         }
                         for (const auto& ow : threadCopy.openRelationshipWatchers) {
@@ -651,24 +652,13 @@ namespace MARAS {
                             }
 
                             for (RE::FormID witnessID : ow.cachedPartnerIDs) {
-                                if (witnessID == 0 || witnessID == sexPartnerID || witnessID == partnerID) {
-                                    continue;
-                                }
-                                if (std::find(threadCopy.actorIDs.begin(), threadCopy.actorIDs.end(), witnessID) !=
-                                    threadCopy.actorIDs.end()) {
-                                    continue;
-                                }
-                                // Co-spouse intimacy exemption
-                                if (witnessID == kPlayerFormID &&
-                                    IsPlayerActiveMainPartner(*snap, partnerID) &&
-                                    IsPlayerActiveMainPartner(*snap, sexPartnerID)) {
-                                    continue;
-                                }
-
-                                const auto* pairData = snap->relationships->FindEdge(
-                                    Foundation::ActorId{ partnerID }, Foundation::ActorId{ witnessID });
-                                if (!pairData || !Foundation::IsMainTierStatus(pairData->status) ||
-                                    !pairData->isOpen) {
+                                if (!Domain::Relationships::IsIntimateOpenRelationshipPairEligible(
+                                        *snap,
+                                        Foundation::ActorId{ partnerID },
+                                        Foundation::ActorId{ sexPartnerID },
+                                        Foundation::ActorId{ witnessID },
+                                        participantActorIds,
+                                        nonConsentVictimIds)) {
                                     continue;
                                 }
 
@@ -1125,12 +1115,13 @@ namespace MARAS {
 
                     // Open partner is present and has LOS or close proximity
                     for (RE::FormID sexPartnerID : activeSexPartners) {
-                        if (sexPartnerID == 0 || sexPartnerID == witnessID || sexPartnerID == ow.actorID) {
-                            continue;
-                        }
-                        if (witnessID == kPlayerFormID &&
-                            IsPlayerActiveMainPartner(*snap, ow.actorID) &&
-                            IsPlayerActiveMainPartner(*snap, sexPartnerID)) {
+                        if (!Domain::Relationships::IsIntimateOpenRelationshipPairEligible(
+                                *snap,
+                                Foundation::ActorId{ ow.actorID },
+                                Foundation::ActorId{ sexPartnerID },
+                                Foundation::ActorId{ witnessID },
+                                participantActorIds,
+                                nonConsentVictimIds)) {
                             continue;
                         }
 

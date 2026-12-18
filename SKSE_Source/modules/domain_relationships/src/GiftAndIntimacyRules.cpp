@@ -118,6 +118,17 @@ namespace MARAS::Domain::Relationships {
                 continue;
             }
 
+            bool hasConsensualOther = false;
+            for (const ActorId other : uniqueParticipants) {
+                if (!other.IsNull() && other != actor && !ContainsActor(nonConsensualVictims, other)) {
+                    hasConsensualOther = true;
+                    break;
+                }
+            }
+            if (!hasConsensualOther) {
+                continue;
+            }
+
             std::vector<ActorId> absentClosedPartners;
             std::vector<ActorId> absentOpenPartners;
 
@@ -139,7 +150,8 @@ namespace MARAS::Domain::Relationships {
                 if (partner.IsPlayer() && IsPlayerActiveMainPartner(snap, actor)) {
                     bool hasNonCoSpouseOther = false;
                     for (const ActorId other : uniqueParticipants) {
-                        if (other.IsNull() || other == actor || other.IsPlayer()) {
+                        if (other.IsNull() || other == actor || other.IsPlayer() ||
+                            ContainsActor(nonConsensualVictims, other)) {
                             continue;
                         }
                         if (!IsPlayerActiveMainPartner(snap, other)) {
@@ -205,7 +217,8 @@ namespace MARAS::Domain::Relationships {
         if (!enableCheatingDetection) {
             return false;
         }
-        if (ContainsActor(nonConsensualVictims, cheater)) {
+        if (ContainsActor(nonConsensualVictims, cheater) ||
+            ContainsActor(nonConsensualVictims, affairPartner)) {
             return false;
         }
         if (cheater.IsPlayer() && snap.settings && snap.settings->enablePlayerPolygamy) {
@@ -221,6 +234,39 @@ namespace MARAS::Domain::Relationships {
         }
         const auto* pairData = snap.relationships->FindEdge(cheater, absentPartner);
         return pairData && Foundation::IsMainTierStatus(pairData->status) && !pairData->isOpen;
+    }
+
+    bool IsIntimateOpenRelationshipPairEligible(
+        const State::WorldStateSnapshot& snap,
+        ActorId participant,
+        ActorId sexPartner,
+        ActorId absentOpenPartner,
+        std::span<const ActorId> threadParticipants,
+        std::span<const ActorId> nonConsensualVictims) noexcept {
+        if (!snap.relationships ||
+            participant.IsNull() || sexPartner.IsNull() || absentOpenPartner.IsNull() ||
+            participant == sexPartner || absentOpenPartner == participant || absentOpenPartner == sexPartner) {
+            return false;
+        }
+        const bool enableOpenWalkIn =
+            snap.settings ? snap.settings->enableIntimateWalkIn_OpenRelationship : true;
+        if (!enableOpenWalkIn) {
+            return false;
+        }
+        if (ContainsActor(nonConsensualVictims, participant) ||
+            ContainsActor(nonConsensualVictims, sexPartner)) {
+            return false;
+        }
+        if (ContainsActor(threadParticipants, absentOpenPartner)) {
+            return false;
+        }
+        if (absentOpenPartner.IsPlayer() &&
+            IsPlayerActiveMainPartner(snap, participant) &&
+            IsPlayerActiveMainPartner(snap, sexPartner)) {
+            return false;
+        }
+        const auto* pairData = snap.relationships->FindEdge(participant, absentOpenPartner);
+        return pairData && Foundation::IsMainTierStatus(pairData->status) && pairData->isOpen;
     }
 
     IntimateThreadParticipantEvaluation EvaluateIntimateThreadParticipants(

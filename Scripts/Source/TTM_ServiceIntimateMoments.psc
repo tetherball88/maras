@@ -11,6 +11,7 @@ Function Maintenance()
     RegisterForModEvent("ostimnet_continue_thread", "OnOStimNetThreadResolved")
     RegisterForModEvent("ostimnet_escalated", "OnOStimNetThreadResolved")
     RegisterForModEvent("ostimnet_intent_changed", "OnOStimNetThreadResolved")
+    RegisterForModEvent("ostimnet_cancelled", "OnOStimNetThreadResolved")
     TTM_Debug.info("TTM_ServiceIntimateMoments: Maintenance: registered for OStim and OStimNet thread events")
 
     ; SexLab intimate thread events for cheating detection and intimacy affection
@@ -35,21 +36,21 @@ Function ProcessOStimThread(int threadID, string sourceLabel)
         return
     endif
     bool pendingOStimNet = TTM_AdultUtilsOStim.IsOStimNetIntentPending(threadID)
-    Actor[] victims = PapyrusUtil.ActorArray(0)
+    Actor[] victims = actors
     if(!pendingOStimNet)
         victims = TTM_AdultUtilsOStim.GetThreadVictims(threadID)
     endif
     bool trackCheaters = MARAS.RegisterIntimateThread("OStim", threadID, actors, victims)
+    if(pendingOStimNet)
+        TTM_Debug.debug("TTM_ServiceIntimateMoments: " + sourceLabel + ": thread=" + threadID + " waiting for OStimNet intent/role resolution")
+        return
+    endif
     bool trackIntimacy = MARAS.HasIntimateThreadPlayerParticipants("OStim", threadID)
     if(trackIntimacy)
         TTM_NpcsScenes npcScenes = TTM_Data.GetMarasNpcsScenesQuest() as TTM_NpcsScenes
         if(npcScenes)
             npcScenes.ClearWalkInIfActorInArray(actors)
         endif
-    endif
-    if(pendingOStimNet)
-        TTM_Debug.debug("TTM_ServiceIntimateMoments: " + sourceLabel + ": thread=" + threadID + " waiting for OStimNet intent/role resolution")
-        return
     endif
     TTM_Debug.debug("TTM_ServiceIntimateMoments: " + sourceLabel + ": thread=" + threadID + " actors=" + actors.Length + " victims=" + victims.Length + " trackCheaters=" + trackCheaters + " trackIntimacy=" + trackIntimacy)
     if(trackCheaters || trackIntimacy)
