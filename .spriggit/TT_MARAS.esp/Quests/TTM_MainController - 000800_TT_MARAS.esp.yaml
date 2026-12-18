@@ -86,6 +86,10 @@ DialogConditions:
   Data:
     MutagenObjectType: IsChildConditionData
 - MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetIsVoiceTypeConditionData
+    VoiceTypeOrList: 06E82E:Skyrim.esm
+- MutagenObjectType: ConditionFloat
   Flags:
   - OR
   Data:

@@ -15,6 +15,13 @@ DialogConditions:
   Data:
     MutagenObjectType: GetInFactionConditionData
     Faction: 000DD4:TT_MARAS.esp
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: IsChildConditionData
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetIsVoiceTypeConditionData
+    VoiceTypeOrList: 06E82E:Skyrim.esm
 NextAliasID: 4
 Aliases:
 - Name: CurrentMarriageTarget
