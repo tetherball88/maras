@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.11.3 - 2026-12-17
+
+### Added
+- **Manual Child Quest-Protection Overrides & Modded-Quest Protection Toggle**: Added one-click **Unblock** (per-child) and **Ignore Quest** (across all children, persisted independently of load order) controls with risk confirmation dialogs and anytime **Restore** across **Settings -> Children & Pets**, child profile cards, and **Matchmaking -> Child Adoption**, alongside a **Protect Children in Modded Quests** toggle in **Settings -> Children & Pets**.
+- **Translations Sync**: Updated all 9 translation packs (`de`, `es`, `fr`, `ja`, `ko`, `pl`, `tr`, `uk`, `zh-CN`) to 100% coverage across all v2.11+ Autonomous Family Lifecycle, Settings Presets, partner walk-in, and child quest-protection strings.
+
+### Changed
+- **Smarter Modded-Quest Child Protection Filtering**: Refined active modded-quest child protection so only genuinely enabled, running, uncompleted external quests with journal objectives, reserved/quest-object aliases, or AI package overrides protect a child—automatically skipping passive follower banter, ambient commentary, always-on dialogue utility quests, and stopped/disabled quests (including on Skyrim VR), and never retroactively locking house moves or training for already-adopted children.
+
+### Fixed
+- **Missing In-World Adoption Dialogue on Custom Adoptable Child Mods**: Gated Hearthfire's pre-adoption blocking dialogue branch when you own at least one M.A.R.A.S-registered home so it no longer suppresses *"I could adopt you, if you want."* on custom adoptable child mods (such as *Realistic Elven Children* / *Aymar and Friends*).
+- **Adult Romance Dialogue Showing on Custom Non-`Child`-Race Children**: Added a `VoicesChild` voice-type guard alongside `IsChild` on M.A.R.A.S's adult relationship dialogue quests so modded elven and beast children whose custom races omit the `Child` race flag never receive adult romance dialogue prompts.
+
 ## 2.11.2 - 2026-12-17
 
 ### Added
