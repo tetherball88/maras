@@ -26,6 +26,16 @@ namespace MARAS::Engine {
             0x003E08u,
             0x003E09u,
         };
+        // Blocking branch `BYOHRelationshipAdoptableBlocking` (004103 -> 003D5E) fires on
+        // BYOHRelationshipAdoptableFaction Rank 0/1 and links only to vanilla 003D18 / 003D1A.
+        // Without gating 003D5E on `TTM_PlayerHousesCount == 0` too, Skyrim lets the Blocking
+        // branch suppress M.A.R.A.S's TopLevel 000DD8 on Rank-1 custom adoptable children.
+        constexpr RE::FormID kByohAdoptableBlockingTopicLocalId = 0x003D5Eu;
+        constexpr std::array<RE::FormID, 3> kByohAdoptableBlockingInfoLocalIds = {
+            0x003DC2u,
+            0x003DC3u,
+            0x003DC4u,
+        };
 
         [[nodiscard]] bool HasZeroHouseGlobalCondition(
             const RE::TESTopicInfo* info,
@@ -108,40 +118,60 @@ namespace MARAS::Engine {
             return 0;
         }
 
-        std::unordered_set<RE::TESTopicInfo*> candidates;
-        if (auto* topic = dataHandler->LookupForm<RE::TESTopic>(kByohProposeAdoptionTopicLocalId, kHearthfiresEsm)) {
-            if (topic->topicInfos && topic->numTopicInfos > 0) {
-                for (std::uint32_t i = 0; i < topic->numTopicInfos; ++i) {
-                    if (auto* info = topic->topicInfos[i]) {
-                        candidates.insert(info);
+        auto collectTopicCandidates = [&](RE::FormID topicLocalId,
+                                          auto const& fallbackInfoLocalIds,
+                                          std::unordered_set<RE::TESTopicInfo*>& out) {
+            if (auto* topic = dataHandler->LookupForm<RE::TESTopic>(topicLocalId, kHearthfiresEsm)) {
+                if (topic->topicInfos && topic->numTopicInfos > 0) {
+                    for (std::uint32_t i = 0; i < topic->numTopicInfos; ++i) {
+                        if (auto* info = topic->topicInfos[i]) {
+                            out.insert(info);
+                        }
                     }
                 }
             }
-        }
-        for (const RE::FormID localId : kByohProposeAdoptionInfoLocalIds) {
-            if (auto* info = dataHandler->LookupForm<RE::TESTopicInfo>(localId, kHearthfiresEsm)) {
-                candidates.insert(info);
+            for (const RE::FormID localId : fallbackInfoLocalIds) {
+                if (auto* info = dataHandler->LookupForm<RE::TESTopicInfo>(localId, kHearthfiresEsm)) {
+                    out.insert(info);
+                }
             }
-        }
+        };
 
-        std::size_t patched = 0;
-        for (auto* info : candidates) {
+        std::unordered_set<RE::TESTopicInfo*> proposeCandidates;
+        collectTopicCandidates(kByohProposeAdoptionTopicLocalId, kByohProposeAdoptionInfoLocalIds, proposeCandidates);
+
+        std::unordered_set<RE::TESTopicInfo*> blockingCandidates;
+        collectTopicCandidates(kByohAdoptableBlockingTopicLocalId, kByohAdoptableBlockingInfoLocalIds, blockingCandidates);
+
+        std::size_t proposePatched = 0;
+        for (auto* info : proposeCandidates) {
             if (PrependZeroHouseGlobalCondition(info, playerHousesGlobal)) {
-                ++patched;
+                ++proposePatched;
             }
         }
 
+        std::size_t blockingPatched = 0;
+        for (auto* info : blockingCandidates) {
+            if (PrependZeroHouseGlobalCondition(info, playerHousesGlobal)) {
+                ++blockingPatched;
+            }
+        }
+
+        const std::size_t patched = proposePatched + blockingPatched;
         if (patched > 0) {
             MARAS_LOG_INFO(
-                "[AdoptionDialogueRuntimePatch] Patched {} BYOHRelationshipAdoptable_ProposeAdoption info(s) at {} (global={:08X})",
+                "[AdoptionDialogueRuntimePatch] Patched {} Hearthfire adoption info(s) at {} (propose={}, blocking={}, global={:08X})",
                 patched,
                 trigger,
+                proposePatched,
+                blockingPatched,
                 playerHousesGlobal->GetFormID());
         } else {
             MARAS_LOG_DEBUG(
-                "[AdoptionDialogueRuntimePatch] {} sync complete ({} candidate info(s) already patched)",
+                "[AdoptionDialogueRuntimePatch] {} sync complete ({} propose + {} blocking candidate info(s) already patched)",
                 trigger,
-                candidates.size());
+                proposeCandidates.size(),
+                blockingCandidates.size());
         }
         return patched;
     }
