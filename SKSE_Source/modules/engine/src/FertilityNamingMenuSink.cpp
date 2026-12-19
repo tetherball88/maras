@@ -8,9 +8,12 @@
 #include "maras/engine/TaskDispatcher.h"
 #include "maras/foundation/StringUtils.h"
 
+#include <algorithm>
+#include <cstddef>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <vector>
 
 #ifdef GetObject
@@ -194,15 +197,74 @@ namespace MARAS {
             return actor ? actor->GetFormID() : 0;
         }
 
+        [[nodiscard]] RE::BSSpinLock& GetPapyrusArrayLock(RE::BSScript::Array& arr) noexcept {
+            static_assert(sizeof(RE::BSScript::Array) == 0x20);
+            static_assert(sizeof(RE::BSSpinLock) == 0x08);
+            return *reinterpret_cast<RE::BSSpinLock*>(
+                reinterpret_cast<std::byte*>(std::addressof(arr)) + 0x18);
+        }
+
+        [[nodiscard]] bool IsOpenPapyrusLoaded() noexcept {
+            return ::GetModuleHandleW(L"OpenPapyrus.dll") != nullptr ||
+                   ::GetModuleHandleW(L"OpenPapyrusVR.dll") != nullptr;
+        }
+
+        // Snapshot stack IDs currently parked in funcMsgQueue / overflowFuncMsgs so decoupled
+        // OpenPapyrus worker threads actively executing kRunning stacks are never frame-walked.
+        [[nodiscard]] std::vector<RE::VMStackID> SnapshotQueuedFunctionMessageStacks(
+            RE::BSScript::Internal::VirtualMachine* vm) {
+            std::vector<RE::VMStackID> out;
+            if (!vm) {
+                return out;
+            }
+            RE::BSSpinLockGuard queueGuard{ vm->funcQueueLock };
+            for (auto* node = vm->funcMsgQueue.head; node != nullptr; node = node->next) {
+                const auto* msg =
+                    reinterpret_cast<const RE::BSScript::Internal::FunctionMessage*>(node->elem);
+                if (msg && msg->stack) {
+                    out.push_back(msg->stack->stackID);
+                }
+            }
+            for (const auto& msg : vm->overflowFuncMsgs) {
+                if (msg.stack) {
+                    out.push_back(msg.stack->stackID);
+                }
+            }
+            return out;
+        }
+
+        [[nodiscard]] bool IsStackQuiescentForFrameWalk(
+            const RE::BSScript::Stack* stack,
+            bool openPapyrusActive,
+            const std::vector<RE::VMStackID>& queuedMsgStacks) noexcept {
+            if (!stack || !stack->top) {
+                return false;
+            }
+            if (!openPapyrusActive) {
+                return true;
+            }
+            if (stack->state != RE::BSScript::Stack::State::kRunning) {
+                return true;
+            }
+            return std::find(queuedMsgStacks.begin(), queuedMsgStacks.end(), stack->stackID) !=
+                   queuedMsgStacks.end();
+        }
+
         [[nodiscard]] std::optional<DetectedFmrNamingStack> FindActiveFmrNamingStack() {
             auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
             if (!vm) {
                 return std::nullopt;
             }
 
+            const bool openPapyrusActive = IsOpenPapyrusLoaded();
+            const std::vector<RE::VMStackID> queuedMsgStacks =
+                openPapyrusActive ? SnapshotQueuedFunctionMessageStacks(vm)
+                                  : std::vector<RE::VMStackID>{};
+
             RE::BSSpinLockGuard lk{ vm->runningStacksLock };
             for (auto& [stackId, stack] : vm->allRunningStacks) {
-                if (!stack || !stack->top) {
+                if (!IsStackQuiescentForFrameWalk(
+                        stack.get(), openPapyrusActive, queuedMsgStacks)) {
                     continue;
                 }
 
@@ -310,6 +372,7 @@ namespace MARAS {
                 return names;
             }
 
+            RE::BSSpinLockGuard arrLk{ GetPapyrusArrayLock(*arr) };
             names.reserve(arr->size());
             for (std::uint32_t i = 0; i < arr->size(); ++i) {
                 const auto& elem = (*arr)[i];
@@ -334,8 +397,11 @@ namespace MARAS {
             if (!arrVar.IsArray() || arrVar.IsNoneArray()) {
                 return;
             }
-            if (auto arr = arrVar.GetArray(); arr && arr->size() > 0) {
-                (*arr)[arr->size() - 1].SetString(chosenName);
+            if (auto arr = arrVar.GetArray(); arr) {
+                RE::BSSpinLockGuard arrLk{ GetPapyrusArrayLock(*arr) };
+                if (arr->size() > 0) {
+                    (*arr)[arr->size() - 1].SetString(chosenName);
+                }
             }
         }
 
@@ -385,62 +451,84 @@ namespace MARAS {
 
             std::uint32_t patchedArrays = 0;
             if (auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton()) {
-                RE::BSSpinLockGuard lk{ vm->runningStacksLock };
-                const auto it = vm->allRunningStacks.find(stackId);
-                if (it != vm->allRunningStacks.end() && it->second && it->second->top) {
-                    auto* stack = it->second.get();
-                    for (auto* frame = stack->top; frame != nullptr; frame = frame->previousFrame) {
-                        const auto& fn = frame->owningFunction;
-                        if (!fn) {
-                            continue;
-                        }
-                        const char* objName = fn->GetObjectTypeName().c_str();
-                        const char* fnName = fn->GetName().c_str();
-                        if (!objName || !fnName) {
-                            continue;
-                        }
-
-                        if (Foundation::StringUtils::CaseInsensitiveEquals(objName, "UIMenuBase") &&
-                            Foundation::StringUtils::CaseInsensitiveEquals(fnName, "WaitLock")) {
-                            if (auto* lockOutVar = FindFrameVariable(stack, frame, "lockOut");
-                                lockOutVar && lockOutVar->IsInt()) {
-                                lockOutVar->SetSInt(0);
-                            }
-                            continue;
-                        }
-
-                        // Patch names[0] / availableNames[0] / nameList[0] across _JSW_BB_UIExtensionsBridge::ChooseName,
-                        // _JSW_BB_Utility::SelectAvailableName, and _JSW_BB_Utility::ShowVRNameMenuSimple
-                        if (Foundation::StringUtils::CaseInsensitiveEquals(objName, kFmrUiExtBridgeScript) ||
-                            Foundation::StringUtils::CaseInsensitiveEquals(objName, kFmrUtilityScript)) {
-                            const std::uint32_t pageHint = stack->GetPageForFrame(frame);
-                            if (pageHint != static_cast<std::uint32_t>(-1)) {
-                                const std::uint32_t frameSize = fn->GetStackFrameSize();
-                                for (std::uint32_t idx = 0; idx < frameSize; ++idx) {
-                                    RE::BSFixedString slotName;
-                                    if (!fn->GetVarNameForStackIndex(idx, slotName) ||
-                                        !slotName.c_str() ||
-                                        slotName.c_str()[0] == '\0' ||
-                                        slotName.c_str()[0] == ':') {
+                const bool openPapyrusActive = IsOpenPapyrusLoaded();
+                constexpr int kMaxQuiesceAttempts = 8;
+                for (int attempt = 0; attempt < kMaxQuiesceAttempts; ++attempt) {
+                    const std::vector<RE::VMStackID> queuedMsgStacks =
+                        openPapyrusActive ? SnapshotQueuedFunctionMessageStacks(vm)
+                                          : std::vector<RE::VMStackID>{};
+                    bool retryWhenParked = false;
+                    {
+                        RE::BSSpinLockGuard lk{ vm->runningStacksLock };
+                        const auto it = vm->allRunningStacks.find(stackId);
+                        if (it != vm->allRunningStacks.end() && it->second && it->second->top) {
+                            auto* stack = it->second.get();
+                            if (!IsStackQuiescentForFrameWalk(
+                                    stack, openPapyrusActive, queuedMsgStacks)) {
+                                retryWhenParked = (attempt + 1 < kMaxQuiesceAttempts);
+                            } else {
+                                for (auto* frame = stack->top; frame != nullptr; frame = frame->previousFrame) {
+                                    const auto& fn = frame->owningFunction;
+                                    if (!fn) {
                                         continue;
                                     }
-                                    auto& var = stack->GetStackFrameVariable(frame, idx, pageHint);
-                                    if (var.GetType().GetRawType() == RE::BSScript::TypeInfo::RawType::kStringArray &&
-                                        !var.IsNoneArray()) {
-                                        if (auto arr = var.GetArray(); arr && arr->size() > 0) {
-                                            (*arr)[0].SetString(chosenName);
-                                            ++patchedArrays;
+                                    const char* objName = fn->GetObjectTypeName().c_str();
+                                    const char* fnName = fn->GetName().c_str();
+                                    if (!objName || !fnName) {
+                                        continue;
+                                    }
+
+                                    if (Foundation::StringUtils::CaseInsensitiveEquals(objName, "UIMenuBase") &&
+                                        Foundation::StringUtils::CaseInsensitiveEquals(fnName, "WaitLock")) {
+                                        if (auto* lockOutVar = FindFrameVariable(stack, frame, "lockOut");
+                                            lockOutVar && lockOutVar->IsInt()) {
+                                            lockOutVar->SetSInt(0);
+                                        }
+                                        continue;
+                                    }
+
+                                    // Patch names[0] / availableNames[0] / nameList[0] across _JSW_BB_UIExtensionsBridge::ChooseName,
+                                    // _JSW_BB_Utility::SelectAvailableName, and _JSW_BB_Utility::ShowVRNameMenuSimple
+                                    if (Foundation::StringUtils::CaseInsensitiveEquals(objName, kFmrUiExtBridgeScript) ||
+                                        Foundation::StringUtils::CaseInsensitiveEquals(objName, kFmrUtilityScript)) {
+                                        const std::uint32_t pageHint = stack->GetPageForFrame(frame);
+                                        if (pageHint != static_cast<std::uint32_t>(-1)) {
+                                            const std::uint32_t frameSize = fn->GetStackFrameSize();
+                                            for (std::uint32_t idx = 0; idx < frameSize; ++idx) {
+                                                RE::BSFixedString slotName;
+                                                if (!fn->GetVarNameForStackIndex(idx, slotName) ||
+                                                    !slotName.c_str() ||
+                                                    slotName.c_str()[0] == '\0' ||
+                                                    slotName.c_str()[0] == ':') {
+                                                    continue;
+                                                }
+                                                auto& var = stack->GetStackFrameVariable(frame, idx, pageHint);
+                                                if (var.GetType().GetRawType() == RE::BSScript::TypeInfo::RawType::kStringArray &&
+                                                    !var.IsNoneArray()) {
+                                                    if (auto arr = var.GetArray(); arr) {
+                                                        RE::BSSpinLockGuard arrLk{ GetPapyrusArrayLock(*arr) };
+                                                        if (arr->size() > 0) {
+                                                            (*arr)[0].SetString(chosenName);
+                                                            ++patchedArrays;
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        if (Foundation::StringUtils::CaseInsensitiveEquals(objName, kFmrUtilityScript) &&
+                                            Foundation::StringUtils::CaseInsensitiveEquals(fnName, kFmrGenerateNameFn)) {
+                                            break;
                                         }
                                     }
                                 }
                             }
-
-                            if (Foundation::StringUtils::CaseInsensitiveEquals(objName, kFmrUtilityScript) &&
-                                Foundation::StringUtils::CaseInsensitiveEquals(fnName, kFmrGenerateNameFn)) {
-                                break;
-                            }
                         }
                     }
+                    if (!retryWhenParked) {
+                        break;
+                    }
+                    std::this_thread::yield();
                 }
             }
 

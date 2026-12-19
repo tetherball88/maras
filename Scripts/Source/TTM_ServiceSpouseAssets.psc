@@ -42,6 +42,11 @@ Function StartQuest(Actor spouse) global
         if(checkSpouseHomeQst.IsRunning())
             checkSpouseHomeQst.Reset()
             checkSpouseHomeQst.Stop()
+            int stopTicks = 0
+            while (!checkSpouseHomeQst.IsStopped() && stopTicks < 20)
+                Utility.WaitMenuMode(0.05)
+                stopTicks += 1
+            endwhile
         endif
         if(checkSpouseHomeQst.SetStage(0))
             ReferenceAlias spouseAlias = checkSpouseHomeQst.GetAliasByName("Spouse") as ReferenceAlias

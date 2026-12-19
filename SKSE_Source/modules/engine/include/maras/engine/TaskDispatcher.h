@@ -146,7 +146,7 @@ namespace MARAS {
                               RE::VMStackID stackID,
                               R value,
                               const char* contextTag = "LatentResult") {
-        if (!vm || stackID == 0) {
+        if (!vm) {
             return;
         }
         // Always queue through AddEpochTask so vm->ReturnLatentResult never runs synchronously
@@ -155,7 +155,9 @@ namespace MARAS {
             expectedEpoch,
             contextTag ? contextTag : "LatentResult",
             [vm, stackID, value = std::move(value)]() mutable {
-                vm->ReturnLatentResult<R>(stackID, std::move(value));
+                if (vm->IsWaitingOnLatent(stackID)) {
+                    vm->ReturnLatentResult<R>(stackID, std::move(value));
+                }
             });
     }
 
@@ -165,7 +167,7 @@ namespace MARAS {
                                   RE::VMStackID stackID,
                                   RE::FormID formID,
                                   const char* contextTag = "LatentFormResult") {
-        if (!vm || stackID == 0) {
+        if (!vm) {
             return;
         }
         // Always queue through AddEpochTask so vm->ReturnLatentResult never runs synchronously
@@ -174,8 +176,10 @@ namespace MARAS {
             expectedEpoch,
             contextTag ? contextTag : "LatentFormResult",
             [vm, stackID, formID]() {
-                FormT* resolved = formID != 0 ? RE::TESForm::LookupByID<FormT>(formID) : nullptr;
-                vm->ReturnLatentResult<FormT*>(stackID, resolved);
+                if (vm->IsWaitingOnLatent(stackID)) {
+                    FormT* resolved = formID != 0 ? RE::TESForm::LookupByID<FormT>(formID) : nullptr;
+                    vm->ReturnLatentResult<FormT*>(stackID, resolved);
+                }
             });
     }
 

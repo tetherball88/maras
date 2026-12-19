@@ -919,6 +919,11 @@ Function SyncHouseSandbox(int currentHouseId, Location newLoc, bool enteredPlaye
             endif
             if(onGameLoad || mismatch)
                 TTM_ChildreSandboxQst.Stop()
+                int stopTicks = 0
+                while (!TTM_ChildreSandboxQst.IsStopped() && stopTicks < 20)
+                    Utility.WaitMenuMode(0.05)
+                    stopTicks += 1
+                endwhile
                 activeSandboxHouseId = 0
                 needQstStart = true
             endif
