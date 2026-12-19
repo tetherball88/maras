@@ -35,13 +35,45 @@ Function ProcessOStimThread(int threadID, string sourceLabel)
     if(actors.Length == 0)
         return
     endif
+    string pendingKey = "TTM_OStimPendingSince_" + threadID
     bool pendingOStimNet = TTM_AdultUtilsOStim.IsOStimNetIntentPending(threadID)
-    Actor[] victims = actors
-    if(!pendingOStimNet)
+    bool waitForOStimNet = false
+    if(pendingOStimNet)
+        float now = Utility.GetCurrentRealTime()
+        if(now <= 0.0)
+            now = 0.001
+        endif
+        float pendingStart = StorageUtil.GetFloatValue(none, pendingKey, -1.0)
+        if(pendingStart == 0.0)
+            ; Already timed out for this thread — stay non-aggressive unless OStimNet resolves later
+            waitForOStimNet = false
+        else
+            if(pendingStart < 0.0 || now < pendingStart)
+                pendingStart = now
+                StorageUtil.SetFloatValue(none, pendingKey, pendingStart)
+            endif
+            float elapsed = now - pendingStart
+            if(elapsed < 10.0)
+                waitForOStimNet = true
+            else
+                StorageUtil.SetFloatValue(none, pendingKey, 0.0)
+                TTM_Debug.warn("TTM_ServiceIntimateMoments: " + sourceLabel + ": thread=" + threadID + " OStimNet intent resolution timed out after " + elapsed + "s; defaulting to non-aggressive")
+            endif
+        endif
+    elseif(StorageUtil.HasFloatValue(none, pendingKey))
+        StorageUtil.UnsetFloatValue(none, pendingKey)
+    endif
+
+    Actor[] victims
+    if(waitForOStimNet)
+        victims = actors
+    elseif(pendingOStimNet)
+        victims = PapyrusUtil.ActorArray(0)
+    else
         victims = TTM_AdultUtilsOStim.GetThreadVictims(threadID)
     endif
     bool trackCheaters = MARAS.RegisterIntimateThread("OStim", threadID, actors, victims)
-    if(pendingOStimNet)
+    if(waitForOStimNet)
         TTM_Debug.debug("TTM_ServiceIntimateMoments: " + sourceLabel + ": thread=" + threadID + " waiting for OStimNet intent/role resolution")
         return
     endif
@@ -97,6 +129,7 @@ Event OnOStimEnd(string eventName, string strArg, float numArg, Form sender)
 EndEvent
 
 Function CleanupOStimThread(int threadID)
+    StorageUtil.UnsetFloatValue(none, "TTM_OStimPendingSince_" + threadID)
     bool wasPlayerThread = (threadID == 0) || MARAS.HasIntimateThreadPlayerParticipants("OStim", threadID)
     MARAS.ClearIntimateThread("OStim", threadID)
     if(wasPlayerThread)
@@ -115,6 +148,8 @@ Event OnVerifyIntimateThread(string eventName, string framework, float numArg, F
         if(!OThread.IsRunning(threadID))
             TTM_Debug.warn("TTM_ServiceIntimateMoments: OStim thread " + threadID + " is no longer running but end event was missed, cleaning up")
             CleanupOStimThread(threadID)
+        elseif(StorageUtil.GetFloatValue(none, "TTM_OStimPendingSince_" + threadID, -1.0) > 0.0)
+            ProcessOStimThread(threadID, "OnVerifyIntimateThread")
         endif
     elseif(framework == "SexLab")
         if(TTM_AdultUtilsSexLab.GetThreadActors(threadID).Length == 0)
