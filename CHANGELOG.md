@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.11.4 - 2026-12-19
+
+### Added
+- **Intimate Scene Cheating Toggle & Non-Consensual Victim Exemption**: Added a **Detect Cheating in Intimate Scenes** toggle under **Settings -> NPC Scenes** to disable infidelity detection for OStim/SexLab scenes while preserving intimacy affection and open-relationship walk-ins. Non-consensual victims in **SexLab** / **SexLab P+** and **OStimNet** scenes are now automatically exempted from cheating penalties, with a 10-second fallback if OStimNet intent resolution does not arrive.
+
+### Fixed
+- **Open Papyrus Compatibility Hardening**: Hardened latent SKSE callbacks, *Fertility Mode Reloaded* baby-naming menu handling, and quest-stop waits for reliable compatibility with **Open Papyrus**.
+
 ## 2.11.3 - 2026-12-17
 
 ### Added
