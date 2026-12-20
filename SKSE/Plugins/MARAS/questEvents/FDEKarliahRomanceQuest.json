@@ -1,0 +1,17 @@
+{
+  "__metaInfo": {
+    "description": "Integration with Follower Dialogue Expansion - Karliah custom romance quest (syncs native romance completion to Dating and breakup to ExDating; MARAS handles proposals/marriage)"
+  },
+  "__formData|FDE Karliah.esp|0x000810": {
+    "comment": "aaKarliah (Karliah romance completion)",
+    "onStageChange:120": [
+      "promoteToStatus:__formData|Skyrim.esm|0x01B07F:Dating"
+    ]
+  },
+  "__formData|FDE Karliah.esp|0x0002BF": {
+    "comment": "aaKarliahRomance (post-romance breakup if Player marries someone else)",
+    "onTopicInfo:__formData|FDE Karliah.esp|0x000372:end": [
+      "promoteToStatus:__formData|Skyrim.esm|0x01B07F:ExDating"
+    ]
+  }
+}

@@ -129,5 +129,14 @@
       "FDE Faralda.esp"
     ],
     "ignoreProposal": true
+  },
+  "__formData|Skyrim.esm|0x01B07F": {
+    "comment": "Karliah (FDE Karliah)",
+    "requiredPlugins": [
+      "FDE Karliah.esp"
+    ],
+    "social": "outcast",
+    "skill": "rogue",
+    "temperament": "independent"
   }
 }
