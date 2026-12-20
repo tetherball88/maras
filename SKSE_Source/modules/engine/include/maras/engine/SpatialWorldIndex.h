@@ -263,7 +263,11 @@ namespace MARAS {
             std::string* outReason = nullptr) const;
 
         void IndexLoadedActorLocked(RE::Actor* actor);
-        bool UpdateEntryDisplayNameLocked(NPCEntry& entry, std::string_view newDisplayName);
+        bool UpdateEntryDisplayNameLocked(
+            NPCEntry& entry,
+            std::string_view newDisplayName,
+            std::string* outPreviousName = nullptr);
+        void EvictDynamicRuntimeEntriesLocked();
 
         bool ScanHomeCellLocked(RE::TESObjectCELL* cell, HomeCellData& outData);
         void AddUniqueBedOwnerLocked(RE::FormID ownerBaseFormId, RE::FormID bedFormId);
@@ -308,6 +312,7 @@ namespace MARAS {
         std::unordered_map<RE::FormID, RE::Actor*> m_loadedActors{};
         std::vector<std::string> m_allNames{};
         std::unordered_set<RE::FormID> m_runtimeNameOverrides{};
+        std::unordered_set<RE::FormID> m_dynamicRuntimeRefs{};
 
         std::unordered_set<std::string> m_excludeExactNames{};
         std::vector<std::string> m_excludeNamePatterns{};

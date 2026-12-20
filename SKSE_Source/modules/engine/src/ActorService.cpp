@@ -155,12 +155,53 @@ namespace MARAS::ActorSvc {
             return fmt::format("Child_{:08X}", formID);
         }
 
+        const bool onMainThread = DeferredActorResolver::GetSingleton().IsOnMainThread();
         const auto spatialSnap = State::SpatialSnapshotStore::GetSingleton().Snapshot();
+
+        if (IsPlayerFormID(formID)) {
+            std::string_view truncatedPlayerName{};
+            if (spatialSnap) {
+                if (const auto* sample = spatialSnap->Find(State::RefId{ kPlayerRefID })) {
+                    const auto nameView = sample->DisplayNameView();
+                    if (!nameView.empty() && nameView != "None") {
+                        if (!sample->IsDisplayNameTruncated()) {
+                            return std::string(nameView);
+                        }
+                        truncatedPlayerName = nameView;
+                    }
+                }
+            }
+            if (onMainThread) {
+                if (auto* player = RE::PlayerCharacter::GetSingleton()) {
+                    if (const char* name = player->GetDisplayFullName();
+                        name && *name && std::strcmp(name, "None") != 0) {
+                        return std::string(name);
+                    }
+                }
+            }
+            if (auto* player = RE::PlayerCharacter::GetSingleton(); player && player->GetActorBase()) {
+                if (const char* baseName = player->GetActorBase()->GetFullName();
+                    baseName && *baseName && std::strcmp(baseName, "None") != 0) {
+                    if (truncatedPlayerName.empty() || std::string_view(baseName).starts_with(truncatedPlayerName)) {
+                        return std::string(baseName);
+                    }
+                }
+            }
+            if (!truncatedPlayerName.empty()) {
+                return std::string(truncatedPlayerName);
+            }
+            return "Player";
+        }
+
+        std::string_view truncatedSnapName{};
         if (spatialSnap) {
             if (const auto* sample = spatialSnap->Find(State::RefId{ formID })) {
                 const auto nameView = sample->DisplayNameView();
                 if (!nameView.empty() && nameView != "None") {
-                    return std::string(nameView);
+                    if (!sample->IsDisplayNameTruncated()) {
+                        return std::string(nameView);
+                    }
+                    truncatedSnapName = nameView;
                 }
             }
         }
@@ -173,12 +214,15 @@ namespace MARAS::ActorSvc {
             if (const auto* sample = spatialSnap->Find(State::RefId{ lookupRefID })) {
                 const auto nameView = sample->DisplayNameView();
                 if (!nameView.empty() && nameView != "None") {
-                    return std::string(nameView);
+                    if (!sample->IsDisplayNameTruncated()) {
+                        return std::string(nameView);
+                    }
+                    truncatedSnapName = nameView;
                 }
             }
         }
 
-        if (CanLookupEngineForm(lookupRefID) && DeferredActorResolver::GetSingleton().IsOnMainThread()) {
+        if (CanLookupEngineForm(lookupRefID) && onMainThread) {
             if (auto* form = RE::TESForm::LookupByID(lookupRefID); form && !form->IsDeleted()) {
                 if (auto* refr = form->As<RE::TESObjectREFR>()) {
                     if (const char* name = refr->GetDisplayFullName();
@@ -189,38 +233,58 @@ namespace MARAS::ActorSvc {
             }
         }
 
+        if (entry && !entry->nameDisplay.empty() &&
+            (truncatedSnapName.empty() || std::string_view(entry->nameDisplay).starts_with(truncatedSnapName))) {
+            return entry->nameDisplay;
+        }
+        if (!truncatedSnapName.empty()) {
+            return std::string(truncatedSnapName);
+        }
         if (entry && !entry->nameDisplay.empty()) {
             return entry->nameDisplay;
         }
 
-        if (auto* form = RE::TESForm::LookupByID(formID)) {
-            if (auto* actor = form->As<RE::Actor>()) {
-                if (const char* name = actor->GetDisplayFullName(); name && *name) {
-                    return std::string(name);
-                }
-                if (auto* base = actor->GetActorBase()) {
-                    if (const char* name = base->GetName(); name && *name) {
+        if (auto* form = RE::TESForm::LookupByID(formID); form && !form->IsDeleted()) {
+            if (onMainThread) {
+                if (auto* actor = form->As<RE::Actor>()) {
+                    if (const char* name = actor->GetDisplayFullName();
+                        name && *name && std::strcmp(name, "None") != 0) {
                         return std::string(name);
+                    }
+                    if (auto* base = actor->GetActorBase()) {
+                        if (const char* name = base->GetName(); name && *name) {
+                            return std::string(name);
+                        }
                     }
                 }
             }
 
-            if (auto* npc = form->As<RE::TESNPC>()) {
-                if (const char* name = npc->GetName(); name && *name) {
+            if (const auto* npc = form->As<RE::TESNPC>()) {
+                if (const char* name = npc->GetFullName(); name && *name && std::strcmp(name, "None") != 0) {
                     return std::string(name);
                 }
-                if (const char* name = npc->GetFullName(); name && *name) {
+                if (const char* name = npc->GetName(); name && *name && std::strcmp(name, "None") != 0) {
+                    return std::string(name);
+                }
+            }
+
+            if (const auto* full = form->As<RE::TESFullName>()) {
+                if (const char* name = full->GetFullName(); name && *name && std::strcmp(name, "None") != 0) {
                     return std::string(name);
                 }
             }
 
             if (auto* refr = form->As<RE::TESObjectREFR>()) {
-                if (const char* name = refr->GetDisplayFullName(); name && *name) {
-                    return std::string(name);
+                if (onMainThread) {
+                    if (const char* name = refr->GetDisplayFullName();
+                        name && *name && std::strcmp(name, "None") != 0) {
+                        return std::string(name);
+                    }
                 }
-                if (auto* baseObj = refr->GetBaseObject()) {
-                    if (auto* npcBase = baseObj->As<RE::TESNPC>()) {
-                        if (const char* name = npcBase->GetName(); name && *name) {
+                if (const auto* baseObj = refr->GetBaseObject()) {
+                    if (const auto* baseFull = baseObj->As<RE::TESFullName>()) {
+                        if (const char* name = baseFull->GetFullName();
+                            name && *name && std::strcmp(name, "None") != 0) {
                             return std::string(name);
                         }
                     }
@@ -230,10 +294,20 @@ namespace MARAS::ActorSvc {
 
         const RE::FormID refID = SpatialWorldIndex::GetSingleton().GetRefID(formID);
         if (CanLookupEngineForm(refID) && refID != formID) {
-            if (auto* refForm = RE::TESForm::LookupByID(refID)) {
+            if (auto* refForm = RE::TESForm::LookupByID(refID); refForm && !refForm->IsDeleted()) {
                 if (auto* refr = refForm->As<RE::TESObjectREFR>()) {
-                    if (const char* name = refr->GetDisplayFullName(); name && *name) {
-                        return std::string(name);
+                    if (onMainThread) {
+                        if (const char* name = refr->GetDisplayFullName();
+                            name && *name && std::strcmp(name, "None") != 0) {
+                            return std::string(name);
+                        }
+                    } else if (const auto* baseObj = refr->GetBaseObject()) {
+                        if (const auto* baseFull = baseObj->As<RE::TESFullName>()) {
+                            if (const char* name = baseFull->GetFullName();
+                                name && *name && std::strcmp(name, "None") != 0) {
+                                return std::string(name);
+                            }
+                        }
                     }
                 }
             }
@@ -594,15 +668,55 @@ namespace MARAS {
         if (id == kUnknownFatherFormID) {
             return "Unknown";
         }
+
+        const bool onMainThread = DeferredActorResolver::GetSingleton().IsOnMainThread();
+        if (id == kPlayerRefID || id == kPlayerBaseID) {
+            std::string_view truncatedPlayerName{};
+            if (const auto* sample = spatial.Find(State::RefId{ kPlayerRefID }); sample != nullptr) {
+                const auto nameView = sample->DisplayNameView();
+                if (!nameView.empty() && nameView != "None") {
+                    if (!sample->IsDisplayNameTruncated()) {
+                        return std::string(nameView);
+                    }
+                    truncatedPlayerName = nameView;
+                }
+            }
+            if (onMainThread) {
+                if (auto* player = RE::PlayerCharacter::GetSingleton()) {
+                    if (const char* name = player->GetDisplayFullName();
+                        name && *name && std::strcmp(name, "None") != 0) {
+                        return std::string(name);
+                    }
+                }
+            }
+            if (auto* player = RE::PlayerCharacter::GetSingleton(); player && player->GetActorBase()) {
+                if (const char* baseName = player->GetActorBase()->GetFullName();
+                    baseName && *baseName && std::strcmp(baseName, "None") != 0) {
+                    if (truncatedPlayerName.empty() || std::string_view(baseName).starts_with(truncatedPlayerName)) {
+                        return std::string(baseName);
+                    }
+                }
+            }
+            if (!truncatedPlayerName.empty()) {
+                return std::string(truncatedPlayerName);
+            }
+            return "Player";
+        }
+
+        std::string_view truncatedSnapName{};
         if (const auto* sample = spatial.Find(State::RefId{ id }); sample != nullptr) {
             const auto nameView = sample->DisplayNameView();
-            if (!nameView.empty()) {
-                return std::string(nameView);
+            if (!nameView.empty() && nameView != "None") {
+                if (!sample->IsDisplayNameTruncated()) {
+                    return std::string(nameView);
+                }
+                truncatedSnapName = nameView;
             }
         }
         if (world.lineage) {
             if (const auto* child = world.lineage->FindChild(State::ChildId{ id });
-                child && !child->name.empty()) {
+                child && !child->name.empty() &&
+                (truncatedSnapName.empty() || std::string_view(child->name).starts_with(truncatedSnapName))) {
                 return child->name;
             }
         }
@@ -613,12 +727,14 @@ namespace MARAS {
             if (const auto* sample = spatial.Find(State::RefId{ lookupRefId }); sample != nullptr) {
                 const auto nameView = sample->DisplayNameView();
                 if (!nameView.empty() && nameView != "None") {
-                    return std::string(nameView);
+                    if (!sample->IsDisplayNameTruncated()) {
+                        return std::string(nameView);
+                    }
+                    truncatedSnapName = nameView;
                 }
             }
         }
-        if (CanLookupStaticEngineForm(lookupRefId) &&
-            DeferredActorResolver::GetSingleton().IsOnMainThread()) {
+        if (CanLookupStaticEngineForm(lookupRefId) && onMainThread) {
             if (auto* form = RE::TESForm::LookupByID(lookupRefId); form && !form->IsDeleted()) {
                 if (auto* refr = form->As<RE::TESObjectREFR>()) {
                     if (const char* liveName = refr->GetDisplayFullName();
@@ -628,6 +744,13 @@ namespace MARAS {
                 }
             }
         }
+        if (entry && !entry->nameDisplay.empty() &&
+            (truncatedSnapName.empty() || std::string_view(entry->nameDisplay).starts_with(truncatedSnapName))) {
+            return entry->nameDisplay;
+        }
+        if (!truncatedSnapName.empty()) {
+            return std::string(truncatedSnapName);
+        }
         if (entry && !entry->nameDisplay.empty()) {
             return entry->nameDisplay;
         }
@@ -635,13 +758,6 @@ namespace MARAS {
             if (const auto* dec = world.deceased->FindByActor(State::ActorId{ id });
                 dec && !dec->name.empty()) {
                 return dec->name;
-            }
-        }
-        if (id == kPlayerRefID || id == kPlayerBaseID) {
-            if (auto* player = RE::PlayerCharacter::GetSingleton()) {
-                if (const char* name = player->GetDisplayFullName(); name && *name) {
-                    return std::string(name);
-                }
             }
         }
         return ActorSvc::GetName(id);

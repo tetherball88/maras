@@ -57,6 +57,7 @@ namespace MARAS::State {
         float z{ 0.0f };
         ActorSex sex{ ActorSex::Unknown };
         std::uint8_t displayNameLen{ 0 };
+        bool displayNameTruncated{ false };
         std::uint16_t flags{ LoadedActorFlags::None };
         std::array<char, kDisplayNameBufferSize> displayName{};
 
@@ -90,6 +91,10 @@ namespace MARAS::State {
         [[nodiscard]] constexpr bool IsGhost() const noexcept { return HasFlag(LoadedActorFlags::IsGhost); }
 
         void SetDisplayName(std::string_view raw) noexcept;
+
+        [[nodiscard]] constexpr bool IsDisplayNameTruncated() const noexcept {
+            return displayNameTruncated;
+        }
 
         [[nodiscard]] constexpr std::string_view DisplayNameView() const noexcept {
             const std::size_t len = (displayNameLen <= kMaxDisplayNameBytes)

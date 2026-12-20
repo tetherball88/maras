@@ -3,6 +3,8 @@ scriptname TTM_ServiceIntimateMoments extends Quest
 ; This script is for integrations with animation frameworks
 
 Function Maintenance()
+    StorageUtil.ClearObjFloatValuePrefix(none, "TTM_OStimPendingSince_")
+
     ; OStim intimate thread events for cheating detection and intimacy affection
     RegisterForModEvent("ostim_thread_start", "OnOStimStart")
     RegisterForModEvent("ostim_thread_scenechanged", "OnOStimSceneChange")
@@ -36,6 +38,9 @@ Function ProcessOStimThread(int threadID, string sourceLabel)
         return
     endif
     string pendingKey = "TTM_OStimPendingSince_" + threadID
+    if(sourceLabel == "OnOStimStart")
+        StorageUtil.UnsetFloatValue(none, pendingKey)
+    endif
     bool pendingOStimNet = TTM_AdultUtilsOStim.IsOStimNetIntentPending(threadID)
     bool waitForOStimNet = false
     if(pendingOStimNet)
@@ -44,8 +49,8 @@ Function ProcessOStimThread(int threadID, string sourceLabel)
             now = 0.001
         endif
         float pendingStart = StorageUtil.GetFloatValue(none, pendingKey, -1.0)
-        if(pendingStart == 0.0)
-            ; Already timed out for this thread — stay non-aggressive unless OStimNet resolves later
+        if(pendingStart <= -1.5)
+            ; Already timed out for this thread (-2.0 non-zero sentinel so StorageUtil persists it) — stay non-aggressive unless OStimNet resolves later
             waitForOStimNet = false
         else
             if(pendingStart < 0.0 || now < pendingStart)
@@ -56,7 +61,7 @@ Function ProcessOStimThread(int threadID, string sourceLabel)
             if(elapsed < 10.0)
                 waitForOStimNet = true
             else
-                StorageUtil.SetFloatValue(none, pendingKey, 0.0)
+                StorageUtil.SetFloatValue(none, pendingKey, -2.0)
                 TTM_Debug.warn("TTM_ServiceIntimateMoments: " + sourceLabel + ": thread=" + threadID + " OStimNet intent resolution timed out after " + elapsed + "s; defaulting to non-aggressive")
             endif
         endif

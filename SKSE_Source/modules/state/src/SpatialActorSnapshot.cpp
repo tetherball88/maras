@@ -57,6 +57,7 @@ namespace MARAS::State {
     void LoadedActorSample::SetDisplayName(std::string_view raw) noexcept {
         displayName.fill('\0');
         displayNameLen = 0;
+        displayNameTruncated = false;
 
         if (raw.empty()) {
             return;
@@ -65,6 +66,7 @@ namespace MARAS::State {
         std::size_t copyLen = std::min<std::size_t>(raw.size(), kMaxDisplayNameBytes);
         if (raw.size() > kMaxDisplayNameBytes) {
             copyLen = TrimIncompleteUtf8Tail(raw.data(), copyLen);
+            displayNameTruncated = true;
         }
 
         if (copyLen > 0) {

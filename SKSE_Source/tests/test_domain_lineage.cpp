@@ -2581,7 +2581,7 @@ namespace MARAS::Tests {
             MARAS_CHECK_EQ(plan.existingChildId, nb.childId);
         }
 
-        // 2. Already promoted with the same name -> idempotent None
+        // 2. Already promoted (synthetic or already re-keyed physical child) with the same name -> idempotent None
         {
             WorldState ws{};
             ChildRecord existing{};
@@ -2593,6 +2593,17 @@ namespace MARAS::Tests {
 
             const auto plan = PlanFmrChildGrowUpTarget(ws.Snapshot(), mother, "Freya", false);
             MARAS_CHECK_EQ(plan.action, FmrGrowUpTargetAction::None);
+
+            WorldState wsPhysical{};
+            ChildRecord spawned{};
+            spawned.childId = ChildId{ 0xFF001234u };
+            spawned.name = "Freya";
+            spawned.stage = ChildStage::Child;
+            spawned.bioMother = mother;
+            wsPhysical.lineage.Write().UpsertChild(spawned);
+
+            const auto physicalPlan = PlanFmrChildGrowUpTarget(wsPhysical.Snapshot(), mother, "freya", false);
+            MARAS_CHECK_EQ(physicalPlan.action, FmrGrowUpTargetAction::None);
         }
 
         // 3. Missed FMR_BabyBirth but Unborn exists -> PromoteExistingUnborn
@@ -2617,10 +2628,17 @@ namespace MARAS::Tests {
             (void)ws.TransitionRelationship(
                 mother, husband, RelationshipStatus::Married, 1.0f, mother, meta);
 
-            const auto marriedPlan = PlanFmrChildGrowUpTarget(ws.Snapshot(), mother, "Hakon", false);
-            MARAS_CHECK_EQ(marriedPlan.action, FmrGrowUpTargetAction::CreateFallbackChild);
-            MARAS_CHECK_EQ(marriedPlan.presumedFather, husband);
-            MARAS_CHECK_EQ(marriedPlan.bioFather, husband);
+            // NPC-NPC growth without explicit fatherHint -> husband is both presumedFather and bioFather
+            const auto npcNpcMarriedPlan = PlanFmrChildGrowUpTarget(ws.Snapshot(), mother, "", true);
+            MARAS_CHECK_EQ(npcNpcMarriedPlan.action, FmrGrowUpTargetAction::CreateFallbackChild);
+            MARAS_CHECK_EQ(npcNpcMarriedPlan.presumedFather, husband);
+            MARAS_CHECK_EQ(npcNpcMarriedPlan.bioFather, husband);
+
+            // PlayerChildAdd (!isNpcNpc) for an NPC mother married to another NPC -> Player is affair bioFather
+            const auto affairPlayerChildPlan = PlanFmrChildGrowUpTarget(ws.Snapshot(), mother, "Hakon", false);
+            MARAS_CHECK_EQ(affairPlayerChildPlan.action, FmrGrowUpTargetAction::CreateFallbackChild);
+            MARAS_CHECK_EQ(affairPlayerChildPlan.presumedFather, husband);
+            MARAS_CHECK_EQ(affairPlayerChildPlan.bioFather, ActorId::Player());
 
             // Unmarried NPC mother on PlayerChildAdd -> falls back to Player as bioFather
             WorldState wsSingle{};
@@ -2628,7 +2646,16 @@ namespace MARAS::Tests {
             MARAS_CHECK_EQ(singleNpcPlan.action, FmrGrowUpTargetAction::CreateFallbackChild);
             MARAS_CHECK_EQ(singleNpcPlan.bioFather, ActorId::Player());
 
-            // Player mother with no partner -> UnknownFather
+            // Player mother with partner -> partner is presumedFather & bioFather; with no partner -> UnknownFather
+            WorldState wsPlayerMarried{};
+            (void)wsPlayerMarried.TransitionRelationship(
+                ActorId::Player(), husband, RelationshipStatus::Married, 1.0f, ActorId::Player(), meta);
+            const auto playerMarriedPlan = PlanFmrChildGrowUpTarget(
+                wsPlayerMarried.Snapshot(), ActorId::Player(), "Eirik", false);
+            MARAS_CHECK_EQ(playerMarriedPlan.action, FmrGrowUpTargetAction::CreateFallbackChild);
+            MARAS_CHECK_EQ(playerMarriedPlan.presumedFather, husband);
+            MARAS_CHECK_EQ(playerMarriedPlan.bioFather, husband);
+
             const auto playerMotherPlan = PlanFmrChildGrowUpTarget(
                 wsSingle.Snapshot(), ActorId::Player(), "Bjorn", false);
             MARAS_CHECK_EQ(playerMotherPlan.action, FmrGrowUpTargetAction::CreateFallbackChild);

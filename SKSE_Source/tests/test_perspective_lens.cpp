@@ -184,6 +184,15 @@ MARAS_TEST(SpatialSnapshot, SortedLookupDedupeAndUtf8Truncation) {
     asciiTrunc.SetDisplayName(std::string(80, 'A'));
     MARAS_CHECK_EQ(asciiTrunc.DisplayNameView().size(), std::size_t{ 63 });
     MARAS_CHECK_EQ(asciiTrunc.displayName[63], '\0');
+    MARAS_CHECK(asciiTrunc.IsDisplayNameTruncated());
+
+    // Exact 63-byte ASCII fit -> not truncated, and flag resets cleanly on subsequent short/empty names
+    LoadedActorSample exactFit = asciiTrunc;
+    exactFit.SetDisplayName(std::string(63, 'B'));
+    MARAS_CHECK_EQ(exactFit.DisplayNameView().size(), std::size_t{ 63 });
+    MARAS_CHECK(!exactFit.IsDisplayNameTruncated());
+    exactFit.SetDisplayName("");
+    MARAS_CHECK(!exactFit.IsDisplayNameTruncated());
 
     // 2) 2-byte UTF-8 ('é' = C3 A9) straddling byte 63 (62 'a' + 2-byte codepoint -> 62 bytes)
     LoadedActorSample twoByteSplit{};
@@ -192,6 +201,7 @@ MARAS_TEST(SpatialSnapshot, SortedLookupDedupeAndUtf8Truncation) {
     MARAS_CHECK_EQ(twoByteSplit.DisplayNameView().size(), std::size_t{ 62 });
     MARAS_CHECK(IsValidUtf8(twoByteSplit.DisplayNameView()));
     MARAS_CHECK_EQ(twoByteSplit.displayName[62], '\0');
+    MARAS_CHECK(twoByteSplit.IsDisplayNameTruncated());
 
     // 3) 3-byte UTF-8 ('—' = E2 80 94) straddling byte 63 (61 'a' + 3-byte codepoint -> 61 bytes)
     LoadedActorSample threeByteSplit{};
@@ -199,6 +209,7 @@ MARAS_TEST(SpatialSnapshot, SortedLookupDedupeAndUtf8Truncation) {
     threeByteSplit.SetDisplayName(s3);
     MARAS_CHECK_EQ(threeByteSplit.DisplayNameView().size(), std::size_t{ 61 });
     MARAS_CHECK(IsValidUtf8(threeByteSplit.DisplayNameView()));
+    MARAS_CHECK(threeByteSplit.IsDisplayNameTruncated());
 
     // 4) 4-byte UTF-8 emoji straddling byte 63 (60 'c' + 4-byte emoji -> 60 bytes)
     LoadedActorSample fourByteSplit{};
@@ -206,13 +217,15 @@ MARAS_TEST(SpatialSnapshot, SortedLookupDedupeAndUtf8Truncation) {
     fourByteSplit.SetDisplayName(s4);
     MARAS_CHECK_EQ(fourByteSplit.DisplayNameView().size(), std::size_t{ 60 });
     MARAS_CHECK(IsValidUtf8(fourByteSplit.DisplayNameView()));
+    MARAS_CHECK(fourByteSplit.IsDisplayNameTruncated());
 
-    // 5) 4-byte UTF-8 fitting cleanly right up to byte 63 (59 'd' + 4-byte emoji = 63 bytes -> kept)
+    // 5) 4-byte UTF-8 fitting cleanly right up to byte 63 (59 'd' + 4-byte emoji = 63 bytes + "overflow" -> truncated)
     LoadedActorSample fourByteFit{};
     std::string s5 = std::string(59, 'd') + "\xF0\x9F\x98\x80" + "overflow";
     fourByteFit.SetDisplayName(s5);
     MARAS_CHECK_EQ(fourByteFit.DisplayNameView().size(), std::size_t{ 63 });
     MARAS_CHECK(IsValidUtf8(fourByteFit.DisplayNameView()));
+    MARAS_CHECK(fourByteFit.IsDisplayNameTruncated());
 }
 
 MARAS_TEST(SpatialSnapshot, NearbyCandidatesAndTeammatesParity) {

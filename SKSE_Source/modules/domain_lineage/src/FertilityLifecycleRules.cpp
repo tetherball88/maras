@@ -800,11 +800,20 @@ namespace MARAS::Domain::Lineage {
             return plan;
         }
 
-        // 2. Idempotency guard: if a synthetic child with this exact name already exists for
-        //    this mother (e.g., SyncMcmForceGrowth ran before FMR_ChildGrewUpWithMother), skip.
-        if (!childName.empty() &&
-            !FindSyntheticChildByName(*snap.lineage, motherId, childName).IsNull()) {
-            return plan;
+        // 2. Idempotency guard: if a born child (synthetic or already re-keyed to a physical actor)
+        //    with this exact name already exists for this mother (e.g., SyncMcmForceGrowth or
+        //    prior spawn/migration ran before FMR_ChildGrewUpWithMother), skip.
+        if (!childName.empty()) {
+            for (const auto& [cid, rec] : snap.lineage->AllChildren()) {
+                (void)cid;
+                if (rec.stage == ChildStage::Unborn) {
+                    continue;
+                }
+                if (RecordMatchesMother(rec, motherId) &&
+                    Foundation::StringUtils::CaseInsensitiveEquals(rec.name, childName)) {
+                    return plan;
+                }
+            }
         }
 
         // 3. Recovery path A: FMR_BabyBirth was missed, but an Unborn record exists for mother.
@@ -820,14 +829,15 @@ namespace MARAS::Domain::Lineage {
         if (snap.relationships) {
             plan.presumedFather = snap.relationships->GetPrimaryPartner(motherId);
         }
-        if (!fatherHint.IsNull()) {
+        if (IsRealFatherId(fatherHint)) {
             plan.bioFather = fatherHint;
-        } else if (!plan.presumedFather.IsNull()) {
-            plan.bioFather = plan.presumedFather;
         } else if (!isNpcNpc && motherId != ActorId::Player()) {
-            // FMR_ChildGrewUpWithMother only fires for PlayerChildAdd; if an unmarried NPC
-            // mother has no tracked primary partner, the player is the other biological parent.
+            // FMR_ChildGrewUpWithMother (PlayerChildAdd) only fires for an NPC mother when
+            // LastFatherRef == Player or she is married to the Player; even when she is partnered
+            // to another NPC (affair pregnancy), the Player is the biological father.
             plan.bioFather = ActorId::Player();
+        } else if (IsRealFatherId(plan.presumedFather)) {
+            plan.bioFather = plan.presumedFather;
         } else {
             plan.bioFather = ActorId::UnknownFather();
         }

@@ -596,6 +596,7 @@ namespace MARAS {
         m_loadedActors.clear();
         m_allNames.clear();
         m_runtimeNameOverrides.clear();
+        m_dynamicRuntimeRefs.clear();
         m_excludeExactNames.clear();
         m_excludeNamePatterns.clear();
         m_excludeExactEditorIDs.clear();
@@ -641,6 +642,7 @@ namespace MARAS {
             m_loadedActors.clear();
             m_allNames.clear();
             m_runtimeNameOverrides.clear();
+            m_dynamicRuntimeRefs.clear();
 
             LoadOverridesLocked();
 
@@ -1151,12 +1153,19 @@ namespace MARAS {
                        m_innDestinations.size(), rawCandidates.size());
     }
 
-    bool SpatialWorldIndex::UpdateEntryDisplayNameLocked(NPCEntry& entry, std::string_view newDisplayName) {
+    bool SpatialWorldIndex::UpdateEntryDisplayNameLocked(
+        NPCEntry& entry,
+        std::string_view newDisplayName,
+        std::string* outPreviousName) {
         if (newDisplayName.empty() || newDisplayName == "None") {
             return false;
         }
         if (entry.nameDisplay == newDisplayName) {
             return false;
+        }
+
+        if (outPreviousName) {
+            *outPreviousName = entry.nameDisplay;
         }
 
         const std::string oldLower = entry.nameLower;
@@ -1183,12 +1192,46 @@ namespace MARAS {
         entry.nameDisplay.assign(newDisplayName.data(), newDisplayName.size());
         entry.nameLower = std::move(newLower);
 
-        if (!entry.staticNameDisplay.empty() && entry.nameDisplay != entry.staticNameDisplay) {
+        if (!m_dynamicRuntimeRefs.contains(entry.refFormID) &&
+            !entry.staticNameDisplay.empty() &&
+            entry.nameDisplay != entry.staticNameDisplay) {
             m_runtimeNameOverrides.insert(entry.refFormID);
         } else {
             m_runtimeNameOverrides.erase(entry.refFormID);
         }
         return true;
+    }
+
+    void SpatialWorldIndex::EvictDynamicRuntimeEntriesLocked() {
+        if (m_dynamicRuntimeRefs.empty()) {
+            return;
+        }
+        const auto dynamicRefs = std::move(m_dynamicRuntimeRefs);
+        m_dynamicRuntimeRefs.clear();
+        for (const RE::FormID refID : dynamicRefs) {
+            m_runtimeNameOverrides.erase(refID);
+            const auto it = m_entriesByRef.find(refID);
+            if (it == m_entriesByRef.end()) {
+                continue;
+            }
+            if (!it->second.nameLower.empty()) {
+                if (const auto nameIt = m_nameToRefMap.find(it->second.nameLower);
+                    nameIt != m_nameToRefMap.end()) {
+                    std::erase(nameIt->second, refID);
+                    if (nameIt->second.empty()) {
+                        m_nameToRefMap.erase(nameIt);
+                        std::erase(m_allNames, it->second.nameLower);
+                    }
+                }
+            }
+            if (it->second.baseFormID != 0) {
+                if (const auto baseIt = m_baseToRefMap.find(it->second.baseFormID);
+                    baseIt != m_baseToRefMap.end() && baseIt->second == refID) {
+                    m_baseToRefMap.erase(baseIt);
+                }
+            }
+            m_entriesByRef.erase(it);
+        }
     }
 
     void SpatialWorldIndex::IndexLoadedActorLocked(RE::Actor* actor) {
@@ -1203,25 +1246,31 @@ namespace MARAS {
         const RE::FormID refID = actor->GetFormID();
         const RE::FormID baseID = base->GetFormID();
         const char* displayName = actor->GetDisplayFullName();
-        if (!displayName || displayName[0] == '\0') return;
+        if (!displayName || displayName[0] == '\0' || std::strcmp(displayName, "None") == 0) return;
 
-        const std::string lowerName = Foundation::StringUtils::ToLowerStd(displayName);
-        const bool isExplicitlyIncluded =
-            m_iniIncludeForms.contains(baseID) || m_iniIncludeForms.contains(refID);
-        if (!isExplicitlyIncluded &&
-            (IsExcludedName(lowerName) || !Domain::Agency::GetBuiltinExcludedNameReason(lowerName).empty())) {
-            return;
+        auto it = m_entriesByRef.find(refID);
+        std::string lowerName;
+        if (it == m_entriesByRef.end()) {
+            lowerName = Foundation::StringUtils::ToLowerStd(displayName);
+            const bool isExplicitlyIncluded =
+                m_iniIncludeForms.contains(baseID) || m_iniIncludeForms.contains(refID);
+            if (!isExplicitlyIncluded &&
+                (IsExcludedName(lowerName) || !Domain::Agency::GetBuiltinExcludedNameReason(lowerName).empty())) {
+                return;
+            }
         }
 
         m_loadedActors[refID] = actor;
-        m_baseToRefMap[baseID] = refID;
+        if ((refID >> 24) != 0xFFu || !m_baseToRefMap.contains(baseID)) {
+            m_baseToRefMap[baseID] = refID;
+        }
 
-        auto it = m_entriesByRef.find(refID);
         if (it != m_entriesByRef.end()) {
             it->second.observedEnabledInSession = true;
-            if (UpdateEntryDisplayNameLocked(it->second, displayName)) {
+            std::string prevName;
+            if (UpdateEntryDisplayNameLocked(it->second, displayName, &prevName)) {
                 MARAS_LOG_DEBUG("SpatialWorldIndex: Updated runtime display name for {:08X} ('{}' -> '{}')",
-                                refID, it->second.staticNameDisplay, it->second.nameDisplay);
+                                refID, prevName, it->second.nameDisplay);
             }
             if (!it->second.isChild && IsEffectiveChild(actor)) {
                 it->second.isChild = true;
@@ -1242,21 +1291,27 @@ namespace MARAS {
                 }
             }
         } else {
-            const char* baseNameStr = base->GetFullName();
-            if (!baseNameStr || baseNameStr[0] == '\0' || std::strcmp(baseNameStr, "None") == 0) {
-                baseNameStr = base->GetName();
+            const bool isDynamicRuntimeRef = ((refID >> 24) == 0xFFu);
+            std::string staticBaseName;
+            if (isDynamicRuntimeRef) {
+                staticBaseName = displayName;
+            } else {
+                const char* baseNameStr = base->GetFullName();
+                if (!baseNameStr || baseNameStr[0] == '\0' || std::strcmp(baseNameStr, "None") == 0) {
+                    baseNameStr = base->GetName();
+                }
+                staticBaseName =
+                    (baseNameStr && baseNameStr[0] != '\0' && std::strcmp(baseNameStr, "None") != 0)
+                        ? std::string(baseNameStr)
+                        : std::string(displayName);
             }
-            const std::string staticBaseName =
-                (baseNameStr && baseNameStr[0] != '\0' && std::strcmp(baseNameStr, "None") != 0)
-                    ? std::string(baseNameStr)
-                    : std::string(displayName);
 
             NPCEntry entry;
             entry.refFormID = refID;
             entry.baseFormID = baseID;
             entry.editorID = Utils::GetFormEditorID(base);
             entry.nameDisplay = displayName;
-            entry.staticNameDisplay = staticBaseName;
+            entry.staticNameDisplay = std::move(staticBaseName);
             entry.nameLower = lowerName;
             entry.isChild = IsEffectiveChild(actor);
             entry.isUnique = base->IsUnique();
@@ -1286,7 +1341,9 @@ namespace MARAS {
                 entry.crimeFactionID = base->crimeFaction->GetFormID();
             }
 
-            if (entry.nameDisplay != entry.staticNameDisplay) {
+            if (isDynamicRuntimeRef) {
+                m_dynamicRuntimeRefs.insert(refID);
+            } else if (entry.nameDisplay != entry.staticNameDisplay) {
                 m_runtimeNameOverrides.insert(refID);
             }
 
@@ -1323,6 +1380,7 @@ namespace MARAS {
 
     void SpatialWorldIndex::SyncLoadedActorDisplayNames(const State::SpatialActorSnapshot& snapshot) {
         std::vector<std::pair<RE::FormID, std::string>> updates;
+        std::vector<std::pair<RE::FormID, std::string>> truncatedProbes;
         {
             std::shared_lock lock(m_mutex);
             for (const auto& sample : snapshot.AllSamples()) {
@@ -1333,9 +1391,27 @@ namespace MARAS {
                 if (liveName.empty() || liveName == "None") {
                     continue;
                 }
-                if (const auto it = m_entriesByRef.find(sample.refId.raw());
-                    it != m_entriesByRef.end() && it->second.nameDisplay != liveName) {
+                const auto it = m_entriesByRef.find(sample.refId.raw());
+                if (it == m_entriesByRef.end()) {
+                    continue;
+                }
+                if (sample.IsDisplayNameTruncated()) {
+                    truncatedProbes.emplace_back(sample.refId.raw(), it->second.nameDisplay);
+                } else if (it->second.nameDisplay != liveName) {
                     updates.emplace_back(sample.refId.raw(), std::string(liveName));
+                }
+            }
+        }
+
+        if (!truncatedProbes.empty() && DeferredActorResolver::GetSingleton().IsOnMainThread()) {
+            for (const auto& [refID, indexedName] : truncatedProbes) {
+                if (auto* actor = RE::TESForm::LookupByID<RE::Actor>(refID); actor && !actor->IsDeleted()) {
+                    if (const char* fullLiveName = actor->GetDisplayFullName();
+                        fullLiveName && fullLiveName[0] != '\0' &&
+                        std::strcmp(fullLiveName, "None") != 0 &&
+                        indexedName != fullLiveName) {
+                        updates.emplace_back(refID, std::string(fullLiveName));
+                    }
                 }
             }
         }
@@ -1347,9 +1423,10 @@ namespace MARAS {
         std::unique_lock lock(m_mutex);
         for (const auto& [refID, newName] : updates) {
             if (const auto it = m_entriesByRef.find(refID); it != m_entriesByRef.end()) {
-                if (UpdateEntryDisplayNameLocked(it->second, newName)) {
+                std::string prevName;
+                if (UpdateEntryDisplayNameLocked(it->second, newName, &prevName)) {
                     MARAS_LOG_INFO("SpatialWorldIndex: Updated runtime display name for {:08X} ('{}' -> '{}')",
-                                   refID, it->second.staticNameDisplay, it->second.nameDisplay);
+                                   refID, prevName, it->second.nameDisplay);
                 }
             }
         }
@@ -1420,6 +1497,7 @@ namespace MARAS {
     void SpatialWorldIndex::ClearLoadedActors() {
         std::unique_lock lock(m_mutex);
         m_loadedActors.clear();
+        EvictDynamicRuntimeEntriesLocked();
         for (auto& [_, entry] : m_entriesByRef) {
             entry.observedEnabledInSession = false;
         }
@@ -1820,11 +1898,40 @@ namespace MARAS {
 
     std::string SpatialWorldIndex::GetName(RE::FormID formID) const {
         if (formID == 0 || IsSyntheticChildID(formID)) return {};
+        const bool onMainThread = DeferredActorResolver::GetSingleton().IsOnMainThread();
+        const auto spatialSnap = State::SpatialSnapshotStore::GetSingleton().Snapshot();
+
         if (formID == kPlayerRefID || formID == kPlayerBaseID) {
-            if (auto* player = RE::PlayerCharacter::GetSingleton()) {
-                if (const char* name = player->GetDisplayFullName(); name && name[0] != '\0') {
-                    return name;
+            std::string_view truncatedPlayerName{};
+            if (spatialSnap) {
+                if (const auto* sample = spatialSnap->Find(State::RefId{ kPlayerRefID })) {
+                    const auto nameView = sample->DisplayNameView();
+                    if (!nameView.empty() && nameView != "None") {
+                        if (!sample->IsDisplayNameTruncated()) {
+                            return std::string(nameView);
+                        }
+                        truncatedPlayerName = nameView;
+                    }
                 }
+            }
+            if (onMainThread) {
+                if (auto* player = RE::PlayerCharacter::GetSingleton()) {
+                    if (const char* name = player->GetDisplayFullName();
+                        name && name[0] != '\0' && std::strcmp(name, "None") != 0) {
+                        return name;
+                    }
+                }
+            }
+            if (auto* player = RE::PlayerCharacter::GetSingleton(); player && player->GetActorBase()) {
+                if (const char* baseName = player->GetActorBase()->GetFullName();
+                    baseName && baseName[0] != '\0' && std::strcmp(baseName, "None") != 0) {
+                    if (truncatedPlayerName.empty() || std::string_view(baseName).starts_with(truncatedPlayerName)) {
+                        return baseName;
+                    }
+                }
+            }
+            if (!truncatedPlayerName.empty()) {
+                return std::string(truncatedPlayerName);
             }
             return "Player";
         }
@@ -1844,16 +1951,20 @@ namespace MARAS {
             }
         }
 
-        if (const auto spatialSnap = State::SpatialSnapshotStore::GetSingleton().Snapshot()) {
+        std::string_view truncatedSnapName{};
+        if (spatialSnap) {
             if (const auto* sample = spatialSnap->Find(State::RefId{ resolvedRefID })) {
                 const auto nameView = sample->DisplayNameView();
                 if (!nameView.empty() && nameView != "None") {
-                    return std::string(nameView);
+                    if (!sample->IsDisplayNameTruncated()) {
+                        return std::string(nameView);
+                    }
+                    truncatedSnapName = nameView;
                 }
             }
         }
 
-        if (DeferredActorResolver::GetSingleton().IsOnMainThread()) {
+        if (onMainThread) {
             if (auto* form = RE::TESForm::LookupByID(resolvedRefID); form && !form->IsDeleted()) {
                 if (auto* refr = form->As<RE::TESObjectREFR>()) {
                     if (const char* liveName = refr->GetDisplayFullName();
@@ -1864,13 +1975,35 @@ namespace MARAS {
             }
         }
 
+        if (!cachedName.empty() &&
+            (truncatedSnapName.empty() || std::string_view(cachedName).starts_with(truncatedSnapName))) {
+            return cachedName;
+        }
+        if (!truncatedSnapName.empty()) {
+            return std::string(truncatedSnapName);
+        }
         if (!cachedName.empty()) {
             return cachedName;
         }
 
-        if (DeferredActorResolver::GetSingleton().IsOnMainThread()) {
+        if (onMainThread) {
             if (auto* form = RE::TESForm::LookupByID(formID)) {
                 return GetFormDisplayName(form);
+            }
+        } else if (auto* form = RE::TESForm::LookupByID(formID); form && !form->IsDeleted()) {
+            if (const auto* full = form->As<RE::TESFullName>()) {
+                if (const char* n = full->GetFullName(); n && n[0] != '\0' && std::strcmp(n, "None") != 0) {
+                    return n;
+                }
+            } else if (const auto* refr = form->As<RE::TESObjectREFR>()) {
+                if (const auto* baseObj = refr->GetBaseObject()) {
+                    if (const auto* baseFull = baseObj->As<RE::TESFullName>()) {
+                        if (const char* n = baseFull->GetFullName();
+                            n && n[0] != '\0' && std::strcmp(n, "None") != 0) {
+                            return n;
+                        }
+                    }
+                }
             }
         }
         return {};

@@ -223,8 +223,8 @@ M.A.R.A.S. deliberately avoids duplicating FMR's internal mechanics (menstrual c
 
 | `FMR_BabyBirth` | `akMother, akFather, iTrackingIndex` | Promotes Unborn record to **Stage 1 (`Infant`)** named `"Newborn"`, upgrading an `UnknownFather` record if `akFather` is provided at birth and force-reevaluating Beastblood inheritance. |
 | `FMR_Abort` / `FMR_BabyMiscarriage` / `FMR_PregnancyCancelled` | `akMother, ...` | Removes Unborn record; applies pregnancy loss affection and notifies SkyrimNet AI of pregnancy loss. |
-| `FMR_ChildGrewUpNpcNpc` | `akMother, akFather` | Generates lore-friendly racial name; promotes to **Stage 2 (`Child`)** as an **ephemeral child** belonging to NPC couple. |
-| `FMR_ChildGrewUpWithMother` | `childIndex, childName, gender, akMother` | Applies player-chosen name; promotes to **Stage 2 (`Child`)** as an ephemeral child scoped to mother. |
+| `FMR_ChildGrewUpNpcNpc` | `akMother, akFather` | Generates lore-friendly racial name; promotes the `"Newborn"` infant (or recovers an `Unborn` / creates a fallback child via `PlanFmrChildGrowUpTarget` if `FMR_BabyBirth` was missed) to **Stage 2 (`Child`)** as an **ephemeral child** belonging to the NPC couple. |
+| `FMR_ChildGrewUpWithMother` | `childIndex, childName, gender, akMother` | Applies player-chosen name; promotes the `"Newborn"` infant to **Stage 2 (`Child`)** as an ephemeral child scoped to mother (skipping idempotently if a born synthetic or physical child with `childName` already exists for `akMother`, or recovering from `Unborn` / fallback creation with Player `bioFather` for `PlayerChildAdd` NPC mothers when `FMR_BabyBirth` was missed). |
 | `FMR_ChildSpawned` | `childActor, childIndex, childName` | Re-keys physical `Actor` to existing ephemeral record, linking 3D child with full lineage. |
 | `FMR_ChildSentToTraining` | `childIndex, childName, trainingLoc, class` | Moves child to **Stage 3 (`Training`)**; stores guild training location. |
 | `FMR_AdultChildSpawned` | `adultActor, childIndex, childName` | Promotes child to **Stage 4 (`Adult`)**; binds adult follower actor in dashboard and registers lineage with SkyrimNet AI. |
