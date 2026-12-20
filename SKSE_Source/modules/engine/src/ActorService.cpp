@@ -1,8 +1,11 @@
 #include "maras/engine/ActorService.h"
 
+#include "maras/engine/DeferredActorResolver.h"
 #include "maras/engine/FormCache.h"
 #include "maras/engine/SpatialWorldIndex.h"
 #include "maras/state/WorldStore.h"
+
+#include <cstring>
 
 namespace MARAS::ActorSvc {
 
@@ -144,18 +147,50 @@ namespace MARAS::ActorSvc {
         if (formID == 0) return "None";
         if (formID == kUnknownFatherFormID) return "Unknown";
 
-        if (const auto entry = SpatialWorldIndex::GetSingleton().FindByFormID(formID)) {
-            if (!entry->nameDisplay.empty()) {
-                return entry->nameDisplay;
-            }
-        }
-
         if (const auto* child = FindChildRecord(formID); child && !child->name.empty()) {
             return child->name;
         }
 
         if (IsSyntheticChildID(formID)) {
             return fmt::format("Child_{:08X}", formID);
+        }
+
+        const auto spatialSnap = State::SpatialSnapshotStore::GetSingleton().Snapshot();
+        if (spatialSnap) {
+            if (const auto* sample = spatialSnap->Find(State::RefId{ formID })) {
+                const auto nameView = sample->DisplayNameView();
+                if (!nameView.empty() && nameView != "None") {
+                    return std::string(nameView);
+                }
+            }
+        }
+
+        const auto entry = SpatialWorldIndex::GetSingleton().FindByFormID(formID);
+        const RE::FormID lookupRefID =
+            (entry && CanLookupEngineForm(entry->refFormID)) ? entry->refFormID : formID;
+
+        if (spatialSnap && lookupRefID != formID) {
+            if (const auto* sample = spatialSnap->Find(State::RefId{ lookupRefID })) {
+                const auto nameView = sample->DisplayNameView();
+                if (!nameView.empty() && nameView != "None") {
+                    return std::string(nameView);
+                }
+            }
+        }
+
+        if (CanLookupEngineForm(lookupRefID) && DeferredActorResolver::GetSingleton().IsOnMainThread()) {
+            if (auto* form = RE::TESForm::LookupByID(lookupRefID); form && !form->IsDeleted()) {
+                if (auto* refr = form->As<RE::TESObjectREFR>()) {
+                    if (const char* name = refr->GetDisplayFullName();
+                        name && *name && std::strcmp(name, "None") != 0) {
+                        return std::string(name);
+                    }
+                }
+            }
+        }
+
+        if (entry && !entry->nameDisplay.empty()) {
+            return entry->nameDisplay;
         }
 
         if (auto* form = RE::TESForm::LookupByID(formID)) {
@@ -571,8 +606,29 @@ namespace MARAS {
                 return child->name;
             }
         }
-        if (const auto entry = SpatialWorldIndex::GetSingleton().FindByFormID(id);
-            entry && !entry->nameDisplay.empty()) {
+        const auto entry = SpatialWorldIndex::GetSingleton().FindByFormID(id);
+        const RE::FormID lookupRefId =
+            (entry && CanLookupStaticEngineForm(entry->refFormID)) ? entry->refFormID : id;
+        if (lookupRefId != id) {
+            if (const auto* sample = spatial.Find(State::RefId{ lookupRefId }); sample != nullptr) {
+                const auto nameView = sample->DisplayNameView();
+                if (!nameView.empty() && nameView != "None") {
+                    return std::string(nameView);
+                }
+            }
+        }
+        if (CanLookupStaticEngineForm(lookupRefId) &&
+            DeferredActorResolver::GetSingleton().IsOnMainThread()) {
+            if (auto* form = RE::TESForm::LookupByID(lookupRefId); form && !form->IsDeleted()) {
+                if (auto* refr = form->As<RE::TESObjectREFR>()) {
+                    if (const char* liveName = refr->GetDisplayFullName();
+                        liveName && *liveName && std::strcmp(liveName, "None") != 0) {
+                        return std::string(liveName);
+                    }
+                }
+            }
+        }
+        if (entry && !entry->nameDisplay.empty()) {
             return entry->nameDisplay;
         }
         if (world.deceased) {

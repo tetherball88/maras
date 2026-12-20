@@ -30,7 +30,7 @@
 
 When `500 ms` has elapsed since the previous tick:
 
-1. **Lock-Free Spatial Snapshot Publication**: Collects loaded `ProcessLists` actors + the Player into a pooled `SpatialActorSnapshot` via `SpatialSnapshotStore::Publish()`, computing cached loaded flags (dead, deleted, disabled, child, ghost, in-combat, in-scene, teammate, werewolf, tracked faction) and `FormCache` checks without heap allocations under locks. See [`SpatialWorldIndex`](SpatialWorldIndex.md) for snapshot pool mechanics.
+1. **Lock-Free Spatial Snapshot Publication**: Collects loaded `ProcessLists` actors + the Player into a pooled `SpatialActorSnapshot` via `SpatialSnapshotStore::Publish()`, computing cached loaded flags (dead, deleted, disabled, child, ghost, in-combat, in-scene, teammate, werewolf, tracked faction) and `FormCache` checks without heap allocations under locks, then runs a lock-light `SpatialWorldIndex::SyncLoadedActorDisplayNames` diff pass over only those loaded high-process actors so mid-session external renames (`SetDisplayName` / `ExtraTextDisplayData`) propagate immediately. See [`SpatialWorldIndex`](SpatialWorldIndex.md) for snapshot pool mechanics.
 2. **Engine Sub-Ticks**:
    - [`ChildrenFleeService::Tick()`](ChildrenFleeService.md) (`1000 ms` throttled while threats are monitored).
    - [`IntimateThreadService::Tick()`](IntimateThreadService.md) (`1000 ms` throttled while active intimate threads require walk-in checks).

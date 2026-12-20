@@ -12,6 +12,7 @@
 #include "maras/engine/GlobalVarReconciler.h"
 #include "maras/engine/IntimateThreadService.h"
 #include "maras/engine/PackageReconciler.h"
+#include "maras/engine/SpatialWorldIndex.h"
 #include "maras/engine/TaskDispatcher.h"
 #include "maras/state/SpatialActorSnapshot.h"
 #include "maras/state/WorldStore.h"
@@ -564,6 +565,10 @@ namespace MARAS {
                         trackedFaction));
                 }
             });
+
+        if (const auto publishedSnap = State::SpatialSnapshotStore::GetSingleton().Snapshot()) {
+            SpatialWorldIndex::GetSingleton().SyncLoadedActorDisplayNames(*publishedSnap);
+        }
     }
 
 }  // namespace MARAS

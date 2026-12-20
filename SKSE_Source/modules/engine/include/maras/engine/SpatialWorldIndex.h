@@ -20,6 +20,10 @@
 
 namespace MARAS {
 
+    namespace State {
+        class SpatialActorSnapshot;
+    }
+
     /**
      * Filter options for querying NPCs in the index.
      */
@@ -36,8 +40,9 @@ namespace MARAS {
         RE::FormID refFormID{ 0 };         // Placed reference FormID (primary runtime handle)
         RE::FormID baseFormID{ 0 };        // TESNPC base FormID
         std::string editorID{};            // Base form EditorID (if available)
-        std::string nameLower{};           // Lowercase name for exact/fuzzy lookups
-        std::string nameDisplay{};         // Original display name
+        std::string nameLower{};           // Lowercase display name for exact/fuzzy lookups
+        std::string nameDisplay{};         // Current display name (refreshed with runtime renames)
+        std::string staticNameDisplay{};   // Original base-form ESP display name (restored on ClearLoadedActors)
         bool isChild{ false };             // True if race flag kChild is set
         bool isUnique{ false };            // True if TESNPC kUnique flag was set
         bool isInitiallyDisabled{ false }; // Static placed-ref disabled flag recorded at BuildIndex (immutable)
@@ -113,6 +118,12 @@ namespace MARAS {
          */
         void RegisterLoadedActor(RE::Actor* actor);
         void RegisterLoadedActors(std::span<RE::Actor* const> actors);
+
+        /**
+         * Sync runtime display-name overrides (e.g. SetDisplayName / ExtraTextDisplayData from
+         * external mods) from the latest loaded-actor snapshot into cached index entries.
+         */
+        void SyncLoadedActorDisplayNames(const State::SpatialActorSnapshot& snapshot);
 
         /**
          * Clear only transient live actor pointers on pre-load (kPreLoadGame).
@@ -252,6 +263,7 @@ namespace MARAS {
             std::string* outReason = nullptr) const;
 
         void IndexLoadedActorLocked(RE::Actor* actor);
+        bool UpdateEntryDisplayNameLocked(NPCEntry& entry, std::string_view newDisplayName);
 
         bool ScanHomeCellLocked(RE::TESObjectCELL* cell, HomeCellData& outData);
         void AddUniqueBedOwnerLocked(RE::FormID ownerBaseFormId, RE::FormID bedFormId);
@@ -295,6 +307,7 @@ namespace MARAS {
         std::unordered_map<std::string, std::vector<RE::FormID>> m_nameToRefMap{};
         std::unordered_map<RE::FormID, RE::Actor*> m_loadedActors{};
         std::vector<std::string> m_allNames{};
+        std::unordered_set<RE::FormID> m_runtimeNameOverrides{};
 
         std::unordered_set<std::string> m_excludeExactNames{};
         std::vector<std::string> m_excludeNamePatterns{};
