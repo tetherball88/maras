@@ -2559,4 +2559,81 @@ namespace MARAS::Tests {
         MARAS_CHECK(!skippedInPlace.shouldDeferPending);
     }
 
+    MARAS_TEST(DomainLineage, PlanFmrChildGrowUpTarget_RecoversMissingNewbornAndAvoidsDuplicates) {
+        using Domain::Lineage::FmrGrowUpTargetAction;
+        using Domain::Lineage::PlanFmrChildGrowUpTarget;
+
+        const ActorId mother{ 0x0001A697u };
+        const ActorId husband{ 0x0001A698u };
+
+        // 1. Existing "Newborn" Infant -> PromoteExistingNewborn
+        {
+            WorldState ws{};
+            ChildRecord nb{};
+            nb.childId = ChildId{ 0xFF700001u };
+            nb.name = "Newborn";
+            nb.stage = ChildStage::Infant;
+            nb.bioMother = mother;
+            ws.lineage.Write().UpsertChild(nb);
+
+            const auto plan = PlanFmrChildGrowUpTarget(ws.Snapshot(), mother, "Freya", false);
+            MARAS_CHECK_EQ(plan.action, FmrGrowUpTargetAction::PromoteExistingNewborn);
+            MARAS_CHECK_EQ(plan.existingChildId, nb.childId);
+        }
+
+        // 2. Already promoted with the same name -> idempotent None
+        {
+            WorldState ws{};
+            ChildRecord existing{};
+            existing.childId = ChildId{ 0xFF700002u };
+            existing.name = "Freya";
+            existing.stage = ChildStage::Child;
+            existing.bioMother = mother;
+            ws.lineage.Write().UpsertChild(existing);
+
+            const auto plan = PlanFmrChildGrowUpTarget(ws.Snapshot(), mother, "Freya", false);
+            MARAS_CHECK_EQ(plan.action, FmrGrowUpTargetAction::None);
+        }
+
+        // 3. Missed FMR_BabyBirth but Unborn exists -> PromoteExistingUnborn
+        {
+            WorldState ws{};
+            ChildRecord unborn{};
+            unborn.childId = ChildId{ 0xFF700003u };
+            unborn.name = "Unborn Child";
+            unborn.stage = ChildStage::Unborn;
+            unborn.bioMother = mother;
+            ws.lineage.Write().UpsertChild(unborn);
+
+            const auto plan = PlanFmrChildGrowUpTarget(ws.Snapshot(), mother, "Sven", false);
+            MARAS_CHECK_EQ(plan.action, FmrGrowUpTargetAction::PromoteExistingUnborn);
+            MARAS_CHECK_EQ(plan.existingChildId, unborn.childId);
+        }
+
+        // 4. Neither Newborn nor Unborn exists -> CreateFallbackChild with appropriate father
+        {
+            WorldState ws{};
+            StubLineageMeta meta{};
+            (void)ws.TransitionRelationship(
+                mother, husband, RelationshipStatus::Married, 1.0f, mother, meta);
+
+            const auto marriedPlan = PlanFmrChildGrowUpTarget(ws.Snapshot(), mother, "Hakon", false);
+            MARAS_CHECK_EQ(marriedPlan.action, FmrGrowUpTargetAction::CreateFallbackChild);
+            MARAS_CHECK_EQ(marriedPlan.presumedFather, husband);
+            MARAS_CHECK_EQ(marriedPlan.bioFather, husband);
+
+            // Unmarried NPC mother on PlayerChildAdd -> falls back to Player as bioFather
+            WorldState wsSingle{};
+            const auto singleNpcPlan = PlanFmrChildGrowUpTarget(wsSingle.Snapshot(), mother, "Astrid", false);
+            MARAS_CHECK_EQ(singleNpcPlan.action, FmrGrowUpTargetAction::CreateFallbackChild);
+            MARAS_CHECK_EQ(singleNpcPlan.bioFather, ActorId::Player());
+
+            // Player mother with no partner -> UnknownFather
+            const auto playerMotherPlan = PlanFmrChildGrowUpTarget(
+                wsSingle.Snapshot(), ActorId::Player(), "Bjorn", false);
+            MARAS_CHECK_EQ(playerMotherPlan.action, FmrGrowUpTargetAction::CreateFallbackChild);
+            MARAS_CHECK_EQ(playerMotherPlan.bioFather, ActorId::UnknownFather());
+        }
+    }
+
 }  // namespace MARAS::Tests

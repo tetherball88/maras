@@ -777,4 +777,61 @@ namespace MARAS::Domain::Lineage {
         return plan;
     }
 
+    FmrGrowUpTargetPlan PlanFmrChildGrowUpTarget(
+        const State::WorldStateSnapshot& snap,
+        ActorId motherId,
+        std::string_view childName,
+        bool isNpcNpc,
+        ActorId fatherHint) noexcept {
+        FmrGrowUpTargetPlan plan{};
+        if (motherId.IsNull() || !snap.lineage) {
+            return plan;
+        }
+
+        // 1. Standard path: promote the mother's synthetic "Newborn" Infant record.
+        ChildId newbornCid = FindSyntheticChildByName(
+            *snap.lineage, motherId, "Newborn", ChildStage::Infant);
+        if (newbornCid.IsNull()) {
+            newbornCid = FindSyntheticChildByName(*snap.lineage, motherId, "Newborn");
+        }
+        if (!newbornCid.IsNull()) {
+            plan.action = FmrGrowUpTargetAction::PromoteExistingNewborn;
+            plan.existingChildId = newbornCid;
+            return plan;
+        }
+
+        // 2. Idempotency guard: if a synthetic child with this exact name already exists for
+        //    this mother (e.g., SyncMcmForceGrowth ran before FMR_ChildGrewUpWithMother), skip.
+        if (!childName.empty() &&
+            !FindSyntheticChildByName(*snap.lineage, motherId, childName).IsNull()) {
+            return plan;
+        }
+
+        // 3. Recovery path A: FMR_BabyBirth was missed, but an Unborn record exists for mother.
+        if (const auto unborn = snap.lineage->GetUnbornOfMother(motherId); !unborn.empty()) {
+            plan.action = FmrGrowUpTargetAction::PromoteExistingUnborn;
+            plan.existingChildId = unborn.front();
+            return plan;
+        }
+
+        // 4. Recovery path B: Neither Newborn nor Unborn exists (e.g., birth preceded MARAS
+        //    tracking or FMR_BabyBirth did not fire) — register a Stage 2 child directly.
+        plan.action = FmrGrowUpTargetAction::CreateFallbackChild;
+        if (snap.relationships) {
+            plan.presumedFather = snap.relationships->GetPrimaryPartner(motherId);
+        }
+        if (!fatherHint.IsNull()) {
+            plan.bioFather = fatherHint;
+        } else if (!plan.presumedFather.IsNull()) {
+            plan.bioFather = plan.presumedFather;
+        } else if (!isNpcNpc && motherId != ActorId::Player()) {
+            // FMR_ChildGrewUpWithMother only fires for PlayerChildAdd; if an unmarried NPC
+            // mother has no tracked primary partner, the player is the other biological parent.
+            plan.bioFather = ActorId::Player();
+        } else {
+            plan.bioFather = ActorId::UnknownFather();
+        }
+        return plan;
+    }
+
 }  // namespace MARAS::Domain::Lineage

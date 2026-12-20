@@ -731,16 +731,22 @@ namespace MARAS::App {
         }
 
         const RE::FormID motherId = mother->GetFormID();
+        const RE::FormID fatherHintId = fatherHint ? fatherHint->GetFormID() : 0;
         const auto snap = State::WorldStore::GetSingleton().Snapshot();
         if (!snap || !snap->lineage) {
             return;
         }
 
-        const auto childCid = Domain::Lineage::FindSyntheticChildByName(
-            *snap->lineage, State::ActorId{ motherId }, "Newborn");
-        if (childCid.IsNull()) {
-            MARAS_LOG_WARN(
-                "[Fertility][FMR] Newborn synthetic child for mother {} ({:08X}) ('{}') not found.",
+        const auto growPlan = Domain::Lineage::PlanFmrChildGrowUpTarget(
+            *snap,
+            State::ActorId{ motherId },
+            childName,
+            isNpcNpc,
+            State::ActorId{ fatherHintId });
+
+        if (growPlan.action == Domain::Lineage::FmrGrowUpTargetAction::None) {
+            MARAS_LOG_DEBUG(
+                "[Fertility][FMR] OnChildGrewUp skipped for mother {} ({:08X}) ('{}') — already registered or invalid.",
                 ActorSvc::GetName(motherId), motherId, childName);
             return;
         }
@@ -753,9 +759,14 @@ namespace MARAS::App {
             }
             if (resolvedName.empty()) {
                 RE::Actor* effectiveFather = fatherHint;
-                if (!effectiveFather) {
-                    const RE::FormID bioFatherId = LineageUseCases::GetSingleton().GetBioFather(childCid.raw());
+                if (!effectiveFather && !growPlan.existingChildId.IsNull()) {
+                    const RE::FormID bioFatherId =
+                        LineageUseCases::GetSingleton().GetBioFather(growPlan.existingChildId.raw());
                     effectiveFather = ResolveActorForm(bioFatherId);
+                }
+                if (!effectiveFather && !growPlan.bioFather.IsNull() &&
+                    !growPlan.bioFather.IsUnknownFather()) {
+                    effectiveFather = ResolveActorForm(growPlan.bioFather.raw());
                 }
                 resolvedName = PickNpcChildNameForParents(mother, effectiveFather, resolvedGender == 1);
                 if (resolvedName.empty()) {
@@ -764,7 +775,51 @@ namespace MARAS::App {
             }
         }
 
-        ApplyGrowUpTransition(childCid.raw(), resolvedName, resolvedGender);
+        RE::FormID targetChildId = growPlan.existingChildId.raw();
+        auto& pw = PaternityWorkflowCoordinator::GetSingleton();
+        if (growPlan.action == Domain::Lineage::FmrGrowUpTargetAction::PromoteExistingUnborn) {
+            const float currentGameDay = []() {
+                if (auto* cal = RE::Calendar::GetSingleton()) {
+                    return cal->GetDaysPassed();
+                }
+                return 0.0f;
+            }();
+            targetChildId = pw.PromoteUnbornToInfant(motherId, currentGameDay, "Newborn", fatherHintId);
+            MARAS_LOG_INFO(
+                "[Fertility][FMR] Recovered missing newborn by promoting Unborn {:08X} -> Infant {:08X} for mother {} ({:08X}) ('{}').",
+                growPlan.existingChildId.raw(),
+                targetChildId,
+                ActorSvc::GetName(motherId),
+                motherId,
+                resolvedName);
+        } else if (growPlan.action == Domain::Lineage::FmrGrowUpTargetAction::CreateFallbackChild) {
+            const std::string fallbackName = resolvedName.empty() ? "Newborn" : resolvedName;
+            targetChildId = pw.RegisterFertilityChild(
+                0,
+                motherId,
+                growPlan.presumedFather.raw(),
+                growPlan.bioFather.raw(),
+                0.0f,
+                0.0f,
+                fallbackName);
+            MARAS_LOG_INFO(
+                "[Fertility][FMR] Newborn synthetic record for mother {} ({:08X}) ('{}') was missing — created fallback child {:08X} (bioFather={:08X}, presumedFather={:08X}).",
+                ActorSvc::GetName(motherId),
+                motherId,
+                fallbackName,
+                targetChildId,
+                growPlan.bioFather.raw(),
+                growPlan.presumedFather.raw());
+        }
+
+        if (targetChildId == 0) {
+            MARAS_LOG_WARN(
+                "[Fertility][FMR] Failed to resolve or create child record for mother {} ({:08X}) ('{}').",
+                ActorSvc::GetName(motherId), motherId, resolvedName);
+            return;
+        }
+
+        ApplyGrowUpTransition(targetChildId, resolvedName, resolvedGender);
     }
 
     void FertilityLifecycleCoordinator::OnChildGrewUpActor(

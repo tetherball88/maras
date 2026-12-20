@@ -99,6 +99,22 @@ namespace MARAS::Domain::Lineage {
         bool operator==(const AdultGraduationPlan&) const = default;
     };
 
+    enum class FmrGrowUpTargetAction : std::uint8_t {
+        None = 0,
+        PromoteExistingNewborn = 1,
+        PromoteExistingUnborn = 2,
+        CreateFallbackChild = 3
+    };
+
+    struct FmrGrowUpTargetPlan {
+        FmrGrowUpTargetAction action{ FmrGrowUpTargetAction::None };
+        ChildId existingChildId{};
+        ActorId presumedFather{};
+        ActorId bioFather{};
+
+        bool operator==(const FmrGrowUpTargetPlan&) const = default;
+    };
+
     [[nodiscard]] FertilityProvider ParseFertilityProvider(std::string_view raw) noexcept;
 
     [[nodiscard]] constexpr bool IsFmrVisiblePregnancyRank(std::int32_t factionRank) noexcept {
@@ -263,5 +279,12 @@ namespace MARAS::Domain::Lineage {
         ActorId fatherHintId,
         std::string_view childName,
         bool allowFallbackToAdultId);
+
+    [[nodiscard]] FmrGrowUpTargetPlan PlanFmrChildGrowUpTarget(
+        const State::WorldStateSnapshot& snap,
+        ActorId motherId,
+        std::string_view childName,
+        bool isNpcNpc,
+        ActorId fatherHint = {}) noexcept;
 
 }  // namespace MARAS::Domain::Lineage

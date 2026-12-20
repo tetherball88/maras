@@ -9,6 +9,7 @@
 #include "maras/foundation/StringUtils.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cstddef>
 #include <optional>
 #include <string>
@@ -197,57 +198,114 @@ namespace MARAS {
             return actor ? actor->GetFormID() : 0;
         }
 
-        [[nodiscard]] RE::BSSpinLock& GetPapyrusArrayLock(RE::BSScript::Array& arr) noexcept {
-            static_assert(sizeof(RE::BSScript::Array) == 0x20);
-            static_assert(sizeof(RE::BSSpinLock) == 0x08);
-            return *reinterpret_cast<RE::BSSpinLock*>(
-                reinterpret_cast<std::byte*>(std::addressof(arr)) + 0x18);
-        }
-
         [[nodiscard]] bool IsOpenPapyrusLoaded() noexcept {
             return ::GetModuleHandleW(L"OpenPapyrus.dll") != nullptr ||
                    ::GetModuleHandleW(L"OpenPapyrusVR.dll") != nullptr;
         }
 
-        // Snapshot stack IDs currently parked in funcMsgQueue / overflowFuncMsgs so decoupled
-        // OpenPapyrus worker threads actively executing kRunning stacks are never frame-walked.
-        [[nodiscard]] std::vector<RE::VMStackID> SnapshotQueuedFunctionMessageStacks(
-            RE::BSScript::Internal::VirtualMachine* vm) {
-            std::vector<RE::VMStackID> out;
-            if (!vm) {
-                return out;
+        // Bounded RAII guard for RE::BSScript::Array's internal BSSpinLock at +0x18.
+        // Only engaged when OpenPapyrus is loaded (vanilla SE/AE/VR runs naming intercept
+        // on the main thread during SKSE task drain with no decoupled background tasklets,
+        // and unbounded RE::BSSpinLock::Lock() on raw +0x18 can permanently freeze Skyrim VR).
+        class ScopedBoundedPapyrusArrayLock {
+        public:
+            ScopedBoundedPapyrusArrayLock(RE::BSScript::Array& arr, bool openPapyrusActive) noexcept
+                : raw_(reinterpret_cast<RawSpinLock*>(
+                      reinterpret_cast<std::byte*>(std::addressof(arr)) + 0x18)) {
+                static_assert(sizeof(RE::BSScript::Array) == 0x20);
+                static_assert(sizeof(RE::BSSpinLock) == 0x08);
+                static_assert(sizeof(RawSpinLock) == 0x08);
+
+                if (!openPapyrusActive || !raw_) {
+                    return;
+                }
+
+                const std::uint32_t myTid = ::GetCurrentThreadId();
+                _mm_lfence();
+                if (raw_->owningThread == myTid) {
+                    ::InterlockedIncrement(reinterpret_cast<volatile LONG*>(&raw_->lockCount));
+                    locked_ = true;
+                    return;
+                }
+
+                constexpr int kFastSpins = 1000;
+                constexpr int kSleepRetries = 20;
+                for (int i = 0; i < kFastSpins; ++i) {
+                    if (::InterlockedCompareExchange(
+                            reinterpret_cast<volatile LONG*>(&raw_->lockCount), 1, 0) == 0) {
+                        _mm_lfence();
+                        raw_->owningThread = myTid;
+                        _mm_sfence();
+                        locked_ = true;
+                        return;
+                    }
+                    _mm_pause();
+                }
+
+                for (int i = 0; i < kSleepRetries; ++i) {
+                    if (::InterlockedCompareExchange(
+                            reinterpret_cast<volatile LONG*>(&raw_->lockCount), 1, 0) == 0) {
+                        _mm_lfence();
+                        raw_->owningThread = myTid;
+                        _mm_sfence();
+                        locked_ = true;
+                        return;
+                    }
+                    ::Sleep(1);
+                }
+
+                MARAS_LOG_WARN(
+                    "[FertilityNamingMenuSink] Timed out acquiring Papyrus array lock at +0x18 "
+                    "(owner={}, count={}) — proceeding without raw lock to prevent freeze",
+                    raw_->owningThread,
+                    raw_->lockCount);
             }
-            RE::BSSpinLockGuard queueGuard{ vm->funcQueueLock };
-            for (auto* node = vm->funcMsgQueue.head; node != nullptr; node = node->next) {
-                const auto* msg =
-                    reinterpret_cast<const RE::BSScript::Internal::FunctionMessage*>(node->elem);
-                if (msg && msg->stack) {
-                    out.push_back(msg->stack->stackID);
+
+            ~ScopedBoundedPapyrusArrayLock() noexcept {
+                if (!locked_ || !raw_) {
+                    return;
+                }
+                const std::uint32_t myTid = ::GetCurrentThreadId();
+                _mm_lfence();
+                if (raw_->owningThread == myTid) {
+                    if (raw_->lockCount == 1) {
+                        raw_->owningThread = 0;
+                        _mm_mfence();
+                        ::InterlockedCompareExchange(
+                            reinterpret_cast<volatile LONG*>(&raw_->lockCount), 0, 1);
+                    } else {
+                        ::InterlockedDecrement(
+                            reinterpret_cast<volatile LONG*>(&raw_->lockCount));
+                    }
                 }
             }
-            for (const auto& msg : vm->overflowFuncMsgs) {
-                if (msg.stack) {
-                    out.push_back(msg.stack->stackID);
-                }
-            }
-            return out;
-        }
+
+            ScopedBoundedPapyrusArrayLock(const ScopedBoundedPapyrusArrayLock&) = delete;
+            ScopedBoundedPapyrusArrayLock& operator=(const ScopedBoundedPapyrusArrayLock&) = delete;
+
+        private:
+            struct RawSpinLock {
+                volatile std::uint32_t owningThread;
+                volatile std::uint32_t lockCount;
+            };
+
+            RawSpinLock* raw_{ nullptr };
+            bool locked_{ false };
+        };
 
         [[nodiscard]] bool IsStackQuiescentForFrameWalk(
             const RE::BSScript::Stack* stack,
-            bool openPapyrusActive,
-            const std::vector<RE::VMStackID>& queuedMsgStacks) noexcept {
+            bool openPapyrusActive) noexcept {
             if (!stack || !stack->top) {
                 return false;
             }
             if (!openPapyrusActive) {
                 return true;
             }
-            if (stack->state != RE::BSScript::Stack::State::kRunning) {
-                return true;
-            }
-            return std::find(queuedMsgStacks.begin(), queuedMsgStacks.end(), stack->stackID) !=
-                   queuedMsgStacks.end();
+            // Under OpenPapyrus, avoid walking stacks actively executing on decoupled worker
+            // threads; waiting stacks (e.g. Utility.WaitMenuMode in WaitLock / ShowTextInput)
+            // are in kWaitingOnLatentFunction / kWaitingOnOtherStack* and safe to inspect.
+            return stack->state != RE::BSScript::Stack::State::kRunning;
         }
 
         [[nodiscard]] std::optional<DetectedFmrNamingStack> FindActiveFmrNamingStack() {
@@ -257,14 +315,10 @@ namespace MARAS {
             }
 
             const bool openPapyrusActive = IsOpenPapyrusLoaded();
-            const std::vector<RE::VMStackID> queuedMsgStacks =
-                openPapyrusActive ? SnapshotQueuedFunctionMessageStacks(vm)
-                                  : std::vector<RE::VMStackID>{};
 
             RE::BSSpinLockGuard lk{ vm->runningStacksLock };
             for (auto& [stackId, stack] : vm->allRunningStacks) {
-                if (!IsStackQuiescentForFrameWalk(
-                        stack.get(), openPapyrusActive, queuedMsgStacks)) {
+                if (!IsStackQuiescentForFrameWalk(stack.get(), openPapyrusActive)) {
                     continue;
                 }
 
@@ -372,7 +426,7 @@ namespace MARAS {
                 return names;
             }
 
-            RE::BSSpinLockGuard arrLk{ GetPapyrusArrayLock(*arr) };
+            ScopedBoundedPapyrusArrayLock arrLk{ *arr, IsOpenPapyrusLoaded() };
             names.reserve(arr->size());
             for (std::uint32_t i = 0; i < arr->size(); ++i) {
                 const auto& elem = (*arr)[i];
@@ -398,7 +452,7 @@ namespace MARAS {
                 return;
             }
             if (auto arr = arrVar.GetArray(); arr) {
-                RE::BSSpinLockGuard arrLk{ GetPapyrusArrayLock(*arr) };
+                ScopedBoundedPapyrusArrayLock arrLk{ *arr, IsOpenPapyrusLoaded() };
                 if (arr->size() > 0) {
                     (*arr)[arr->size() - 1].SetString(chosenName);
                 }
@@ -449,22 +503,28 @@ namespace MARAS {
                 return;
             }
 
-            std::uint32_t patchedArrays = 0;
+            const bool openPapyrusActive = IsOpenPapyrusLoaded();
+            MARAS_LOG_DEBUG(
+                "[FertilityNamingMenuSink] Completing FMR naming intercept (stack={}, mode={}, openPapyrus={}, chosen='{}')",
+                stackId,
+                static_cast<int>(mode),
+                openPapyrusActive,
+                chosenName);
+
+            // Collect target String[] handles under vm->runningStacksLock, then release
+            // runningStacksLock before mutating elements or acquiring array/string-table locks
+            // (prevents AB-BA deadlock across runningStacksLock -> array lock -> BSFixedString).
+            std::vector<RE::BSTSmartPointer<RE::BSScript::Array>> targetArrays;
             if (auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton()) {
-                const bool openPapyrusActive = IsOpenPapyrusLoaded();
                 constexpr int kMaxQuiesceAttempts = 8;
                 for (int attempt = 0; attempt < kMaxQuiesceAttempts; ++attempt) {
-                    const std::vector<RE::VMStackID> queuedMsgStacks =
-                        openPapyrusActive ? SnapshotQueuedFunctionMessageStacks(vm)
-                                          : std::vector<RE::VMStackID>{};
                     bool retryWhenParked = false;
                     {
                         RE::BSSpinLockGuard lk{ vm->runningStacksLock };
                         const auto it = vm->allRunningStacks.find(stackId);
                         if (it != vm->allRunningStacks.end() && it->second && it->second->top) {
                             auto* stack = it->second.get();
-                            if (!IsStackQuiescentForFrameWalk(
-                                    stack, openPapyrusActive, queuedMsgStacks)) {
+                            if (!IsStackQuiescentForFrameWalk(stack, openPapyrusActive)) {
                                 retryWhenParked = (attempt + 1 < kMaxQuiesceAttempts);
                             } else {
                                 for (auto* frame = stack->top; frame != nullptr; frame = frame->previousFrame) {
@@ -487,7 +547,7 @@ namespace MARAS {
                                         continue;
                                     }
 
-                                    // Patch names[0] / availableNames[0] / nameList[0] across _JSW_BB_UIExtensionsBridge::ChooseName,
+                                    // Collect names[] / availableNames[] / nameList[] across _JSW_BB_UIExtensionsBridge::ChooseName,
                                     // _JSW_BB_Utility::SelectAvailableName, and _JSW_BB_Utility::ShowVRNameMenuSimple
                                     if (Foundation::StringUtils::CaseInsensitiveEquals(objName, kFmrUiExtBridgeScript) ||
                                         Foundation::StringUtils::CaseInsensitiveEquals(objName, kFmrUtilityScript)) {
@@ -506,11 +566,7 @@ namespace MARAS {
                                                 if (var.GetType().GetRawType() == RE::BSScript::TypeInfo::RawType::kStringArray &&
                                                     !var.IsNoneArray()) {
                                                     if (auto arr = var.GetArray(); arr) {
-                                                        RE::BSSpinLockGuard arrLk{ GetPapyrusArrayLock(*arr) };
-                                                        if (arr->size() > 0) {
-                                                            (*arr)[0].SetString(chosenName);
-                                                            ++patchedArrays;
-                                                        }
+                                                        targetArrays.push_back(std::move(arr));
                                                     }
                                                 }
                                             }
@@ -528,7 +584,19 @@ namespace MARAS {
                     if (!retryWhenParked) {
                         break;
                     }
-                    std::this_thread::yield();
+                    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                }
+            }
+
+            std::uint32_t patchedArrays = 0;
+            for (const auto& arr : targetArrays) {
+                if (!arr) {
+                    continue;
+                }
+                ScopedBoundedPapyrusArrayLock arrLk{ *arr, openPapyrusActive };
+                if (arr->size() > 0) {
+                    (*arr)[0].SetString(chosenName);
+                    ++patchedArrays;
                 }
             }
 
