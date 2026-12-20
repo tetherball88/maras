@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.11.5 - 2026-12-20
+
+### Added
+- **Built-In Compatibility Patch — *FDE Karliah***: Added `FDE Karliah.esp` (**Karliah**) archetype overrides to `FollowerDialogueExpansionTypesOverride.json` and romance quest synchronization (`FDEKarliahRomanceQuest.json`), automatically syncing her romance completion to `Dating` and post-romance breakup to `ExDating` while letting M.A.R.A.S handle proposals and marriage.
+
+### Fixed
+- **Skyrim VR *Fertility Mode Reloaded* Child-Naming Freeze & Grow-Up Recovery**: Fixed a Skyrim VR freeze during *Fertility Mode Reloaded* baby-naming caused by unbounded Papyrus array spin-locking on vanilla VMs, and added automatic newborn recovery during FMR child grow-up (promoting unpromoted unborn records or creating a fallback record with accurate biological/affair father lineage when a newborn entry is missing).
+- **Runtime NPC Display-Name Sync**: Propagated runtime actor display-name renames cleanly across M.A.R.A.S caches and the Dashboard, with proper handling for long (>63-byte) UTF-8 names, off-main-thread lookups, and dynamic (`0xFF`) actor cleanup on load.
+- **OStimNet Timeout Fallback Hardening**: Hardened the 10-second OStimNet intent-resolution fallback timer with a non-zero sentinel and clean timer resets on scene start and save load.
+
 ## 2.11.4 - 2026-12-19
 
 ### Added

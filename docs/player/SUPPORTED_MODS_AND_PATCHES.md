@@ -1,6 +1,6 @@
 # 🧩 Bundled NPC & Follower Compatibility Patches
 
-M.A.R.A.S ships **72 built-in, load-order-aware patch files** (`43` in `SKSE/Plugins/MARAS/spousesTypes/` and `29` in `SKSE/Plugins/MARAS/questEvents/`)—no separate Patch FOMOD, SPID distribution file, or standalone compatibility `.esp` is required.
+M.A.R.A.S ships **75 built-in, load-order-aware patch files** (`44` in `SKSE/Plugins/MARAS/spousesTypes/` and `31` in `SKSE/Plugins/MARAS/questEvents/`)—no separate Patch FOMOD, SPID distribution file, or standalone compatibility `.esp` is required.
 
 - Each patch activates **automatically** only when its target plugin is active in your load order.
 - Custom marriage quests, dialogue (`onTopicInfo`), and global (`onGlobal`) triggers automatically sync into M.A.R.A.S both **live** and **retroactively on mid-save installs**.
@@ -12,7 +12,7 @@ M.A.R.A.S ships **72 built-in, load-order-aware patch files** (`43` in `SKSE/Plu
 
 ## 1. Custom Marriage & Romance Quest Integrations
 
-Mods with custom wedding ceremonies, romance dialogue finalizers, or quest-driven relationship milestones (`29` `questEvents/*.json` integrations + paired `spousesTypes/*.json` overrides):
+Mods with custom wedding ceremonies, romance dialogue finalizers, or quest-driven relationship milestones (`31` `questEvents/*.json` integrations + paired `spousesTypes/*.json` overrides):
 
 | Mod | NPC | NPC FormKey | Archetype (`Social` / `Skill` / `Temperament`) | Compatibility Flags | Tracked Quest / Dialogue / Global Triggers | Patch Files | Author |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -21,6 +21,7 @@ Mods with custom wedding ceremonies, romance dialogue finalizers, or quest-drive
 | **Ashe - Crystal Heart** | Ashe | `Ashe - Fire and Blood.esp\|0x005900` | `outcast` / `warrior` / `independent` | `useNpcVoiceInMisc` | `Ashe - Fire and Blood.esp\|0x06FE28` (TopicInfo `0xAE6F3C` $\rightarrow$ `Dating`), `0xE5DA07` (*Bound by Flame and Crystal*, Stage `100` $\rightarrow$ `Dating`; MARAS handles proposals/marriage) | `AsheTypesOverride.json`, `AsheRomanceQuest.json` | TangyTweaks |
 | **Astrid - Heart of Ice** | Astrid | `SM_Astrid.esp\|0x5900` | `working` / `warrior` / `proud` | `ignoreProposal`, `useNpcVoiceInMisc` | `SM_Astrid.esp\|0x084440` (*Forever Together*, Stages `80, 100, 200, 300` $\rightarrow$ `Married`) | `AstridHeartOfIceTypesOverride.json`, `AstridHeartOfIceMarriageQuest.json` | TangyTweaks |
 | **Bjorn - Fully Voiced Follower** | Bjorn | `dg04bjornfollower.esp\|0x00AA00` | *auto* | `ignoreProposal`, `useNpcVoiceInMisc` | `dg04bjornfollower.esp\|0xCD21E6` (*Bjorn Marriage*, Stage `110` $\rightarrow$ `Married`) | `BjornTypesOverride.json`, `BjornMarriageQuest.json` | MiskatonicUniv |
+| **Follower Dialogue Expansion - Karliah** | Karliah | `Skyrim.esm\|0x01B07F` | `outcast` / `rogue` / `independent` | *(when `FDE Karliah.esp` active; MARAS handles proposals/marriage)* | `FDE Karliah.esp\|0x000810` (*aaKarliah*, Stage `120` $\rightarrow$ `Dating`), `0x0002BF` (*aaKarliahRomance*, TopicInfo `0x000372:end` $\rightarrow$ `ExDating`) | `FollowerDialogueExpansionTypesOverride.json`, `FDEKarliahRomanceQuest.json` | TangyTweaks |
 | **For The Love Of Babette** | Grown-up Babette | `OPBabette.esp\|0x07F116` | `middle` / `rogue` / `romantic` | `useNpcVoiceInMisc` | `OPBabette.esp\|0x42AA37` (*Becoming a Couple*, Stage `71` $\rightarrow$ `Dating`; unlocks vanilla/MARAS marriage) | `ForTheLoveOfBabetteTypesOverride.json`, `ForTheLoveOfBabetteMarriageQuest.json` | TangyTweaks & MiskatonicUniv |
 | **Helgen Reborn** | Cienna | `Helgen Reborn.esp\|0x00D4DE` | *auto* | `ignoreProposal`, `useNpcVoiceInMisc` | `Helgen Reborn.esp\|0x0EA35B` (*BalokCiennaQuest*, Stage `180` $\rightarrow$ `Married`) | `HelgenRebornCiennaTypesOverride.json`, `HelgenRebornCiennaMarriageQuest.json` | TangyTweaks & MiskatonicUniv |
 | **Kaidan 2 (AIO + Immersive Features)** | Kaidan | `0Kaidan.esp\|0x2F9A` | `working` / `warrior` / `independent` | `ignoreProposal`, `useNpcVoiceInMisc` | `0Kaidan.esp\|0x217E07` (*Small*, `30`), `0x23A8BD` (*Big*, `30`)<br>`Kaidan - Immersive Features.esp\|0xEC87C` (*Big - IF*, `30`), `0x46DB25` (*Big - WR*, `30`) $\rightarrow$ `Married` | `Kaidan2TypesOverride.json`, `Kaidan2MarriageQuest.json` | TangyTweaks |
@@ -84,7 +85,7 @@ Mods that either use vanilla `RelationshipMarriage` (often unlocked dynamically 
 
 ## 3. Follower Dialogue Expansion (FDE) Romance Modules
 
-All 18 supported FDE modules live in `FollowerDialogueExpansionTypesOverride.json` (*Author: TangyTweaks & MiskatonicUniv*). Each entry gates on its matching `FDE *.esp` via `requiredPlugins` and applies `ignoreProposal: true` so the FDE romance progression unlocks vanilla `RelationshipMarriage` cleanly:
+All 19 supported FDE modules live in `FollowerDialogueExpansionTypesOverride.json` (*Author: TangyTweaks & MiskatonicUniv*). Each entry gates on its matching `FDE *.esp` via `requiredPlugins`; vanilla-marriage FDE modules apply `ignoreProposal: true` so the FDE romance progression unlocks vanilla `RelationshipMarriage` cleanly, while `FDE Karliah.esp` syncs its custom romance quest via `FDEKarliahRomanceQuest.json`:
 
 | FDE Module (`requiredPlugins`) | NPC | NPC FormKey | Extra Overrides |
 | :--- | :--- | :--- | :--- |
@@ -98,6 +99,7 @@ All 18 supported FDE modules live in `FollowerDialogueExpansionTypesOverride.jso
 | `FDE Faralda.esp` | Faralda | `Skyrim.esm\|0x01C197` | — |
 | `FDE Fura.esp` | Fura Bloodmouth | `Dawnguard.esm\|0x003363` | — |
 | `FDE Jenassa.esp` | Jenassa | `Skyrim.esm\|0x0B9982` | — |
+| `FDE Karliah.esp` | Karliah | `Skyrim.esm\|0x01B07F` | `outcast` / `rogue` / `independent` *(no `ignoreProposal`; quest synced via `FDEKarliahRomanceQuest.json`)* |
 | `FDE Lisette.esp` | Lisette | `Skyrim.esm\|0x013297` | — |
 | `FDE Marcurio.esp` | Marcurio | `Skyrim.esm\|0x0B9980` | — |
 | `FDE Mjoll.esp` | Mjoll the Lioness | `Skyrim.esm\|0x01336B` | — |
