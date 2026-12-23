@@ -437,6 +437,16 @@ export const ChildrenSettings: React.FC = () => {
 
       <SettingsSectionCard title={t('settings.children.petAndCustodyTitle')} icon={Baby}>
         <SettingRow
+          label={t('settings.children.groupFamilyUnitHousingLabel')}
+          description={t('settings.children.groupFamilyUnitHousingDesc')}
+        >
+          <ToggleSwitch
+            checked={settings.groupFamilyUnitHousing ?? true}
+            onChange={(val) => updateSetting('groupFamilyUnitHousing', val)}
+          />
+        </SettingRow>
+
+        <SettingRow
           label={t('settings.children.globalBanCritterLabel')}
           description={t('settings.children.globalBanCritterDesc')}
         >

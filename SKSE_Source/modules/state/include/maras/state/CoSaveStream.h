@@ -92,7 +92,7 @@ namespace MARAS::State {
 
         // 'CNFG' sub-version header
         inline constexpr std::uint8_t kSettingsVersionMarker = 0xFFu;
-        inline constexpr std::uint32_t kSettingsSubVersion = 10u;
+        inline constexpr std::uint32_t kSettingsSubVersion = 11u;
     }  // namespace CoSaveConstants
 
     /**

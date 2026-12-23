@@ -150,10 +150,11 @@ namespace MARAS::Domain::Household {
             units.push_back(std::move(group));
         }
 
+        const bool groupFamilyUnit = !snap.settings || snap.settings->groupFamilyUnitHousing;
         std::vector<ChildId> soleChildren;
         for (const ChildId childId : childTenants) {
             ActorId matchedSpouse{};
-            if (snap.lineage) {
+            if (groupFamilyUnit && snap.lineage) {
                 if (const auto* rec = snap.lineage->FindChild(childId)) {
                     const ActorId other = rec->guardians.HasGuardian(ActorId::Player())
                                               ? rec->guardians.OtherGuardian(ActorId::Player())

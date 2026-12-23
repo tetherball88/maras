@@ -685,6 +685,7 @@ export const mockSettings: MarasSettings = {
   autonomousFamilyAllowVanillaChildren: true,
   allowAdoptFjotraAfterQuest: false,
   protectChildrenInModdedQuests: true,
+  groupFamilyUnitHousing: true,
   unblockedChildren: [],
   ignoredProtectionQuests: [],
   questProtectedChildren: [

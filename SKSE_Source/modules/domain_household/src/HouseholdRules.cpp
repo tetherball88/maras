@@ -173,6 +173,7 @@ namespace MARAS::Domain::Household {
         out.targetHouseExists = true;
 
         const auto snap = ws.Snapshot();
+        const bool groupFamilyUnit = !snap.settings || snap.settings->groupFamilyUnitHousing;
 
         ActorId coParent{};
         std::vector<ActorId> candidateAdults;
@@ -190,9 +191,11 @@ namespace MARAS::Domain::Household {
                 out.skippedQuestProtectedChildren.push_back(ChildId{ anchorRawId });
                 return out;
             }
-            coParent = anchorChild->guardians.OtherGuardian(ActorId::Player());
-            if (moveParents && IsEligibleRelocationAdult(snap, coParent)) {
-                candidateAdults.push_back(coParent);
+            if (groupFamilyUnit) {
+                coParent = anchorChild->guardians.OtherGuardian(ActorId::Player());
+                if (moveParents && IsEligibleRelocationAdult(snap, coParent)) {
+                    candidateAdults.push_back(coParent);
+                }
             }
         } else {
             const ActorId anchorActor{ anchorRawId };
@@ -200,13 +203,16 @@ namespace MARAS::Domain::Household {
                 out.ineligibleAdultAnchor = true;
                 return out;
             }
-            coParent = anchorActor;
+            if (groupFamilyUnit) {
+                coParent = anchorActor;
+            }
             if (moveParents) {
                 candidateAdults.push_back(anchorActor);
             }
         }
 
-        const bool coParentValid = !coParent.IsNull() && !coParent.IsPlayer() && !coParent.IsUnknownFather();
+        const bool coParentValid =
+            groupFamilyUnit && !coParent.IsNull() && !coParent.IsPlayer() && !coParent.IsUnknownFather();
         for (const auto& [cid, rec] : ws.lineage.Read().AllChildren()) {
             if (rec.stage == Foundation::ChildStage::Adult ||
                 rec.stage == Foundation::ChildStage::Unborn) {
@@ -220,7 +226,7 @@ namespace MARAS::Domain::Household {
             }
             const bool belongsToUnit = coParentValid
                 ? (rec.guardians.HasSameSet(ActorId::Player(), coParent) || rec.childId.raw() == anchorRawId)
-                : (cid.raw() == anchorRawId);
+                : (isAnchorChild && cid.raw() == anchorRawId);
             if (!belongsToUnit) {
                 continue;
             }

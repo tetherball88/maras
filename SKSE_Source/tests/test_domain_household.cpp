@@ -2170,4 +2170,85 @@ namespace MARAS::Tests {
         MARAS_CHECK_EQ(ws.household->GetTenantHouse(lucia.raw()), breezehome);
     }
 
+    MARAS_TEST(DomainHousehold, FamilyUnitHousingOptOutAllowsIndependentSpouseAndChildRelocation) {
+        const HouseId breezehome{ 0x0001F86Fu };
+        const HouseId proudspire{ 0x00020098u };
+        const HouseId lakeview{ 0x0300308Au };
+        const ActorId spouse{ 0x0001A69Au };
+        const ChildId blaise{ 0x03003F54u };
+        const ChildId lucia{ 0x03003F5Eu };
+
+        WorldState ws{};
+        ws.settings.Write().groupFamilyUnitHousing = false;
+        MARAS_CHECK(ApplyRegisterHouse(ws, breezehome, RefId{ 0xFF007711u }, true));
+        MARAS_CHECK(ApplyRegisterHouse(ws, proudspire, RefId{ 0xFF009308u }, true));
+        MARAS_CHECK(ApplyRegisterHouse(ws, lakeview, RefId{ 0xFF008E21u }, true));
+        ws.relationships.Write().GetOrCreateEdge(spouse, ActorId::Player()).status =
+            RelationshipStatus::Married;
+
+        for (const ChildId cid : { blaise, lucia }) {
+            ChildRecord rec{};
+            rec.childId = cid;
+            rec.stage = ChildStage::Child;
+            rec.isAdopted = true;
+            (void)rec.guardians.Assign(ActorId::Player(), spouse);
+            ws.lineage.Write().UpsertChild(rec);
+        }
+
+        MARAS_CHECK(ApplyRegisterTenant(ws, spouse.raw(), breezehome, true, false));
+        MARAS_CHECK(ApplyRegisterTenant(ws, blaise.raw(), breezehome, true, true));
+        MARAS_CHECK(ApplyRegisterTenant(ws, lucia.raw(), breezehome, true, true));
+
+        // 1. BuildFamilyUnitsForHouse splits spouse and assigned children into independent units when opted out
+        const auto splitUnits = BuildFamilyUnitsForHouse(ws.Snapshot(), breezehome);
+        MARAS_REQUIRE_EQ(splitUnits.size(), std::size_t{ 3 });
+        MARAS_CHECK_EQ(splitUnits[0].spouseId, spouse);
+        MARAS_CHECK(splitUnits[0].children.empty());
+        MARAS_CHECK(!splitUnits[0].canRemoveSpouse);  // Send Back remains locked while co-parenting children
+        MARAS_CHECK(splitUnits[1].spouseId.IsNull());
+        MARAS_REQUIRE_EQ(splitUnits[1].children.size(), std::size_t{ 1 });
+        MARAS_CHECK_EQ(splitUnits[1].children[0], blaise);
+        MARAS_CHECK(splitUnits[2].spouseId.IsNull());
+        MARAS_REQUIRE_EQ(splitUnits[2].children.size(), std::size_t{ 1 });
+        MARAS_CHECK_EQ(splitUnits[2].children[0], lucia);
+
+        // 2. Moving Blaise moves ONLY Blaise (spouse and Lucia stay in Breezehome)
+        const auto moveBlaise = ApplyRelocateFamilyUnit(ws, blaise.raw(), proudspire, true);
+        MARAS_CHECK(moveBlaise.movedAdults.empty());
+        MARAS_REQUIRE_EQ(moveBlaise.movedChildren.size(), std::size_t{ 1 });
+        MARAS_CHECK_EQ(moveBlaise.movedChildren[0], blaise);
+        MARAS_CHECK_EQ(ws.household->GetTenantHouse(blaise.raw()), proudspire);
+        MARAS_CHECK_EQ(ws.household->GetTenantHouse(spouse.raw()), breezehome);
+        MARAS_CHECK_EQ(ws.household->GetTenantHouse(lucia.raw()), breezehome);
+
+        // 3. Moving spouse moves ONLY spouse (Blaise stays in Proudspire, Lucia stays in Breezehome)
+        const auto moveSpouse = ApplyRelocateFamilyUnit(ws, spouse.raw(), lakeview, true);
+        MARAS_REQUIRE_EQ(moveSpouse.movedAdults.size(), std::size_t{ 1 });
+        MARAS_CHECK_EQ(moveSpouse.movedAdults[0], spouse);
+        MARAS_CHECK(moveSpouse.movedChildren.empty());
+        MARAS_CHECK_EQ(ws.household->GetTenantHouse(spouse.raw()), lakeview);
+        MARAS_CHECK_EQ(ws.household->GetTenantHouse(blaise.raw()), proudspire);
+        MARAS_CHECK_EQ(ws.household->GetTenantHouse(lucia.raw()), breezehome);
+
+        // 4. SyncChildHouseholdState preserves already-housed child's home while opted out
+        (void)ws.SyncChildHouseholdState(blaise);
+        MARAS_CHECK_EQ(ws.household->GetTenantHouse(blaise.raw()), proudspire);
+
+        // 5. CanRemoveTenant still blocks evicting co-parented child
+        MARAS_CHECK(!CanRemoveTenant(ws.Snapshot(), blaise.raw()).eligible);
+
+        // 6. Toggling groupFamilyUnitHousing back ON preserves split houses until next move, which reunites the unit
+        ws.settings.Write().groupFamilyUnitHousing = true;
+        MARAS_CHECK_EQ(ws.household->GetTenantHouse(spouse.raw()), lakeview);
+        MARAS_CHECK_EQ(ws.household->GetTenantHouse(blaise.raw()), proudspire);
+        MARAS_CHECK_EQ(ws.household->GetTenantHouse(lucia.raw()), breezehome);
+
+        const auto reunite = ApplyRelocateFamilyUnit(ws, spouse.raw(), proudspire, true);
+        MARAS_REQUIRE_EQ(reunite.movedAdults.size(), std::size_t{ 1 });
+        MARAS_REQUIRE_EQ(reunite.movedChildren.size(), std::size_t{ 2 });
+        MARAS_CHECK_EQ(ws.household->GetTenantHouse(spouse.raw()), proudspire);
+        MARAS_CHECK_EQ(ws.household->GetTenantHouse(blaise.raw()), proudspire);
+        MARAS_CHECK_EQ(ws.household->GetTenantHouse(lucia.raw()), proudspire);
+    }
+
 }  // namespace MARAS::Tests

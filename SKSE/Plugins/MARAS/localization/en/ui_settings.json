@@ -370,6 +370,8 @@
       "requireFactionLabel": "Require Faction Membership for Guild Training",
       "requireFactionDesc": "When enabled, sending a player child to guild, temple, or Daedric covenant training requires the Player to meet that location's membership or patronage criteria.",
       "petAndCustodyTitle": "Children & Household Pet Settings",
+      "groupFamilyUnitHousingLabel": "Move Spouse & Assigned Children Together",
+      "groupFamilyUnitHousingDesc": "When enabled (default), a married spouse and the children assigned to them move together between player houses as a single family unit. Disable to assign spouses and children to separate player houses independently (toggling back on keeps existing split homes until their next move).",
       "globalBanCritterLabel": "Global Ban Critters",
       "globalBanCritterDesc": "Globally disable kid critter adoption events (foxes, hares, mudcrabs) for all children.",
       "globalBanPetLabel": "Global Ban Pets",

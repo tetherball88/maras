@@ -207,6 +207,8 @@ namespace MARAS::State {
                   MakeBoolEntry<&SettingsData::allowAdoptFjotraAfterQuest>() },
                 { "protectchildreninmoddedquests",
                   MakeBoolEntry<&SettingsData::protectChildrenInModdedQuests>() },
+                { "groupfamilyunithousing",
+                  MakeBoolEntry<&SettingsData::groupFamilyUnitHousing>() },
 
                 { "bglobalbancritter", MakeBoolEntry<&SettingsData::bGlobalBanCritter>() },
                 { "globalbancritter", MakeBoolEntry<&SettingsData::bGlobalBanCritter>() },

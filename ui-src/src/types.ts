@@ -330,6 +330,7 @@ export interface MarasSettings {
   autonomousFamilyAllowVanillaChildren?: boolean
   allowAdoptFjotraAfterQuest?: boolean
   protectChildrenInModdedQuests?: boolean
+  groupFamilyUnitHousing?: boolean
   questProtectedChildren?: QuestProtectedChildInfo[]
   unblockedChildren?: UnblockedChildInfo[]
   ignoredProtectionQuests?: IgnoredProtectionQuestInfo[]

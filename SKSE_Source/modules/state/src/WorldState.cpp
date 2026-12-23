@@ -936,19 +936,28 @@ namespace MARAS::State {
         }
 
         HouseId targetHouse = explicitHouseId;
-        if (targetHouse.IsNull()) {
-            const ActorId coGuardian = child->guardians.OtherGuardian(ActorId::Player());
-            if (!coGuardian.IsNull() && !coGuardian.IsPlayer()) {
-                targetHouse = household->GetTenantHouse(coGuardian.raw());
-            }
-        }
-        if (targetHouse.IsNull()) {
+        const bool groupFamilyUnit = settings->groupFamilyUnitHousing;
+        auto resolveExistingChildHouse = [&]() -> HouseId {
             if (const auto* existingState = household->FindChildState(childId)) {
                 if (!existingState->currentHouseId.IsNull() &&
                     household->FindHouse(existingState->currentHouseId) != nullptr) {
-                    targetHouse = existingState->currentHouseId;
+                    return existingState->currentHouseId;
                 }
             }
+            return HouseId{};
+        };
+        auto resolveCoGuardianHouse = [&]() -> HouseId {
+            const ActorId coGuardian = child->guardians.OtherGuardian(ActorId::Player());
+            if (!coGuardian.IsNull() && !coGuardian.IsPlayer()) {
+                return household->GetTenantHouse(coGuardian.raw());
+            }
+            return HouseId{};
+        };
+        if (targetHouse.IsNull()) {
+            targetHouse = groupFamilyUnit ? resolveCoGuardianHouse() : resolveExistingChildHouse();
+        }
+        if (targetHouse.IsNull()) {
+            targetHouse = groupFamilyUnit ? resolveExistingChildHouse() : resolveCoGuardianHouse();
         }
 
         auto& hh = household.Write();

@@ -117,6 +117,7 @@ export const ChildProfileResidenceSection: React.FC<ChildProfileResidenceSection
   const currentHomeValue = npc?.currentHome || 'Unset'
   const isCurrentlyUnset = !npc?.currentHome || npc?.currentHome === 'Unset'
   const hasSpouseCoParent = Boolean(isSpouse && coParentId)
+  const groupFamilyUnitHousing = settings.groupFamilyUnitHousing ?? true
 
   const availableHomes = [
     ...(hasSpouseCoParent && !isCurrentlyUnset
@@ -131,7 +132,7 @@ export const ChildProfileResidenceSection: React.FC<ChildProfileResidenceSection
   const handleSelectHome = (newHome: string) => {
     if (newHome === currentHomeValue) return
 
-    if (hasSpouseCoParent || uniqueOtherChildren.length > 0) {
+    if (groupFamilyUnitHousing && (hasSpouseCoParent || uniqueOtherChildren.length > 0)) {
       setPendingHome(newHome)
       setIsModalOpen(true)
     } else {
@@ -589,7 +590,7 @@ export const ChildProfileResidenceSection: React.FC<ChildProfileResidenceSection
                   </span>
                 </AppTooltip>
               </div>
-            ) : isPlayerChildResolved && hasSpouseCoParent ? (
+            ) : isPlayerChildResolved && hasSpouseCoParent && groupFamilyUnitHousing ? (
               <div>
                 <span className="text-foreground-muted block mb-[0.125rem]">
                   {t('npcDetail.childResidence.assignedResidence')}

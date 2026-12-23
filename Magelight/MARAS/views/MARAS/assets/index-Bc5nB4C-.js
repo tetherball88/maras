@@ -9288,6 +9288,8 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       requireFactionLabel: "Require Faction Membership for Guild Training",
       requireFactionDesc: "When enabled, sending a player child to guild, temple, or Daedric covenant training requires the Player to meet that location's membership or patronage criteria.",
       petAndCustodyTitle: "Children & Household Pet Settings",
+      groupFamilyUnitHousingLabel: "Move Spouse & Assigned Children Together",
+      groupFamilyUnitHousingDesc: "When enabled (default), a married spouse and the children assigned to them move together between player houses as a single family unit. Disable to assign spouses and children to separate player houses independently (toggling back on keeps existing split homes until their next move).",
       globalBanCritterLabel: "Global Ban Critters",
       globalBanCritterDesc: "Globally disable kid critter adoption events (foxes, hares, mudcrabs) for all children.",
       globalBanPetLabel: "Global Ban Pets",
@@ -10362,6 +10364,7 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
     autonomousFamilyAllowVanillaChildren: true,
     allowAdoptFjotraAfterQuest: false,
     protectChildrenInModdedQuests: true,
+    groupFamilyUnitHousing: true,
     unblockedChildren: [],
     ignoredProtectionQuests: [],
     questProtectedChildren: [
@@ -33762,7 +33765,7 @@ Defaulting to \`null\`.`;
     ] });
   };
   const PropertiesPage$2 = React$2.lazy(
-    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-CU7iOQuW.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
+    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-Bc5nB4C-.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
   );
   const MyHouseholdPage = () => {
     const { t: t2 } = useTranslation();
@@ -42694,6 +42697,20 @@ Defaulting to \`null\`.`;
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           SettingRow,
           {
+            label: t2("settings.children.groupFamilyUnitHousingLabel"),
+            description: t2("settings.children.groupFamilyUnitHousingDesc"),
+            children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+              ToggleSwitch,
+              {
+                checked: settings2.groupFamilyUnitHousing ?? true,
+                onChange: (val) => updateSetting("groupFamilyUnitHousing", val)
+              }
+            )
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          SettingRow,
+          {
             label: t2("settings.children.globalBanCritterLabel"),
             description: t2("settings.children.globalBanCritterDesc"),
             children: /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -47268,6 +47285,7 @@ Defaulting to \`null\`.`;
     const currentHomeValue = (npc == null ? void 0 : npc.currentHome) || "Unset";
     const isCurrentlyUnset = !(npc == null ? void 0 : npc.currentHome) || (npc == null ? void 0 : npc.currentHome) === "Unset";
     const hasSpouseCoParent = Boolean(isSpouse && coParentId);
+    const groupFamilyUnitHousing = settings2.groupFamilyUnitHousing ?? true;
     const availableHomes = [
       ...hasSpouseCoParent && !isCurrentlyUnset ? [] : [{ value: "Unset", label: t2("npcDetail.childResidence.unsetOriginalLocation") }],
       ...playerHomes.map((h) => ({
@@ -47277,7 +47295,7 @@ Defaulting to \`null\`.`;
     ];
     const handleSelectHome = (newHome) => {
       if (newHome === currentHomeValue) return;
-      if (hasSpouseCoParent || uniqueOtherChildren.length > 0) {
+      if (groupFamilyUnitHousing && (hasSpouseCoParent || uniqueOtherChildren.length > 0)) {
         setPendingHome(newHome);
         setIsModalOpen(true);
       } else {
@@ -47551,7 +47569,7 @@ Defaulting to \`null\`.`;
               ) })
             }
           )
-        ] }) : isPlayerChildResolved && hasSpouseCoParent ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+        ] }) : isPlayerChildResolved && hasSpouseCoParent && groupFamilyUnitHousing ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-muted block mb-[0.125rem]", children: t2("npcDetail.childResidence.assignedResidence") }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-medium text-accent-bright flex items-center gap-[0.25rem]", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(House, { className: "w-[0.875em] h-[0.875em] text-accent" }),

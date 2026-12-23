@@ -1614,6 +1614,7 @@ namespace MARAS::Bridge::Ui {
             j["autonomousFamilyAllowVanillaChildren"] = settings.autonomousFamilyAllowVanillaChildren;
             j["allowAdoptFjotraAfterQuest"] = settings.allowAdoptFjotraAfterQuest;
             j["protectChildrenInModdedQuests"] = settings.protectChildrenInModdedQuests;
+            j["groupFamilyUnitHousing"] = settings.groupFamilyUnitHousing;
             snappedTrainingCost = std::max(0, settings.childTrainingCost);
 
             j["paternityBaseChance"] = settings.paternityBaseChance;
@@ -2695,6 +2696,13 @@ namespace MARAS::Bridge::Ui {
         } else if (updated && key == "enablePolygamy") {
             SendOverviewData();
             SendSettingsData();
+            if (detailNpcId != 0) {
+                SendNPCDetail(detailNpcId);
+            }
+        } else if (updated && key == "groupFamilyUnitHousing") {
+            SendOverviewData();
+            SendSettingsData();
+            SendPropertiesData();
             if (detailNpcId != 0) {
                 SendNPCDetail(detailNpcId);
             }

@@ -474,9 +474,10 @@ namespace MARAS::Bridge::Ui {
                     });
                 }
 
-                // Assignable family unit entry (spouse + their living player-custodied children)
+                // Assignable family unit entry (spouse + their living player-custodied children when grouped)
+                const bool groupFamilyUnit = !worldSnap->settings || worldSnap->settings->groupFamilyUnitHousing;
                 nlohmann::json sharedChildNames = nlohmann::json::array();
-                if (worldSnap->lineage) {
+                if (groupFamilyUnit && worldSnap->lineage) {
                     for (const auto& [cid, rec] : worldSnap->lineage->AllChildren()) {
                         if (rec.stage == State::ChildStage::Adult || rec.stage == State::ChildStage::Unborn) {
                             continue;
@@ -508,7 +509,9 @@ namespace MARAS::Bridge::Ui {
                 });
             }
 
-            // Sole-player living children (no married co-parent)
+            // Individually assignable living player-custodied children
+            // (sole-player children when family unit grouping is enabled; all player-custodied children when opted out)
+            const bool groupFamilyUnit = !worldSnap->settings || worldSnap->settings->groupFamilyUnitHousing;
             if (worldSnap->lineage) {
                 for (const auto& [cid, rec] : worldSnap->lineage->AllChildren()) {
                     if (rec.stage == State::ChildStage::Adult || rec.stage == State::ChildStage::Unborn) {
@@ -517,7 +520,10 @@ namespace MARAS::Bridge::Ui {
                     if (Domain::Household::IsDeceased(*worldSnap, cid.AsActorId())) {
                         continue;
                     }
-                    if (!rec.guardians.IsSoleGuardian(State::ActorId::Player())) {
+                    const bool isIndividuallyAssignable = groupFamilyUnit
+                        ? rec.guardians.IsSoleGuardian(State::ActorId::Player())
+                        : rec.guardians.HasGuardian(State::ActorId::Player());
+                    if (!isIndividuallyAssignable) {
                         continue;
                     }
                     const auto perceived = view.GetPerceivedChild(cid);

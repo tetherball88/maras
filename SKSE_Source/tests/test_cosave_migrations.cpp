@@ -611,8 +611,9 @@ namespace MARAS::Tests {
                     key == "enableIntimateWalkIn_OpenRelationship" ||
                     key == "enableIntimateWalkIn_Cheating" ||
                     key == "protectChildrenInModdedQuests" ||
-                    key == "enableIntimateCheatingDetection") {
-                    // Added in subVersion 5 / 6 / 7 / 8 / 9 / 10
+                    key == "enableIntimateCheatingDetection" ||
+                    key == "groupFamilyUnitHousing") {
+                    // Added in subVersion 5 / 6 / 7 / 8 / 9 / 10 / 11
                     return;
                 }
                 if (key == "matchmakingUseLLM") {
@@ -2238,7 +2239,7 @@ namespace MARAS::Tests {
 
         // 0. Guardrail: fail immediately if ForEachPersistedSettingField changes without bumping kSettingsSubVersion.
         //    Real saves append a 'VER1' trailer after settings, so un-versioned tail additions corrupt older saves!
-        static_assert(CoSaveConstants::kSettingsSubVersion == 10u,
+        static_assert(CoSaveConstants::kSettingsSubVersion == 11u,
                       "Update expected CNFG byte size and add a sub-version + VER1 migration test below.");
         std::size_t currentSettingsBodyBytes = 0;
         SettingsData sample{};
@@ -2250,9 +2251,9 @@ namespace MARAS::Tests {
                 currentSettingsBodyBytes += sizeof(FieldT);
             }
         });
-        MARAS_CHECK_EQ(currentSettingsBodyBytes, std::size_t{ 297u });
+        MARAS_CHECK_EQ(currentSettingsBodyBytes, std::size_t{ 298u });
 
-        // 1. introModalShown + sub-v6/v7/v8/v9/v10 settings round-trip through v7 'CNFG' (sub-v10) with 'VER1', while INI flags survive load.
+        // 1. introModalShown + sub-v6..v11 settings round-trip through v7 'CNFG' (sub-v11) with 'VER1', while INI flags survive load.
         WorldState saved{};
         saved.settings.Write().introModalShown = true;
         saved.settings.Write().enableAutonomousFamilyLifecycle = false;
@@ -2269,6 +2270,7 @@ namespace MARAS::Tests {
         saved.settings.Write().enableIntimateWalkIn_Cheating = false;
         saved.settings.Write().protectChildrenInModdedQuests = false;
         saved.settings.Write().enableIntimateCheatingDetection = false;
+        saved.settings.Write().groupFamilyUnitHousing = false;
         saved.settings.Write().suppressIntroOnNewSaves = false;
         saved.settings.Write().dashboardTourCompleted = false;
 
@@ -2282,7 +2284,7 @@ namespace MARAS::Tests {
         InMemoryCoSaveReader reader(writer.Records());
         const CoSaveLoadReport rep = LoadWorldState(loaded, reader, resolver);
         MARAS_REQUIRE(rep.allChunksSucceeded);
-        MARAS_CHECK_EQ(rep.cnfgSubVersion, 10u);
+        MARAS_CHECK_EQ(rep.cnfgSubVersion, 11u);
         MARAS_CHECK_EQ(rep.savedModVersion, "v2.6.3.alpha");
         MARAS_CHECK(loaded.settings->introModalShown);
         MARAS_CHECK(!loaded.settings->enableAutonomousFamilyLifecycle);
@@ -2299,10 +2301,12 @@ namespace MARAS::Tests {
         MARAS_CHECK(!loaded.settings->enableIntimateWalkIn_Cheating);
         MARAS_CHECK(!loaded.settings->protectChildrenInModdedQuests);
         MARAS_CHECK(!loaded.settings->enableIntimateCheatingDetection);
+        MARAS_CHECK(!loaded.settings->groupFamilyUnitHousing);
         MARAS_CHECK(loaded.settings->suppressIntroOnNewSaves);
         MARAS_CHECK(loaded.settings->dashboardTourCompleted);
         loaded.Revert();
         MARAS_CHECK(loaded.settings->enableIntimateCheatingDetection);
+        MARAS_CHECK(loaded.settings->groupFamilyUnitHousing);
 
         // 2. Older sub-v5 save WITH 'VER1' trailer (missing sub-v6 & sub-v7 fields) loads cleanly and defaults new settings.
         InMemoryCoSaveWriter subV5Writer{};
@@ -2327,7 +2331,8 @@ namespace MARAS::Tests {
                 key == "enableIntimateWalkIn_OpenRelationship" ||
                 key == "enableIntimateWalkIn_Cheating" ||
                 key == "protectChildrenInModdedQuests" ||
-                key == "enableIntimateCheatingDetection") {
+                key == "enableIntimateCheatingDetection" ||
+                key == "groupFamilyUnitHousing") {
                 return;
             }
             const auto& field = subV5Src.*memberPtr;
@@ -2385,7 +2390,8 @@ namespace MARAS::Tests {
                 key == "enableIntimateWalkIn_OpenRelationship" ||
                 key == "enableIntimateWalkIn_Cheating" ||
                 key == "protectChildrenInModdedQuests" ||
-                key == "enableIntimateCheatingDetection") {
+                key == "enableIntimateCheatingDetection" ||
+                key == "groupFamilyUnitHousing") {
                 return;
             }
             const auto& field = subV6Src.*memberPtr;
@@ -2427,7 +2433,8 @@ namespace MARAS::Tests {
             if (key == "enableIntimateWalkIn_OpenRelationship" ||
                 key == "enableIntimateWalkIn_Cheating" ||
                 key == "protectChildrenInModdedQuests" ||
-                key == "enableIntimateCheatingDetection") {
+                key == "enableIntimateCheatingDetection" ||
+                key == "groupFamilyUnitHousing") {
                 return;
             }
             const auto& field = subV7Src.*memberPtr;
@@ -2465,7 +2472,8 @@ namespace MARAS::Tests {
         subV8Src.enableIntimateWalkIn_Cheating = false;
         ForEachPersistedSettingField([&](std::string_view key, auto memberPtr, bool) {
             if (key == "protectChildrenInModdedQuests" ||
-                key == "enableIntimateCheatingDetection") {
+                key == "enableIntimateCheatingDetection" ||
+                key == "groupFamilyUnitHousing") {
                 return;
             }
             const auto& field = subV8Src.*memberPtr;
@@ -2501,7 +2509,8 @@ namespace MARAS::Tests {
         SettingsData subV9Src{};
         subV9Src.protectChildrenInModdedQuests = false;
         ForEachPersistedSettingField([&](std::string_view key, auto memberPtr, bool) {
-            if (key == "enableIntimateCheatingDetection") {
+            if (key == "enableIntimateCheatingDetection" ||
+                key == "groupFamilyUnitHousing") {
                 return;
             }
             const auto& field = subV9Src.*memberPtr;
@@ -2527,6 +2536,42 @@ namespace MARAS::Tests {
         MARAS_CHECK_EQ(subV9Rep.savedModVersion, "v2.11.3");
         MARAS_CHECK(!subV9Loaded.settings->protectChildrenInModdedQuests);
         MARAS_CHECK(subV9Loaded.settings->enableIntimateCheatingDetection);
+        MARAS_CHECK(subV9Loaded.settings->groupFamilyUnitHousing);
+
+        // 7. Sub-v10 save WITH 'VER1' trailer (missing sub-v11 groupFamilyUnitHousing) loads cleanly and defaults to true.
+        InMemoryCoSaveWriter subV10Writer{};
+        MARAS_REQUIRE(subV10Writer.OpenRecord(CoSaveConstants::kChunkCNFG, CoSaveConstants::kDataVersion));
+        MARAS_REQUIRE(subV10Writer.WritePod(CoSaveConstants::kSettingsVersionMarker));
+        MARAS_REQUIRE(subV10Writer.WritePod(static_cast<std::uint32_t>(10u)));
+        SettingsData subV10Src{};
+        subV10Src.enableIntimateCheatingDetection = false;
+        ForEachPersistedSettingField([&](std::string_view key, auto memberPtr, bool) {
+            if (key == "groupFamilyUnitHousing") {
+                return;
+            }
+            const auto& field = subV10Src.*memberPtr;
+            using FieldT = std::decay_t<decltype(field)>;
+            if constexpr (std::is_same_v<FieldT, bool>) {
+                MARAS_REQUIRE(subV10Writer.WritePod(static_cast<std::uint8_t>(field ? 1u : 0u)));
+            } else if constexpr (std::is_enum_v<FieldT>) {
+                MARAS_REQUIRE(subV10Writer.WritePod(static_cast<std::uint8_t>(field)));
+            } else {
+                MARAS_REQUIRE(subV10Writer.WritePod(field));
+            }
+        });
+        MARAS_REQUIRE(subV10Writer.WritePod(CoSaveConstants::kExtSaveMetadataVER1));
+        const std::string v10VerStr = "v2.11.5";
+        MARAS_REQUIRE(subV10Writer.WritePod(static_cast<std::uint32_t>(v10VerStr.size())));
+        MARAS_REQUIRE(subV10Writer.WriteBytes(v10VerStr.data(), static_cast<std::uint32_t>(v10VerStr.size())));
+
+        WorldState subV10Loaded{};
+        InMemoryCoSaveReader subV10Reader(subV10Writer.Records());
+        const CoSaveLoadReport subV10Rep = LoadWorldState(subV10Loaded, subV10Reader, resolver);
+        MARAS_REQUIRE(subV10Rep.allChunksSucceeded);
+        MARAS_CHECK_EQ(subV10Rep.cnfgSubVersion, 10u);
+        MARAS_CHECK_EQ(subV10Rep.savedModVersion, "v2.11.5");
+        MARAS_CHECK(!subV10Loaded.settings->enableIntimateCheatingDetection);
+        MARAS_CHECK(subV10Loaded.settings->groupFamilyUnitHousing);
     }
 
     MARAS_TEST(CoSaveMigrations, ChildMorwhaMRW1_OmissionRoundTripRemapOrphanAndRollback) {

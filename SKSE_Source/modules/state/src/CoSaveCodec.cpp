@@ -4022,6 +4022,10 @@ namespace MARAS::State {
                     key == "enableIntimateCheatingDetection") {
                     return;
                 }
+                if (subVersion < 11u &&
+                    key == "groupFamilyUnitHousing") {
+                    return;
+                }
 
                 auto& field = staged.*memberPtr;
                 using FieldType = std::decay_t<decltype(field)>;
