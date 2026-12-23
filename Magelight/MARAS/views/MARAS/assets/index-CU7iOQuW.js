@@ -33762,7 +33762,7 @@ Defaulting to \`null\`.`;
     ] });
   };
   const PropertiesPage$2 = React$2.lazy(
-    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-DrBUeH7O.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
+    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-CU7iOQuW.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
   );
   const MyHouseholdPage = () => {
     const { t: t2 } = useTranslation();
@@ -50534,7 +50534,8 @@ Defaulting to \`null\`.`;
         children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[0.625rem]", children: [
           house.familyUnits.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-foreground-muted italic py-[0.25rem]", children: t2("properties.tenants.empty") }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-[0.5rem]", children: house.familyUnits.map((unit, idx) => {
             const hasSpouse = Boolean(unit.spouseId);
-            const key = unit.spouseId || `sole-children-${idx}`;
+            const soleChild = !hasSpouse && unit.children.length === 1 ? unit.children[0] : null;
+            const key = unit.spouseId || (soleChild == null ? void 0 : soleChild.childId) || `sole-children-${idx}`;
             return /* @__PURE__ */ jsxRuntimeExports.jsxs(
               "div",
               {
@@ -50549,7 +50550,23 @@ Defaulting to \`null\`.`;
                           className: "text-xs font-semibold text-foreground-primary hover:text-accent-bright cursor-pointer transition-colors",
                           children: unit.spouseName
                         }
-                      ) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-semibold text-foreground-secondary", children: t2("properties.tenants.playerChildrenUnit") }),
+                      ) : soleChild ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                          "button",
+                          {
+                            onClick: () => openNpcDetail(soleChild.childId),
+                            className: "inline-flex items-center gap-[0.3rem] text-xs font-semibold text-foreground-primary hover:text-accent-bright cursor-pointer transition-colors",
+                            children: [
+                              /* @__PURE__ */ jsxRuntimeExports.jsx(Baby, { className: "w-[0.95em] h-[0.95em] text-accent" }),
+                              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: soleChild.name })
+                            ]
+                          }
+                        ),
+                        (soleChild.petName || soleChild.critterName) && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-[0.15rem] text-[0.625rem] text-foreground-muted", children: [
+                          /* @__PURE__ */ jsxRuntimeExports.jsx(PawPrint, { className: "w-[0.8em] h-[0.8em]" }),
+                          [soleChild.petName, soleChild.critterName].filter(Boolean).join(", ")
+                        ] })
+                      ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-semibold text-foreground-secondary", children: t2("properties.tenants.playerChildrenUnit") }),
                       hasSpouse && unit.isInHomeCity && /* @__PURE__ */ jsxRuntimeExports.jsx(
                         AppTooltip,
                         {
@@ -50569,7 +50586,7 @@ Defaulting to \`null\`.`;
                       canMoveElsewhere && /* @__PURE__ */ jsxRuntimeExports.jsx(
                         AppTooltip,
                         {
-                          content: t2("properties.tenants.moveFamilyTooltip"),
+                          content: soleChild ? t2("properties.moveModal.titleSingle", { name: soleChild.name }) : t2("properties.tenants.moveFamilyTooltip"),
                           children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
                             "button",
                             {
@@ -50577,7 +50594,7 @@ Defaulting to \`null\`.`;
                               className: "inline-flex items-center gap-[0.25rem] px-[0.45rem] py-[0.2rem] rounded text-[0.6875rem] bg-panel hover:bg-interactive-hover text-foreground-primary border border-border-subtle cursor-pointer transition-colors",
                               children: [
                                 /* @__PURE__ */ jsxRuntimeExports.jsx(ArrowRightLeft, { className: "w-[0.9em] h-[0.9em] text-accent" }),
-                                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: unit.children.length > 0 ? t2("properties.tenants.moveFamily") : t2("properties.tenants.move") })
+                                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: !soleChild && unit.children.length > 0 ? t2("properties.tenants.moveFamily") : t2("properties.tenants.move") })
                               ]
                             }
                           )
@@ -50620,7 +50637,7 @@ Defaulting to \`null\`.`;
                       ) }, opt.mode);
                     }) })
                   ] }),
-                  unit.children.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-wrap gap-[0.35rem] pt-[0.35rem] border-t border-border-divider", children: unit.children.map((child) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                  !soleChild && unit.children.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-wrap gap-[0.35rem] pt-[0.35rem] border-t border-border-divider", children: unit.children.map((child) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
                     "button",
                     {
                       onClick: () => openNpcDetail(child.childId),
@@ -50957,7 +50974,8 @@ Defaulting to \`null\`.`;
       [allHouses, sourceHouse.houseId]
     );
     const [targetId, setTargetId] = reactExports.useState(((_a2 = destinationHouses[0]) == null ? void 0 : _a2.houseId) ?? "");
-    const title = singleFamilyUnit ? t2("properties.moveModal.titleSingle", { name: singleFamilyUnit.spouseName || t2("properties.tenants.playerChildrenUnit") }) : t2("properties.moveModal.titleAll", { house: sourceHouse.displayName });
+    const singleUnitLabel = singleFamilyUnit ? singleFamilyUnit.spouseName || (singleFamilyUnit.children.length === 1 ? singleFamilyUnit.children[0].name : t2("properties.tenants.playerChildrenUnit")) : "";
+    const title = singleFamilyUnit ? t2("properties.moveModal.titleSingle", { name: singleUnitLabel }) : t2("properties.moveModal.titleAll", { house: sourceHouse.displayName });
     return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-[1rem]", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "w-full max-w-[26rem] rounded-lg bg-panel-raised border border-border-subtle shadow-xl overflow-hidden", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between px-[1rem] py-[0.75rem] border-b border-border-divider", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.45rem]", children: [

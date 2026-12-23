@@ -86,7 +86,8 @@ export const PropertyTenantsSection: React.FC<PropertyTenantsSectionProps> = ({
           <div className="space-y-[0.5rem]">
             {house.familyUnits.map((unit, idx) => {
               const hasSpouse = Boolean(unit.spouseId)
-              const key = unit.spouseId || `sole-children-${idx}`
+              const soleChild = !hasSpouse && unit.children.length === 1 ? unit.children[0] : null
+              const key = unit.spouseId || soleChild?.childId || `sole-children-${idx}`
               return (
                 <div
                   key={key}
@@ -102,6 +103,22 @@ export const PropertyTenantsSection: React.FC<PropertyTenantsSectionProps> = ({
                         >
                           {unit.spouseName}
                         </button>
+                      ) : soleChild ? (
+                        <>
+                          <button
+                            onClick={() => openNpcDetail(soleChild.childId)}
+                            className="inline-flex items-center gap-[0.3rem] text-xs font-semibold text-foreground-primary hover:text-accent-bright cursor-pointer transition-colors"
+                          >
+                            <Baby className="w-[0.95em] h-[0.95em] text-accent" />
+                            <span>{soleChild.name}</span>
+                          </button>
+                          {(soleChild.petName || soleChild.critterName) && (
+                            <span className="inline-flex items-center gap-[0.15rem] text-[0.625rem] text-foreground-muted">
+                              <PawPrint className="w-[0.8em] h-[0.8em]" />
+                              {[soleChild.petName, soleChild.critterName].filter(Boolean).join(', ')}
+                            </span>
+                          )}
+                        </>
                       ) : (
                         <span className="text-xs font-semibold text-foreground-secondary">
                           {t('properties.tenants.playerChildrenUnit')}
@@ -131,7 +148,11 @@ export const PropertyTenantsSection: React.FC<PropertyTenantsSectionProps> = ({
                     <div className="flex items-center gap-[0.35rem]">
                       {canMoveElsewhere && (
                         <AppTooltip
-                          content={t('properties.tenants.moveFamilyTooltip')}
+                          content={
+                            soleChild
+                              ? t('properties.moveModal.titleSingle', { name: soleChild.name })
+                              : t('properties.tenants.moveFamilyTooltip')
+                          }
                         >
                           <button
                             onClick={() => onMoveFamilyUnit(unit)}
@@ -139,7 +160,7 @@ export const PropertyTenantsSection: React.FC<PropertyTenantsSectionProps> = ({
                           >
                             <ArrowRightLeft className="w-[0.9em] h-[0.9em] text-accent" />
                             <span>
-                              {unit.children.length > 0
+                              {!soleChild && unit.children.length > 0
                                 ? t('properties.tenants.moveFamily')
                                 : t('properties.tenants.move')}
                             </span>
@@ -210,7 +231,7 @@ export const PropertyTenantsSection: React.FC<PropertyTenantsSectionProps> = ({
                   )}
 
                   {/* Children attached to this family unit */}
-                  {unit.children.length > 0 && (
+                  {!soleChild && unit.children.length > 0 && (
                     <div className="flex flex-wrap gap-[0.35rem] pt-[0.35rem] border-t border-border-divider">
                       {unit.children.map((child) => (
                         <button

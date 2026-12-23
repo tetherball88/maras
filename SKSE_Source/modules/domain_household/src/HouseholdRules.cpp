@@ -175,7 +175,6 @@ namespace MARAS::Domain::Household {
         const auto snap = ws.Snapshot();
 
         ActorId coParent{};
-        bool groupBySolePlayer = false;
         std::vector<ActorId> candidateAdults;
         std::vector<ChildId> candidateChildren;
 
@@ -192,7 +191,6 @@ namespace MARAS::Domain::Household {
                 return out;
             }
             coParent = anchorChild->guardians.OtherGuardian(ActorId::Player());
-            groupBySolePlayer = coParent.IsNull();
             if (moveParents && IsEligibleRelocationAdult(snap, coParent)) {
                 candidateAdults.push_back(coParent);
             }
@@ -220,22 +218,17 @@ namespace MARAS::Domain::Household {
             if (IsDeceased(snap, cid.AsActorId())) {
                 continue;
             }
+            const bool belongsToUnit = coParentValid
+                ? (rec.guardians.HasSameSet(ActorId::Player(), coParent) || rec.childId.raw() == anchorRawId)
+                : (cid.raw() == anchorRawId);
+            if (!belongsToUnit) {
+                continue;
+            }
             if (meta.IsChildQuestProtected(cid)) {
                 out.skippedQuestProtectedChildren.push_back(cid);
                 continue;
             }
-            if (groupBySolePlayer) {
-                if (rec.guardians.IsSoleGuardian(ActorId::Player()) || cid.raw() == anchorRawId) {
-                    candidateChildren.push_back(cid);
-                }
-            } else if (coParentValid) {
-                if (rec.guardians.HasSameSet(ActorId::Player(), coParent) ||
-                    rec.childId.raw() == anchorRawId) {
-                    candidateChildren.push_back(cid);
-                }
-            } else if (cid.raw() == anchorRawId) {
-                candidateChildren.push_back(cid);
-            }
+            candidateChildren.push_back(cid);
         }
 
         std::sort(candidateChildren.begin(), candidateChildren.end(), [](ChildId a, ChildId b) {

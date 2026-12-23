@@ -176,12 +176,12 @@ namespace MARAS::Domain::Household {
             }
         }
 
-        if (!soleChildren.empty()) {
+        for (const ChildId soleChild : soleChildren) {
             FamilyUnitGroup soleGroup{};
             soleGroup.spouseId = ActorId{};
             soleGroup.scheduleMode = TenantScheduleMode::StayAtHome;
             soleGroup.canRemoveSpouse = false;
-            soleGroup.children = std::move(soleChildren);
+            soleGroup.children.push_back(soleChild);
             units.push_back(std::move(soleGroup));
         }
 

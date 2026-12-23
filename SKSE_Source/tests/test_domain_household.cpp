@@ -2093,4 +2093,81 @@ namespace MARAS::Tests {
         MARAS_CHECK(ws.household->GetTenantHouse(nelkir.raw()).IsNull());
     }
 
+    MARAS_TEST(DomainHousehold, SolePlayerChildrenRelocateIndependentlyAndFormSeparateHouseUnits) {
+        const HouseId breezehome{ 0x0001F86Fu };
+        const HouseId proudspire{ 0x00020098u };
+        const HouseId lakeview{ 0x0300308Au };
+        const ChildId blaise{ 0x03003F54u };
+        const ChildId lucia{ 0x03003F5Eu };
+        const ChildId sofie{ 0x03004031u };
+        const ActorId spouse{ 0x0001A69Au };
+        const ChildId spouseChildA{ 0x03004101u };
+        const ChildId spouseChildB{ 0x03004102u };
+
+        WorldState ws{};
+        MARAS_CHECK(ApplyRegisterHouse(ws, breezehome, RefId{ 0xFF007711u }, true));
+        MARAS_CHECK(ApplyRegisterHouse(ws, proudspire, RefId{ 0xFF009308u }, true));
+        MARAS_CHECK(ApplyRegisterHouse(ws, lakeview, RefId{ 0xFF008E21u }, true));
+
+        auto addChild = [&](ChildId cid, ActorId coGuardian) {
+            ChildRecord rec{};
+            rec.childId = cid;
+            rec.stage = ChildStage::Child;
+            rec.isAdopted = true;
+            (void)rec.guardians.Assign(ActorId::Player(), coGuardian);
+            ws.lineage.Write().UpsertChild(rec);
+        };
+
+        addChild(blaise, ActorId{});
+        addChild(lucia, ActorId{});
+        addChild(sofie, ActorId{});
+        MARAS_CHECK(ApplyRegisterTenant(ws, blaise.raw(), breezehome, true, true));
+        MARAS_CHECK(ApplyRegisterTenant(ws, lucia.raw(), breezehome, true, true));
+
+        // 1. Two sole-player children in the same house produce separate units, while evacuation still moves both
+        const auto sameHouseUnits = BuildFamilyUnitsForHouse(ws.Snapshot(), breezehome);
+        MARAS_REQUIRE_EQ(sameHouseUnits.size(), std::size_t{ 2 });
+        MARAS_CHECK(sameHouseUnits[0].spouseId.IsNull());
+        MARAS_REQUIRE_EQ(sameHouseUnits[0].children.size(), std::size_t{ 1 });
+        MARAS_CHECK_EQ(sameHouseUnits[0].children[0], blaise);
+        MARAS_CHECK(sameHouseUnits[1].spouseId.IsNull());
+        MARAS_REQUIRE_EQ(sameHouseUnits[1].children.size(), std::size_t{ 1 });
+        MARAS_CHECK_EQ(sameHouseUnits[1].children[0], lucia);
+
+        const auto evacAnchors = PlanEvacuateHouse(ws.Snapshot(), breezehome, proudspire);
+        MARAS_REQUIRE_EQ(evacAnchors.size(), std::size_t{ 2 });
+
+        // 2. Relocating Blaise to Proudspire leaves Lucia in Breezehome and Sofie unhoused
+        const auto moveBlaise = ApplyRelocateFamilyUnit(ws, blaise.raw(), proudspire, true);
+        MARAS_CHECK(moveBlaise.movedAdults.empty());
+        MARAS_REQUIRE_EQ(moveBlaise.movedChildren.size(), std::size_t{ 1 });
+        MARAS_CHECK_EQ(moveBlaise.movedChildren[0], blaise);
+        MARAS_CHECK_EQ(ws.household->GetTenantHouse(blaise.raw()), proudspire);
+        MARAS_CHECK_EQ(ws.household->GetTenantHouse(lucia.raw()), breezehome);
+        MARAS_CHECK(ws.household->GetTenantHouse(sofie.raw()).IsNull());
+
+        // 3. Assigning unhoused sole-player child Sofie to Lakeview does not drag Blaise or Lucia
+        const auto moveSofie = ApplyRelocateFamilyUnit(ws, sofie.raw(), lakeview, true);
+        MARAS_REQUIRE_EQ(moveSofie.movedChildren.size(), std::size_t{ 1 });
+        MARAS_CHECK_EQ(moveSofie.movedChildren[0], sofie);
+        MARAS_CHECK_EQ(ws.household->GetTenantHouse(blaise.raw()), proudspire);
+        MARAS_CHECK_EQ(ws.household->GetTenantHouse(lucia.raw()), breezehome);
+        MARAS_CHECK_EQ(ws.household->GetTenantHouse(sofie.raw()), lakeview);
+
+        // 4. Married spouse + shared children still move together as a single unit without affecting sole children
+        ws.relationships.Write().GetOrCreateEdge(spouse, ActorId::Player()).status =
+            RelationshipStatus::Married;
+        addChild(spouseChildA, spouse);
+        addChild(spouseChildB, spouse);
+        const auto moveFamily = ApplyRelocateFamilyUnit(ws, spouseChildA.raw(), lakeview, true);
+        MARAS_REQUIRE_EQ(moveFamily.movedAdults.size(), std::size_t{ 1 });
+        MARAS_CHECK_EQ(moveFamily.movedAdults[0], spouse);
+        MARAS_REQUIRE_EQ(moveFamily.movedChildren.size(), std::size_t{ 2 });
+        MARAS_CHECK_EQ(ws.household->GetTenantHouse(spouse.raw()), lakeview);
+        MARAS_CHECK_EQ(ws.household->GetTenantHouse(spouseChildA.raw()), lakeview);
+        MARAS_CHECK_EQ(ws.household->GetTenantHouse(spouseChildB.raw()), lakeview);
+        MARAS_CHECK_EQ(ws.household->GetTenantHouse(blaise.raw()), proudspire);
+        MARAS_CHECK_EQ(ws.household->GetTenantHouse(lucia.raw()), breezehome);
+    }
+
 }  // namespace MARAS::Tests

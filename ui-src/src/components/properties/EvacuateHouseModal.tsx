@@ -25,8 +25,15 @@ export const EvacuateHouseModal: React.FC<EvacuateHouseModalProps> = ({
   )
   const [targetId, setTargetId] = useState<string>(destinationHouses[0]?.houseId ?? '')
 
+  const singleUnitLabel = singleFamilyUnit
+    ? singleFamilyUnit.spouseName ||
+      (singleFamilyUnit.children.length === 1
+        ? singleFamilyUnit.children[0].name
+        : t('properties.tenants.playerChildrenUnit'))
+    : ''
+
   const title = singleFamilyUnit
-    ? t('properties.moveModal.titleSingle', { name: singleFamilyUnit.spouseName || t('properties.tenants.playerChildrenUnit') })
+    ? t('properties.moveModal.titleSingle', { name: singleUnitLabel })
     : t('properties.moveModal.titleAll', { house: sourceHouse.displayName })
 
   return (
