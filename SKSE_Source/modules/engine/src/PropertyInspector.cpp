@@ -343,7 +343,7 @@ namespace MARAS::Engine {
                 if (!teleport || !teleport->teleportData) {
                     return RE::BSContainer::ForEachResult::kContinue;
                 }
-                if (auto linked = teleport->teleportData->linkedDoor.get()) {
+                if (auto linked = std::as_const(teleport->teleportData->linkedDoor).get()) {
                     if (auto* destCell = linked->GetParentCell(); destCell && !destCell->IsInteriorCell()) {
                         auto ctx = ResolveCityContextForLocation(destCell->GetLocation());
                         if (ctx.isInCityOrTown || ctx.holdId != 0) {
@@ -466,7 +466,7 @@ namespace MARAS::Engine {
                 if (!teleport || !teleport->teleportData) {
                     return RE::BSContainer::ForEachResult::kContinue;
                 }
-                auto linked = teleport->teleportData->linkedDoor.get();
+                auto linked = std::as_const(teleport->teleportData->linkedDoor).get();
                 if (!linked || linked->IsDeleted() || linked->IsDisabled()) {
                     return RE::BSContainer::ForEachResult::kContinue;
                 }
@@ -765,7 +765,7 @@ namespace MARAS::Engine {
                 // Check exterior exit doors for yard / custom worldspace / city residence classification
                 if (auto* teleport = ref->extraList.GetByType<RE::ExtraTeleport>();
                     teleport && teleport->teleportData) {
-                    if (auto linked = teleport->teleportData->linkedDoor.get()) {
+                    if (auto linked = std::as_const(teleport->teleportData->linkedDoor).get()) {
                         if (auto* destCell = linked->GetParentCell(); destCell && !destCell->IsInteriorCell()) {
                             auto* destWs = destCell->GetRuntimeData().worldSpace;
                             auto* destLoc = destCell->GetLocation();

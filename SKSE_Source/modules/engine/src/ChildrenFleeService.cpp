@@ -213,7 +213,7 @@ namespace MARAS {
             cell->ForEachReference([&](RE::TESObjectREFR* ref) {
                 auto* teleport = ref ? ref->extraList.GetByType<RE::ExtraTeleport>() : nullptr;
                 if (teleport && teleport->teleportData) {
-                    if (auto linked = teleport->teleportData->linkedDoor.get()) {
+                    if (auto linked = std::as_const(teleport->teleportData->linkedDoor).get()) {
                         it->second.push_back({ ref->GetPosition(), linked->GetFormID() });
                     }
                 }

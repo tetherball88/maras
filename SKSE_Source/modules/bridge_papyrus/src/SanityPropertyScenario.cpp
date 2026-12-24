@@ -144,7 +144,7 @@ namespace MARAS::PapyrusInterface {
         [[nodiscard]] RE::FormID ResolveHoneysideMarkerId() {
             if (auto* loc = RE::TESForm::LookupByID<RE::BGSLocation>(kHoneysideLocId);
                 loc && loc->worldLocMarker) {
-                if (auto ref = loc->worldLocMarker.get(); ref && !ref->IsDeleted()) {
+                if (auto ref = std::as_const(loc->worldLocMarker).get(); ref && !ref->IsDeleted()) {
                     return ref->GetFormID();
                 }
             }

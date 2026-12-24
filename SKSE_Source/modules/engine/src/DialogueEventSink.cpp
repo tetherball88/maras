@@ -85,7 +85,7 @@ namespace MARAS {
             return false;
         }
 
-        auto speakerRef = tm->speaker.get();
+        auto speakerRef = std::as_const(tm->speaker).get();
         if (!speakerRef) {
             return false;
         }
@@ -159,7 +159,7 @@ namespace MARAS {
             return RE::BSEventNotifyControl::kContinue;
         }
 
-        auto speakerRef = tm->speaker.get();
+        auto speakerRef = std::as_const(tm->speaker).get();
         if (!speakerRef) {
             MARAS_LOG_DEBUG("DialogueEventSink: speaker handle is empty, waiting for NPC to finish speaking");
             waitingForSpeaker_.store(true, std::memory_order_release);

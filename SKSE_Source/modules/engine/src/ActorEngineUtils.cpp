@@ -83,7 +83,7 @@ namespace MARAS::Utils {
             return formID == kPlayerRefID || formID == kPlayerBaseID;
         }
 
-        bool IsPlayerReference(RE::ObjectRefHandle handle, RE::PlayerCharacter* player) {
+        bool IsPlayerReference(const RE::ObjectRefHandle handle, RE::PlayerCharacter* player) {
             if (!handle) return false;
             const auto ref = handle.get();
             return ref && ref.get() == player;

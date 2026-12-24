@@ -320,7 +320,7 @@ namespace MARAS {
             processDoorLock(doorRef);
             if (auto* teleport = doorRef->extraList.GetByType<RE::ExtraTeleport>();
                 teleport && teleport->teleportData) {
-                if (auto linked = teleport->teleportData->linkedDoor.get()) {
+                if (auto linked = std::as_const(teleport->teleportData->linkedDoor).get()) {
                     processDoorLock(linked.get());
                 }
             }
