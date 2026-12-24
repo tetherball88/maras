@@ -48,6 +48,7 @@ export const ChildrenList: React.FC = () => {
   const canSpawnChildActors = useMarasStore((s) =>
     Boolean(s.settings.hasMorwha || s.settings.hasFmr || s.settings.hasBeeingFemale),
   )
+  const groupFamilyUnitHousing = useMarasStore((s) => s.settings.groupFamilyUnitHousing ?? true)
   const teleportPlayerToNpc = useMarasStore((s) => s.teleportPlayerToNpc)
   const teleportNpcToPlayer = useMarasStore((s) => s.teleportNpcToPlayer)
 
@@ -112,11 +113,11 @@ export const ChildrenList: React.FC = () => {
         const hasRefID = c.hasRefID ?? npc?.hasRefID ?? !c.childId.startsWith('FF7')
         const canGrowInfant = Boolean(c.canGrowInfant ?? npc?.canGrowInfant)
 
+        const canInheritPartnerHome = !isPlayerCustodian || groupFamilyUnitHousing
         const resolvedHome =
           npc?.currentHome ||
           npc?.originalHome ||
-          partnerNpc?.currentHome ||
-          partnerNpc?.originalHome
+          (canInheritPartnerHome ? partnerNpc?.currentHome || partnerNpc?.originalHome : undefined)
 
         const home =
           resolvedHome || (isPlayerCustodian ? defaultHomePlayer : withCustodialParent)
@@ -148,7 +149,7 @@ export const ChildrenList: React.FC = () => {
           hasBeastblood: Boolean(c.hasBeastblood ?? npc?.hasBeastblood),
         }
       })
-  }, [childrenStore, npcProfiles, t])
+  }, [childrenStore, groupFamilyUnitHousing, npcProfiles, t])
 
   const stageCounts = useMemo(() => {
     const map: Record<ChildStage, number> = {

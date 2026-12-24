@@ -9,6 +9,7 @@
 #include "maras/domain/household/SpouseBuffRules.h"
 #include "maras/domain/household/SpouseOutingRules.h"
 #include "maras/domain/household/TravelRules.h"
+#include "maras/domain/lineage/LineageRules.h"
 #include "maras/foundation/IRng.h"
 #include "maras/projection/PerspectiveView.h"
 #include "maras/state/SpatialActorSnapshot.h"
@@ -2249,6 +2250,70 @@ namespace MARAS::Tests {
         MARAS_CHECK_EQ(ws.household->GetTenantHouse(spouse.raw()), proudspire);
         MARAS_CHECK_EQ(ws.household->GetTenantHouse(blaise.raw()), proudspire);
         MARAS_CHECK_EQ(ws.household->GetTenantHouse(lucia.raw()), proudspire);
+    }
+
+    MARAS_TEST(DomainHousehold, FamilyUnitHousingOptOutPreservesSplitHomesAcrossGuardianAndCustodyTransitions) {
+        const HouseId breezehome{ 0x0001F86Fu };
+        const HouseId proudspire{ 0x00020098u };
+        const HouseId lakeview{ 0x0300308Au };
+        const ActorId spouseA{ 0x0001A69Au };
+        const ActorId spouseB{ 0x0001A697u };
+        const ActorId spouseC{ 0x000A2C94u };
+        const ChildId blaise{ 0x03003F54u };
+        const ChildId lucia{ 0x03003F5Eu };
+        MockFormIdResolver meta{};
+        meta.sexes[spouseA] = ActorSex::Female;
+        meta.sexes[spouseB] = ActorSex::Female;
+        meta.sexes[spouseC] = ActorSex::Female;
+        DeterministicRng rng{ 0x1234u };
+
+        WorldState ws{};
+        ws.settings.Write().groupFamilyUnitHousing = false;
+        ws.settings.Write().childCustodyPlayerPolicy = ChildCustodyPlayerPolicy::AlwaysWithPlayer;
+        for (const HouseId h : { breezehome, proudspire, lakeview }) {
+            MARAS_CHECK(ApplyRegisterHouse(ws, h, RefId{ 0xFF007000u + (h.raw() & 0xFFFu) }, true));
+        }
+
+        auto upsertChild = [&](ChildId cid, ActorId coG) {
+            ChildRecord rec{};
+            rec.childId = cid;
+            rec.stage = ChildStage::Child;
+            rec.isAdopted = true;
+            (void)rec.guardians.Assign(ActorId::Player(), coG);
+            ws.lineage.Write().UpsertChild(rec);
+        };
+
+        // 1. Marriage with unhoused spouse keeps sole-player child's house without auto-housing spouse
+        upsertChild(blaise, ActorId{});
+        MARAS_CHECK(ApplyRegisterTenant(ws, blaise.raw(), proudspire, true, true));
+        ws.relationships.Write().GetOrCreateEdge(spouseA, ActorId::Player()).status = RelationshipStatus::Married;
+        (void)ws.EvaluateCustodyOnMarriage(ActorId::Player(), spouseA, meta);
+        MARAS_CHECK_EQ(ws.household->GetTenantHouse(blaise.raw()), proudspire);
+        MARAS_CHECK(ws.household->GetTenantHouse(spouseA.raw()).IsNull());
+
+        // 2. Guardian reassignment & ResolveChildHouseholdTargetHouse preserve split house (unhoused child falls back to co-guardian)
+        ws.relationships.Write().GetOrCreateEdge(spouseB, ActorId::Player()).status = RelationshipStatus::Married;
+        MARAS_CHECK(ApplyRegisterTenant(ws, spouseA.raw(), lakeview, true, false));
+        MARAS_CHECK(ApplyRegisterTenant(ws, spouseB.raw(), breezehome, true, false));
+        GuardianSlots gSpouseB{};
+        (void)gSpouseB.Assign(ActorId::Player(), spouseB);
+        MARAS_CHECK_EQ(ResolveChildHouseholdTargetHouse(*ws.household, false, blaise, gSpouseB), proudspire);
+        MARAS_CHECK(Domain::Lineage::ApplySetChildGuardiansPair(ws, blaise, ActorId::Player(), spouseB, meta).changed);
+        MARAS_CHECK_EQ(ws.household->GetTenantHouse(blaise.raw()), proudspire);
+
+        upsertChild(lucia, spouseA);
+        MARAS_CHECK_EQ(ResolveChildHouseholdTargetHouse(*ws.household, false, lucia, ws.lineage->FindChild(lucia)->guardians), lakeview);
+
+        // 3. Divorce & Death in polygamy preserve child's split house and keep unhoused co-spouse unhoused
+        ws.relationships.Write().GetOrCreateEdge(spouseB, ActorId::Player()).status = RelationshipStatus::Divorced;
+        (void)ws.EvaluateCustodyOnDivorce(ActorId::Player(), spouseB, meta, rng);
+        MARAS_CHECK_EQ(ws.household->GetTenantHouse(blaise.raw()), proudspire);
+        MARAS_CHECK_EQ(ws.household->GetTenantHouse(spouseA.raw()), lakeview);
+
+        ws.relationships.Write().GetOrCreateEdge(spouseC, ActorId::Player()).status = RelationshipStatus::Married;
+        (void)ws.RecordActorDeath(spouseA, 10.0f, false, ActorId{}, meta);
+        MARAS_CHECK_EQ(ws.household->GetTenantHouse(blaise.raw()), proudspire);
+        MARAS_CHECK(ws.household->GetTenantHouse(spouseC.raw()).IsNull());
     }
 
 }  // namespace MARAS::Tests

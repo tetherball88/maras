@@ -20264,11 +20264,12 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
           temperament: Temperament.Proud
         };
         newMap.set(formId, { ...base, ...updates });
-        if (updates.currentHome !== void 0) {
+        if (updates.currentHome !== void 0 && (state.settings.groupFamilyUnitHousing ?? true)) {
           const targetHome = updates.currentHome;
           const childRec = state.children.get(formId);
           if (childRec) {
-            const coParentId = areSameFormId(childRec.guardianAId, PLAYER_FORM_ID) ? childRec.guardianBId : areSameFormId(childRec.guardianBId, PLAYER_FORM_ID) ? childRec.guardianAId : void 0;
+            const rawCoParentId = areSameFormId(childRec.guardianAId, PLAYER_FORM_ID) ? childRec.guardianBId : areSameFormId(childRec.guardianBId, PLAYER_FORM_ID) ? childRec.guardianAId : void 0;
+            const coParentId = rawCoParentId && rawCoParentId !== "00000000" && rawCoParentId !== "00700000" ? rawCoParentId : void 0;
             if (coParentId && !areSameFormId(coParentId, PLAYER_FORM_ID)) {
               const spouseProf = newMap.get(coParentId);
               if (spouseProf) {
@@ -33288,6 +33289,7 @@ Defaulting to \`null\`.`;
     const canSpawnChildActors = useMarasStore(
       (s) => Boolean(s.settings.hasMorwha || s.settings.hasFmr || s.settings.hasBeeingFemale)
     );
+    const groupFamilyUnitHousing = useMarasStore((s) => s.settings.groupFamilyUnitHousing ?? true);
     const teleportPlayerToNpc = useMarasStore((s) => s.teleportPlayerToNpc);
     const teleportNpcToPlayer = useMarasStore((s) => s.teleportNpcToPlayer);
     const [searchQuery, setSearchQuery] = reactExports.useState("");
@@ -33322,7 +33324,8 @@ Defaulting to \`null\`.`;
         const stage = c.stage || (npc == null ? void 0 : npc.stage) || "child";
         const hasRefID = c.hasRefID ?? (npc == null ? void 0 : npc.hasRefID) ?? !c.childId.startsWith("FF7");
         const canGrowInfant = Boolean(c.canGrowInfant ?? (npc == null ? void 0 : npc.canGrowInfant));
-        const resolvedHome = (npc == null ? void 0 : npc.currentHome) || (npc == null ? void 0 : npc.originalHome) || (partnerNpc == null ? void 0 : partnerNpc.currentHome) || (partnerNpc == null ? void 0 : partnerNpc.originalHome);
+        const canInheritPartnerHome = !isPlayerCustodian || groupFamilyUnitHousing;
+        const resolvedHome = (npc == null ? void 0 : npc.currentHome) || (npc == null ? void 0 : npc.originalHome) || (canInheritPartnerHome ? (partnerNpc == null ? void 0 : partnerNpc.currentHome) || (partnerNpc == null ? void 0 : partnerNpc.originalHome) : void 0);
         const home = resolvedHome || (isPlayerCustodian ? defaultHomePlayer : withCustodialParent);
         const homeGroupKey = stage === "training" ? c.trainingLocation || (npc == null ? void 0 : npc.trainingLocation) || t2("household.children.defaultAcademy") : stage === "unborn" || stage === "infant" ? resolvedHome || unassignedHome : resolvedHome || unassignedHome;
         return {
@@ -33345,7 +33348,7 @@ Defaulting to \`null\`.`;
           hasBeastblood: Boolean(c.hasBeastblood ?? (npc == null ? void 0 : npc.hasBeastblood))
         };
       });
-    }, [childrenStore, npcProfiles, t2]);
+    }, [childrenStore, groupFamilyUnitHousing, npcProfiles, t2]);
     const stageCounts = reactExports.useMemo(() => {
       const map = {
         unborn: 0,
@@ -33765,7 +33768,7 @@ Defaulting to \`null\`.`;
     ] });
   };
   const PropertiesPage$2 = React$2.lazy(
-    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-Bc5nB4C-.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
+    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-B7h71abq.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
   );
   const MyHouseholdPage = () => {
     const { t: t2 } = useTranslation();

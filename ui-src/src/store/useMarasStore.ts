@@ -1666,16 +1666,20 @@ export const useMarasStore = create<MarasState>((set, get) => ({
       }
       newMap.set(formId, { ...base, ...updates })
 
-      // Reactive family unit cascade when currentHome changes:
-      if (updates.currentHome !== undefined) {
+      // Reactive family unit cascade when currentHome changes (only when family unit housing is grouped):
+      if (updates.currentHome !== undefined && (state.settings.groupFamilyUnitHousing ?? true)) {
         const targetHome = updates.currentHome
         const childRec = state.children.get(formId)
 
         if (childRec) {
           // formId is a child: update their specific co-parent spouse and all siblings sharing this spouse
-          const coParentId = areSameFormId(childRec.guardianAId, PLAYER_FORM_ID)
+          const rawCoParentId = areSameFormId(childRec.guardianAId, PLAYER_FORM_ID)
             ? childRec.guardianBId
             : (areSameFormId(childRec.guardianBId, PLAYER_FORM_ID) ? childRec.guardianAId : undefined)
+          const coParentId =
+            rawCoParentId && rawCoParentId !== '00000000' && rawCoParentId !== '00700000'
+              ? rawCoParentId
+              : undefined
 
           if (coParentId && !areSameFormId(coParentId, PLAYER_FORM_ID)) {
             const spouseProf = newMap.get(coParentId)

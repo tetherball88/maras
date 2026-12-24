@@ -267,4 +267,11 @@ namespace MARAS::State {
         bool operator==(const WorldState&) const = default;
     };
 
+    [[nodiscard]] HouseId ResolveChildHouseholdTargetHouse(
+        const HouseholdTable& household,
+        bool groupFamilyUnitHousing,
+        ChildId childId,
+        GuardianSlots guardians,
+        HouseId explicitHouseId = HouseId{}) noexcept;
+
 }  // namespace MARAS::State

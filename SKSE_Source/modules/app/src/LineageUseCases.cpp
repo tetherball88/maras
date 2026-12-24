@@ -1591,14 +1591,17 @@ namespace MARAS::App {
             Utils::MatchesActor(guardianAID, kPlayerFormID) ||
             Utils::MatchesActor(guardianBID, kPlayerFormID);
         if (inPlayerHousehold) {
-            RE::FormID houseID = explicitHouseID;
-            if (houseID == 0) {
-                const RE::FormID coGuardianID =
-                    Utils::MatchesActor(guardianAID, kPlayerFormID) ? guardianBID : guardianAID;
-                if (coGuardianID != 0 && !Utils::MatchesActor(coGuardianID, kPlayerFormID)) {
-                    houseID = HouseholdUseCases::GetSingleton().GetTenantHouseFormID(coGuardianID);
-                }
-            }
+            State::GuardianSlots guardians{};
+            (void)guardians.Assign(State::ActorId{ guardianAID }, State::ActorId{ guardianBID });
+            const bool groupFamilyUnit = !preSnap->settings || preSnap->settings->groupFamilyUnitHousing;
+            const RE::FormID houseID = preSnap->household
+                ? State::ResolveChildHouseholdTargetHouse(
+                      *preSnap->household,
+                      groupFamilyUnit,
+                      State::ChildId{ childID },
+                      guardians,
+                      State::HouseId{ explicitHouseID }).raw()
+                : explicitHouseID;
             OnChildAddedToHousehold(childID, houseID, moveParents);
             UpdateNonPlayerChildPackageOverride(childID);
         } else {
@@ -1926,8 +1929,15 @@ namespace MARAS::App {
                             PlayerChildrenEngineOps::GetSingleton().MoveChildAndMarkerToHouse(
                                 cID, targetHouseID, true);
                         }
-                        HouseholdEngineOps::GetSingleton().UpdateSpouseHomeMarker(reassignedSpouse, targetHouseID);
-                        PackageReconciler::GetSingleton().ReconcileActor(reassignedSpouse);
+                        const auto latestSnap = State::WorldStore::GetSingleton().Snapshot();
+                        const RE::FormID spouseHouseID =
+                            (latestSnap && latestSnap->household)
+                                ? latestSnap->household->GetTenantHouse(reassignedSpouse).raw()
+                                : 0;
+                        if (spouseHouseID != 0) {
+                            HouseholdEngineOps::GetSingleton().UpdateSpouseHomeMarker(reassignedSpouse, spouseHouseID);
+                            PackageReconciler::GetSingleton().ReconcileActor(reassignedSpouse);
+                        }
                         GetUiBridgeGateway().SendNPCDetail(reassignedSpouse);
                     }
                     spousesToRefresh.insert(reassignedSpouse);

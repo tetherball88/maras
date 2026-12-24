@@ -890,6 +890,45 @@ namespace MARAS::State {
     // Custody & Household Synchronization
     // =========================================================================
 
+    HouseId ResolveChildHouseholdTargetHouse(
+        const HouseholdTable& household,
+        bool groupFamilyUnitHousing,
+        ChildId childId,
+        GuardianSlots guardians,
+        HouseId explicitHouseId) noexcept {
+        if (!explicitHouseId.IsNull()) {
+            return explicitHouseId;
+        }
+        auto resolveExistingChildHouse = [&]() noexcept -> HouseId {
+            if (const auto* existingState = household.FindChildState(childId)) {
+                if (!existingState->currentHouseId.IsNull() &&
+                    household.FindHouse(existingState->currentHouseId) != nullptr) {
+                    return existingState->currentHouseId;
+                }
+            }
+            const HouseId tenantHouse = household.GetTenantHouse(childId.raw());
+            if (!tenantHouse.IsNull() && household.FindHouse(tenantHouse) != nullptr) {
+                return tenantHouse;
+            }
+            return HouseId{};
+        };
+        auto resolveCoGuardianHouse = [&]() noexcept -> HouseId {
+            const ActorId coGuardian = guardians.OtherGuardian(ActorId::Player());
+            if (!coGuardian.IsNull() && !coGuardian.IsPlayer()) {
+                const HouseId coHouse = household.GetTenantHouse(coGuardian.raw());
+                if (!coHouse.IsNull() && household.FindHouse(coHouse) != nullptr) {
+                    return coHouse;
+                }
+            }
+            return HouseId{};
+        };
+        HouseId targetHouse = groupFamilyUnitHousing ? resolveCoGuardianHouse() : resolveExistingChildHouse();
+        if (targetHouse.IsNull()) {
+            targetHouse = groupFamilyUnitHousing ? resolveExistingChildHouse() : resolveCoGuardianHouse();
+        }
+        return targetHouse;
+    }
+
     WorldMutationResult WorldState::SyncChildHouseholdState(ChildId childId, HouseId explicitHouseId) {
         WorldMutationResult result{};
         if (childId.IsNull()) {
@@ -935,30 +974,12 @@ namespace MARAS::State {
             return result;
         }
 
-        HouseId targetHouse = explicitHouseId;
-        const bool groupFamilyUnit = settings->groupFamilyUnitHousing;
-        auto resolveExistingChildHouse = [&]() -> HouseId {
-            if (const auto* existingState = household->FindChildState(childId)) {
-                if (!existingState->currentHouseId.IsNull() &&
-                    household->FindHouse(existingState->currentHouseId) != nullptr) {
-                    return existingState->currentHouseId;
-                }
-            }
-            return HouseId{};
-        };
-        auto resolveCoGuardianHouse = [&]() -> HouseId {
-            const ActorId coGuardian = child->guardians.OtherGuardian(ActorId::Player());
-            if (!coGuardian.IsNull() && !coGuardian.IsPlayer()) {
-                return household->GetTenantHouse(coGuardian.raw());
-            }
-            return HouseId{};
-        };
-        if (targetHouse.IsNull()) {
-            targetHouse = groupFamilyUnit ? resolveCoGuardianHouse() : resolveExistingChildHouse();
-        }
-        if (targetHouse.IsNull()) {
-            targetHouse = groupFamilyUnit ? resolveExistingChildHouse() : resolveCoGuardianHouse();
-        }
+        const HouseId targetHouse = ResolveChildHouseholdTargetHouse(
+            *household,
+            settings->groupFamilyUnitHousing,
+            childId,
+            child->guardians,
+            explicitHouseId);
 
         auto& hh = household.Write();
         if (hh.FindChildState(childId) == nullptr) {
@@ -1193,7 +1214,8 @@ namespace MARAS::State {
                         if (const auto* childState = household->FindChildState(cId)) {
                             childHouse = childState->currentHouseId;
                         }
-                        if (!childHouse.IsNull() && household->GetTenantHouse(spouse.raw()).IsNull()) {
+                        if (settings->groupFamilyUnitHousing &&
+                            !childHouse.IsNull() && household->GetTenantHouse(spouse.raw()).IsNull()) {
                             household.Write().AssignTenant(spouse.raw(), childHouse, /*stayAtHome=*/false, /*isChildTenant=*/false);
                         }
                         result.Merge(SyncChildHouseholdState(cId, childHouse));
@@ -1279,10 +1301,15 @@ namespace MARAS::State {
                 if (childHouse.IsNull()) {
                     childHouse = household->GetTenantHouse(targetChildId.raw());
                 }
-                if (!remSpouseHouse.IsNull()) {
+                if (!settings->groupFamilyUnitHousing &&
+                    !childHouse.IsNull() &&
+                    household->FindHouse(childHouse) != nullptr) {
+                    result.Merge(SyncChildHouseholdState(targetChildId, childHouse));
+                } else if (!remSpouseHouse.IsNull()) {
                     result.Merge(SyncChildHouseholdState(targetChildId, remSpouseHouse));
                 } else {
-                    if (!childHouse.IsNull() && household->FindHouse(childHouse) != nullptr) {
+                    if (settings->groupFamilyUnitHousing &&
+                        !childHouse.IsNull() && household->FindHouse(childHouse) != nullptr) {
                         household.Write().AssignTenant(
                             remainingSpouse.raw(), childHouse, /*stayAtHome=*/false, /*isChildTenant=*/false);
                     }
@@ -1498,15 +1525,24 @@ namespace MARAS::State {
                     result.MarkActorDirty(ActorId::Player());
                     result.MarkActorDirty(highestSurvivingSpouse);
 
-                    HouseId targetHouse = nextSpouseHouse;
-                    if (targetHouse.IsNull()) {
-                        if (const auto* cs = household->FindChildState(cId)) {
-                            targetHouse = cs->currentHouseId;
-                        }
-                        if (targetHouse.IsNull()) {
-                            targetHouse = household->GetTenantHouse(cId.raw());
-                        }
-                        if (!targetHouse.IsNull() &&
+                    HouseId childHouse{};
+                    if (const auto* cs = household->FindChildState(cId)) {
+                        childHouse = cs->currentHouseId;
+                    }
+                    if (childHouse.IsNull()) {
+                        childHouse = household->GetTenantHouse(cId.raw());
+                    }
+                    HouseId targetHouse{};
+                    if (!settings->groupFamilyUnitHousing &&
+                        !childHouse.IsNull() &&
+                        household->FindHouse(childHouse) != nullptr) {
+                        targetHouse = childHouse;
+                    } else if (!nextSpouseHouse.IsNull()) {
+                        targetHouse = nextSpouseHouse;
+                    } else {
+                        targetHouse = childHouse;
+                        if (settings->groupFamilyUnitHousing &&
+                            !targetHouse.IsNull() &&
                             household->FindHouse(targetHouse) != nullptr &&
                             household->GetTenantHouse(highestSurvivingSpouse.raw()).IsNull()) {
                             household.Write().AssignTenant(
