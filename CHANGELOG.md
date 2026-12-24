@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.11.6 - 2026-12-24
+
+### Added
+- **Independent Spouse & Child Housing Toggle & Sole-Parent Child Relocation**: Sole-custody children (adopted or raised without a married spouse) now relocate between player houses independently rather than moving together as a single group, and a new **Move Spouse & Assigned Children Together** toggle under **Settings -> Children & Pets** (enabled by default) lets you opt out of grouped family-unit moves so married spouses and assigned children can live in and relocate between separate player homes independently (preserving existing split homes across guardian edits, marriage, divorce, bereavement, and re-enabling the toggle until their next move).
+
+### Fixed
+- **Skyrim VR Pointer-Handle Lookup Crash**: Fixed a Skyrim VR crash (and unintended handle clearing on invalid references) by switching remaining SKSE object and actor handle lookups across dialogue, property inspection, door locks, and actor polling to read-only `const` handle resolution.
+
 ## 2.11.5 - 2026-12-20
 
 ### Added
