@@ -95,32 +95,39 @@ namespace MARAS::Utils {
             return ref && ref.get() == player;
         }
 
+        bool DoesPackageTargetPlayer(RE::TESPackage* pkg, RE::PlayerCharacter* player) {
+            if (!pkg || !player) {
+                return false;
+            }
+            if (pkg->packTarg) {
+                if (pkg->packTarg->targType == 0) {
+                    if (IsPlayerReference(pkg->packTarg->target.handle, player)) {
+                        return true;
+                    }
+                } else if (pkg->packTarg->targType == 1 && pkg->packTarg->target.object) {
+                    if (IsPlayerReference(pkg->packTarg->target.object, player)) {
+                        return true;
+                    }
+                }
+            }
+
+            if (pkg->packLoc && pkg->packLoc->locType == RE::PackageLocation::Type::kNearReference) {
+                if (IsPlayerReference(pkg->packLoc->data.refHandle, player)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         bool CheckPackageTargetsPlayer(
             RE::TESPackage* pkg,
             RE::Actor* actor,
             RE::PlayerCharacter* player,
             RE::AIProcess* ai) {
-            if (pkg) {
-                if (pkg->packTarg) {
-                    if (pkg->packTarg->targType == 0) {
-                        if (IsPlayerReference(pkg->packTarg->target.handle, player)) {
-                            MARAS_LOG_TRACE("Actor {:08X} package target is player", actor->GetFormID());
-                            return true;
-                        }
-                    } else if (pkg->packTarg->targType == 1 && pkg->packTarg->target.object) {
-                        if (IsPlayerReference(pkg->packTarg->target.object, player)) {
-                            MARAS_LOG_TRACE("Actor {:08X} package target is player", actor->GetFormID());
-                            return true;
-                        }
-                    }
-                }
-
-                if (pkg->packLoc && pkg->packLoc->locType == RE::PackageLocation::Type::kNearReference) {
-                    if (IsPlayerReference(pkg->packLoc->data.refHandle, player)) {
-                        MARAS_LOG_TRACE("Actor {:08X} package location is player", actor->GetFormID());
-                        return true;
-                    }
-                }
+            if (DoesPackageTargetPlayer(pkg, player)) {
+                MARAS_LOG_TRACE("Actor {:08X} package targets player", actor->GetFormID());
+                return true;
             }
 
             if (ai) {
@@ -519,8 +526,16 @@ namespace MARAS::Utils {
         return diff;
     }
 
+    bool IsPackageTargetingPlayer(RE::TESPackage* pkg) {
+        if (!pkg) {
+            return false;
+        }
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        return DoesPackageTargetPlayer(pkg, player);
+    }
+
     bool IsPlayerFollower(RE::Actor* actor) {
-        if (!actor || !actor->Is3DLoaded() || actor->IsDeleted()) {
+        if (!actor || actor->IsDeleted()) {
             return false;
         }
 

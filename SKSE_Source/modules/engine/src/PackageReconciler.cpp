@@ -368,7 +368,8 @@ namespace MARAS {
     bool PackageReconciler::ShouldSkipForFollower(
         RE::Actor* actor,
         RE::FormID sandboxPkgID,
-        RE::FormID childFollowPkgID) {
+        RE::FormID childFollowPkgID,
+        RE::TESPackage* candidatePkg) {
         if (!actor || actor->IsDeleted()) {
             return false;
         }
@@ -386,7 +387,14 @@ namespace MARAS {
             }
             return false;
         }
-        return Utils::IsPlayerFollower(actor);
+        if (Utils::IsPlayerFollower(actor)) {
+            return true;
+        }
+        if (candidatePkg && candidatePkg->GetFormID() != sandboxPkgID &&
+            Utils::IsPackageTargetingPlayer(candidatePkg)) {
+            return true;
+        }
+        return false;
     }
 
     void PackageReconciler::EnsureCachedPackageIds(PackageRegistrySnapshot& draft) const noexcept {
@@ -1161,7 +1169,7 @@ namespace MARAS {
             const char* rawEditorID = candidate ? Utils::GetFormEditorIDCStr(candidate) : nullptr;
             const char* editorID = (rawEditorID && rawEditorID[0] != '\0') ? rawEditorID : nullptr;
 
-            if (ShouldSkipForFollower(actor, sandboxID, snap->nonPlayerChildFollowPkgID)) {
+            if (ShouldSkipForFollower(actor, sandboxID, snap->nonPlayerChildFollowPkgID, candidate)) {
                 CheckAndLog(actorID, candidateID, candidateID, PackageDecision::Follower, [&]() {
                     MARAS_LOG_DEBUG("PackageStartHook: actor {:08X} is a follower, skipping sandbox override",
                                     actorID);

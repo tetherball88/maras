@@ -71,6 +71,7 @@ namespace MARAS::Utils {
         RE::FormID newA,
         RE::FormID newB);
 
+    [[nodiscard]] bool IsPackageTargetingPlayer(RE::TESPackage* pkg);
     [[nodiscard]] bool IsPlayerFollower(RE::Actor* actor);
 
     [[nodiscard]] bool AreVanillaEngineFamily(

@@ -108,7 +108,11 @@ namespace MARAS {
         PackageReconciler& operator=(const PackageReconciler&) = delete;
 
         static bool MatchesPatternList(std::string_view text, const std::vector<std::string>& patterns);
-        static bool ShouldSkipForFollower(RE::Actor* actor, RE::FormID sandboxPkgID, RE::FormID childFollowPkgID);
+        static bool ShouldSkipForFollower(
+            RE::Actor* actor,
+            RE::FormID sandboxPkgID,
+            RE::FormID childFollowPkgID,
+            RE::TESPackage* candidatePkg = nullptr);
 
         void ReassertBasePackage(RE::Actor* actor, RE::TESPackage* basePkg);
         void ReconcileWorldOnMainThread();
