@@ -698,6 +698,7 @@ export const ChildProfileResidenceSection: React.FC<ChildProfileResidenceSection
                     <AppTooltip content={questProtectionReason}>
                       <span className="inline-flex flex-shrink-0">
                         <button
+                          type="button"
                           disabled
                           className="text-xs font-semibold px-[0.875rem] py-[0.4375rem] rounded-sm border flex items-center gap-[0.375rem] bg-panel-inset text-foreground-muted border-border-divider cursor-not-allowed opacity-65"
                         >
@@ -706,8 +707,26 @@ export const ChildProfileResidenceSection: React.FC<ChildProfileResidenceSection
                         </button>
                       </span>
                     </AppTooltip>
+                  ) : !canSpawnChildActors ? (
+                    <AppTooltip content={t('npcDetail.childResidence.trainingRequiresSpawnerTooltip')}>
+                      <span className="inline-flex flex-shrink-0">
+                        <button
+                          type="button"
+                          disabled
+                          className="text-xs font-semibold px-[0.875rem] py-[0.4375rem] rounded-sm border flex items-center gap-[0.375rem] bg-panel-inset text-foreground-muted border-border-divider cursor-not-allowed opacity-65"
+                        >
+                          <Lock className="w-[0.95em] h-[0.95em] text-status-warning" />
+                          <span>
+                            {hasRefID
+                              ? t('npcDetail.childResidence.despawnAndTrainBtn')
+                              : t('npcDetail.trainingModal.sendToTrainingBtn')}
+                          </span>
+                        </button>
+                      </span>
+                    </AppTooltip>
                   ) : (
                     <button
+                      type="button"
                       onClick={() => setIsTrainingModalOpen(true)}
                       className="text-xs font-semibold px-[0.875rem] py-[0.4375rem] rounded-sm border transition-colors flex items-center gap-[0.375rem] flex-shrink-0 text-foreground-onAccent bg-accent hover:bg-accent-bright border-border-accent shadow-glow cursor-pointer"
                     >
@@ -723,19 +742,23 @@ export const ChildProfileResidenceSection: React.FC<ChildProfileResidenceSection
 
                 {questProtectionReason ? (
                   <p className="text-[0.625rem] text-status-warning">{questProtectionReason}</p>
+                ) : !canSpawnChildActors ? (
+                  <p className="text-[0.625rem] text-status-warning">
+                    {t('npcDetail.childResidence.trainingRequiresSpawnerTooltip')}
+                  </p>
                 ) : hasRefID ? (
                   <p className="text-[0.625rem] text-foreground-muted">
                     {tp('npcDetail.childResidence.despawnTrainingHelp', durationDays)}
                   </p>
                 ) : null}
 
-                {!questProtectionReason && vanillaAutonomousOff && (
+                {!questProtectionReason && canSpawnChildActors && vanillaAutonomousOff && (
                   <p className="text-[0.625rem] text-foreground-muted italic">
                     {t('npcDetail.childResidence.vanillaAutonomousOffNote')}
                   </p>
                 )}
 
-                {!questProtectionReason && childRecord && (
+                {!questProtectionReason && canSpawnChildActors && childRecord && (
                   <ChildTrainingModal
                     isOpen={isTrainingModalOpen}
                     onClose={() => setIsTrainingModalOpen(false)}

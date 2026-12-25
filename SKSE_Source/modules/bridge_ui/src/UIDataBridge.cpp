@@ -3156,9 +3156,7 @@ namespace MARAS::Bridge::Ui {
         if (childID == 0) {
             return;
         }
-        auto& formCache = MARAS::FormCache::GetSingleton();
-        const bool canSpawn = MARAS::ChildSpawnCoordinator::GetSingleton().IsMorwhaAvailable() ||
-                              formCache.HasFmr() || formCache.HasBeeingFemale();
+        const bool canSpawn = MARAS::ChildSpawnCoordinator::GetSingleton().HasAdultChildSpawner();
         if (!canSpawn) {
             MARAS_LOG_WARN(
                 "[UIDataBridge] Rejected spawnChild for {:08X}: neither MORWHA nor a supported fertility mod (FMR/Beeing Female NG) is installed",
@@ -3225,6 +3223,13 @@ namespace MARAS::Bridge::Ui {
         if (!lineage.SendChildToTraining(childID, classIdx, &failReason)) {
             MARAS_LOG_WARN("[UIDataBridge] SendChildToTraining failed for child {:08X} -> classIdx {}: {}",
                            childID, classIdx, failReason.empty() ? "unknown reason" : failReason);
+            if (!failReason.empty()) {
+                nlohmann::json rej;
+                rej["action"] = "sendChildToTraining";
+                rej["actorA"] = FormIDToString(childID);
+                rej["reason"] = failReason;
+                UIManager::GetSingleton().SendToUI("onActionRejected", DumpJsonSafe(rej));
+            }
         }
     }
 

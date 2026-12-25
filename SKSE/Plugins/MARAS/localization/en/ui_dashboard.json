@@ -1095,6 +1095,7 @@
       "questProtectionOverriddenTitle": "Quest Protection Manually Overridden",
       "questProtectedResidenceNote": "Player-house relocation is locked while this child is protected by a quest.",
       "questProtectedTrainingBtn": "Protected by Quest",
+      "trainingRequiresSpawnerTooltip": "Requires MORWHA, Fertility Mode Reloaded, or Beeing Female NG (with an adult actor add-on) to grow children into adult actors.",
       "vanillaAutonomousOffNote": "Excluded from automatic world-family training scans while \"Allow Safe Vanilla Children in Autonomous Training\" is disabled in Settings > Children."
     },
     "householdChildren": {

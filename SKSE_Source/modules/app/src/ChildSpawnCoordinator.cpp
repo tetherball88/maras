@@ -7,6 +7,7 @@
 #include "maras/engine/ChildSpawnService.h"
 #include "maras/engine/ChildVisualReconciler.h"
 #include "maras/engine/EngineLogging.h"
+#include "maras/engine/FormCache.h"
 #include "maras/engine/MorwhaIntegrationService.h"
 #include "maras/engine/TemporaryActorPersistence.h"
 #include "maras/foundation/StrongIds.h"
@@ -80,6 +81,14 @@ namespace MARAS {
 
     bool ChildSpawnCoordinator::IsMorwhaAvailable() const {
         return MorwhaIntegrationService::GetSingleton().IsAvailable();
+    }
+
+    bool ChildSpawnCoordinator::HasAdultChildSpawner() const {
+        if (IsMorwhaAvailable()) {
+            return true;
+        }
+        const auto& fc = FormCache::GetSingleton();
+        return fc.HasFmr() || fc.HasBeeingFemale();
     }
 
     RE::Actor* ChildSpawnCoordinator::TrySpawnYoungChildWithMorwha(RE::FormID syntheticId, RE::Actor* anchor) {

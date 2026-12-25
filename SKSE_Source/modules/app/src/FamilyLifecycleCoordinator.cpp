@@ -3,6 +3,7 @@
 #include "maras/app/AffectionEventCoordinator.h"
 #include "maras/app/AppContext.h"
 #include "maras/app/AsyncLlmBatchRunner.h"
+#include "maras/app/ChildSpawnCoordinator.h"
 #include "maras/app/LineageUseCases.h"
 #include "maras/app/PaternityWorkflowCoordinator.h"
 #include "maras/app/PersonalHistoryRecorder.h"
@@ -729,8 +730,11 @@ namespace MARAS::App {
         const auto& catalog = catalogLoader.GetCatalog();
 
         auto birthCandidates = Domain::Agency::FilterEligibleBirthCouples(*snap, currentGameDay, *meta);
-        auto trainingCandidates = Domain::Agency::FilterEligibleTrainingChildren(
-            *snap, currentGameDay, catalog, *meta, &catalogLoader.GetAffiliationPort());
+        std::vector<Domain::Agency::FamilyTrainingCandidate> trainingCandidates;
+        if (ChildSpawnCoordinator::GetSingleton().HasAdultChildSpawner()) {
+            trainingCandidates = Domain::Agency::FilterEligibleTrainingChildren(
+                *snap, currentGameDay, catalog, *meta, &catalogLoader.GetAffiliationPort());
+        }
 
         if (birthCandidates.empty() && trainingCandidates.empty()) {
             if (updateScheduleCooldown) {

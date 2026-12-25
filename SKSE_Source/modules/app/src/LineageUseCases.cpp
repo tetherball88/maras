@@ -4,6 +4,7 @@
 #include "maras/app/AppContext.h"
 #include "maras/app/BanterSceneCoordinator.h"
 #include "maras/app/ChildSkyrimNetSuccession.h"
+#include "maras/app/ChildSpawnCoordinator.h"
 #include "maras/app/FamilyLifecycleCoordinator.h"
 #include "maras/app/HouseholdUseCases.h"
 #include "maras/app/PaternityWorkflowCoordinator.h"
@@ -3326,6 +3327,16 @@ namespace MARAS::App {
             MARAS_LOG_WARN(
                 "[Training] SendChildToTraining failed for child {:08X} ('{}'): invalid stage={} (expected Stage 2 Child)",
                 childID, existing->name, static_cast<int>(existing->stage));
+            return false;
+        }
+        if (!ChildSpawnCoordinator::GetSingleton().HasAdultChildSpawner()) {
+            const std::string noSpawnerMsg = MARAS::Tr("hud.adult_child_spawn_no_provider");
+            if (outReason) {
+                *outReason = noSpawnerMsg;
+            }
+            MARAS_LOG_WARN(
+                "[Training] Blocked for child {:08X} ('{}'): no adult child spawner installed (requires MORWHA, FMR, or Beeing Female NG)",
+                childID, existing->name);
             return false;
         }
         if (!IsSyntheticId(childID)) {

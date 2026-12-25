@@ -8293,6 +8293,7 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       questProtectionOverriddenTitle: "Quest Protection Manually Overridden",
       questProtectedResidenceNote: "Player-house relocation is locked while this child is protected by a quest.",
       questProtectedTrainingBtn: "Protected by Quest",
+      trainingRequiresSpawnerTooltip: "Requires MORWHA, Fertility Mode Reloaded, or Beeing Female NG (with an adult actor add-on) to grow children into adult actors.",
       vanillaAutonomousOffNote: 'Excluded from automatic world-family training scans while "Allow Safe Vanilla Children in Autonomous Training" is disabled in Settings > Children.'
     },
     householdChildren: {
@@ -33768,7 +33769,7 @@ Defaulting to \`null\`.`;
     ] });
   };
   const PropertiesPage$2 = React$2.lazy(
-    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-B7h71abq.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
+    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-D-nO5Hqx.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
   );
   const MyHouseholdPage = () => {
     const { t: t2 } = useTranslation();
@@ -42288,6 +42289,7 @@ Defaulting to \`null\`.`;
     const [protectedListOpen, setProtectedListOpen] = reactExports.useState(false);
     const trainingDays = settings2.childTrainingDurationDays ?? 14;
     const trainingCost = settings2.childTrainingCost ?? 2e3;
+    const canSpawnChildActors = Boolean(settings2.hasMorwha || settings2.hasFmr || settings2.hasBeeingFemale);
     const familyEnabled = settings2.enableAutonomousFamilyLifecycle ?? true;
     const allowVanillaChildren = settings2.autonomousFamilyAllowVanillaChildren ?? true;
     const allowAdoptFjotra = settings2.allowAdoptFjotraAfterQuest ?? false;
@@ -42336,13 +42338,21 @@ Defaulting to \`null\`.`;
           {
             label: t2("settings.children.allowAutonomousTrainingLabel"),
             description: t2("settings.children.allowAutonomousTrainingDesc"),
-            children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+            children: canSpawnChildActors ? /* @__PURE__ */ jsxRuntimeExports.jsx(
               ToggleSwitch,
               {
                 checked: settings2.autonomousFamilyAllowTraining ?? true,
                 onChange: (val) => updateSetting("autonomousFamilyAllowTraining", val)
               }
-            )
+            ) : /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("npcDetail.childResidence.trainingRequiresSpawnerTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+              ToggleSwitch,
+              {
+                checked: false,
+                disabled: true,
+                onChange: () => {
+                }
+              }
+            ) }) })
           }
         ),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -42350,13 +42360,21 @@ Defaulting to \`null\`.`;
           {
             label: t2("settings.children.allowVanillaChildrenTrainingLabel"),
             description: t2("settings.children.allowVanillaChildrenTrainingDesc"),
-            children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+            children: canSpawnChildActors ? /* @__PURE__ */ jsxRuntimeExports.jsx(
               ToggleSwitch,
               {
                 checked: allowVanillaChildren,
                 onChange: (val) => updateSetting("autonomousFamilyAllowVanillaChildren", val)
               }
-            )
+            ) : /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("npcDetail.childResidence.trainingRequiresSpawnerTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+              ToggleSwitch,
+              {
+                checked: false,
+                disabled: true,
+                onChange: () => {
+                }
+              }
+            ) }) })
           }
         ),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -47639,6 +47657,7 @@ Defaulting to \`null\`.`;
               questProtectionReason ? /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: questProtectionReason, children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex flex-shrink-0", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
                 "button",
                 {
+                  type: "button",
                   disabled: true,
                   className: "text-xs font-semibold px-[0.875rem] py-[0.4375rem] rounded-sm border flex items-center gap-[0.375rem] bg-panel-inset text-foreground-muted border-border-divider cursor-not-allowed opacity-65",
                   children: [
@@ -47646,9 +47665,21 @@ Defaulting to \`null\`.`;
                     /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("npcDetail.childResidence.questProtectedTrainingBtn") })
                   ]
                 }
+              ) }) }) : !canSpawnChildActors ? /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("npcDetail.childResidence.trainingRequiresSpawnerTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex flex-shrink-0", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "button",
+                {
+                  type: "button",
+                  disabled: true,
+                  className: "text-xs font-semibold px-[0.875rem] py-[0.4375rem] rounded-sm border flex items-center gap-[0.375rem] bg-panel-inset text-foreground-muted border-border-divider cursor-not-allowed opacity-65",
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(Lock, { className: "w-[0.95em] h-[0.95em] text-status-warning" }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: hasRefID ? t2("npcDetail.childResidence.despawnAndTrainBtn") : t2("npcDetail.trainingModal.sendToTrainingBtn") })
+                  ]
+                }
               ) }) }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(
                 "button",
                 {
+                  type: "button",
                   onClick: () => setIsTrainingModalOpen(true),
                   className: "text-xs font-semibold px-[0.875rem] py-[0.4375rem] rounded-sm border transition-colors flex items-center gap-[0.375rem] flex-shrink-0 text-foreground-onAccent bg-accent hover:bg-accent-bright border-border-accent shadow-glow cursor-pointer",
                   children: [
@@ -47658,9 +47689,9 @@ Defaulting to \`null\`.`;
                 }
               )
             ] }),
-            questProtectionReason ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[0.625rem] text-status-warning", children: questProtectionReason }) : hasRefID ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[0.625rem] text-foreground-muted", children: tp2("npcDetail.childResidence.despawnTrainingHelp", durationDays) }) : null,
-            !questProtectionReason && vanillaAutonomousOff && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[0.625rem] text-foreground-muted italic", children: t2("npcDetail.childResidence.vanillaAutonomousOffNote") }),
-            !questProtectionReason && childRecord && /* @__PURE__ */ jsxRuntimeExports.jsx(
+            questProtectionReason ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[0.625rem] text-status-warning", children: questProtectionReason }) : !canSpawnChildActors ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[0.625rem] text-status-warning", children: t2("npcDetail.childResidence.trainingRequiresSpawnerTooltip") }) : hasRefID ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[0.625rem] text-foreground-muted", children: tp2("npcDetail.childResidence.despawnTrainingHelp", durationDays) }) : null,
+            !questProtectionReason && canSpawnChildActors && vanillaAutonomousOff && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[0.625rem] text-foreground-muted italic", children: t2("npcDetail.childResidence.vanillaAutonomousOffNote") }),
+            !questProtectionReason && canSpawnChildActors && childRecord && /* @__PURE__ */ jsxRuntimeExports.jsx(
               ChildTrainingModal,
               {
                 isOpen: isTrainingModalOpen,
