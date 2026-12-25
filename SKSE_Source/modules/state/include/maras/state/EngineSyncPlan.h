@@ -63,7 +63,8 @@ namespace MARAS::State {
         FollowParentChild = 3,
         AdultChildTravel = 4,
         CommuteOffWork = 5,
-        SpouseCityOuting = 6
+        SpouseCityOuting = 6,
+        TrainingLocation = 7
     };
 
     struct DesiredGlobalsPlan {
@@ -257,7 +258,8 @@ namespace MARAS::State {
         const WorldStateSnapshot& snap,
         RefId actorId,
         RefId resolvedChildFollowTargetId = {},
-        RefId activeCityOutingMarkerId = {});
+        RefId activeCityOutingMarkerId = {},
+        RefId resolvedTrainingMarkerId = {});
 
     [[nodiscard]] BuffMultipliersPlan ComputeBuffMultipliers(
         const WorldStateSnapshot& snap,

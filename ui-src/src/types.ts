@@ -246,6 +246,7 @@ export interface TrainingCatalogItem {
   factionKey?: string
   factionLabel?: string
   requiresBeastblood?: boolean
+  hasSkyrimLocation?: boolean
 }
 
 export interface MarasSettings {

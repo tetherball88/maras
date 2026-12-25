@@ -1,6 +1,7 @@
 #include "maras/engine/TrainingCatalogLoader.h"
 
 #include "maras/engine/EngineLogging.h"
+#include "maras/engine/FormCache.h"
 #include "maras/engine/FormUtils.h"
 #include "maras/foundation/EnumUtils.h"
 #include "maras/foundation/StringUtils.h"
@@ -211,6 +212,45 @@ namespace MARAS::Engine {
             return out;
         }
 
+        [[nodiscard]] std::vector<MARAS::Domain::Lineage::TrainingSandboxMarkerSpec> ParseSandboxMarkersJson(
+            const nlohmann::json& val) {
+            std::vector<MARAS::Domain::Lineage::TrainingSandboxMarkerSpec> out;
+            auto appendOne = [&](const nlohmann::json& elem) {
+                if (elem.is_string()) {
+                    std::string key = MARAS::Foundation::StringUtils::TrimStd(elem.get<std::string>());
+                    if (!key.empty()) {
+                        MARAS::Domain::Lineage::TrainingSandboxMarkerSpec spec{};
+                        spec.markerKey = std::move(key);
+                        out.push_back(std::move(spec));
+                    }
+                } else if (elem.is_object()) {
+                    MARAS::Domain::Lineage::TrainingSandboxMarkerSpec spec{};
+                    spec.markerKey = ReadTrimmedString(elem, "marker");
+                    if (spec.markerKey.empty()) {
+                        spec.markerKey = ReadTrimmedString(elem, "markerKey");
+                    }
+                    spec.locationKey = ReadTrimmedString(elem, "location");
+                    if (spec.locationKey.empty()) {
+                        spec.locationKey = ReadTrimmedString(elem, "locationKey");
+                    }
+                    spec.requireQuestCompletedKey = ReadTrimmedString(elem, "requireQuestCompleted");
+                    spec.blockIfQuestStartedKey = ReadTrimmedString(elem, "blockIfQuestStarted");
+                    if (!spec.markerKey.empty() || !spec.locationKey.empty()) {
+                        out.push_back(std::move(spec));
+                    }
+                }
+            };
+
+            if (val.is_array()) {
+                for (const auto& elem : val) {
+                    appendOne(elem);
+                }
+            } else {
+                appendOne(val);
+            }
+            return out;
+        }
+
         void ApplyHmsWeights(const nlohmann::json& obj, MARAS::Domain::Lineage::TrainingClassSpec& target) {
             if (!obj.contains("hmsWeights")) {
                 return;
@@ -389,6 +429,11 @@ namespace MARAS::Engine {
             if (obj.contains("spells") && obj["spells"].is_array()) target->spellKeys = ParseStringOrArrayKeys(obj, "spells");
             if (obj.contains("perks") && obj["perks"].is_array()) target->perkKeys = ParseStringOrArrayKeys(obj, "perks");
             if (obj.contains("items") && obj["items"].is_array()) target->items = ParseItemsArrayJson(obj["items"]);
+            if (obj.contains("sandboxMarkers")) {
+                target->sandboxMarkers = ParseSandboxMarkersJson(obj["sandboxMarkers"]);
+            } else if (obj.contains("sandboxMarker")) {
+                target->sandboxMarkers = ParseSandboxMarkersJson(obj["sandboxMarker"]);
+            }
         }
 
         void ParseDaedricBlessingObject(const nlohmann::json& obj,
@@ -695,6 +740,68 @@ namespace MARAS::Engine {
     void TrainingCatalogLoader::Clear() noexcept {
         catalog_.Clear();
         loaded_.store(false, std::memory_order_release);
+    }
+
+    RE::FormID TrainingCatalogLoader::ResolveTrainingSandboxMarker(
+        std::int32_t classIndex,
+        std::string_view fallbackLocationName) const {
+        const auto* spec = catalog_.ResolveClassSpec(classIndex, fallbackLocationName);
+        if (!spec || spec->sandboxMarkers.empty()) {
+            return 0u;
+        }
+
+        auto& fc = MARAS::FormCache::GetSingleton();
+        auto* centerType = fc.GetLocationCenterMarkerRefType();
+
+        for (const auto& entry : spec->sandboxMarkers) {
+            if (!entry.requireQuestCompletedKey.empty()) {
+                auto* reqQuest = ResolveFormFromKeyString<RE::TESQuest>(
+                    entry.requireQuestCompletedKey, "training sandbox requireQuestCompleted");
+                if (!reqQuest || !reqQuest->IsCompleted()) {
+                    continue;
+                }
+            }
+            if (!entry.blockIfQuestStartedKey.empty()) {
+                auto* blockQuest = ResolveFormFromKeyString<RE::TESQuest>(
+                    entry.blockIfQuestStartedKey, "training sandbox blockIfQuestStarted");
+                if (blockQuest &&
+                    (blockQuest->IsCompleted() || blockQuest->IsRunning() || blockQuest->GetCurrentStageID() > 0)) {
+                    continue;
+                }
+            }
+
+            if (!entry.markerKey.empty()) {
+                if (auto* ref = ResolveFormFromKeyString<RE::TESObjectREFR>(
+                        entry.markerKey, "training sandbox marker")) {
+                    if (!ref->IsDeleted() && !ref->IsDisabled() && ref->IsPersistent()) {
+                        return ref->GetFormID();
+                    }
+                }
+            }
+
+            if (!entry.locationKey.empty() && centerType) {
+                if (auto* loc = ResolveFormFromKeyString<RE::BGSLocation>(
+                        entry.locationKey, "training sandbox location")) {
+                    for (const auto& sp : loc->specialRefs) {
+                        if (sp.type == centerType && sp.refData.refID != 0) {
+                            if (auto* ref = RE::TESForm::LookupByID<RE::TESObjectREFR>(sp.refData.refID)) {
+                                if (!ref->IsDeleted() && !ref->IsDisabled() && ref->IsPersistent()) {
+                                    return ref->GetFormID();
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        return 0u;
+    }
+
+    bool TrainingCatalogLoader::HasResolvableTrainingSandboxMarker(
+        std::int32_t classIndex,
+        std::string_view fallbackLocationName) const {
+        return ResolveTrainingSandboxMarker(classIndex, fallbackLocationName) != 0u;
     }
 
 }  // namespace MARAS::Engine

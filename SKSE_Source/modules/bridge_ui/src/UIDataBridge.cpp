@@ -1827,8 +1827,7 @@ namespace MARAS::Bridge::Ui {
             const bool hasRealActor = (actor != nullptr && !actor->IsDeleted());
             const bool isEphemeral = !hasRealActor ||
                 cEntry.stage == MARAS::Foundation::ChildStage::Unborn ||
-                cEntry.stage == MARAS::Foundation::ChildStage::Infant ||
-                cEntry.stage == MARAS::Foundation::ChildStage::Training;
+                cEntry.stage == MARAS::Foundation::ChildStage::Infant;
             profile["hasRefID"] = hasRealActor;
             profile["isEphemeral"] = isEphemeral;
             profile["canGrowInfant"] = MARAS::Domain::Lineage::CanGrowInfantFromDashboard(
@@ -2009,8 +2008,7 @@ namespace MARAS::Bridge::Ui {
         const bool hasRealActor = (actor != nullptr && !actor->IsDeleted());
         const bool isEphemeral = !hasRealActor ||
             child.stage == MARAS::Foundation::ChildStage::Unborn ||
-            child.stage == MARAS::Foundation::ChildStage::Infant ||
-            child.stage == MARAS::Foundation::ChildStage::Training;
+            child.stage == MARAS::Foundation::ChildStage::Infant;
 
         cObj["hasRefID"] = hasRealActor;
         cObj["isEphemeral"] = isEphemeral;
@@ -2354,6 +2352,7 @@ namespace MARAS::Bridge::Ui {
             item["costMultiplier"] = RoundFloat(spec.costMultiplier);
             item["effectiveCost"] = catalog.GetEffectiveTrainingCost(spec.index, baseCost);
             item["requiresBeastblood"] = spec.requiresBeastblood;
+            item["hasSkyrimLocation"] = loader.HasResolvableTrainingSandboxMarker(spec.index, spec.locationName);
             item["requirementMet"] = catalog.EvaluatePlayerRequirements(spec.index, playerWerewolf, port, nullptr);
             if (!spec.requirementKey.empty()) {
                 item["factionKey"] = spec.requirementKey;

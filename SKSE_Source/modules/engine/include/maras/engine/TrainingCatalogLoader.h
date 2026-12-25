@@ -63,6 +63,17 @@ namespace MARAS::Engine {
             return affiliationPort_;
         }
 
+        /// Resolves the active persistent indoor Skyrim marker FormID for a training path,
+        /// honoring optional quest-state guards (e.g., Falkreath vs. Dawnstar Sanctuary).
+        /// Returns 0 for off-province, outdoor/unsafe, or currently unavailable locations.
+        [[nodiscard]] RE::FormID ResolveTrainingSandboxMarker(
+            std::int32_t classIndex,
+            std::string_view fallbackLocationName = {}) const;
+
+        [[nodiscard]] bool HasResolvableTrainingSandboxMarker(
+            std::int32_t classIndex,
+            std::string_view fallbackLocationName = {}) const;
+
     private:
         TrainingCatalogLoader() = default;
         ~TrainingCatalogLoader() = default;

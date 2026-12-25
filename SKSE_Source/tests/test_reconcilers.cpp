@@ -1075,3 +1075,59 @@ MARAS_TEST(Reconcilers, UnmigratedEngineChildNeverReceivesAdultBlockedFamilyPlan
     MARAS_CHECK(gradPlan.isRelevantAdult);
     MARAS_CHECK(gradPlan.isGraduatedAdultChild);
 }
+
+MARAS_TEST(Reconcilers, PhysicalStage3Trainee_UsesTrainingLocationPackageAndStripsHouseholdFactions) {
+    WorldStore store{};
+    constexpr ChildId playerTrainee{ 0x0003F52Eu };   // Placed vanilla child
+    constexpr ChildId npcTrainee{ 0xFF001122u };      // Dynamic NPC child
+    constexpr ActorId spouse{ 0x0001A69Au };
+    constexpr RefId jorrvaskrMarker{ 0x0001F896u };
+
+    store.Modify([&](WorldState& ws) {
+        AddRelationship(ws, spouse, ActorId::Player(), RelationshipStatus::Married);
+
+        ChildRecord c1{};
+        c1.childId = playerTrainee;
+        c1.guardians.Assign(ActorId::Player(), spouse);
+        c1.stage = ChildStage::Training;
+        c1.trainingClassIndex = 1;
+        c1.trainingLocation = "Jorrvaskr";
+        ws.lineage.Write().UpsertChild(c1);
+
+        ChildRecord c2{};
+        c2.childId = npcTrainee;
+        c2.guardians.Assign(ActorId{ 0x0001A66Au }, ActorId{ 0x0001A66Cu });
+        c2.stage = ChildStage::Training;
+        c2.trainingClassIndex = 0;
+        c2.trainingLocation = "College of Winterhold";
+        ws.lineage.Write().UpsertChild(c2);
+    });
+
+    const auto snap = store.Snapshot();
+
+    // With resolved Skyrim training marker -> PackageRole::TrainingLocation targeting marker
+    const auto pkgWithMarker = ComputeActorPackagePlan(
+        *snap, RefId{ playerTrainee.raw() }, RefId{}, RefId{}, jorrvaskrMarker);
+    MARAS_CHECK_EQ(pkgWithMarker.role, PackageRole::TrainingLocation);
+    MARAS_CHECK_EQ(pkgWithMarker.childFollowTargetId, jorrvaskrMarker);
+
+    // Without resolved marker (e.g. off-province or mid-siege) -> PackageRole::None
+    const auto pkgNoMarker = ComputeActorPackagePlan(*snap, RefId{ playerTrainee.raw() });
+    MARAS_CHECK_EQ(pkgNoMarker.role, PackageRole::None);
+
+    // Faction plan strips household/BYOH/adoptable factions while keeping PlayerFaction for player's trainee
+    const auto playerFac = ComputeChildFactionPlan(*snap, playerTrainee, ActorSex::Female);
+    MARAS_CHECK(playerFac.isYoungChild);
+    MARAS_CHECK(!playerFac.inPlayerHousehold);
+    MARAS_CHECK(!playerFac.playerChildRank.has_value());
+    MARAS_CHECK(!playerFac.byohAdoptionRank.has_value());
+    MARAS_CHECK_EQ(playerFac.adoptableOp, FactionMembershipOp::EnsureAbsent);
+    MARAS_CHECK_EQ(playerFac.playerFactionRank, std::optional<std::int8_t>{ std::int8_t{ 0 } });
+
+    // NPC trainee gets adoptable stripped and no PlayerFaction
+    const auto npcFac = ComputeChildFactionPlan(*snap, npcTrainee, ActorSex::Unknown);
+    MARAS_CHECK(npcFac.isYoungChild);
+    MARAS_CHECK(!npcFac.inPlayerHousehold);
+    MARAS_CHECK_EQ(npcFac.adoptableOp, FactionMembershipOp::EnsureAbsent);
+    MARAS_CHECK(!npcFac.playerFactionRank.has_value());
+}

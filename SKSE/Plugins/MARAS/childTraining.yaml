@@ -56,6 +56,9 @@ trainingLocations:
   - id: mage
     name: Arcane Evoker
     location: College of Winterhold
+    sandboxMarkers:
+      - marker: "__formData|Skyrim.esm|0x020033"   # MGTolfdirTeachMarker (Hall of the Elements)
+        location: "__formData|Skyrim.esm|0x01EB7A" # WinterholdCollegeHallofElementsLocation
     image: "Data/SKSE/Plugins/MARAS/childTraining/images/College of Winterhold.webp"
     description: "Apprenticed beneath the windswept spires of the College of Winterhold, initiates spend their days immersed in the ancient tomes of the Arcanaeum and rigorous elemental trials in the Hall of the Elements. Under the tutelage of senior wizards, they master tri-elemental Destruction—hurling Fireballs, Ice Storms, and Chain Lightning—while weaving Ironflesh armor, Steadfast Wards, and protective elemental cloaks to survive the deadliest arcane duels."
     skyrimnetContext: "to apprentice at the College of Winterhold atop Skyrim's frozen northern sea-cliffs, living among scholar-mages in its stone towers while enduring rigorous arcane study in the Arcanaeum and elemental combat trials in the Hall of the Elements"
@@ -133,6 +136,9 @@ trainingLocations:
   - id: warrior
     name: Shield-Brother Vanguard
     location: Jorrvaskr
+    sandboxMarkers:
+      - marker: "__formData|Skyrim.esm|0x01F896"   # WhiterunJorrvaskrCenterMarker
+        location: "__formData|Skyrim.esm|0x01F877" # WhiterunJorrvaskrLocation
     image: "Data/SKSE/Plugins/MARAS/childTraining/images/Jorrvaskr.webp"
     description: "Raised in the proud martial tradition of Ysgramor's Companions, young aspirants train in the courtyard behind Jorrvaskr and feast beneath its overturned longship roof in Whiterun. Tempered by daily sparring with the Circle, shield-wall drills, and hours at Eorlund Gray-Mane's forge, graduates return home clad in heavy Wolf armor, bearing a balanced Skyforge Steel blade, an iron-rimmed shield, and an unshakeable code of frontline honor."
     skyrimnetContext: "to train with the Companions at Jorrvaskr in Whiterun, sharing mead-hall camaraderie beneath its overturned longship roof while being tempered by daily courtyard sparring, Skyforge steelwork, shield-wall drills, and Ysgramor's code of frontline honor"
@@ -189,6 +195,8 @@ trainingLocations:
   - id: thief
     name: Shadowfoot Infiltrator
     location: The Cistern
+    sandboxMarkers:
+      - marker: "__formData|Skyrim.esm|0x025D86"   # TG02BrynjolfMeetingMarker (Ragged Flagon Cistern)
     image: "Data/SKSE/Plugins/MARAS/childTraining/images/The Cistern - Thieves Guild.webp"
     description: "Inducted into the subterranean vaults of the Ratway Cistern beneath Riften, recruits learn the unwritten rules of shadows, coin, and leverage from the Thieves Guild's veteran larcenists. Trained to move unseen across rooftops, pick masterwork tumblers, lift purses without a whisper, and loose ambush volleys from the dark, they graduate in supple Guild leather armor armed with a silent dagger and hunting bow."
     skyrimnetContext: "to be inducted into the Thieves Guild inside the damp subterranean vaults of Riften's Ratway Cistern, learning underworld codes, streetwise leverage, rooftop stealth, lockcraft, and silent marksmanship from veteran guild larcenists"
@@ -257,6 +265,13 @@ trainingLocations:
   - id: assassin
     name: Dark Brotherhood Silencer
     location: The Sanctuary
+    sandboxMarkers:
+      - marker: "__formData|Skyrim.esm|0x019519"   # DawnstarSanctuaryInteriorMoveMarker (after DB10 relocation)
+        location: "__formData|Skyrim.esm|0x019429" # DawnstarSanctuaryLocation
+        requireQuestCompleted: "__formData|Skyrim.esm|0x03CEDA" # DB10 ("Death Incarnate")
+      - marker: "__formData|Skyrim.esm|0x025BF7"   # SanctuaryEnterMarkerRef (Falkreath Sanctuary before DB10 siege)
+        location: "__formData|Skyrim.esm|0x03444E" # DarkBrotherhoodSanctuaryLocation
+        blockIfQuestStarted: "__formData|Skyrim.esm|0x03CEDA"   # DB10 ("Death Incarnate")
     image: "Data/SKSE/Plugins/MARAS/childTraining/images/The Sanctuary - Dark Brotherhood.webp"
     description: "Steeped in the dread Five Tenets of Sithis and the Night Mother within a hidden Dark Brotherhood Sanctuary, initiates undergo merciless conditioning in the art of the unseen kill. They learn to brew virulent alchemical toxins, cloak their footsteps in Muffle and Invisibility magic, and strike from the shadows with lethal precision, emerging in blood-black Shrouded armor as cold, unflinching executioners."
     skyrimnetContext: "to be initiated into the covert ways of a hidden Dark Brotherhood Sanctuary, steeped in solemn oaths to Sithis and austere nocturnal discipline while learning shadow-craft, alchemical mixtures, Illusion, and silent precision"
@@ -324,6 +339,9 @@ trainingLocations:
   - id: bard
     name: Spellsword Skald
     location: The Bards College
+    sandboxMarkers:
+      - marker: "__formData|Skyrim.esm|0x06F1AE"   # SolitudeBardsCollegeLobby
+        location: "__formData|Skyrim.esm|0x020082" # SolitudeBardsCollegeLocation
     image: "Data/SKSE/Plugins/MARAS/childTraining/images/The Bards College.webp"
     description: "Educated in the candlelit halls of Solitude's Bards College, young skalds study ancient Nordic verse, courtly rhetoric, and the subtle art of swaying both jarls and battlefields. Combining silver-tongued Speechcraft with dueling steel, they weave Illusion enchantments—inspiring allies with Rally and Courage or sowing chaos with Fury and Pacify—while sustaining companions with Restoration healing and Oakflesh wards."
     skyrimnetContext: "to study at the candlelit Bards College in Solitude's noble quarter, immersed in ancient Nordic skaldic verse, courtly diplomacy, musical performance, duelist bladework, and battlefield-swaying Illusion and restorative magic"
@@ -389,6 +407,9 @@ trainingLocations:
   - id: stormcloak
     name: Stormcloak Shock-Trooper
     location: Palace of the Kings
+    sandboxMarkers:
+      - marker: "__formData|Skyrim.esm|0x0209DC"   # CenterMarkerWinhelmPalaceOftheKings
+        location: "__formData|Skyrim.esm|0x0209F2" # WindhelmPalaceOfTheKingsLocation
     image: "Data/SKSE/Plugins/MARAS/childTraining/images/Palace of the Kings - Stormcloak.webp"
     description: "Hardened on the frozen flagstones of Windhelm's Palace of the Kings, recruits endure brutal Eastmarch conditioning alongside Ulfric Stormcloak's veteran Huscarls. Emphasizing raw Nordic ferocity and mobility over heavy plate, they master the crushing momentum of two-handed battleaxes, bone-jarring shield bashes, and winter survival, returning home in Stormcloak furs ready to cleave through any frontline."
     skyrimnetContext: "to drill with Ulfric's Stormcloaks on the frostbitten stones of Windhelm's ancient Palace of the Kings, steeped in fierce Nordic rebel pride, harsh Eastmarch winter marches, and relentless two-handed shock-troop warfare"
@@ -442,6 +463,9 @@ trainingLocations:
   - id: legionnaire
     name: Imperial Praetorian
     location: Castle Dour
+    sandboxMarkers:
+      - marker: "__formData|Skyrim.esm|0x020089"   # CenterMarkerSolitudeCastleDour
+        location: "__formData|Skyrim.esm|0x02008A" # SolitudeCastleDourLocation
     image: "Data/SKSE/Plugins/MARAS/childTraining/images/Castle Dour - Legionnaire.webp"
     description: "Drilled beneath the banners of the Red Diamond inside Solitude's Castle Dour, cadets are forged in the time-tested martial doctrine of the Imperial Legion. Through relentless formation marches, discipline under fire, and tactical versatility, they learn to soften enemy ranks with disciplined Imperial bow volleys before locking heavy shields and advancing with gladius-style Imperial steel."
     skyrimnetContext: "to serve as a Legion cadet inside the grim stone barracks of Solitude's Castle Dour, forged by strict Imperial military hierarchy, relentless formation marches, tactical archery volleys, and disciplined shield-and-sword doctrine"
@@ -502,6 +526,9 @@ trainingLocations:
   - id: dragon_slayer
     name: Akaviri Dragonguard
     location: Sky Haven Temple
+    sandboxMarkers:
+      - marker: "__formData|Skyrim.esm|0x0E6803"   # SkyhavenTempleCenterMarker
+        location: "__formData|Skyrim.esm|0x018E42" # SkyHavenTempleLocation
     image: "Data/SKSE/Plugins/MARAS/childTraining/images/Sky Haven Temple.webp"
     description: "Trained high above the Karth River within the ancient halls of Sky Haven Temple, initiates study the lost dragon-hunting treatises carved by the Akaviri Dragonguard and preserved by the Blades. Outfitted in ceremonial Akaviri heavy plate with a razor-sharp Blades katana and shield, they master parrying monstrous strikes and channeling Close Wounds Restoration magic to endure the fury of dragons."
     skyrimnetContext: "to train in austere mountain seclusion with the rebuilt Blades at Sky Haven Temple high above the Reach, studying ancient Akaviri dragon-lore carvings alongside disciplined katana swordplay, heavy plate, and restorative resilience"
@@ -570,6 +597,9 @@ trainingLocations:
   - id: dawnguard
     name: Dawnguard Inquisitor
     location: Fort Dawnguard
+    sandboxMarkers:
+      - marker: "__formData|Dawnguard.esm|0x00D917"   # DLC1VQ01IsranMarker1 (Fort Dawnguard interior)
+        location: "__formData|Dawnguard.esm|0x0128FE" # DLC1HunterHQLocationInterior
     image: "Data/SKSE/Plugins/MARAS/childTraining/images/Fort Dawnguard.webp"
     description: "Sequestered within the fortified stone walls of Fort Dawnguard in Dayspring Canyon, recruits are drilled by veteran vampire hunters to stalk the creatures of the night. They master the mechanical punch of the Dawnguard crossbow, close-quarters war axe combat, and sacred solar Restoration—searing the undead with Sun Fire, Vampire's Bane, and the blazing mantle of Stendarr's Aura."
     skyrimnetContext: "to train behind the cliff-ringed stone ramparts of Fort Dawnguard in Dayspring Canyon, living under rugged watchtower vigilance with veteran monster hunters while drilling in mechanical crossbows, close-quarters axes, and sun-blessed wards"
@@ -769,6 +799,9 @@ trainingLocations:
   - id: healer
     name: Cleric of Kynareth
     location: Temple of Kynareth
+    sandboxMarkers:
+      - marker: "__formData|Skyrim.esm|0x01F89C"   # WhiterunTempleofKynarethCenterMarker
+        location: "__formData|Skyrim.esm|0x01F87D" # WhiterunTempleofKynarethLocation
     image: "Data/SKSE/Plugins/MARAS/childTraining/images/Temple of Kynareth.webp"
     description: "Apprenticed beneath the boughs of the sacred Gildergreen in Whiterun's Temple of Kynareth, acolytes dedicate themselves to the preservation of life, herbalism, and restorative grace. Shunning bloodshed for sanctuary, they master Grand Healing, Greater Wards, Ironflesh protection, and holy Circles of Protection, wielding a Staff of Grand Healing and rallying cries to keep their companions standing through the direst peril."
     skyrimnetContext: "to serve as a devoted temple acolyte beneath the boughs of the sacred Gildergreen in Whiterun's Temple of Kynareth, tending the sick and wounded through quiet compassion, herbalism, sanctuary wards, and restorative prayer"
@@ -1235,6 +1268,9 @@ trainingLocations:
   - id: nightingale
     name: Nightingale Sentinel
     location: Nightingale Hall
+    sandboxMarkers:
+      - marker: "__formData|Skyrim.esm|0x05880A"   # TG08ABrynjolfMeetingMarker (Nightingale Hall)
+      - marker: "__formData|Skyrim.esm|0x0E4CF6"   # TGNightingaleBeds (Fallback)
     image: "Data/SKSE/Plugins/MARAS/childTraining/images/Nightingale Hall.webp"
     description: "Sworn to the Evergloam within the hidden rock-cut sanctum of Nightingale Hall, initiates walk the twilight path as guardians of Nocturnal's Triad. Mantle-bound in full midnight Nightingale armor and armed with the life-siphoning Nightingale Blade and storm-charged Nightingale Bow, they glide through darkness as unseen sentinels who command Invisibility, Muffle, and masterwork Illusion."
     skyrimnetContext: "to walk the secretive twilight path inside the hidden rock-cut sanctum of Nightingale Hall in the Rift, bound by quiet oaths to Nocturnal's Triad while mastering shadow-craft, twilight Illusion, and silent sentinel marksmanship"

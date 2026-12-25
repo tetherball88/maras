@@ -18,6 +18,7 @@
 #include "maras/engine/PlayerChildrenEngineOps.h"
 #include "maras/engine/SpatialWorldIndex.h"
 #include "maras/engine/TaskDispatcher.h"
+#include "maras/engine/TrainingCatalogLoader.h"
 #include "maras/foundation/StringUtils.h"
 #include "maras/state/WorldStore.h"
 
@@ -404,6 +405,7 @@ namespace MARAS {
             case State::PackageRole::FollowParentChild:
                 return snap.nonPlayerChildFollowPkgID;
             case State::PackageRole::AdultChildTravel:
+            case State::PackageRole::TrainingLocation:
                 return snap.adultChildTravelPkgID;
             case State::PackageRole::SpouseCityOuting:
                 return snap.cityOutingPkgID != 0 ? snap.cityOutingPkgID : snap.baseSandboxPkgID;
@@ -552,16 +554,26 @@ namespace MARAS {
 
         const auto worldSnap = State::WorldStore::GetSingleton().Snapshot();
         Foundation::RefId resolvedChildFollowTargetId{};
-        if (const auto* childRec = worldSnap->lineage->FindChild(State::ChildId{ actorId });
-            childRec && (childRec->stage == State::ChildStage::Child ||
-                         childRec->stage == State::ChildStage::Infant)) {
-            resolvedChildFollowTargetId = Foundation::RefId{
-                ChildSpawnService::GetSingleton().ResolveNonPlayerChildTarget(*childRec) };
+        Foundation::RefId resolvedTrainingMarkerId{};
+        if (const auto* childRec = worldSnap->lineage->FindChild(State::ChildId{ actorId })) {
+            if (childRec->stage == State::ChildStage::Child ||
+                childRec->stage == State::ChildStage::Infant) {
+                resolvedChildFollowTargetId = Foundation::RefId{
+                    ChildSpawnService::GetSingleton().ResolveNonPlayerChildTarget(*childRec) };
+            } else if (childRec->stage == State::ChildStage::Training) {
+                resolvedTrainingMarkerId = Foundation::RefId{
+                    Engine::TrainingCatalogLoader::GetSingleton().ResolveTrainingSandboxMarker(
+                        childRec->trainingClassIndex, childRec->trainingLocation) };
+            }
         }
 
         const Foundation::RefId activeOutingMarkerId{ GetActorCityOutingMarker(actorId) };
         auto plan = State::ComputeActorPackagePlan(
-            *worldSnap, Foundation::RefId{ actorId }, resolvedChildFollowTargetId, activeOutingMarkerId);
+            *worldSnap,
+            Foundation::RefId{ actorId },
+            resolvedChildFollowTargetId,
+            activeOutingMarkerId,
+            resolvedTrainingMarkerId);
 
         // If tenant (adult or housed child) lacks a home marker yet, create and place one cleanly on the main thread
         ResolveTenantHomeMarkerOnMainThread(actor, actorId, *worldSnap, plan);
@@ -779,11 +791,17 @@ namespace MARAS {
 
         for (const RE::FormID actorId : candidateIds) {
             Foundation::RefId resolvedChildFollowTargetId{};
-            if (const auto* childRec = worldSnap->lineage->FindChild(State::ChildId{ actorId });
-                childRec && (childRec->stage == State::ChildStage::Child ||
-                             childRec->stage == State::ChildStage::Infant)) {
-                resolvedChildFollowTargetId = Foundation::RefId{
-                    ChildSpawnService::GetSingleton().ResolveNonPlayerChildTarget(*childRec) };
+            Foundation::RefId resolvedTrainingMarkerId{};
+            if (const auto* childRec = worldSnap->lineage->FindChild(State::ChildId{ actorId })) {
+                if (childRec->stage == State::ChildStage::Child ||
+                    childRec->stage == State::ChildStage::Infant) {
+                    resolvedChildFollowTargetId = Foundation::RefId{
+                        ChildSpawnService::GetSingleton().ResolveNonPlayerChildTarget(*childRec) };
+                } else if (childRec->stage == State::ChildStage::Training) {
+                    resolvedTrainingMarkerId = Foundation::RefId{
+                        Engine::TrainingCatalogLoader::GetSingleton().ResolveTrainingSandboxMarker(
+                            childRec->trainingClassIndex, childRec->trainingLocation) };
+                }
             }
 
             Foundation::RefId activeOutingMarkerId{};
@@ -792,7 +810,11 @@ namespace MARAS {
                 activeOutingMarkerId = Foundation::RefId{ outIt->second };
             }
             auto plan = State::ComputeActorPackagePlan(
-                *worldSnap, Foundation::RefId{ actorId }, resolvedChildFollowTargetId, activeOutingMarkerId);
+                *worldSnap,
+                Foundation::RefId{ actorId },
+                resolvedChildFollowTargetId,
+                activeOutingMarkerId,
+                resolvedTrainingMarkerId);
 
             auto* actor = RE::TESForm::LookupByID<RE::Actor>(actorId);
             if (!actor) {

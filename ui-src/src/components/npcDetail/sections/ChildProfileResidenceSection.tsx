@@ -489,6 +489,13 @@ export const ChildProfileResidenceSection: React.FC<ChildProfileResidenceSection
                                 })
                               : tp('npcDetail.childResidence.trainingCompletedDuration', durationDays)}
                           </div>
+                          {hasRefID && (
+                            <div className="text-[0.625rem] text-emerald-300/90 mt-[0.125rem]">
+                              {t('npcDetail.childResidence.trainingVisitableInSkyrimNote', {
+                                location: trainLoc,
+                              })}
+                            </div>
+                          )}
                         </div>
                       </div>
                       <button
@@ -716,11 +723,7 @@ export const ChildProfileResidenceSection: React.FC<ChildProfileResidenceSection
                           className="text-xs font-semibold px-[0.875rem] py-[0.4375rem] rounded-sm border flex items-center gap-[0.375rem] bg-panel-inset text-foreground-muted border-border-divider cursor-not-allowed opacity-65"
                         >
                           <Lock className="w-[0.95em] h-[0.95em] text-status-warning" />
-                          <span>
-                            {hasRefID
-                              ? t('npcDetail.childResidence.despawnAndTrainBtn')
-                              : t('npcDetail.trainingModal.sendToTrainingBtn')}
-                          </span>
+                          <span>{t('npcDetail.trainingModal.sendToTrainingBtn')}</span>
                         </button>
                       </span>
                     </AppTooltip>
@@ -731,11 +734,7 @@ export const ChildProfileResidenceSection: React.FC<ChildProfileResidenceSection
                       className="text-xs font-semibold px-[0.875rem] py-[0.4375rem] rounded-sm border transition-colors flex items-center gap-[0.375rem] flex-shrink-0 text-foreground-onAccent bg-accent hover:bg-accent-bright border-border-accent shadow-glow cursor-pointer"
                     >
                       <GraduationCap className="w-[0.95em] h-[0.95em]" />
-                      <span>
-                        {hasRefID
-                          ? t('npcDetail.childResidence.despawnAndTrainBtn')
-                          : t('npcDetail.trainingModal.sendToTrainingBtn')}
-                      </span>
+                      <span>{t('npcDetail.trainingModal.sendToTrainingBtn')}</span>
                     </button>
                   )}
                 </div>

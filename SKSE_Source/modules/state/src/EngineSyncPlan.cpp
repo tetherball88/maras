@@ -454,6 +454,11 @@ namespace MARAS::State {
             plan.playerFactionRank = std::int8_t{ 0 };
             plan.adoptableOp = FactionMembershipOp::EnsurePresent;
             plan.adoptableRank = std::int8_t{ 25 };
+        } else if (rec->stage == ChildStage::Training) {
+            plan.adoptableOp = FactionMembershipOp::EnsureAbsent;
+            if (rec->guardians.HasGuardian(ActorId::Player())) {
+                plan.playerFactionRank = std::int8_t{ 0 };
+            }
         } else if (childId.IsDynamicRuntimeActor() && isPhysicalChildOrInfant) {
             if (!honorhallOrphanageMarkerId.IsNull() && resolvedFollowTargetId == honorhallOrphanageMarkerId) {
                 plan.adoptableOp = FactionMembershipOp::EnsurePresent;
@@ -509,7 +514,8 @@ namespace MARAS::State {
         const WorldStateSnapshot& snap,
         RefId actorId,
         RefId resolvedChildFollowTargetId,
-        RefId activeCityOutingMarkerId) {
+        RefId activeCityOutingMarkerId,
+        RefId resolvedTrainingMarkerId) {
         ActorPackagePlan plan{};
         if (!snap.actors || !snap.relationships || !snap.lineage || !snap.household || !snap.deceased) {
             return plan;
@@ -584,6 +590,15 @@ namespace MARAS::State {
                 }
                 return plan;
             }
+        }
+
+        // 3b. Precedence Tier 3b: Physical Stage 3 child training at a safe Skyrim guild hall
+        if (childRec != nullptr &&
+            childRec->stage == ChildStage::Training &&
+            !resolvedTrainingMarkerId.IsNull()) {
+            plan.role = PackageRole::TrainingLocation;
+            plan.childFollowTargetId = resolvedTrainingMarkerId;
+            return plan;
         }
 
         // 4. Precedence Tier 4: Traveling Stage 4 adult child (unless married to Player)

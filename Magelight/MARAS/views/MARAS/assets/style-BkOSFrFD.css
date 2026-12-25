@@ -2406,6 +2406,9 @@ video {
 .border-emerald-500\/30 {
   border-color: rgb(16 185 129 / 0.3);
 }
+.border-emerald-500\/35 {
+  border-color: rgb(16 185 129 / 0.35);
+}
 .border-emerald-500\/40 {
   border-color: rgb(16 185 129 / 0.4);
 }
@@ -3291,6 +3294,9 @@ video {
 .text-emerald-300 {
   --tw-text-opacity: 1;
   color: rgb(110 231 183 / var(--tw-text-opacity, 1));
+}
+.text-emerald-300\/90 {
+  color: rgb(110 231 183 / 0.9);
 }
 .text-emerald-400 {
   --tw-text-opacity: 1;

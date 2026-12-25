@@ -267,6 +267,14 @@ export const ChildTrainingModal: React.FC<ChildTrainingModalProps> = ({
                           <span>{item.location}</span>
                         </span>
 
+                        {hasRefID && item.hasSkyrimLocation && (
+                          <AppTooltip content={t('npcDetail.trainingModal.visitableInSkyrimTooltip')}>
+                            <span className="inline-flex items-center gap-[0.25rem] px-[0.4375rem] py-[0.0625rem] rounded text-[0.625rem] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">
+                              <span>{t('npcDetail.trainingModal.visitableInSkyrimBadge')}</span>
+                            </span>
+                          </AppTooltip>
+                        )}
+
                         {item.requiresBeastblood && (
                           <span
                             className={`inline-flex items-center gap-[0.25rem] px-[0.4375rem] py-[0.0625rem] rounded text-[0.625rem] font-semibold border ${

@@ -284,6 +284,15 @@ namespace MARAS::Tests {
         const auto dependent = CollectDependentDynamicFollowChildren(ws.Snapshot(), newlyPromoted);
         const std::vector<std::uint32_t> expectedDependent{ dynNpcChildId, unhousedDynInfantId };
         MARAS_CHECK(dependent == expectedDependent);
+
+        // Dynamic 0xFF non-player Stage 3 child training physically at a Skyrim hall stays persisted
+        const std::uint32_t npcDynTraineeId = 0xFF001099u;
+        ChildRecord npcTrainee{};
+        npcTrainee.childId = ChildId{ npcDynTraineeId };
+        npcTrainee.guardians.Assign(ActorId{ vanillaParentId }, ActorId{});
+        npcTrainee.stage = ChildStage::Training;
+        ws.lineage.Write().UpsertChild(npcTrainee);
+        MARAS_CHECK(IsTrackedPhysicalActorInSnapshot(ws.Snapshot(), npcDynTraineeId));
     }
 
 }  // namespace MARAS::Tests

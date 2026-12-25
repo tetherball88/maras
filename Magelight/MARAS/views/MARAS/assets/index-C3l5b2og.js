@@ -8122,8 +8122,10 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       yourGold: "Your Gold: {gold}",
       close: "Close",
       searchPlaceholder: "Search training location, class, or patron...",
-      despawnNotice_one: "Despawns young child actor & unlocks adult adventurer after {count} day",
-      despawnNotice_other: "Despawns young child actor & unlocks adult adventurer after {count} days",
+      despawnNotice_one: "Skyrim guild halls relocate the child so you can visit; distant/outdoor paths despawn until graduation ({count} day)",
+      despawnNotice_other: "Skyrim guild halls relocate the child so you can visit; distant/outdoor paths despawn until graduation ({count} days)",
+      visitableInSkyrimBadge: "Visitable in Skyrim",
+      visitableInSkyrimTooltip: "The child relocates to this indoor Skyrim hall during training so you can visit and talk to them until graduation.",
       noLocationsMatch: 'No training locations match "{query}".',
       requiresBeastbloodBadge: "🐺 Requires Beastblood",
       parentAffiliation: "Parent Affiliation",
@@ -8267,6 +8269,7 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       trainingDaysRemaining_other: "{count} days remaining ({elapsed} / {duration} days)",
       trainingCompletedDuration_one: "Training duration completed ({count} day)",
       trainingCompletedDuration_other: "Training duration completed ({count} days)",
+      trainingVisitableInSkyrimNote: "Currently residing at {location} — visitable in Skyrim until graduation.",
       completeTrainingEarly: "Complete Training Early",
       trainingCompleteReady: "Training Complete — Ready to Spawn Adult",
       trainingCompleteReadyWithClass: "Training Complete — Ready to Spawn Adult ({className})",
@@ -8287,8 +8290,8 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       trainingEnrollDesc_one: "Enroll {name} in one of {catalogCount} academies, guilds, or Daedric covenants ({count} day curriculum).",
       trainingEnrollDesc_other: "Enroll {name} in one of {catalogCount} academies, guilds, or Daedric covenants ({count} day curriculum).",
       despawnAndTrainBtn: "Despawn Child & Send to Training",
-      despawnTrainingHelp_one: "Sending a spawned child to training will despawn their young child actor, preserve their SkyrimNet childhood biography, and allow you to spawn their adult actor after {count} day.",
-      despawnTrainingHelp_other: "Sending a spawned child to training will despawn their young child actor, preserve their SkyrimNet childhood biography, and allow you to spawn their adult actor after {count} days.",
+      despawnTrainingHelp_one: "Safe Skyrim guild halls relocate the child so you can visit them during training; distant or outdoor sites despawn them. Upon graduating after {count} day, their childhood biography is preserved and you can spawn their adult actor.",
+      despawnTrainingHelp_other: "Safe Skyrim guild halls relocate the child so you can visit them during training; distant or outdoor sites despawn them. Upon graduating after {count} days, their childhood biography is preserved and you can spawn their adult actor.",
       questProtectedCalloutTitle: "Quest Protection Active",
       questProtectionOverriddenTitle: "Quest Protection Manually Overridden",
       questProtectedResidenceNote: "Player-house relocation is locked while this child is protected by a quest.",
@@ -33769,7 +33772,7 @@ Defaulting to \`null\`.`;
     ] });
   };
   const PropertiesPage$2 = React$2.lazy(
-    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-D-nO5Hqx.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
+    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-C3l5b2og.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
   );
   const MyHouseholdPage = () => {
     const { t: t2 } = useTranslation();
@@ -47136,6 +47139,7 @@ Defaulting to \`null\`.`;
                                 /* @__PURE__ */ jsxRuntimeExports.jsx(MapPin, { className: "w-[0.85em] h-[0.85em]" }),
                                 /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: item.location })
                               ] }),
+                              hasRefID && item.hasSkyrimLocation && /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("npcDetail.trainingModal.visitableInSkyrimTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex items-center gap-[0.25rem] px-[0.4375rem] py-[0.0625rem] rounded text-[0.625rem] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35", children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("npcDetail.trainingModal.visitableInSkyrimBadge") }) }) }),
                               item.requiresBeastblood && /* @__PURE__ */ jsxRuntimeExports.jsxs(
                                 "span",
                                 {
@@ -47503,7 +47507,10 @@ Defaulting to \`null\`.`;
                   /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[0.6875rem] text-purple-200/80 mt-[0.0625rem]", children: remainingDays > 0 ? tp2("npcDetail.childResidence.trainingDaysRemaining", remainingDays, {
                     elapsed: Math.floor(elapsedDays),
                     duration: durationDays
-                  }) : tp2("npcDetail.childResidence.trainingCompletedDuration", durationDays) })
+                  }) : tp2("npcDetail.childResidence.trainingCompletedDuration", durationDays) }),
+                  hasRefID && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[0.625rem] text-emerald-300/90 mt-[0.125rem]", children: t2("npcDetail.childResidence.trainingVisitableInSkyrimNote", {
+                    location: trainLoc
+                  }) })
                 ] })
               ] }),
               /* @__PURE__ */ jsxRuntimeExports.jsxs(
@@ -47673,7 +47680,7 @@ Defaulting to \`null\`.`;
                   className: "text-xs font-semibold px-[0.875rem] py-[0.4375rem] rounded-sm border flex items-center gap-[0.375rem] bg-panel-inset text-foreground-muted border-border-divider cursor-not-allowed opacity-65",
                   children: [
                     /* @__PURE__ */ jsxRuntimeExports.jsx(Lock, { className: "w-[0.95em] h-[0.95em] text-status-warning" }),
-                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: hasRefID ? t2("npcDetail.childResidence.despawnAndTrainBtn") : t2("npcDetail.trainingModal.sendToTrainingBtn") })
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("npcDetail.trainingModal.sendToTrainingBtn") })
                   ]
                 }
               ) }) }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(
@@ -47684,7 +47691,7 @@ Defaulting to \`null\`.`;
                   className: "text-xs font-semibold px-[0.875rem] py-[0.4375rem] rounded-sm border transition-colors flex items-center gap-[0.375rem] flex-shrink-0 text-foreground-onAccent bg-accent hover:bg-accent-bright border-border-accent shadow-glow cursor-pointer",
                   children: [
                     /* @__PURE__ */ jsxRuntimeExports.jsx(GraduationCap, { className: "w-[0.95em] h-[0.95em]" }),
-                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: hasRefID ? t2("npcDetail.childResidence.despawnAndTrainBtn") : t2("npcDetail.trainingModal.sendToTrainingBtn") })
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("npcDetail.trainingModal.sendToTrainingBtn") })
                   ]
                 }
               )

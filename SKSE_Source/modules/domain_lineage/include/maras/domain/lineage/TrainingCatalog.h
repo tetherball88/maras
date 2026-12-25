@@ -22,6 +22,13 @@ namespace MARAS::Domain::Lineage {
         std::int32_t count{ 1 };
     };
 
+    struct TrainingSandboxMarkerSpec {
+        std::string markerKey{};
+        std::string locationKey{};
+        std::string requireQuestCompletedKey{};
+        std::string blockIfQuestStartedKey{};
+    };
+
     struct TrainingDiscountInfo {
         std::int32_t discountPercent{ 0 };
         std::string reason{};
@@ -62,8 +69,13 @@ namespace MARAS::Domain::Lineage {
         std::vector<std::string> spellKeys{};
         std::vector<std::string> perkKeys{};
         std::vector<ItemGrantSpec> items{};
+        std::vector<TrainingSandboxMarkerSpec> sandboxMarkers{};
 
         std::string imagePath{};
+
+        [[nodiscard]] bool HasPhysicalTrainingLocation() const noexcept {
+            return !sandboxMarkers.empty();
+        }
     };
 
     struct DaedricBlessingSpec {
