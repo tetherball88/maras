@@ -20,6 +20,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <numbers>
 
 namespace MARAS {
 
@@ -869,8 +870,21 @@ namespace MARAS {
             sitSleep == RE::SIT_SLEEP_STATE::kWaitingForSleepAnim) {
             return false;
         }
-        if (witnessActor->GetParentCell() != targetActor->GetParentCell()) {
+        auto* witnessCell = witnessActor->GetParentCell();
+        auto* targetCell = targetActor->GetParentCell();
+        if (!witnessCell || !targetCell) {
             return false;
+        }
+        if (witnessCell->IsInteriorCell() || targetCell->IsInteriorCell()) {
+            if (witnessCell != targetCell) {
+                return false;
+            }
+        } else {
+            auto* witnessWorld = witnessActor->GetWorldspace();
+            auto* targetWorld = targetActor->GetWorldspace();
+            if (!witnessWorld || witnessWorld != targetWorld) {
+                return false;
+            }
         }
 
         const float dist = witnessActor->GetPosition().GetDistance(targetActor->GetPosition());
@@ -879,8 +893,8 @@ namespace MARAS {
         }
 
         if (dist <= kVisualDistance) {
-            bool hasLOS = false;
-            if (witnessActor->HasLineOfSight(targetActor, hasLOS) && hasLOS) {
+            if (witnessActor->CalculateLOS(targetActor, 2.0f * std::numbers::pi_v<float>) !=
+                RE::ACTOR_LOS_LOCATION::kNone) {
                 return true;
             }
         }

@@ -37,11 +37,10 @@ Flags:
 - Interruptable
 Phases:
 - Name: ''
-  Unused2: {}
-  EditorWidth: 200
-- Name: ''
-  StartConditions:
+  CompletionConditions:
   - MutagenObjectType: ConditionFloat
+    Flags:
+    - OR
     CompareOperator: LessThan
     Data:
       MutagenObjectType: GetDistanceConditionData
@@ -49,23 +48,33 @@ Phases:
       RunOnTypeIndex: 2
       UseAliases: True
     ComparisonValue: 400
-  Unused2: {}
-  EditorWidth: 200
-- Name: ''
-  Unused2: {}
-  EditorWidth: 200
-- Name: ''
-  Unused2: {}
-  EditorWidth: 200
-- Name: ''
-  Unused2: {}
-  EditorWidth: 200
-- Name: ''
-  Unused2: {}
-  EditorWidth: 200
-- Name: ''
-  CompletionConditions:
   - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: IsSceneActionCompleteConditionData
+      Scene: 000A26:TT_MARAS.esp
+      SceneActionIndex: 25
+    ComparisonValue: 1
+  Unused2: {}
+  EditorWidth: 200
+- Name: ''
+  Unused2: {}
+  EditorWidth: 200
+- Name: ''
+  Unused2: {}
+  EditorWidth: 200
+- Name: ''
+  Unused2: {}
+  EditorWidth: 200
+- Name: ''
+  Unused2: {}
+  EditorWidth: 200
+- Name: ''
+  Unused2: {}
+  EditorWidth: 200
+- Name: ''
+  StartConditions:
+  - MutagenObjectType: ConditionFloat
+    CompareOperator: NotEqualTo
     Data:
       MutagenObjectType: GetIsReferenceConditionData
       RunOnType: QuestAlias
@@ -240,6 +249,13 @@ Actions:
   EndPhase: 8
   Packages:
   - 00038A:TT_MARAS.esp
+- Type: Timer
+  Name: ''
+  ActorID: -1
+  Index: 25
+  StartPhase: 0
+  EndPhase: 0
+  TimerSeconds: 12
 Quest: 000378:TT_MARAS.esp
-LastActionIndex: 24
+LastActionIndex: 25
 VNAM: 0x02000000010000000100000001000000

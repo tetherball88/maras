@@ -16,6 +16,13 @@ ScheduleDayOfWeek: Any
 ScheduleHour: -1
 ScheduleMinute: -1
 Unknown3: 0x000000
+Conditions:
+- MutagenObjectType: ConditionFloat
+  CompareOperator: NotEqualTo
+  Data:
+    MutagenObjectType: GetIsReferenceConditionData
+    Target: 000014:Skyrim.esm
+  ComparisonValue: 1
 OwnerQuest: 000378:TT_MARAS.esp
 PackageTemplate: 019B2C:Skyrim.esm
 DataInputVersion: 4

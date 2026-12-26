@@ -304,9 +304,18 @@ Scene Function SceneKindToScene(int sceneKind)
     return None
 EndFunction
 
-Function StartCheatingScene(Actor cheater, Actor affairPartner, Actor victim)
+Function StartCheatingScene(Actor cheater, Actor affairPartner, Actor victim, int activeThreadID = -1)
     if(!cheater || !affairPartner || !victim)
         TTM_Debug.debug("TTM_NpcsScenes: StartCheatingScene: Invalid participants")
+        return
+    endif
+    if(!MARAS.GetSettingBool("enableScenes_CheatingCaught"))
+        TTM_Debug.debug("TTM_NpcsScenes: StartCheatingScene: disabled by enableScenes_CheatingCaught")
+        return
+    endif
+    Scene currentlyPlaying = FindPlayingScene()
+    if(currentlyPlaying != None)
+        TTM_Debug.debug("TTM_NpcsScenes: StartCheatingScene: skipping while " + currentlyPlaying + " is already playing")
         return
     endif
     if(cheater.GetCurrentScene() || affairPartner.GetCurrentScene() || victim.GetCurrentScene())
@@ -324,13 +333,35 @@ Function StartCheatingScene(Actor cheater, Actor affairPartner, Actor victim)
         return
     endif
     sceneIdx = idx
+    sexThread = activeThreadID
+
+    MuteParticipants(cheater, affairPartner, victim, true)
 
     npc1Alias.ForceRefTo(cheater)
     npc2Alias.ForceRefTo(affairPartner)
     npc1PartnerAlias.ForceRefTo(victim)
 
     MARAS.RecordScenePlayed(cheater, affairPartner)
+    ActiveScene = CheatingCaughtScene
+    ActiveSceneKind = 8
+    ActiveDeferExposure1 = False
+    ActiveDeferExposure2 = False
+    WasInterruptedByPlayer = False
     CheatingCaughtScene.Start()
+    if(!CheatingCaughtScene.IsPlaying())
+        Utility.Wait(0.2)
+    endif
+    if(!CheatingCaughtScene.IsPlaying())
+        TTM_Debug.warn("TTM_NpcsScenes: StartCheatingScene: CheatingCaughtScene failed to enter IsPlaying; rolling back")
+        ClearActiveSceneTracking()
+        sexThread = -1
+        UnMuteParticipants()
+        npc1Alias.Clear()
+        npc2Alias.Clear()
+        npc1PartnerAlias.Clear()
+    else
+        TTM_Debug.debug("TTM_NpcsScenes: StartCheatingScene: CheatingCaughtScene started (sceneIdx=" + sceneIdx + ", sexThread=" + sexThread + ")")
+    endif
 EndFunction
 
 Function PartnerNoticedCheatingPlayer(Actor npc)

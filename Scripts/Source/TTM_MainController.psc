@@ -338,8 +338,8 @@ Event OnMarasCheatingCaught(string eventName, string jsonPayload, float threadID
         else
             npcScenes.PartnerNoticedCheatingPlayer(victim)
         endif
-    elseif(cheater != player && victim != player && affairPartner != player)
-        npcScenes.StartCheatingScene(cheater, affairPartner, victim)
+    elseif(cheater != player && victim != player && (affairPartner != player || !TTM_Data.GetHasSkyrimNet()))
+        npcScenes.StartCheatingScene(cheater, affairPartner, victim, threadID as int)
     endif
 EndEvent
 

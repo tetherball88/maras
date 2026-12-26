@@ -135,6 +135,9 @@ int Function SetupQuickScene(Actor npc1, Actor npc2, bool stall, bool furnitureO
 EndFunction
 
 Function EndThread(int ThreadID) global
+    if(ThreadID < 0 || !OThread.IsRunning(ThreadID))
+        return
+    endif
     OThread.Stop(ThreadID)
 EndFunction
 
@@ -149,7 +152,14 @@ Function EndThreadActor(Actor participant) global
 EndFunction
 
 Function RestoreOriginalAutoMode(int ThreadID) global
-    int originalAutoMode = StorageUtil.GetIntValue(none, "TTM_IntimateScene_Thread"+ThreadID+"_OriginalAutoMode")
+    if(ThreadID < 0 || !OThread.IsRunning(ThreadID))
+        return
+    endif
+    string storageKey = "TTM_IntimateScene_Thread"+ThreadID+"_OriginalAutoMode"
+    if(!StorageUtil.HasIntValue(none, storageKey))
+        return
+    endif
+    int originalAutoMode = StorageUtil.GetIntValue(none, storageKey)
     if(originalAutoMode == 0)
         OThread.StopAutoMode(ThreadID)
     else

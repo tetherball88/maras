@@ -140,6 +140,9 @@ int Function SetupQuickScene(Actor npc1, Actor npc2, bool stall, bool furnitureO
 EndFunction
 
 Function EndThread(int ThreadID) global
+    if(ThreadID < 0)
+        return
+    endif
     SexLabFramework sexLab = SexLabUtil.GetAPI()
     if(!sexLab)
         return
@@ -165,6 +168,13 @@ Function EndThreadActor(Actor participant) global
 EndFunction
 
 Function RestoreOriginalAutoMode(int ThreadID) global
+    if(ThreadID < 0)
+        return
+    endif
+    string storageKey = "TTM_IntimateScene_Thread"+ThreadID+"_OriginalAutoMode"
+    if(!StorageUtil.HasIntValue(none, storageKey))
+        return
+    endif
     SexLabFramework sexLab = SexLabUtil.GetAPI()
     if(!sexLab)
         return
@@ -174,7 +184,7 @@ Function RestoreOriginalAutoMode(int ThreadID) global
         if(IsSexLabPPlus())
             TTM_AdultUtilsSexLabPPlus.SetOrgasmDisabled(sexLab, ThreadID, slController.Positions, false)
         endif
-        slController.AutoAdvance = StorageUtil.GetIntValue(none, "TTM_IntimateScene_Thread"+ThreadID+"_OriginalAutoMode", 1) as bool
+        slController.AutoAdvance = StorageUtil.GetIntValue(none, storageKey, 1) as bool
     endif
 EndFunction
 
