@@ -38,6 +38,17 @@ namespace MARAS::App {
             std::int32_t stageOrRank,
             float currentGameDay);
 
+        void ReconcileBeeingFemaleUnbornState(
+            RE::Actor* mother,
+            std::int32_t currentState,
+            std::int32_t bfNumChilds,
+            float lastBornGameDay,
+            float currentGameDay);
+
+        [[nodiscard]] std::vector<RE::Actor*> GetExternalFertilityUnbornMothers() const;
+
+        void TriggerBeeingFemaleUnbornReconciliationIfNeeded() const;
+
         void OnLaborStarted(
             RE::Actor* mother,
             std::int32_t childCount,
@@ -89,7 +100,8 @@ namespace MARAS::App {
 
         [[nodiscard]] std::int32_t FindInfantForSpawn(
             RE::Actor* mother,
-            const std::string& childName) const;
+            const std::string& childName,
+            RE::Actor* bioFather = nullptr) const;
 
         std::int32_t ResolveFertilitySpawnSyntheticId(
             RE::Actor* childActor,

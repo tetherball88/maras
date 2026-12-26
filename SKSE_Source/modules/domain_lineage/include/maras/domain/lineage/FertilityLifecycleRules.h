@@ -27,7 +27,8 @@ namespace MARAS::Domain::Lineage {
     enum class BfCycleStateAction : std::uint8_t {
         None = 0,
         VisibleTrimesterReveal = 1,
-        RecoveryDelivery = 2
+        RecoveryDelivery = 2,
+        ClearStaleUnborn = 3
     };
 
     enum class BlockedFertilityMcmAction : std::uint8_t {
@@ -122,6 +123,21 @@ namespace MARAS::Domain::Lineage {
     }
 
     [[nodiscard]] BfCycleStateAction ClassifyBfCycleState(std::int32_t currentState) noexcept;
+
+    [[nodiscard]] BfCycleStateAction ClassifyBfUnbornReconciliation(
+        std::int32_t currentState,
+        std::int32_t bfNumChilds,
+        float lastBornGameDay,
+        float earliestConceptionGameDay,
+        float currentGameDay,
+        bool hasActiveDeliveryBatch) noexcept;
+
+    [[nodiscard]] std::vector<ActorId> CollectExternalFertilityUnbornMothers(
+        const State::LineageTable& lineage);
+
+    [[nodiscard]] float GetEarliestExternalUnbornConceptionDay(
+        const State::LineageTable& lineage,
+        ActorId motherId) noexcept;
 
     [[nodiscard]] std::optional<BlockedFertilityMcmClick> ClassifyBlockedFertilityMcmClick(
         std::string_view configScriptName,
@@ -218,7 +234,8 @@ namespace MARAS::Domain::Lineage {
     [[nodiscard]] ChildId FindSyntheticInfantForSpawn(
         const State::LineageTable& lineage,
         ActorId motherId,
-        std::string_view name);
+        std::string_view name,
+        ActorId bioFatherId = {});
 
     [[nodiscard]] bool HasDuplicateFmrNewbornInfant(
         const State::LineageTable& lineage,

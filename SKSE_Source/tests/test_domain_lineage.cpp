@@ -1784,6 +1784,73 @@ namespace MARAS::Tests {
         MARAS_CHECK_EQ(planStage2.mode, DashboardInfantGrowthMode::None);
     }
 
+    MARAS_TEST(DomainLineage, BeeingFemaleUnbornReconciliationAndSpawnMatching) {
+        // 1. CollectExternalFertilityUnbornMothers excludes native auto-aging & born children
+        LineageTable lineage{};
+        const ActorId moddedMom{ 0xFE012345u };
+        const ActorId nativeMom{ 0x00033001u };
+        const ActorId dadA{ 0x00033002u };
+        const ActorId dadB{ 0x00033003u };
+
+        lineage.UpsertChild(ChildRecord{
+            .childId = ChildId{ 0xFF700201u }, .name = "Unborn1", .bioMother = moddedMom,
+            .bioFather = dadA, .conceptionTimestamp = 10.0f, .stage = ChildStage::Unborn,
+            .isNativeAutoAging = false });
+        lineage.UpsertChild(ChildRecord{
+            .childId = ChildId{ 0xFF700202u }, .name = "Unborn2", .bioMother = moddedMom,
+            .bioFather = dadB, .conceptionTimestamp = 12.0f, .stage = ChildStage::Unborn,
+            .isNativeAutoAging = false });
+        lineage.UpsertChild(ChildRecord{
+            .childId = ChildId{ 0xFF700203u }, .name = "NativeUnborn", .bioMother = nativeMom,
+            .bioFather = dadA, .conceptionTimestamp = 8.0f, .stage = ChildStage::Unborn,
+            .isNativeAutoAging = true });
+
+        const auto mothers = CollectExternalFertilityUnbornMothers(lineage);
+        MARAS_REQUIRE_EQ(mothers.size(), std::size_t{ 1 });
+        MARAS_CHECK_EQ(mothers[0], moddedMom);
+        MARAS_CHECK_EQ(GetEarliestExternalUnbornConceptionDay(lineage, moddedMom), 10.0f);
+        MARAS_CHECK_EQ(GetEarliestExternalUnbornConceptionDay(lineage, nativeMom), 0.0f);
+
+        // 2. ClassifyBfUnbornReconciliation covers trimesters, postpartum, returned-to-cycle births & stale clears
+        MARAS_CHECK_EQ(ClassifyBfUnbornReconciliation(5, 1, 0.0f, 10.0f, 15.0f, false),
+                       BfCycleStateAction::VisibleTrimesterReveal);
+        MARAS_CHECK_EQ(ClassifyBfUnbornReconciliation(8, 0, 0.0f, 10.0f, 20.0f, false),
+                       BfCycleStateAction::RecoveryDelivery);
+        MARAS_CHECK_EQ(ClassifyBfUnbornReconciliation(1, 0, 19.98f, 10.0f, 25.0f, false),
+                       BfCycleStateAction::RecoveryDelivery);
+        MARAS_CHECK_EQ(ClassifyBfUnbornReconciliation(2, 0, 0.0f, 10.0f, 25.0f, true),
+                       BfCycleStateAction::RecoveryDelivery);
+        MARAS_CHECK_EQ(ClassifyBfUnbornReconciliation(1, 0, 5.0f, 10.0f, 10.2f, false),
+                       BfCycleStateAction::None);
+        MARAS_CHECK_EQ(ClassifyBfUnbornReconciliation(1, 0, 5.0f, 10.0f, 11.0f, false),
+                       BfCycleStateAction::ClearStaleUnborn);
+        MARAS_CHECK_EQ(ClassifyBfUnbornReconciliation(0, 0, 5.0f, 10.0f, 15.0f, false),
+                       BfCycleStateAction::None);
+        MARAS_CHECK_EQ(ClassifyBfUnbornReconciliation(1, 1, 20.0f, 10.0f, 25.0f, true),
+                       BfCycleStateAction::None);
+        MARAS_CHECK_EQ(ClassifyBfUnbornReconciliation(4, 1, 0.0f, 10.0f, 11.0f, false),
+                       BfCycleStateAction::None);
+
+        // 3. FindSyntheticInfantForSpawn resolves renamed infants by bioFather and mother fallback
+        const ChildId twinA{ 0xFF700210u };
+        const ChildId twinB{ 0xFF700211u };
+        const ChildId otherMomInfant{ 0xFF700212u };
+        lineage.UpsertChild(ChildRecord{
+            .childId = twinA, .name = "Freya", .bioMother = moddedMom,
+            .bioFather = dadA, .stage = ChildStage::Infant });
+        lineage.UpsertChild(ChildRecord{
+            .childId = twinB, .name = "Bjorn", .bioMother = moddedMom,
+            .bioFather = dadB, .stage = ChildStage::Infant });
+        lineage.UpsertChild(ChildRecord{
+            .childId = otherMomInfant, .name = "DefaultBFName", .bioMother = nativeMom,
+            .bioFather = dadA, .stage = ChildStage::Infant });
+
+        MARAS_CHECK_EQ(FindSyntheticInfantForSpawn(lineage, moddedMom, "bjorn", dadA), twinB);
+        MARAS_CHECK_EQ(FindSyntheticInfantForSpawn(lineage, moddedMom, "DefaultBFName", dadB), twinB);
+        MARAS_CHECK_EQ(FindSyntheticInfantForSpawn(lineage, moddedMom, "DefaultBFName", ActorId{}), twinA);
+        MARAS_CHECK_EQ(FindSyntheticInfantForSpawn(lineage, ActorId{ 0x00033099u }, "DefaultBFName"), otherMomInfant);
+    }
+
     MARAS_TEST(DomainLineage, EffectiveChildRaceAndNpcIdentityRules) {
         // 1. Standard kChild race flag and all canonical Skyrim.esm child race FormIDs (even when kChild is stripped)
         MARAS_CHECK(IsEffectiveChildRaceRecord({ .hasChildFlag = true }));

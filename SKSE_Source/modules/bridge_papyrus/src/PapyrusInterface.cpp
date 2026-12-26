@@ -1446,6 +1446,8 @@ namespace MARAS::PapyrusInterface {
         // Fertility lifecycle consolidation functions
         RegisterSynced<OnFertilityConception>(vm, "OnFertilityConception");
         RegisterSynced<OnFertilityProgressStatus>(vm, "OnFertilityProgressStatus");
+        RegisterSynced<ReconcileBeeingFemaleUnbornState>(vm, "ReconcileBeeingFemaleUnbornState");
+        RegisterSynced<GetExternalFertilityUnbornMothers>(vm, "GetExternalFertilityUnbornMothers");
         RegisterSynced<OnFertilityLaborStarted>(vm, "OnFertilityLaborStarted");
         RegisterSynced<OnFertilityBirth>(vm, "OnFertilityBirth");
         RegisterSynced<OnFertilityPregnancyLoss>(vm, "OnFertilityPregnancyLoss");

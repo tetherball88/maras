@@ -18,6 +18,7 @@ Function Maintenance() global
         return
     endif
     TTM_Debug.info("TTM_ServiceFertilityBF: BeeingFemale.esm detected, listening for Beeing Female events.")
+    ReconcileUnbornMothers()
 EndFunction
 
 ;/
@@ -287,9 +288,10 @@ Function OnChildSpawned(Form akMother, Form akFather, Form akChild, string asChi
         childName = childActor.GetDisplayName()
     endif
 
-    int childID = MARAS.FindFertilityInfantForSpawn(mother, childName)
+    Actor fatherHint = akFather as Actor
+    int childID = MARAS.FindFertilityInfantForSpawn(mother, childName, fatherHint)
     if (childID == 0 && asChildName != "" && asChildName != childName)
-        childID = MARAS.FindFertilityInfantForSpawn(mother, asChildName)
+        childID = MARAS.FindFertilityInfantForSpawn(mother, asChildName, fatherHint)
     endif
     if (childID == 0)
         Utility.Wait(2.0)
@@ -297,7 +299,7 @@ Function OnChildSpawned(Form akMother, Form akFather, Form akChild, string asChi
         if (childName == "")
             childName = asChildName
         endif
-        childID = MARAS.FindFertilityInfantForSpawn(mother, childName)
+        childID = MARAS.FindFertilityInfantForSpawn(mother, childName, fatherHint)
     endif
 
     Actor bioMother = mother
@@ -385,19 +387,61 @@ Function OnStillbirth(Form akMother, Form akFather) global
 EndFunction
 
 ;/
+  ReconcileMotherUnbornState: Syncs a single mother's Beeing Female pregnancy state (trimesters,
+  postpartum delivery without spawned baby, or returned-to-cycle recovery) with M.A.R.A.S.
+/;
+Function ReconcileMotherUnbornState(Actor mother, float currentGameDay) global
+    if (!mother)
+        return
+    endif
+    int currentState = StorageUtil.GetIntValue(mother, "FW.CurrentState", -1)
+    int numChilds = StorageUtil.GetIntValue(mother, "FW.NumChilds", 0)
+    float lastBornTime = 0.0
+    int bornCount = StorageUtil.FloatListCount(mother, "FW.BornChildTime")
+    if (bornCount > 0)
+        lastBornTime = StorageUtil.FloatListGet(mother, "FW.BornChildTime", bornCount - 1)
+    endif
+    MARAS.ReconcileBeeingFemaleUnbornState(mother, currentState, numChilds, lastBornTime, currentGameDay)
+EndFunction
+
+;/
+  ReconcileUnbornMothers: Checks all mothers holding external (BF) unborn records against Beeing Female storage.
+  Handles DLC/modded/ESL FormIDs truncated by BF's float numArg, missed stateChanged events, and save-load healing.
+/;
+Function ReconcileUnbornMothers() global
+    if (Game.GetModByName("BeeingFemale.esm") == 255)
+        return
+    endif
+    Actor[] mothers = MARAS.GetExternalFertilityUnbornMothers()
+    if (mothers.Length == 0)
+        return
+    endif
+    float now = Utility.GetCurrentGameTime()
+    int i = 0
+    while (i < mothers.Length)
+        ReconcileMotherUnbornState(mothers[i], now)
+        i += 1
+    endWhile
+EndFunction
+
+;/
   OnStateChange: Fired by Beeing Female NG ("BeeingFemale" ModEvent, strArg "stateChanged", numArg = the woman's FormID).
 /;
 Function OnStateChange(string eventName, string strArg, float numArg, Form sender) global
     if (strArg != "stateChanged")
         return
     endif
-    Actor mother = Game.GetForm(numArg as int) as Actor
-    if (!mother)
-        return
+    float now = Utility.GetCurrentGameTime()
+    Actor mother = sender as Actor
+    if (!mother && numArg > 0.0 && numArg < 16777216.0)
+        mother = Game.GetForm(numArg as int) as Actor
     endif
-    int currentState = StorageUtil.GetIntValue(mother, "FW.CurrentState", -1)
-    if (currentState >= 5 && currentState <= 8)
-        MARAS.OnFertilityProgressStatus("bf", mother, currentState, Utility.GetCurrentGameTime())
+    if (mother != none)
+        ReconcileMotherUnbornState(mother, now)
+    else
+        ; 32-bit float numArg loses precision for DLC/modded/ESL FormIDs (>= 0x01000000 or signed negative);
+        ; reconcile all tracked non-native unborn mothers directly instead of risking a corrupted FormID lookup.
+        ReconcileUnbornMothers()
     endif
 EndFunction
 

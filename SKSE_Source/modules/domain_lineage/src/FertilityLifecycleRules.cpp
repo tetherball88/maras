@@ -60,6 +60,81 @@ namespace MARAS::Domain::Lineage {
         return BfCycleStateAction::None;
     }
 
+    BfCycleStateAction ClassifyBfUnbornReconciliation(
+        std::int32_t currentState,
+        std::int32_t bfNumChilds,
+        float lastBornGameDay,
+        float earliestConceptionGameDay,
+        float currentGameDay,
+        bool hasActiveDeliveryBatch) noexcept {
+        if (const auto direct = ClassifyBfCycleState(currentState);
+            direct != BfCycleStateAction::None) {
+            return direct;
+        }
+
+        if (currentState < 0 || currentState >= 4 || bfNumChilds > 0) {
+            return BfCycleStateAction::None;
+        }
+
+        // Mother returned to a non-pregnant cycle state (0..3) with no active fetuses in BF.
+        // Promote to Infant if labor had started or BF recorded a birth on/after conception.
+        constexpr float kBirthClockToleranceDays = 0.05f;
+        const bool birthRecordedSinceConception =
+            lastBornGameDay > 0.0f &&
+            (earliestConceptionGameDay <= 0.0f ||
+             lastBornGameDay >= earliestConceptionGameDay - kBirthClockToleranceDays);
+        if (hasActiveDeliveryBatch || birthRecordedSinceConception) {
+            return BfCycleStateAction::RecoveryDelivery;
+        }
+
+        // Active non-pregnant cycle state (1..3) with no birth recorded and >=12 in-game hours
+        // since conception (avoids racing right after conception before BF writes state 4).
+        constexpr float kStaleUnbornGraceDays = 0.5f;
+        if (currentState >= 1 && currentState <= 3 &&
+            earliestConceptionGameDay > 0.0f &&
+            currentGameDay >= earliestConceptionGameDay + kStaleUnbornGraceDays) {
+            return BfCycleStateAction::ClearStaleUnborn;
+        }
+
+        return BfCycleStateAction::None;
+    }
+
+    std::vector<ActorId> CollectExternalFertilityUnbornMothers(
+        const State::LineageTable& lineage) {
+        std::vector<ActorId> mothers;
+        for (const auto& [cid, rec] : lineage.AllChildren()) {
+            if (rec.stage != ChildStage::Unborn || rec.isNativeAutoAging || rec.bioMother.IsNull()) {
+                continue;
+            }
+            if (std::find(mothers.begin(), mothers.end(), rec.bioMother) == mothers.end()) {
+                mothers.push_back(rec.bioMother);
+            }
+        }
+        std::sort(mothers.begin(), mothers.end());
+        return mothers;
+    }
+
+    float GetEarliestExternalUnbornConceptionDay(
+        const State::LineageTable& lineage,
+        ActorId motherId) noexcept {
+        if (motherId.IsNull()) {
+            return 0.0f;
+        }
+        float earliest = 0.0f;
+        for (const auto& [cid, rec] : lineage.AllChildren()) {
+            if (rec.stage != ChildStage::Unborn || rec.isNativeAutoAging || rec.bioMother != motherId) {
+                continue;
+            }
+            const float day = rec.conceptionTimestamp > 0.0f
+                                  ? rec.conceptionTimestamp
+                                  : static_cast<float>(rec.timestamp);
+            if (day > 0.0f && (earliest <= 0.0f || day < earliest)) {
+                earliest = day;
+            }
+        }
+        return earliest;
+    }
+
     std::optional<BlockedFertilityMcmClick> ClassifyBlockedFertilityMcmClick(
         std::string_view configScriptName,
         std::string_view optionStateName) noexcept {
@@ -442,12 +517,34 @@ namespace MARAS::Domain::Lineage {
     ChildId FindSyntheticInfantForSpawn(
         const State::LineageTable& lineage,
         ActorId motherId,
-        std::string_view name) {
+        std::string_view name,
+        ActorId bioFatherId) {
         if (!motherId.IsNull()) {
-            if (const ChildId byMother =
-                    FindSyntheticChildByName(lineage, motherId, name, ChildStage::Infant);
-                !byMother.IsNull()) {
-                return byMother;
+            if (!name.empty()) {
+                if (const ChildId byMotherAndName =
+                        FindSyntheticChildByName(lineage, motherId, name, ChildStage::Infant);
+                    !byMotherAndName.IsNull()) {
+                    return byMotherAndName;
+                }
+            }
+
+            std::vector<ChildId> motherInfants;
+            for (const auto& [cid, rec] : lineage.AllChildren()) {
+                if (cid.IsSynthetic() && rec.stage == ChildStage::Infant &&
+                    RecordMatchesMother(rec, motherId)) {
+                    motherInfants.push_back(cid);
+                }
+            }
+            if (!motherInfants.empty()) {
+                std::sort(motherInfants.begin(), motherInfants.end());
+                if (IsRealFatherId(bioFatherId)) {
+                    for (const ChildId cid : motherInfants) {
+                        if (const auto* rec = lineage.FindChild(cid); rec && rec->bioFather == bioFatherId) {
+                            return cid;
+                        }
+                    }
+                }
+                return motherInfants.front();
             }
         }
         return FindSyntheticChildByName(lineage, ActorId{}, name, ChildStage::Infant);

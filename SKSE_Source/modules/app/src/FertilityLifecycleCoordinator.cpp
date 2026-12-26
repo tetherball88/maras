@@ -402,9 +402,115 @@ namespace MARAS::App {
                 }
                 break;
             }
+            case Domain::Lineage::BfCycleStateAction::ClearStaleUnborn:
             case Domain::Lineage::BfCycleStateAction::None:
             default:
                 break;
+        }
+    }
+
+    void FertilityLifecycleCoordinator::ReconcileBeeingFemaleUnbornState(
+        RE::Actor* mother,
+        std::int32_t currentState,
+        std::int32_t bfNumChilds,
+        float lastBornGameDay,
+        float currentGameDay) {
+        if (!mother) {
+            return;
+        }
+
+        const RE::FormID motherId = mother->GetFormID();
+        const State::ActorId motherActorId{ motherId };
+        const auto snap = State::WorldStore::GetSingleton().Snapshot();
+        if (!snap || !snap->lineage) {
+            return;
+        }
+
+        const auto externalMothers = Domain::Lineage::CollectExternalFertilityUnbornMothers(*snap->lineage);
+        if (std::find(externalMothers.begin(), externalMothers.end(), motherActorId) == externalMothers.end()) {
+            return;
+        }
+
+        const float earliestConception =
+            Domain::Lineage::GetEarliestExternalUnbornConceptionDay(*snap->lineage, motherActorId);
+        const bool hasActiveDeliveryBatch =
+            snap->lineage->FindActiveDeliveryBatch(motherActorId) != nullptr;
+
+        const auto action = Domain::Lineage::ClassifyBfUnbornReconciliation(
+            currentState,
+            bfNumChilds,
+            lastBornGameDay,
+            earliestConception,
+            currentGameDay,
+            hasActiveDeliveryBatch);
+
+        switch (action) {
+            case Domain::Lineage::BfCycleStateAction::VisibleTrimesterReveal:
+                OnProgressStatus("bf", mother, currentState, currentGameDay);
+                break;
+            case Domain::Lineage::BfCycleStateAction::RecoveryDelivery:
+                MARAS_LOG_INFO(
+                    "[Fertility][BF] Reconciling completed pregnancy for {} ({:08X}) (state={}, numChilds={}, lastBorn={:.3f}, conception={:.3f}, batch={}).",
+                    ActorSvc::GetName(motherId),
+                    motherId,
+                    currentState,
+                    bfNumChilds,
+                    lastBornGameDay,
+                    earliestConception,
+                    hasActiveDeliveryBatch);
+                OnProgressStatus("bf", mother, 8, currentGameDay);
+                break;
+            case Domain::Lineage::BfCycleStateAction::ClearStaleUnborn: {
+                const bool removed =
+                    PaternityWorkflowCoordinator::GetSingleton().RemoveUnbornChild(motherId, 0, false);
+                if (removed) {
+                    MARAS_LOG_INFO(
+                        "[Fertility][BF] Cleared stale unborn record(s) for {} ({:08X}) after BF returned to non-pregnant state {} with no birth recorded (conception={:.3f}, now={:.3f}).",
+                        ActorSvc::GetName(motherId),
+                        motherId,
+                        currentState,
+                        earliestConception,
+                        currentGameDay);
+                    GetUiBridgeGateway().SendOverviewData();
+                    GetUiBridgeGateway().SendNPCDetail(motherId);
+                }
+                break;
+            }
+            case Domain::Lineage::BfCycleStateAction::None:
+            default:
+                break;
+        }
+    }
+
+    std::vector<RE::Actor*> FertilityLifecycleCoordinator::GetExternalFertilityUnbornMothers() const {
+        std::vector<RE::Actor*> result;
+        const auto snap = State::WorldStore::GetSingleton().Snapshot();
+        if (!snap || !snap->lineage) {
+            return result;
+        }
+        const auto motherIds = Domain::Lineage::CollectExternalFertilityUnbornMothers(*snap->lineage);
+        result.reserve(motherIds.size());
+        for (const State::ActorId mid : motherIds) {
+            if (RE::Actor* actor = ResolveActorForm(mid.raw()); actor && !actor->IsDeleted()) {
+                result.push_back(actor);
+            }
+        }
+        return result;
+    }
+
+    void FertilityLifecycleCoordinator::TriggerBeeingFemaleUnbornReconciliationIfNeeded() const {
+        if (!FormCache::GetSingleton().HasBeeingFemale()) {
+            return;
+        }
+        const auto snap = State::WorldStore::GetSingleton().Snapshot();
+        if (!snap || !snap->lineage ||
+            Domain::Lineage::CollectExternalFertilityUnbornMothers(*snap->lineage).empty()) {
+            return;
+        }
+        if (auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton()) {
+            RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> nullCb;
+            auto args = RE::MakeFunctionArguments();
+            vm->DispatchStaticCall("TTM_ServiceFertilityBF", "ReconcileUnbornMothers", args, nullCb);
         }
     }
 
@@ -971,7 +1077,8 @@ namespace MARAS::App {
 
     std::int32_t FertilityLifecycleCoordinator::FindInfantForSpawn(
         RE::Actor* mother,
-        const std::string& childName) const {
+        const std::string& childName,
+        RE::Actor* bioFather) const {
         const auto snap = State::WorldStore::GetSingleton().Snapshot();
         if (!snap || !snap->lineage) {
             return 0;
@@ -979,7 +1086,8 @@ namespace MARAS::App {
         const auto cid = Domain::Lineage::FindSyntheticInfantForSpawn(
             *snap->lineage,
             State::ActorId{ mother ? mother->GetFormID() : 0 },
-            childName);
+            childName,
+            State::ActorId{ bioFather ? bioFather->GetFormID() : 0 });
         return static_cast<std::int32_t>(cid.raw());
     }
 

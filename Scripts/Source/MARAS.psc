@@ -1181,6 +1181,12 @@ Function OnFertilityConception(string provider, Actor mother, Actor[] bioFathers
 ;/ Handle pregnancy progression update (FMR faction rank or Beeing Female cycle state) /;
 Function OnFertilityProgressStatus(string provider, Actor mother, int stageOrRank, float currentGameDay = -1.0) global native
 
+;/ Reconcile Beeing Female NG unborn child state against FW.CurrentState / FW.NumChilds / FW.BornChildTime /;
+Function ReconcileBeeingFemaleUnbornState(Actor mother, int currentState, int bfNumChilds, float lastBornGameDay, float currentGameDay = -1.0) global native
+
+;/ Get all living mothers who currently hold non-native (FMR/BF) unborn child records /;
+Actor[] Function GetExternalFertilityUnbornMothers() global native
+
 ;/ Handle labor started notification (Beeing Female labor batch initialization) /;
 Function OnFertilityLaborStarted(Actor mother, int childCount = 1, Actor fallbackFather = None, float currentGameDay = -1.0) global native
 
@@ -1206,7 +1212,7 @@ Function OnFertilityChildFinishedTraining(string childName, string trainingLocat
 Function OnFertilityAdultChildSpawned(string provider, Actor adultActor, Actor oldChildActor = None, Actor motherHint = None, Actor fatherHint = None, string childName = "", bool allowFallbackToAdultId = false, bool fireEvent = true) global native
 
 ;/ Find synthetic infant child ID for spawn linking /;
-int Function FindFertilityInfantForSpawn(Actor mother, string childName = "") global native
+int Function FindFertilityInfantForSpawn(Actor mother, string childName = "", Actor bioFather = None) global native
 
 ;/ Resolve or allocate synthetic child ID prior to spawning NPC fertility child /;
 int Function ResolveFertilitySpawnSyntheticId(Actor childActor, Actor bioMother, Actor bioFather, int existingSyntheticId = 0, float dob = -1.0, string childName = "") global native

@@ -1308,6 +1308,23 @@ namespace MARAS::PapyrusInterface {
             provider, mother, stageOrRank, effectiveGameDay);
     }
 
+    void ReconcileBeeingFemaleUnbornState(RE::StaticFunctionTag*,
+                                          RE::Actor* mother,
+                                          int32_t currentState,
+                                          int32_t bfNumChilds,
+                                          float lastBornGameDay,
+                                          float currentGameDay) {
+        std::lock_guard<MARAS::PapyrusDomainMutex> lock(GetPapyrusMutex());
+        const float effectiveGameDay = currentGameDay <= 0.0f ? GetCurrentGameDays() : currentGameDay;
+        App::FertilityLifecycleCoordinator::GetSingleton().ReconcileBeeingFemaleUnbornState(
+            mother, currentState, bfNumChilds, lastBornGameDay, effectiveGameDay);
+    }
+
+    std::vector<RE::Actor*> GetExternalFertilityUnbornMothers(RE::StaticFunctionTag*) {
+        std::lock_guard<MARAS::PapyrusDomainMutex> lock(GetPapyrusMutex());
+        return App::FertilityLifecycleCoordinator::GetSingleton().GetExternalFertilityUnbornMothers();
+    }
+
     void OnFertilityLaborStarted(RE::StaticFunctionTag*,
                                  RE::Actor* mother,
                                  int32_t childCount,
@@ -1397,9 +1414,11 @@ namespace MARAS::PapyrusInterface {
 
     int32_t FindFertilityInfantForSpawn(RE::StaticFunctionTag*,
                                         RE::Actor* mother,
-                                        std::string childName) {
+                                        std::string childName,
+                                        RE::Actor* bioFather) {
         std::lock_guard<MARAS::PapyrusDomainMutex> lock(GetPapyrusMutex());
-        return App::FertilityLifecycleCoordinator::GetSingleton().FindInfantForSpawn(mother, childName);
+        return App::FertilityLifecycleCoordinator::GetSingleton().FindInfantForSpawn(
+            mother, childName, bioFather);
     }
 
     int32_t ResolveFertilitySpawnSyntheticId(RE::StaticFunctionTag*,

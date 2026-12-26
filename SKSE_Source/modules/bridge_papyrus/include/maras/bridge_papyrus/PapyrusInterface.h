@@ -231,6 +231,13 @@ namespace MARAS::PapyrusInterface {
                                    RE::Actor* mother,
                                    int32_t stageOrRank,
                                    float currentGameDay = -1.0f);
+    void ReconcileBeeingFemaleUnbornState(RE::StaticFunctionTag*,
+                                          RE::Actor* mother,
+                                          int32_t currentState,
+                                          int32_t bfNumChilds,
+                                          float lastBornGameDay,
+                                          float currentGameDay = -1.0f);
+    std::vector<RE::Actor*> GetExternalFertilityUnbornMothers(RE::StaticFunctionTag*);
     void OnFertilityLaborStarted(RE::StaticFunctionTag*,
                                  RE::Actor* mother,
                                  int32_t childCount = 1,
@@ -277,7 +284,8 @@ namespace MARAS::PapyrusInterface {
                                       bool fireEvent = true);
     int32_t FindFertilityInfantForSpawn(RE::StaticFunctionTag*,
                                         RE::Actor* mother,
-                                        std::string childName = "");
+                                        std::string childName = "",
+                                        RE::Actor* bioFather = nullptr);
     int32_t ResolveFertilitySpawnSyntheticId(RE::StaticFunctionTag*,
                                              RE::Actor* childActor,
                                              RE::Actor* bioMother,
