@@ -1,12 +1,13 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useMarasStore } from '../../store/useMarasStore'
+import { useDashboardNoticeStore } from '../../store/useDashboardNoticeStore'
 import { RelationshipStatus } from '../../types'
 import { PLAYER_FORM_ID } from '../../data/mockData'
 import { StatusBadge, StatusIcon } from '../shared/StatusBadge'
 import { AppTooltip } from '../shared/AppTooltip'
 import { Button } from '../ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { HeartHandshake, AlertCircle, Check, Trash2 } from 'lucide-react'
+import { HeartHandshake, AlertCircle, Check, Trash2, EyeOff } from 'lucide-react'
 import { useAvailableStatuses, areSameFormId } from '../../utils/statusAvailability'
 import { useTranslation } from '../../i18n'
 
@@ -20,11 +21,32 @@ export const StatusAssignment: React.FC<StatusAssignmentProps> = ({ fullHeight =
   const npcB = useMarasStore((s) => s.matchmakingNpcB)
   const relationships = useMarasStore((s) => s.relationships)
   const npcProfiles = useMarasStore((s) => s.npcProfiles)
+  const revealSecretsInUI = useMarasStore((s) => Boolean(s.settings.revealSecretsInUI))
   const assignRelationship = useMarasStore((s) => s.assignRelationshipStatus)
   const removeRelationship = useMarasStore((s) => s.removeRelationship)
+  const lastRejectedSeq = useDashboardNoticeStore((s) => s.lastRejectedSeq)
 
   const [selectedTargetStatus, setSelectedTargetStatus] = useState<RelationshipStatus | null>(null)
   const [successFeedback, setSuccessFeedback] = useState(false)
+  const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    if (lastRejectedSeq > 0) {
+      if (feedbackTimerRef.current !== null) {
+        clearTimeout(feedbackTimerRef.current)
+        feedbackTimerRef.current = null
+      }
+      setSuccessFeedback(false)
+    }
+  }, [lastRejectedSeq])
+
+  useEffect(() => {
+    return () => {
+      if (feedbackTimerRef.current !== null) {
+        clearTimeout(feedbackTimerRef.current)
+      }
+    }
+  }, [])
 
   const statusOptions = useAvailableStatuses(npcA, npcB)
 
@@ -80,12 +102,23 @@ export const StatusAssignment: React.FC<StatusAssignmentProps> = ({ fullHeight =
 
   const selectedOption = statusOptions.find((o) => o.status === selectedTargetStatus)
   const canAssign = selectedTargetStatus !== null && (selectedOption?.enabled ?? false)
+  const showIntrigueSecretHint =
+    !revealSecretsInUI &&
+    selectedTargetStatus === RelationshipStatus.Lover &&
+    selectedOption?.enabled === true &&
+    selectedOption?.loverType === 'cheating'
 
   const handleAssign = () => {
     if (canAssign && selectedTargetStatus !== null) {
       assignRelationship(npcA, npcB, selectedTargetStatus)
+      if (feedbackTimerRef.current !== null) {
+        clearTimeout(feedbackTimerRef.current)
+      }
       setSuccessFeedback(true)
-      setTimeout(() => setSuccessFeedback(false), 2000)
+      feedbackTimerRef.current = setTimeout(() => {
+        feedbackTimerRef.current = null
+        setSuccessFeedback(false)
+      }, 2000)
     }
   }
 
@@ -182,6 +215,13 @@ export const StatusAssignment: React.FC<StatusAssignmentProps> = ({ fullHeight =
 
       {/* Action Footer */}
       <div className="space-y-[0.375rem] border-t border-border-divider pt-[0.5rem] shrink-0">
+        {showIntrigueSecretHint && (
+          <div className="flex items-start gap-[0.375rem] rounded-sm border border-border-accent/60 bg-accent-faint px-[0.5rem] py-[0.375rem] text-[0.6875rem] leading-snug text-foreground-secondary">
+            <EyeOff className="w-[0.95em] h-[0.95em] text-accent-bright shrink-0 mt-[0.1rem]" />
+            <span>{t('matchmaking.statusAssignment.intrigueSecretHint')}</span>
+          </div>
+        )}
+
         <Button
           variant="default"
           size="sm"

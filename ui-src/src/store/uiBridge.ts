@@ -9,6 +9,7 @@ import { useCompatibilityStore } from './useCompatibilityStore'
 import { useNpcHistoryStore } from './useNpcHistoryStore'
 import { usePropertyStore } from './usePropertyStore'
 import { useSettingsPresetsStore } from './useSettingsPresetsStore'
+import { useDashboardNoticeStore } from './useDashboardNoticeStore'
 import { t } from '../i18n'
 import {
   NPCProfile,
@@ -579,6 +580,16 @@ export function initializeUIBridge() {
     const store = useMarasStore.getState()
     const reason = data.reason || t('bridge.actionBlockedDefault')
     store.setStatusMsg(t('bridge.actionBlockedStatus', { reason }))
+    const isIntrigueAssignRejection =
+      data.action === 'assignRelationship' && !store.settings.revealSecretsInUI
+    const displayMessage = isIntrigueAssignRejection
+      ? t('bridge.actionBlockedIntrigueHint', { reason })
+      : reason
+    useDashboardNoticeStore.getState().recordActionRejection(
+      t('bridge.actionBlockedTitle'),
+      displayMessage,
+      { showRevealSecretsAction: isIntrigueAssignRejection },
+    )
   }
 
   // 12. Receive Matchmaking Results from SkyrimNet LLM

@@ -38,8 +38,13 @@ import {
 } from '../data/mockData'
 import { sendMarasAction } from './uiBridge'
 import { useNpcHistoryStore } from './useNpcHistoryStore'
+import { useDashboardNoticeStore } from './useDashboardNoticeStore'
 import { isInGame as checkIsInGame } from '../lib/utils'
-import { areSameFormId } from '../utils/statusAvailability'
+import {
+  areSameFormId,
+  checkRelationshipStatusAvailability,
+  getActorDisplayName,
+} from '../utils/statusAvailability'
 import { maskChildrenMap, maskCheatingAndRelationships } from '../utils/childUtils'
 
 export type { AiMatchSuggestion }
@@ -1763,7 +1768,34 @@ export const useMarasStore = create<MarasState>((set, get) => ({
   },
 
   assignRelationshipStatus: (actorA: string, actorB: string, status: RelationshipStatus, dualMemories?: NpcMemoryEntry[], fromMatchmaking?: boolean) => {
+    const currentState = get()
+    const isMaskedSecretAffair =
+      !currentState.settings.revealSecretsInUI &&
+      status === RelationshipStatus.Lover &&
+      checkRelationshipStatusAvailability(actorA, actorB, status, {
+        relationships: currentState.relationships,
+        npcProfiles: currentState.npcProfiles,
+        enablePolygamy: currentState.settings.enablePolygamy,
+      }).loverType === 'cheating'
+
     sendMarasAction('assignRelationship', { actorA, actorB, status, dualMemories, fromMatchmaking })
+
+    if (isMaskedSecretAffair) {
+      const nameA = getActorDisplayName(actorA, currentState.npcProfiles)
+      const nameB = getActorDisplayName(actorB, currentState.npcProfiles)
+      useDashboardNoticeStore.getState().showNotice({
+        tone: 'info',
+        title: t('matchmaking.statusAssignment.secretAffairRecordedTitle'),
+        message: t('matchmaking.statusAssignment.secretAffairRecordedBody', { nameA, nameB }),
+        showRevealSecretsAction: true,
+      })
+      // In-game C++ immediately pushes SendOverviewData() masked by Intrigue Mode;
+      // skipping the optimistic Lover flash prevents a 1-frame flip to Lover and back to Candidate.
+      if (currentState.isInGame) {
+        return
+      }
+    }
+
     set((state) => {
       let nextProfiles = state.npcProfiles
       const ensureActorProfile = (formId: string) => {

@@ -1,7 +1,11 @@
 {
   "bridge": {
+    "actionBlockedTitle": "Action Blocked",
     "actionBlockedDefault": "Operation could not proceed due to relationship rules.",
     "actionBlockedStatus": "Action Blocked: {reason}",
+    "actionBlockedIntrigueHint": "{reason} (Intrigue Mode is currently hiding undiscovered secret affairs.)",
+    "revealSecretsAction": "Reveal Secrets",
+    "dismissNoticeTooltip": "Dismiss notification",
     "localizationReloaded": "Localization reloaded ({lang})."
   },
   "enums": {
@@ -502,7 +506,10 @@
       "cheatingBadge": "Cheating",
       "statusAssigned": "Status Assigned!",
       "applyStatusChange": "Apply Status Change",
-      "removeRecord": "Remove Relationship Record"
+      "removeRecord": "Remove Relationship Record",
+      "intrigueSecretHint": "Intrigue Mode is active: assigning a cheating Lover creates a secret affair that stays hidden in the dashboard until discovered in-game or Reveal Secrets is enabled.",
+      "secretAffairRecordedTitle": "Secret Affair Assigned (Hidden by Intrigue Mode)",
+      "secretAffairRecordedBody": "{nameA} and {nameB} are now secret lovers. Intrigue Mode keeps undiscovered affairs masked in the dashboard until discovered in-game or revealed."
     },
     "llm": {
       "actionNew": "New",

@@ -7,7 +7,7 @@ import { SearchInput } from '../shared/SearchInput'
 import { SelectInput } from '../shared/SelectInput'
 import { VirtualList } from '../shared/VirtualList'
 import { AppTooltip } from '../shared/AppTooltip'
-import { X, Sparkles, User, Check, Bot, Search, HeartHandshake, RefreshCw, BookOpen } from 'lucide-react'
+import { X, Sparkles, User, Check, Bot, Search, HeartHandshake, RefreshCw, BookOpen, EyeOff } from 'lucide-react'
 import { useAvailableStatuses, getAvailableStatuses } from '../../utils/statusAvailability'
 
 export const MatchmakingModal: React.FC = () => {
@@ -296,6 +296,15 @@ export const MatchmakingModal: React.FC = () => {
                     </span>
                   </AppTooltip>
                 </div>
+                {!settings.revealSecretsInUI &&
+                  selectedStatus === RelationshipStatus.Lover &&
+                  currentSelectedOption?.enabled &&
+                  currentSelectedOption?.loverType === 'cheating' && (
+                    <div className="flex items-start gap-[0.375rem] rounded-sm border border-border-accent/60 bg-accent-faint px-[0.5rem] py-[0.375rem] text-[0.6875rem] leading-snug text-foreground-secondary">
+                      <EyeOff className="w-[0.95em] h-[0.95em] text-accent-bright shrink-0 mt-[0.1rem]" />
+                      <span>{t('matchmaking.statusAssignment.intrigueSecretHint')}</span>
+                    </div>
+                  )}
               </div>
             )}
           </div>

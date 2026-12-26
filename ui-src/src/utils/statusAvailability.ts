@@ -114,6 +114,9 @@ export function checkRelationshipStatusAvailability(
   // Determine Lover allowed vs cheating classification
   const evaluateLoverType = (): 'allowed' | 'cheating' => {
     const isActorInExclusiveMain = (actorId: string): boolean => {
+      if (isPlayerFormId(actorId) && context.enablePolygamy) {
+        return false
+      }
       // Find all main relationships involving actorId (excluding the direct pair)
       const mainPairs = context.relationships.filter(
         (r) =>

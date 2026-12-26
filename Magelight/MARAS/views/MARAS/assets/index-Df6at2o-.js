@@ -7198,8 +7198,12 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
   };
   const create = (createState) => createState ? createImpl(createState) : createImpl;
   const bridge = {
+    actionBlockedTitle: "Action Blocked",
     actionBlockedDefault: "Operation could not proceed due to relationship rules.",
     actionBlockedStatus: "Action Blocked: {reason}",
+    actionBlockedIntrigueHint: "{reason} (Intrigue Mode is currently hiding undiscovered secret affairs.)",
+    revealSecretsAction: "Reveal Secrets",
+    dismissNoticeTooltip: "Dismiss notification",
     localizationReloaded: "Localization reloaded ({lang})."
   };
   const enums = {
@@ -7700,7 +7704,10 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       cheatingBadge: "Cheating",
       statusAssigned: "Status Assigned!",
       applyStatusChange: "Apply Status Change",
-      removeRecord: "Remove Relationship Record"
+      removeRecord: "Remove Relationship Record",
+      intrigueSecretHint: "Intrigue Mode is active: assigning a cheating Lover creates a secret affair that stays hidden in the dashboard until discovered in-game or Reveal Secrets is enabled.",
+      secretAffairRecordedTitle: "Secret Affair Assigned (Hidden by Intrigue Mode)",
+      secretAffairRecordedBody: "{nameA} and {nameB} are now secret lovers. Intrigue Mode keeps undiscovered affairs masked in the dashboard until discovered in-game or revealed."
     },
     llm: {
       actionNew: "New",
@@ -13989,6 +13996,66 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       }
     }
   }));
+  let nextNoticeId = 1;
+  let dismissTimer = null;
+  function clearDismissTimer() {
+    if (dismissTimer !== null) {
+      clearTimeout(dismissTimer);
+      dismissTimer = null;
+    }
+  }
+  const useDashboardNoticeStore = create((set) => ({
+    notice: null,
+    lastRejectedSeq: 0,
+    showNotice: ({ tone, title, message, showRevealSecretsAction, durationMs }) => {
+      clearDismissTimer();
+      const id2 = nextNoticeId++;
+      const timeoutMs = durationMs ?? (tone === "error" ? 12e3 : 1e4);
+      set({
+        notice: {
+          id: id2,
+          tone,
+          title,
+          message,
+          showRevealSecretsAction
+        }
+      });
+      if (timeoutMs > 0) {
+        dismissTimer = setTimeout(() => {
+          dismissTimer = null;
+          set((state) => {
+            var _a2;
+            return ((_a2 = state.notice) == null ? void 0 : _a2.id) === id2 ? { notice: null } : state;
+          });
+        }, timeoutMs);
+      }
+    },
+    recordActionRejection: (title, message, options2) => {
+      clearDismissTimer();
+      const id2 = nextNoticeId++;
+      set((state) => ({
+        lastRejectedSeq: state.lastRejectedSeq + 1,
+        notice: {
+          id: id2,
+          tone: "error",
+          title,
+          message,
+          showRevealSecretsAction: options2 == null ? void 0 : options2.showRevealSecretsAction
+        }
+      }));
+      dismissTimer = setTimeout(() => {
+        dismissTimer = null;
+        set((state) => {
+          var _a2;
+          return ((_a2 = state.notice) == null ? void 0 : _a2.id) === id2 ? { notice: null } : state;
+        });
+      }, 12e3);
+    },
+    dismissNotice: () => {
+      clearDismissTimer();
+      set({ notice: null });
+    }
+  }));
   function parsePayload(raw) {
     if (typeof raw === "string") {
       const trimmed = raw.trim();
@@ -14411,6 +14478,13 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       const store2 = useMarasStore.getState();
       const reason = data.reason || t("bridge.actionBlockedDefault");
       store2.setStatusMsg(t("bridge.actionBlockedStatus", { reason }));
+      const isIntrigueAssignRejection = data.action === "assignRelationship" && !store2.settings.revealSecretsInUI;
+      const displayMessage = isIntrigueAssignRejection ? t("bridge.actionBlockedIntrigueHint", { reason }) : reason;
+      useDashboardNoticeStore.getState().recordActionRejection(
+        t("bridge.actionBlockedTitle"),
+        displayMessage,
+        { showRevealSecretsAction: isIntrigueAssignRejection }
+      );
     };
     window.receiveMatchmakingResults = (rawResultsOrPayload, isGlobal) => {
       const parsed = parsePayload(rawResultsOrPayload);
@@ -18467,6 +18541,9 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
     }
     const evaluateLoverType = () => {
       const isActorInExclusiveMain = (actorId) => {
+        if (isPlayerFormId(actorId) && context.enablePolygamy) {
+          return false;
+        }
         const mainPairs = context.relationships.filter(
           (r2) => areSameFormId(r2.actorA, actorId) && !areSameFormId(r2.actorB, actorB) && !areSameFormId(r2.actorB, actorA) || areSameFormId(r2.actorB, actorId) && !areSameFormId(r2.actorA, actorB) && !areSameFormId(r2.actorA, actorA)
         ).filter((r2) => isMainTierStatus(r2.status));
@@ -20342,7 +20419,26 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       });
     },
     assignRelationshipStatus: (actorA, actorB, status, dualMemories, fromMatchmaking) => {
+      const currentState = get();
+      const isMaskedSecretAffair = !currentState.settings.revealSecretsInUI && status === RelationshipStatus.Lover && checkRelationshipStatusAvailability(actorA, actorB, status, {
+        relationships: currentState.relationships,
+        npcProfiles: currentState.npcProfiles,
+        enablePolygamy: currentState.settings.enablePolygamy
+      }).loverType === "cheating";
       sendMarasAction("assignRelationship", { actorA, actorB, status, dualMemories, fromMatchmaking });
+      if (isMaskedSecretAffair) {
+        const nameA = getActorDisplayName(actorA, currentState.npcProfiles);
+        const nameB = getActorDisplayName(actorB, currentState.npcProfiles);
+        useDashboardNoticeStore.getState().showNotice({
+          tone: "info",
+          title: t("matchmaking.statusAssignment.secretAffairRecordedTitle"),
+          message: t("matchmaking.statusAssignment.secretAffairRecordedBody", { nameA, nameB }),
+          showRevealSecretsAction: true
+        });
+        if (currentState.isInGame) {
+          return;
+        }
+      }
       set((state) => {
         let nextProfiles = state.npcProfiles;
         const ensureActorProfile = (formId) => {
@@ -25012,6 +25108,74 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       })
     ] });
   };
+  const DashboardNoticeBanner = () => {
+    const { t: t2 } = useTranslation();
+    const notice = useDashboardNoticeStore((s) => s.notice);
+    const dismissNotice = useDashboardNoticeStore((s) => s.dismissNotice);
+    const revealSecretsInUI = useMarasStore((s) => Boolean(s.settings.revealSecretsInUI));
+    const updateSetting = useMarasStore((s) => s.updateSetting);
+    reactExports.useEffect(() => {
+      return () => {
+        useDashboardNoticeStore.getState().dismissNotice();
+      };
+    }, []);
+    if (!notice) {
+      return null;
+    }
+    const isError = notice.tone === "error";
+    const showRevealBtn = Boolean(notice.showRevealSecretsAction && !revealSecretsInUI);
+    const handleRevealSecrets = () => {
+      updateSetting("revealSecretsInUI", true);
+      dismissNotice();
+    };
+    return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "shrink-0 px-[1.25rem] pt-[0.5rem]", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+      "div",
+      {
+        role: isError ? "alert" : "status",
+        className: `rounded-sm border px-[0.75rem] py-[0.5rem] text-foreground-primary ${isError ? "border-status-danger bg-status-danger-soft" : "border-border-accent bg-accent-soft"}`,
+        children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-[0.75rem]", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.5rem] min-w-0", children: [
+            isError ? /* @__PURE__ */ jsxRuntimeExports.jsx(CircleAlert, { className: "h-[1em] w-[1em] shrink-0 text-status-danger" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(EyeOff, { className: "h-[1em] w-[1em] shrink-0 text-accent-bright" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 text-[0.8125rem] leading-snug", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "span",
+                {
+                  className: `font-semibold ${isError ? "text-status-danger" : "text-accent-bright"}`,
+                  children: notice.title
+                }
+              ),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-secondary", children: " — " }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-foreground-primary", children: notice.message })
+            ] })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-[0.375rem] shrink-0", children: [
+            showRevealBtn && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "button",
+              {
+                type: "button",
+                onClick: handleRevealSecrets,
+                className: "inline-flex items-center gap-[0.25rem] rounded-sm border border-border-accent bg-panel px-[0.5rem] py-[0.1875rem] text-[0.75rem] font-semibold text-accent-bright hover:bg-panel-raised transition-opacity cursor-pointer",
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(Eye, { className: "h-[0.875em] w-[0.875em]" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("bridge.revealSecretsAction") })
+                ]
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(AppTooltip, { content: t2("bridge.dismissNoticeTooltip"), children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "button",
+              {
+                type: "button",
+                "aria-label": t2("bridge.dismissNoticeTooltip"),
+                onClick: dismissNotice,
+                className: "inline-flex items-center justify-center rounded-sm p-[0.25rem] text-foreground-secondary hover:text-foreground-primary transition-opacity cursor-pointer",
+                children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-[0.95em] w-[0.95em]" })
+              }
+            ) })
+          ] })
+        ] })
+      }
+    ) });
+  };
   const DashboardLayout = ({ children, style }) => {
     const { t: t2 } = useTranslation();
     const isInGame2 = useMarasStore((s) => s.isInGame);
@@ -25071,6 +25235,7 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
                   );
                 }) }) }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx(IntegrationWarningsBanner, {}),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(DashboardNoticeBanner, {}),
                 /* @__PURE__ */ jsxRuntimeExports.jsx(
                   "main",
                   {
@@ -33781,7 +33946,7 @@ Defaulting to \`null\`.`;
     ] });
   };
   const PropertiesPage$2 = React$2.lazy(
-    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-D7nrPuCp.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
+    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-Df6at2o-.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
   );
   const MyHouseholdPage = () => {
     const { t: t2 } = useTranslation();
@@ -36624,10 +36789,29 @@ Defaulting to \`null\`.`;
     const npcB = useMarasStore((s) => s.matchmakingNpcB);
     const relationships = useMarasStore((s) => s.relationships);
     const npcProfiles = useMarasStore((s) => s.npcProfiles);
+    const revealSecretsInUI = useMarasStore((s) => Boolean(s.settings.revealSecretsInUI));
     const assignRelationship = useMarasStore((s) => s.assignRelationshipStatus);
     const removeRelationship = useMarasStore((s) => s.removeRelationship);
+    const lastRejectedSeq = useDashboardNoticeStore((s) => s.lastRejectedSeq);
     const [selectedTargetStatus, setSelectedTargetStatus] = reactExports.useState(null);
     const [successFeedback, setSuccessFeedback] = reactExports.useState(false);
+    const feedbackTimerRef = reactExports.useRef(null);
+    reactExports.useEffect(() => {
+      if (lastRejectedSeq > 0) {
+        if (feedbackTimerRef.current !== null) {
+          clearTimeout(feedbackTimerRef.current);
+          feedbackTimerRef.current = null;
+        }
+        setSuccessFeedback(false);
+      }
+    }, [lastRejectedSeq]);
+    reactExports.useEffect(() => {
+      return () => {
+        if (feedbackTimerRef.current !== null) {
+          clearTimeout(feedbackTimerRef.current);
+        }
+      };
+    }, []);
     const statusOptions = useAvailableStatuses(npcA, npcB);
     if (!npcA || !npcB) {
       const promptSegments = t2("matchmaking.statusAssignment.selectPrompt", {
@@ -36659,11 +36843,18 @@ Defaulting to \`null\`.`;
     };
     const selectedOption = statusOptions.find((o) => o.status === selectedTargetStatus);
     const canAssign = selectedTargetStatus !== null && ((selectedOption == null ? void 0 : selectedOption.enabled) ?? false);
+    const showIntrigueSecretHint = !revealSecretsInUI && selectedTargetStatus === RelationshipStatus.Lover && (selectedOption == null ? void 0 : selectedOption.enabled) === true && (selectedOption == null ? void 0 : selectedOption.loverType) === "cheating";
     const handleAssign = () => {
       if (canAssign && selectedTargetStatus !== null) {
         assignRelationship(npcA, npcB, selectedTargetStatus);
+        if (feedbackTimerRef.current !== null) {
+          clearTimeout(feedbackTimerRef.current);
+        }
         setSuccessFeedback(true);
-        setTimeout(() => setSuccessFeedback(false), 2e3);
+        feedbackTimerRef.current = setTimeout(() => {
+          feedbackTimerRef.current = null;
+          setSuccessFeedback(false);
+        }, 2e3);
       }
     };
     const handleRemove = () => {
@@ -36721,6 +36912,10 @@ Defaulting to \`null\`.`;
             })
           ] }) }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-[0.375rem] border-t border-border-divider pt-[0.5rem] shrink-0", children: [
+            showIntrigueSecretHint && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start gap-[0.375rem] rounded-sm border border-border-accent/60 bg-accent-faint px-[0.5rem] py-[0.375rem] text-[0.6875rem] leading-snug text-foreground-secondary", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(EyeOff, { className: "w-[0.95em] h-[0.95em] text-accent-bright shrink-0 mt-[0.1rem]" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("matchmaking.statusAssignment.intrigueSecretHint") })
+            ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               Button,
               {
@@ -45835,6 +46030,10 @@ Defaulting to \`null\`.`;
                 ]
               }
             ) }) })
+          ] }),
+          !settings2.revealSecretsInUI && selectedStatus === RelationshipStatus.Lover && (currentSelectedOption == null ? void 0 : currentSelectedOption.enabled) && (currentSelectedOption == null ? void 0 : currentSelectedOption.loverType) === "cheating" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start gap-[0.375rem] rounded-sm border border-border-accent/60 bg-accent-faint px-[0.5rem] py-[0.375rem] text-[0.6875rem] leading-snug text-foreground-secondary", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(EyeOff, { className: "w-[0.95em] h-[0.95em] text-accent-bright shrink-0 mt-[0.1rem]" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t2("matchmaking.statusAssignment.intrigueSecretHint") })
           ] })
         ] })
       ] }),
