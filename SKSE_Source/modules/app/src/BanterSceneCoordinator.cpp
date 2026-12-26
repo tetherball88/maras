@@ -20,6 +20,7 @@
 #include <algorithm>
 #include <format>
 #include <limits>
+#include <numbers>
 #include <vector>
 
 namespace MARAS::App {
@@ -111,6 +112,23 @@ namespace MARAS::App {
             return templ;
         }
 
+        [[nodiscard]] bool AreActorsInSameSpace(RE::Actor* a, RE::Actor* b) noexcept {
+            if (!a || !b) {
+                return false;
+            }
+            auto* cellA = a->GetParentCell();
+            auto* cellB = b->GetParentCell();
+            if (!cellA || !cellB) {
+                return false;
+            }
+            if (cellA->IsInteriorCell() || cellB->IsInteriorCell()) {
+                return cellA == cellB;
+            }
+            auto* worldA = a->GetWorldspace();
+            auto* worldB = b->GetWorldspace();
+            return worldA != nullptr && worldA == worldB;
+        }
+
         [[nodiscard]] bool IsPlayerNearSceneParticipants(
             RE::Actor* player,
             RE::Actor* npc1,
@@ -119,10 +137,9 @@ namespace MARAS::App {
             if (!player || !player->GetParentCell()) {
                 return false;
             }
-            auto* playerCell = player->GetParentCell();
             const auto playerPos = player->GetPosition();
             auto checkActor = [&](RE::Actor* a) noexcept -> bool {
-                if (!a || a->IsDeleted() || !a->Is3DLoaded() || a->GetParentCell() != playerCell) {
+                if (!a || a->IsDeleted() || !a->Is3DLoaded() || !AreActorsInSameSpace(player, a)) {
                     return false;
                 }
                 return playerPos.GetDistance(a->GetPosition()) <= maxDistance;
@@ -650,9 +667,8 @@ namespace MARAS::App {
             }
         }
 
-        auto* playerCell = player->GetParentCell();
-        const bool npc1InCell = (playerCell && npc1->GetParentCell() == playerCell && npc1->Is3DLoaded());
-        const bool npc2InCell = (playerCell && npc2->GetParentCell() == playerCell && npc2->Is3DLoaded());
+        const bool npc1InCell = (npc1->Is3DLoaded() && AreActorsInSameSpace(player, npc1));
+        const bool npc2InCell = (npc2->Is3DLoaded() && AreActorsInSameSpace(player, npc2));
         const bool sameCell = npc1InCell || npc2InCell;
 
         float closestDist = (std::numeric_limits<float>::max)();
@@ -666,11 +682,10 @@ namespace MARAS::App {
 
         bool hasLOS = false;
         if (sameCell && closestDist <= Domain::Agency::kBanterInterruptDistance) {
-            bool los1 = false;
-            bool los2 = false;
-            if (npc1InCell && player->HasLineOfSight(npc1, los1) && los1) {
+            constexpr float kFullViewCone = 2.0f * std::numbers::pi_v<float>;
+            if (npc1InCell && player->CalculateLOS(npc1, kFullViewCone) != RE::ACTOR_LOS_LOCATION::kNone) {
                 hasLOS = true;
-            } else if (npc2InCell && player->HasLineOfSight(npc2, los2) && los2) {
+            } else if (npc2InCell && player->CalculateLOS(npc2, kFullViewCone) != RE::ACTOR_LOS_LOCATION::kNone) {
                 hasLOS = true;
             }
         }
