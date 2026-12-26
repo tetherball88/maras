@@ -1771,14 +1771,20 @@ namespace MARAS::Tests {
         const auto planPhys = PlanDashboardInfantGrowth(ws.lineage.Read(), physInfant, true);
         MARAS_CHECK_EQ(planPhys.mode, DashboardInfantGrowthMode::PromotePhysicalInPlace);
 
-        const auto planSynthBf = PlanDashboardInfantGrowth(ws.lineage.Read(), synthBfUnnamed, true);
+        const auto planSynthBf = PlanDashboardInfantGrowth(ws.lineage.Read(), synthBfUnnamed, true, false);
         MARAS_CHECK_EQ(planSynthBf.mode, DashboardInfantGrowthMode::PromoteSyntheticAndSpawn);
         MARAS_CHECK(planSynthBf.needsGenderRoll);
         MARAS_CHECK(planSynthBf.needsNameFallback);
         MARAS_CHECK(planSynthBf.removeCarriedBfBabyItem);
+        MARAS_CHECK(!planSynthBf.removeCarriedFmrBabyItem);
 
-        const auto planSynthNoBf = PlanDashboardInfantGrowth(ws.lineage.Read(), synthBfUnnamed, false);
-        MARAS_CHECK_EQ(planSynthNoBf.mode, DashboardInfantGrowthMode::None);
+        const auto planSynthFmr = PlanDashboardInfantGrowth(ws.lineage.Read(), synthBfUnnamed, false, true);
+        MARAS_CHECK_EQ(planSynthFmr.mode, DashboardInfantGrowthMode::PromoteSyntheticAndSpawn);
+        MARAS_CHECK(!planSynthFmr.removeCarriedBfBabyItem);
+        MARAS_CHECK(planSynthFmr.removeCarriedFmrBabyItem);
+
+        const auto planSynthNoFertility = PlanDashboardInfantGrowth(ws.lineage.Read(), synthBfUnnamed, false, false);
+        MARAS_CHECK_EQ(planSynthNoFertility.mode, DashboardInfantGrowthMode::None);
 
         const auto planStage2 = PlanDashboardInfantGrowth(ws.lineage.Read(), physChild, true);
         MARAS_CHECK_EQ(planStage2.mode, DashboardInfantGrowthMode::None);
@@ -1849,6 +1855,24 @@ namespace MARAS::Tests {
         MARAS_CHECK_EQ(FindSyntheticInfantForSpawn(lineage, moddedMom, "DefaultBFName", dadB), twinB);
         MARAS_CHECK_EQ(FindSyntheticInfantForSpawn(lineage, moddedMom, "DefaultBFName", ActorId{}), twinA);
         MARAS_CHECK_EQ(FindSyntheticInfantForSpawn(lineage, ActorId{ 0x00033099u }, "DefaultBFName"), otherMomInfant);
+
+        // 4. ClassifyFmrUnbornReconciliation covers visible pregnancy, missed birth, and stale clears
+        MARAS_CHECK_EQ(ClassifyFmrUnbornReconciliation(true, 10.0f, 0.0f, 0.0f, 20, 10.0f, 15.0f),
+                       FmrUnbornReconciliationAction::None);
+        MARAS_CHECK_EQ(ClassifyFmrUnbornReconciliation(true, 10.0f, 0.0f, 0.0f, 50, 10.0f, 15.0f),
+                       FmrUnbornReconciliationAction::VisiblePregnancyReveal);
+        MARAS_CHECK_EQ(ClassifyFmrUnbornReconciliation(true, 0.0f, 20.0f, 0.0f, 0, 10.0f, 21.0f),
+                       FmrUnbornReconciliationAction::PromoteToInfant);
+        MARAS_CHECK_EQ(ClassifyFmrUnbornReconciliation(true, 0.0f, 0.0f, 19.98f, 0, 10.0f, 21.0f),
+                       FmrUnbornReconciliationAction::PromoteToInfant);
+        MARAS_CHECK_EQ(ClassifyFmrUnbornReconciliation(true, 0.0f, 0.0f, 5.0f, 0, 10.0f, 10.2f),
+                       FmrUnbornReconciliationAction::None);
+        MARAS_CHECK_EQ(ClassifyFmrUnbornReconciliation(true, 0.0f, 0.0f, 5.0f, 0, 10.0f, 11.0f),
+                       FmrUnbornReconciliationAction::ClearStaleUnborn);
+        MARAS_CHECK_EQ(ClassifyFmrUnbornReconciliation(false, 0.0f, 0.0f, 0.0f, -1, 10.0f, 10.2f),
+                       FmrUnbornReconciliationAction::None);
+        MARAS_CHECK_EQ(ClassifyFmrUnbornReconciliation(false, 0.0f, 0.0f, 0.0f, -1, 10.0f, 11.0f),
+                       FmrUnbornReconciliationAction::ClearStaleUnborn);
     }
 
     MARAS_TEST(DomainLineage, EffectiveChildRaceAndNpcIdentityRules) {

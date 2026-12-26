@@ -97,6 +97,7 @@ Function Maintenance()
         RegisterForModEvent("FMR_BabyBirth", "OnFMRBabyBirth")
         RegisterForModEvent("FMR_Abort", "OnFMRAbort")
         RegisterForModEvent("FMR_BabyMiscarriage", "OnFMRBabyMiscarriage")
+        RegisterForModEvent("FMR_BabyDeath", "OnFMRBabyDeath")
         RegisterForModEvent("FMR_ActorStatus", "OnFMRActorStatus")
         RegisterForModEvent("FMR_PregnancyCancelled", "OnFMRPregnancyCancelled")
         UnregisterForModEvent("FMR_ChildGrewUp")
@@ -470,6 +471,10 @@ EndEvent
 
 Event OnFMRBabyMiscarriage(Form akMother, string cause)
     TTM_ServiceFertility.OnFMRBabyMiscarriage(akMother, cause)
+EndEvent
+
+Event OnFMRBabyDeath(Form akMother, string cause)
+    TTM_ServiceFertility.OnFMRBabyDeath(akMother, cause)
 EndEvent
 
 Event OnFMRActorStatus(Form akMother, int factionRank, string fatherName, int fatherRaceId)

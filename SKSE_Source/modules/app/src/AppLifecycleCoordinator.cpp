@@ -322,7 +322,7 @@ namespace MARAS::App {
         relUseCases.ProcessDailyAffectionTick(currentGameDay);
         relUseCases.ProcessPollingAutoMarriageTick(currentGameDay);
         LineageUseCases::GetSingleton().ProcessDayChange(currentGameDay);
-        FertilityLifecycleCoordinator::GetSingleton().TriggerBeeingFemaleUnbornReconciliationIfNeeded();
+        FertilityLifecycleCoordinator::GetSingleton().TriggerExternalFertilityUnbornReconciliationIfNeeded();
         PaternityWorkflowCoordinator::GetSingleton().ProcessDailyTick(currentGameDay);
         HouseholdUseCases::GetSingleton().ProcessDailyTick(currentGameDay);
 

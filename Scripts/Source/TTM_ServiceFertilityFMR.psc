@@ -17,6 +17,93 @@ Function Maintenance() global
     endif
 
     TTM_Debug.info("TTM_ServiceFertilityFMR: Fertility Mode Reloaded detected, registering listeners.")
+    ReconcileUnbornMothers()
+EndFunction
+
+;/
+  ReconcileUnbornMothers: Checks all mothers holding external (FMR) unborn records against _JSW_BB_Storage
+  arrays to heal missed FMR_BabyBirth / FMR_Abort / FMR_PregnancyCancelled events on save load or midnight rollover.
+/;
+Function ReconcileUnbornMothers() global
+    if (TTM_ServiceFertility.GetActiveEngine() != 1)
+        return
+    endif
+    Actor[] mothers = MARAS.GetExternalFertilityUnbornMothers()
+    if (mothers.Length == 0)
+        return
+    endif
+    Quest storageQuest = Game.GetFormFromFile(0x000D62, "Fertility Mode.esm") as Quest
+    _JSW_BB_Storage fmrStorage = storageQuest as _JSW_BB_Storage
+    if (!fmrStorage)
+        return
+    endif
+
+    float now = Utility.GetCurrentGameTime()
+    int i = 0
+    while (i < mothers.Length)
+        Actor mother = mothers[i]
+        if (mother != none)
+            int idx = fmrStorage.TrackedActors.Find(mother)
+            bool isTracked = (idx >= 0)
+            float lastConception = 0.0
+            float babyAdded = 0.0
+            float lastBirth = 0.0
+            Actor lastFather = none
+            int fmrRank = -1
+            if (isTracked)
+                if (idx < fmrStorage.LastConception.Length)
+                    lastConception = fmrStorage.LastConception[idx]
+                endif
+                if (idx < fmrStorage.BabyAdded.Length)
+                    babyAdded = fmrStorage.BabyAdded[idx]
+                endif
+                if (idx < fmrStorage.LastBirth.Length)
+                    lastBirth = fmrStorage.LastBirth[idx]
+                endif
+                if (idx < fmrStorage.LastFatherRef.Length)
+                    lastFather = fmrStorage.LastFatherRef[idx] as Actor
+                endif
+            endif
+            if (fmrStorage.ImmersiveEffectsFaction != none)
+                fmrRank = mother.GetFactionRank(fmrStorage.ImmersiveEffectsFaction)
+            endif
+            MARAS.ReconcileFmrUnbornState(mother, isTracked, lastConception, babyAdded, lastBirth, fmrRank, lastFather, now)
+        endif
+        i += 1
+    endWhile
+EndFunction
+
+;/
+  RemoveCarriedBabyItem: Removes FMR's carried baby armor from mother and clears BabyAdded so FMR
+  will not fire a duplicate grow-up after M.A.R.A.S. manually grows the infant early from the Dashboard.
+/;
+Function RemoveCarriedBabyItem(Actor mother) global
+    if (!mother || TTM_ServiceFertility.GetActiveEngine() != 1)
+        return
+    endif
+    Quest storageQuest = Game.GetFormFromFile(0x000D62, "Fertility Mode.esm") as Quest
+    _JSW_BB_Storage fmrStorage = storageQuest as _JSW_BB_Storage
+    if (!fmrStorage)
+        return
+    endif
+
+    int idx = fmrStorage.TrackedActors.Find(mother)
+    if (idx >= 0 && idx < fmrStorage.BabyAdded.Length)
+        fmrStorage.BabyAdded[idx] = 0.0
+    endif
+    if (mother == TTM_Data.GetPlayer())
+        fmrStorage.BabyHealth = 100
+    endif
+
+    int n = fmrStorage.BirthBabyRace.Length
+    while (n > 0)
+        n -= 1
+        Armor babyArm = fmrStorage.BirthBabyRace[n]
+        if (babyArm != none && mother.GetItemCount(babyArm) > 0)
+            mother.UnequipItem(babyArm, false, true)
+            mother.RemoveItem(babyArm, mother.GetItemCount(babyArm), true)
+        endif
+    endWhile
 EndFunction
 
 ;/
@@ -82,6 +169,19 @@ Function OnMiscarriage(Form akMother, string cause) global
     endif
 EndFunction
 
+;/
+  OnBabyDeath: Fired by FMR via "FMR_BabyDeath" ModEvent when a carried newborn dies in combat.
+/;
+Function OnBabyDeath(Form akMother, string cause) global
+    if (TTM_ServiceFertility.GetActiveEngine() != 1)
+        return
+    endif
+    Actor mother = akMother as Actor
+    if (mother)
+        MARAS.OnFertilityBabyDeath("fmr", mother, cause)
+    endif
+EndFunction
+
 Function OnPregnancyCancelled(Form akMother, Form akFather, int iTrackingIndex) global
     if (TTM_ServiceFertility.GetActiveEngine() != 1)
         return
@@ -100,6 +200,9 @@ Function OnChildGrewUp(int childIndex, string childName, int gender, Actor mothe
 EndFunction
 
 Function OnChildGrewUpNpcNpc(Actor mother, Actor father) global
+    if (TTM_ServiceFertility.GetActiveEngine() != 1)
+        return
+    endif
     MARAS.OnFertilityChildGrewUp(mother, "", -1, true, father)
 EndFunction
 
@@ -111,9 +214,28 @@ Function OnChildSpawned(Form childActor, int childIndex, string childName) globa
     if (!child)
         return
     endif
-    int childID = MARAS.FindSyntheticChild(none, childName)
+    string resolvedName = childName
+    if (resolvedName == "")
+        resolvedName = child.GetDisplayName()
+    endif
+    int childID = MARAS.FindSyntheticChild(none, resolvedName)
     if (childID == 0)
         childID = MARAS.FindSyntheticChild(none, child.GetDisplayName())
+    endif
+    ; When both Adoption and Training are disabled in FMR, FMR spawns a wanderer child with childIndex == -1
+    ; without firing FMR_ChildGrewUpWithMother, leaving the synthetic record at Stage 1 ("Newborn").
+    if (childID == 0 && childIndex < 0)
+        childID = MARAS.FindFertilityInfantForSpawn(TTM_Data.GetPlayer(), "Newborn")
+        if (childID == 0)
+            childID = MARAS.FindFertilityInfantForSpawn(none, "Newborn")
+        endif
+        if (childID != 0 && resolvedName != "")
+            MARAS.UpdateChildName(childID, resolvedName)
+            ActorBase cb = child.GetActorBase()
+            if (cb != none)
+                MARAS.SetChildGender(childID, cb.GetSex())
+            endif
+        endif
     endif
     if (childID == 0)
         return

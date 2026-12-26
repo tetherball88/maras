@@ -73,6 +73,10 @@ Function OnFMRBabyMiscarriage(Form akMother, string cause) global
     TTM_ServiceFertilityFMR.OnMiscarriage(akMother, cause)
 EndFunction
 
+Function OnFMRBabyDeath(Form akMother, string cause) global
+    TTM_ServiceFertilityFMR.OnBabyDeath(akMother, cause)
+EndFunction
+
 Function OnFMRActorStatus(Form akMother, int factionRank, string fatherName, int fatherRaceId) global
     TTM_ServiceFertilityFMR.OnActorStatus(akMother, factionRank, fatherName, fatherRaceId)
 EndFunction

@@ -31,6 +31,13 @@ namespace MARAS::Domain::Lineage {
         ClearStaleUnborn = 3
     };
 
+    enum class FmrUnbornReconciliationAction : std::uint8_t {
+        None = 0,
+        VisiblePregnancyReveal = 1,
+        PromoteToInfant = 2,
+        ClearStaleUnborn = 3
+    };
+
     enum class BlockedFertilityMcmAction : std::uint8_t {
         SpawnYoungChild = 0,
         SendToTraining = 1,
@@ -132,6 +139,15 @@ namespace MARAS::Domain::Lineage {
         float currentGameDay,
         bool hasActiveDeliveryBatch) noexcept;
 
+    [[nodiscard]] FmrUnbornReconciliationAction ClassifyFmrUnbornReconciliation(
+        bool isTrackedInFmr,
+        float fmrLastConception,
+        float fmrBabyAdded,
+        float fmrLastBirth,
+        std::int32_t fmrImmersiveRank,
+        float earliestConceptionGameDay,
+        float currentGameDay) noexcept;
+
     [[nodiscard]] std::vector<ActorId> CollectExternalFertilityUnbornMothers(
         const State::LineageTable& lineage);
 
@@ -157,6 +173,7 @@ namespace MARAS::Domain::Lineage {
         bool needsGenderRoll{ false };
         bool needsNameFallback{ false };
         bool removeCarriedBfBabyItem{ false };
+        bool removeCarriedFmrBabyItem{ false };
         ActorId bioMother{};
         ActorId bioFather{};
         std::uint8_t existingGender{ 2 };
@@ -209,14 +226,15 @@ namespace MARAS::Domain::Lineage {
     [[nodiscard]] constexpr bool CanGrowInfantFromDashboard(
         ChildStage stage,
         bool hasPhysicalActor,
-        bool hasBeeingFemale) noexcept {
-        return stage == ChildStage::Infant && (hasPhysicalActor || hasBeeingFemale);
+        bool hasSupportedFertilityMod) noexcept {
+        return stage == ChildStage::Infant && (hasPhysicalActor || hasSupportedFertilityMod);
     }
 
     [[nodiscard]] DashboardInfantGrowthPlan PlanDashboardInfantGrowth(
         const State::LineageTable& lineage,
         ChildId childId,
-        bool hasBeeingFemale) noexcept;
+        bool hasBeeingFemale,
+        bool hasFmr = false) noexcept;
 
     [[nodiscard]] std::string ResolveSubmittedChildName(
         std::string_view buttonId,

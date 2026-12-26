@@ -1320,6 +1320,28 @@ namespace MARAS::PapyrusInterface {
             mother, currentState, bfNumChilds, lastBornGameDay, effectiveGameDay);
     }
 
+    void ReconcileFmrUnbornState(RE::StaticFunctionTag*,
+                                 RE::Actor* mother,
+                                 bool isTrackedInFmr,
+                                 float fmrLastConception,
+                                 float fmrBabyAdded,
+                                 float fmrLastBirth,
+                                 int32_t fmrImmersiveRank,
+                                 RE::Actor* fmrLastFather,
+                                 float currentGameDay) {
+        std::lock_guard<MARAS::PapyrusDomainMutex> lock(GetPapyrusMutex());
+        const float effectiveGameDay = currentGameDay <= 0.0f ? GetCurrentGameDays() : currentGameDay;
+        App::FertilityLifecycleCoordinator::GetSingleton().ReconcileFmrUnbornState(
+            mother,
+            isTrackedInFmr,
+            fmrLastConception,
+            fmrBabyAdded,
+            fmrLastBirth,
+            fmrImmersiveRank,
+            fmrLastFather,
+            effectiveGameDay);
+    }
+
     std::vector<RE::Actor*> GetExternalFertilityUnbornMothers(RE::StaticFunctionTag*) {
         std::lock_guard<MARAS::PapyrusDomainMutex> lock(GetPapyrusMutex());
         return App::FertilityLifecycleCoordinator::GetSingleton().GetExternalFertilityUnbornMothers();
@@ -1358,6 +1380,14 @@ namespace MARAS::PapyrusInterface {
         std::lock_guard<MARAS::PapyrusDomainMutex> lock(GetPapyrusMutex());
         App::FertilityLifecycleCoordinator::GetSingleton().OnPregnancyLoss(
             provider, mother, bioFather, reason, requireRemovedRecord);
+    }
+
+    void OnFertilityBabyDeath(RE::StaticFunctionTag*,
+                              std::string provider,
+                              RE::Actor* mother,
+                              std::string cause) {
+        std::lock_guard<MARAS::PapyrusDomainMutex> lock(GetPapyrusMutex());
+        App::FertilityLifecycleCoordinator::GetSingleton().OnBabyDeath(provider, mother, cause);
     }
 
     void OnFertilityChildGrewUp(RE::StaticFunctionTag*,

@@ -45,9 +45,19 @@ namespace MARAS::App {
             float lastBornGameDay,
             float currentGameDay);
 
+        void ReconcileFmrUnbornState(
+            RE::Actor* mother,
+            bool isTrackedInFmr,
+            float fmrLastConception,
+            float fmrBabyAdded,
+            float fmrLastBirth,
+            std::int32_t fmrImmersiveRank,
+            RE::Actor* fmrLastFather,
+            float currentGameDay);
+
         [[nodiscard]] std::vector<RE::Actor*> GetExternalFertilityUnbornMothers() const;
 
-        void TriggerBeeingFemaleUnbornReconciliationIfNeeded() const;
+        void TriggerExternalFertilityUnbornReconciliationIfNeeded() const;
 
         void OnLaborStarted(
             RE::Actor* mother,
@@ -69,6 +79,11 @@ namespace MARAS::App {
             RE::Actor* bioFather,
             const std::string& reason,
             bool requireRemovedRecord);
+
+        void OnBabyDeath(
+            std::string_view provider,
+            RE::Actor* mother,
+            const std::string& cause);
 
         void OnChildGrewUp(
             RE::Actor* mother,

@@ -1447,10 +1447,12 @@ namespace MARAS::PapyrusInterface {
         RegisterSynced<OnFertilityConception>(vm, "OnFertilityConception");
         RegisterSynced<OnFertilityProgressStatus>(vm, "OnFertilityProgressStatus");
         RegisterSynced<ReconcileBeeingFemaleUnbornState>(vm, "ReconcileBeeingFemaleUnbornState");
+        RegisterSynced<ReconcileFmrUnbornState>(vm, "ReconcileFmrUnbornState");
         RegisterSynced<GetExternalFertilityUnbornMothers>(vm, "GetExternalFertilityUnbornMothers");
         RegisterSynced<OnFertilityLaborStarted>(vm, "OnFertilityLaborStarted");
         RegisterSynced<OnFertilityBirth>(vm, "OnFertilityBirth");
         RegisterSynced<OnFertilityPregnancyLoss>(vm, "OnFertilityPregnancyLoss");
+        RegisterSynced<OnFertilityBabyDeath>(vm, "OnFertilityBabyDeath");
         RegisterSynced<OnFertilityChildGrewUp>(vm, "OnFertilityChildGrewUp");
         RegisterSynced<OnFertilityChildGrewUpActor>(vm, "OnFertilityChildGrewUpActor");
         RegisterSynced<OnFertilityChildSentToTraining>(vm, "OnFertilityChildSentToTraining");

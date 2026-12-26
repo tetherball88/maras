@@ -99,6 +99,49 @@ namespace MARAS::Domain::Lineage {
         return BfCycleStateAction::None;
     }
 
+    FmrUnbornReconciliationAction ClassifyFmrUnbornReconciliation(
+        bool isTrackedInFmr,
+        float fmrLastConception,
+        float fmrBabyAdded,
+        float fmrLastBirth,
+        std::int32_t fmrImmersiveRank,
+        float earliestConceptionGameDay,
+        float currentGameDay) noexcept {
+        constexpr float kBirthClockToleranceDays = 0.05f;
+        constexpr float kStaleUnbornGraceDays = 0.5f;
+
+        if (!isTrackedInFmr) {
+            if (earliestConceptionGameDay > 0.0f &&
+                currentGameDay >= earliestConceptionGameDay + kStaleUnbornGraceDays) {
+                return FmrUnbornReconciliationAction::ClearStaleUnborn;
+            }
+            return FmrUnbornReconciliationAction::None;
+        }
+
+        if (fmrLastConception > 0.0f) {
+            if (IsFmrVisiblePregnancyRank(fmrImmersiveRank)) {
+                return FmrUnbornReconciliationAction::VisiblePregnancyReveal;
+            }
+            return FmrUnbornReconciliationAction::None;
+        }
+
+        const bool birthRecordedSinceConception =
+            fmrBabyAdded > 0.0f ||
+            (fmrLastBirth > 0.0f &&
+             (earliestConceptionGameDay <= 0.0f ||
+              fmrLastBirth >= earliestConceptionGameDay - kBirthClockToleranceDays));
+        if (birthRecordedSinceConception) {
+            return FmrUnbornReconciliationAction::PromoteToInfant;
+        }
+
+        if (earliestConceptionGameDay > 0.0f &&
+            currentGameDay >= earliestConceptionGameDay + kStaleUnbornGraceDays) {
+            return FmrUnbornReconciliationAction::ClearStaleUnborn;
+        }
+
+        return FmrUnbornReconciliationAction::None;
+    }
+
     std::vector<ActorId> CollectExternalFertilityUnbornMothers(
         const State::LineageTable& lineage) {
         std::vector<ActorId> mothers;
@@ -390,7 +433,8 @@ namespace MARAS::Domain::Lineage {
     DashboardInfantGrowthPlan PlanDashboardInfantGrowth(
         const State::LineageTable& lineage,
         ChildId childId,
-        bool hasBeeingFemale) noexcept {
+        bool hasBeeingFemale,
+        bool hasFmr) noexcept {
         DashboardInfantGrowthPlan plan{};
         if (childId.IsNull()) {
             return plan;
@@ -401,7 +445,7 @@ namespace MARAS::Domain::Lineage {
         }
 
         const bool isPhysical = !childId.IsSynthetic();
-        if (!CanGrowInfantFromDashboard(rec->stage, isPhysical, hasBeeingFemale)) {
+        if (!CanGrowInfantFromDashboard(rec->stage, isPhysical, hasBeeingFemale || hasFmr)) {
             return plan;
         }
 
@@ -419,6 +463,7 @@ namespace MARAS::Domain::Lineage {
         plan.needsNameFallback =
             rec->name.empty() || Foundation::StringUtils::CaseInsensitiveEquals(rec->name, "Newborn");
         plan.removeCarriedBfBabyItem = hasBeeingFemale && !rec->bioMother.IsNull();
+        plan.removeCarriedFmrBabyItem = !hasBeeingFemale && hasFmr && !rec->bioMother.IsNull();
         return plan;
     }
 

@@ -237,6 +237,15 @@ namespace MARAS::PapyrusInterface {
                                           int32_t bfNumChilds,
                                           float lastBornGameDay,
                                           float currentGameDay = -1.0f);
+    void ReconcileFmrUnbornState(RE::StaticFunctionTag*,
+                                 RE::Actor* mother,
+                                 bool isTrackedInFmr,
+                                 float fmrLastConception,
+                                 float fmrBabyAdded,
+                                 float fmrLastBirth,
+                                 int32_t fmrImmersiveRank,
+                                 RE::Actor* fmrLastFather = nullptr,
+                                 float currentGameDay = -1.0f);
     std::vector<RE::Actor*> GetExternalFertilityUnbornMothers(RE::StaticFunctionTag*);
     void OnFertilityLaborStarted(RE::StaticFunctionTag*,
                                  RE::Actor* mother,
@@ -256,6 +265,10 @@ namespace MARAS::PapyrusInterface {
                                   RE::Actor* bioFather = nullptr,
                                   std::string reason = "miscarriage",
                                   bool requireRemovedRecord = true);
+    void OnFertilityBabyDeath(RE::StaticFunctionTag*,
+                              std::string provider,
+                              RE::Actor* mother,
+                              std::string cause = "combat");
     void OnFertilityChildGrewUp(RE::StaticFunctionTag*,
                                 RE::Actor* mother,
                                 std::string childName,

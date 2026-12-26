@@ -1184,6 +1184,9 @@ Function OnFertilityProgressStatus(string provider, Actor mother, int stageOrRan
 ;/ Reconcile Beeing Female NG unborn child state against FW.CurrentState / FW.NumChilds / FW.BornChildTime /;
 Function ReconcileBeeingFemaleUnbornState(Actor mother, int currentState, int bfNumChilds, float lastBornGameDay, float currentGameDay = -1.0) global native
 
+;/ Reconcile Fertility Mode Reloaded unborn child state against _JSW_BB_Storage arrays /;
+Function ReconcileFmrUnbornState(Actor mother, bool isTrackedInFmr, float fmrLastConception, float fmrBabyAdded, float fmrLastBirth, int fmrImmersiveRank, Actor fmrLastFather = None, float currentGameDay = -1.0) global native
+
 ;/ Get all living mothers who currently hold non-native (FMR/BF) unborn child records /;
 Actor[] Function GetExternalFertilityUnbornMothers() global native
 
@@ -1195,6 +1198,9 @@ Function OnFertilityBirth(string provider, Actor mother, Actor bioFather, string
 
 ;/ Handle pregnancy abortion, miscarriage, cancellation, or stillbirth /;
 Function OnFertilityPregnancyLoss(string provider, Actor mother, Actor bioFather = None, string reason = "miscarriage", bool requireRemovedRecord = true) global native
+
+;/ Handle carried infant death (e.g. FMR_BabyDeath combat loss) /;
+Function OnFertilityBabyDeath(string provider, Actor mother, string cause = "combat") global native
 
 ;/ Handle child growth transition by mother and child name /;
 Function OnFertilityChildGrewUp(Actor mother, string childName, int gender, bool isNpcNpc = false, Actor fatherHint = None) global native

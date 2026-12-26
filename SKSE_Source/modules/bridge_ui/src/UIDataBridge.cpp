@@ -1833,7 +1833,7 @@ namespace MARAS::Bridge::Ui {
             profile["canGrowInfant"] = MARAS::Domain::Lineage::CanGrowInfantFromDashboard(
                 cEntry.stage,
                 hasRealActor,
-                MARAS::FormCache::GetSingleton().GetBeeingFemaleMcmQuest() != nullptr);
+                MARAS::FormCache::GetSingleton().HasSupportedFertilityMod());
             const auto& locSvc = MARAS::Engine::LocalizationService::GetSingleton();
             std::int32_t resolvedProfileTrainIdx = cEntry.trainingClassIndex;
             if (!catalog.IsValidClassIndex(resolvedProfileTrainIdx) && !cEntry.trainingLocation.empty()) {
@@ -2015,7 +2015,7 @@ namespace MARAS::Bridge::Ui {
         cObj["canGrowInfant"] = MARAS::Domain::Lineage::CanGrowInfantFromDashboard(
             child.stage,
             hasRealActor,
-            MARAS::FormCache::GetSingleton().GetBeeingFemaleMcmQuest() != nullptr);
+            MARAS::FormCache::GetSingleton().HasSupportedFertilityMod());
         const auto& catalog = MARAS::Engine::TrainingCatalogLoader::GetSingleton().GetCatalog();
         const auto& locSvc = MARAS::Engine::LocalizationService::GetSingleton();
         std::int32_t resolvedChildTrainIdx = child.trainingClassIndex;
