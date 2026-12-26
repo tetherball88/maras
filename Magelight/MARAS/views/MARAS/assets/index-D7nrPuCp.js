@@ -14156,6 +14156,13 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
         useMarasStore.getState().setGamePaused(data.paused, true);
       }
     };
+    window.onNativeHotkeyEnabledChanged = (raw) => {
+      const data = parsePayload(raw);
+      console.log("[UIBridge] onNativeHotkeyEnabledChanged:", data);
+      if (data && typeof data.enabled === "boolean") {
+        useMarasStore.getState().setNativeHotkeyEnabled(data.enabled);
+      }
+    };
     window.showMARASModal = (rawModal) => {
       const modal = parsePayload(rawModal);
       if (!modal || typeof modal !== "object" || !modal.modalId) {
@@ -19146,6 +19153,7 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
     isOpen: !isGameBuild,
     isInGame: isGameBuild,
     isGamePaused: !isGameBuild,
+    nativeHotkeyEnabled: true,
     statusMsg: t("store.status.coreActive"),
     activeTab: "overview",
     activeSubSection: "dashboard",
@@ -19918,6 +19926,7 @@ var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "
       const nextPaused = !get().isGamePaused;
       get().setGamePaused(nextPaused);
     },
+    setNativeHotkeyEnabled: (nativeHotkeyEnabled) => set({ nativeHotkeyEnabled }),
     setPlayerHomes: (playerHomes) => set({ playerHomes }),
     setAllSkyrimNpcs: (allSkyrimNpcs) => {
       if (allNpcsLoadSafetyTimer) {
@@ -33772,7 +33781,7 @@ Defaulting to \`null\`.`;
     ] });
   };
   const PropertiesPage$2 = React$2.lazy(
-    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-C3l5b2og.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
+    () => __vitePreload(() => Promise.resolve().then(() => PropertiesPage$1), false ? __VITE_PRELOAD__ : void 0, _documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === "SCRIPT" && _documentCurrentScript.src || new URL("assets/index-D7nrPuCp.js", document.baseURI).href).then((m2) => ({ default: m2.PropertiesPage }))
   );
   const MyHouseholdPage = () => {
     const { t: t2 } = useTranslation();
@@ -49977,6 +49986,7 @@ Defaulting to \`null\`.`;
     const isOpen = useMarasStore((s) => s.isOpen);
     const closeUi = useMarasStore((s) => s.closeUi);
     const settings2 = useMarasStore((s) => s.settings);
+    const nativeHotkeyEnabled = useMarasStore((s) => s.nativeHotkeyEnabled);
     const activeTab = useMarasStore((s) => s.activeTab);
     const npcDetailId = useMarasStore((s) => s.npcDetailId);
     const setStatusMsg = useMarasStore((s) => s.setStatusMsg);
@@ -50005,7 +50015,7 @@ Defaulting to \`null\`.`;
           closeUi();
           return;
         }
-        if (!settings2.toggleUIKey || settings2.toggleUIKey === 0) return;
+        if (!nativeHotkeyEnabled || !settings2.toggleUIKey || settings2.toggleUIKey === 0) return;
         if (isEditableTarget(e.target)) return;
         const scanCode = convertKeyboardEventToScanCode(e);
         if (scanCode !== settings2.toggleUIKey) return;
@@ -50021,6 +50031,7 @@ Defaulting to \`null\`.`;
       isOpen,
       hasActiveModal,
       closeUi,
+      nativeHotkeyEnabled,
       settings2.toggleUIKey,
       settings2.toggleUIModCtrl,
       settings2.toggleUIModShift,

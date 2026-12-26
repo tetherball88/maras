@@ -66,6 +66,11 @@ namespace MARAS::Bridge::Ui {
             return j.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
         }
 
+        [[nodiscard]] std::string BuildNativeHotkeyEnabledJson(bool enabled) {
+            nlohmann::json j = { { "enabled", enabled } };
+            return j.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
+        }
+
         [[nodiscard]] bool CapabilitySupported(
             const MAGELIGHT_API::MagelightApi4* api,
             std::uint32_t minVersion,
@@ -388,6 +393,48 @@ namespace MARAS::Bridge::Ui {
         }
     }
 
+    bool UIManager::TryOpenFromExternalMenu() {
+        if (renderDead_.load(std::memory_order_acquire) || !IsInitialized()) {
+            return false;
+        }
+        if (ModalManager::GetSingleton().HasActiveModal()) {
+            return false;
+        }
+
+        return AddCurrentEpochTask("UIManager::TryOpenFromExternalMenu", [this]() {
+            std::lock_guard lock(MARAS::GetPapyrusMutex());
+            if (!IsDashboardToggleBlockedByGameState() && !ModalManager::GetSingleton().HasActiveModal()) {
+                ShowOnMainThread();
+            }
+        });
+    }
+
+    void UIManager::RequestHideFromExternalMenu() {
+        (void)AddCurrentEpochTask("UIManager::RequestHideFromExternalMenu", [this]() {
+            std::lock_guard lock(MARAS::GetPapyrusMutex());
+            HideOnMainThread();
+        });
+    }
+
+    void UIManager::SetNativeHotkeyEnabled(bool enabled) {
+        const bool prev = nativeHotkeyEnabled_.exchange(enabled, std::memory_order_acq_rel);
+        if (prev == enabled) {
+            return;
+        }
+        MARAS_LOG_INFO(
+            "[UIManager] Native ToggleUI hotkey {}",
+            enabled ? "enabled" : "disabled (managed by external menu host)");
+        if (isDomReady_.load(std::memory_order_acquire)) {
+            (void)AddCurrentEpochTask("UIManager::SyncNativeHotkeyEnabled", [this]() {
+                if (isDomReady_.load(std::memory_order_acquire)) {
+                    SendToUI(
+                        "onNativeHotkeyEnabledChanged",
+                        BuildNativeHotkeyEnabledJson(IsNativeHotkeyEnabled()));
+                }
+            });
+        }
+    }
+
     bool UIManager::IsModalDisplayBlocked() const {
         if (deferModalsUntilRaceMenuClosed_.load(std::memory_order_acquire)) {
             return true;
@@ -447,6 +494,7 @@ namespace MARAS::Bridge::Ui {
         auto& bridge = UIDataBridge::GetSingleton();
         bridge.SendLocaleDataOnMainThreadSafe();
         bridge.SendSettingsDataOnMainThreadSafe();
+        SendToUI("onNativeHotkeyEnabledChanged", BuildNativeHotkeyEnabledJson(IsNativeHotkeyEnabled()));
         FlushPendingAfterDomReady();
 
         if (pendingShowAfterCreate_.exchange(false, std::memory_order_acq_rel)) {
@@ -642,7 +690,8 @@ namespace MARAS::Bridge::Ui {
                 functionName == "clearMARASModal" ||
                 functionName == "closeMARASView" ||
                 functionName == "openMARAS" ||
-                functionName == "onGamePausedChanged";
+                functionName == "onGamePausedChanged" ||
+                functionName == "onNativeHotkeyEnabledChanged";
             if (isCoalescable) {
                 for (auto& [fn, payload] : pendingJsCalls_) {
                     if (fn == functionName) {
@@ -969,6 +1018,11 @@ namespace MARAS::Bridge::Ui {
 
         // While the Magelight UI holds focus, React handles Escape and toggleUIKey directly.
         if (focusOwned_.load(std::memory_order_acquire)) {
+            return RE::BSEventNotifyControl::kContinue;
+        }
+
+        // Respect external menu host hotkey control (e.g. Risa's All In One Menu SetHotkeyEnabled).
+        if (!nativeHotkeyEnabled_.load(std::memory_order_acquire)) {
             return RE::BSEventNotifyControl::kContinue;
         }
 

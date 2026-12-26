@@ -362,6 +362,7 @@ add_library(maras_bridge_ui OBJECT
     modules/bridge_ui/src/ModalManager.cpp
     modules/bridge_ui/src/PersonalHistoryJsonBuilder.cpp
     modules/bridge_ui/src/PropertyJsonBuilder.cpp
+    modules/bridge_ui/src/RisaMenuIntegration.cpp
     modules/bridge_ui/src/SanityEngineProbe.cpp
     modules/bridge_ui/src/SettingsPresetBridge.cpp
     modules/bridge_ui/src/UIDataBridge.cpp
@@ -371,6 +372,7 @@ target_compile_features(maras_bridge_ui PUBLIC cxx_std_23)
 target_include_directories(maras_bridge_ui
     PUBLIC  ${CMAKE_CURRENT_SOURCE_DIR}/modules/bridge_ui/include
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/modules/bridge_ui/src
+            ${CMAKE_CURRENT_SOURCE_DIR}/external/risa
 )
 target_link_libraries(maras_bridge_ui PRIVATE maras_app maras_engine)
 target_precompile_headers(maras_bridge_ui REUSE_FROM maras_pch_engine)

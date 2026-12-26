@@ -48,6 +48,7 @@ interface MarasState {
   isOpen: boolean
   isInGame: boolean
   isGamePaused: boolean
+  nativeHotkeyEnabled: boolean
   statusMsg: string
   activeTab: string
   activeSubSection: string | null
@@ -152,6 +153,7 @@ interface MarasState {
   setIsOpen: (isOpen: boolean) => void
   setGamePaused: (paused: boolean, skipBridge?: boolean) => void
   toggleGamePaused: () => void
+  setNativeHotkeyEnabled: (enabled: boolean) => void
   setActiveTab: (tab: string) => void
   setActiveSubSection: (subSection: string | null) => void
   setSelectedNpcId: (id: string | null) => void
@@ -376,6 +378,7 @@ export const useMarasStore = create<MarasState>((set, get) => ({
   isOpen: !isGameBuild,
   isInGame: isGameBuild,
   isGamePaused: !isGameBuild && Boolean(mockSettings.autoPauseOnOpen),
+  nativeHotkeyEnabled: true,
   statusMsg: isGameBuild ? t('store.status.coreActive') : t('store.status.devMode'),
   activeTab: 'overview',
   activeSubSection: 'dashboard',
@@ -1236,6 +1239,7 @@ export const useMarasStore = create<MarasState>((set, get) => ({
     const nextPaused = !get().isGamePaused
     get().setGamePaused(nextPaused)
   },
+  setNativeHotkeyEnabled: (nativeHotkeyEnabled: boolean) => set({ nativeHotkeyEnabled }),
   setPlayerHomes: (playerHomes: PlayerHouse[]) => set({ playerHomes }),
 
   setAllSkyrimNpcs: (allSkyrimNpcs) => {

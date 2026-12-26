@@ -24,6 +24,7 @@
 #include "maras/bridge_papyrus/SanityConsoleCommand.h"
 #include "maras/bridge_skyrimnet/SkyrimNetApiLoader.h"
 #include "maras/bridge_ui/ModalManager.h"
+#include "maras/bridge_ui/RisaMenuIntegration.h"
 #include "maras/bridge_ui/UIDataBridge.h"
 #include "maras/engine/AwwwIntegrationService.h"
 #include "maras/engine/BedOwnershipReconciler.h"
@@ -473,6 +474,7 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse) {
                         MARAS::FactionReconciler::InstallHooks();
                         MARAS::AwwwIntegrationService::GetSingleton().RegisterSkseMessagingListener(g_skseLoadInterface);
                         MARAS::App::GetSkyrimNetGateway().RegisterDecorators();
+                        MARAS::Bridge::Ui::RegisterWithRisaMenu();
                         break;
 
                     case SKSE::MessagingInterface::kInputLoaded:

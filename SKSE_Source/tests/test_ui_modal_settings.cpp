@@ -198,6 +198,23 @@ namespace MARAS::Tests {
         MARAS_CHECK(!badRes.disabled && badRes.fellBackToDefault);
         MARAS_CHECK(!s.toggleUIModCtrl && !s.toggleUIModShift && s.toggleUIModAlt);
         MARAS_CHECK_EQ(s.toggleUIKey, std::uint32_t{ 0x30 });
+        MARAS_CHECK_EQ(FormatKeyCombo(s), std::string("Alt + B"));
+
+        // FormatKeyCombo covers disabled, multi-modifier, and unknown hex scancode fallback
+        SettingsData fmtDisabled{};
+        fmtDisabled.toggleUIKey = 0;
+        fmtDisabled.toggleUIModAlt = true;
+        MARAS_CHECK_EQ(FormatKeyCombo(fmtDisabled), std::string(""));
+
+        SettingsData fmtMulti{};
+        (void)ParseKeyCombo("Ctrl + Shift + F9", fmtMulti);
+        MARAS_CHECK_EQ(FormatKeyCombo(fmtMulti), std::string("Ctrl + Shift + F9"));
+
+        SettingsData fmtUnknown{};
+        fmtUnknown.toggleUIKey = 0x7Fu;
+        fmtUnknown.toggleUIModCtrl = true;
+        fmtUnknown.toggleUIModAlt = false;
+        MARAS_CHECK_EQ(FormatKeyCombo(fmtUnknown), std::string("Ctrl + 0x7F"));
 
         // H12: Legacy Papyrus bool/int/float aliases, clamps, and enum bounds validation
         MARAS_CHECK(TrySetBoolSetting(s, "alwaysSuccess", true));

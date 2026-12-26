@@ -3,6 +3,7 @@
 #include "maras/state/WorldTables.h"
 
 #include <cstdint>
+#include <string>
 #include <string_view>
 
 namespace MARAS::State {
@@ -27,6 +28,10 @@ namespace MARAS::State {
     /// Explicit disable tokens set `toggleUIKey = 0` (`disabled = true`, `fellBackToDefault = false`);
     /// unrecognized non-empty combos fall back to `Alt+B` (`0x30`, `fellBackToDefault = true`).
     HotkeyParseResult ParseKeyCombo(std::string_view comboStr, SettingsData& out);
+
+    /// Formats `SettingsData::{toggleUIKey, toggleUIModCtrl, toggleUIModShift, toggleUIModAlt}` into a
+    /// human-readable hotkey label (e.g. "Alt + B", "Ctrl + Shift + F9"), or "" when `toggleUIKey == 0`.
+    [[nodiscard]] std::string FormatKeyCombo(const SettingsData& s);
 
     /// Pure key-based accessors for `SettingsData` fields and legacy Papyrus aliases
     /// (excluding engine-side-effect keys handled by `SettingsCoordinator`).

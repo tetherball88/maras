@@ -55,6 +55,7 @@ declare global {
     showMARAS?: () => void
     closeMARASView?: (discardPending?: boolean | string) => void
     onGamePausedChanged?: (data: { paused: boolean } | string) => void
+    onNativeHotkeyEnabledChanged?: (data: { enabled: boolean } | string) => void
     showMARASModal?: (modalData: ModalPayload | string) => void
     clearMARASModal?: () => void
     receiveNPCSearchResults?: (data: { query: string; side: string; results: any[] } | string) => void
@@ -276,6 +277,13 @@ export function initializeUIBridge() {
     console.log('[UIBridge] onGamePausedChanged:', data)
     if (data && typeof data.paused === 'boolean') {
       useMarasStore.getState().setGamePaused(data.paused, true)
+    }
+  }
+  window.onNativeHotkeyEnabledChanged = (raw: { enabled: boolean } | string) => {
+    const data = parsePayload<{ enabled: boolean }>(raw)
+    console.log('[UIBridge] onNativeHotkeyEnabledChanged:', data)
+    if (data && typeof data.enabled === 'boolean') {
+      useMarasStore.getState().setNativeHotkeyEnabled(data.enabled)
     }
   }
 

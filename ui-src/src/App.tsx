@@ -32,6 +32,7 @@ export const App: React.FC = () => {
   const isOpen = useMarasStore((s) => s.isOpen)
   const closeUi = useMarasStore((s) => s.closeUi)
   const settings = useMarasStore((s) => s.settings)
+  const nativeHotkeyEnabled = useMarasStore((s) => s.nativeHotkeyEnabled)
   const activeTab = useMarasStore((s) => s.activeTab)
   const npcDetailId = useMarasStore((s) => s.npcDetailId)
   const setStatusMsg = useMarasStore((s) => s.setStatusMsg)
@@ -64,7 +65,7 @@ export const App: React.FC = () => {
         return
       }
 
-      if (!settings.toggleUIKey || settings.toggleUIKey === 0) return
+      if (!nativeHotkeyEnabled || !settings.toggleUIKey || settings.toggleUIKey === 0) return
       if (isEditableTarget(e.target)) return
 
       const scanCode = convertKeyboardEventToScanCode(e)
@@ -88,6 +89,7 @@ export const App: React.FC = () => {
     isOpen,
     hasActiveModal,
     closeUi,
+    nativeHotkeyEnabled,
     settings.toggleUIKey,
     settings.toggleUIModCtrl,
     settings.toggleUIModShift,

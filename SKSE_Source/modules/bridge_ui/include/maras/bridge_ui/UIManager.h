@@ -47,6 +47,20 @@ namespace MARAS::Bridge::Ui {
         /// Toggles dashboard visibility.
         void Toggle();
 
+        /// Requests opening the dashboard from an external menu host (e.g. Risa's All In One Menu).
+        /// Thread-safe: always queues engine/UI mutations onto the Skyrim main task thread.
+        /// Returns false if the dashboard cannot be opened right now (render dead, uninitialized, or modal active).
+        [[nodiscard]] bool TryOpenFromExternalMenu();
+
+        /// Requests hiding the dashboard from an external menu host, always queued onto the main task thread.
+        void RequestHideFromExternalMenu();
+
+        /// Enables or suppresses the native ToggleUI hotkey listener in memory only (does not alter INI or save).
+        void SetNativeHotkeyEnabled(bool enabled);
+        [[nodiscard]] bool IsNativeHotkeyEnabled() const noexcept {
+            return nativeHotkeyEnabled_.load(std::memory_order_acquire);
+        }
+
         [[nodiscard]] bool IsVisible() const noexcept { return isVisible_.load(std::memory_order_acquire); }
         [[nodiscard]] bool IsInitialized() const noexcept {
             return magelight_ != nullptr && modHandle_ != 0 && view_ != 0 && magelight_->IsViewValid &&
@@ -128,6 +142,7 @@ namespace MARAS::Bridge::Ui {
         std::atomic<bool> isDomReady_{ false };
         std::atomic<bool> domReadyBootstrapped_{ false };
         std::atomic<bool> isPaused_{ true };
+        std::atomic<bool> nativeHotkeyEnabled_{ true };
         std::atomic<bool> inputSinkRegistered_{ false };
         std::atomic<bool> menuSinkRegistered_{ false };
         std::atomic<bool> pendingShowAfterCreate_{ false };
