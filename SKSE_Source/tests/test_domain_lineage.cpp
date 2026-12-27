@@ -1826,6 +1826,9 @@ namespace MARAS::Tests {
                        BfCycleStateAction::RecoveryDelivery);
         MARAS_CHECK_EQ(ClassifyBfUnbornReconciliation(2, 0, 0.0f, 10.0f, 25.0f, true),
                        BfCycleStateAction::RecoveryDelivery);
+        // BabySpawn == 0 off-screen delivery leaves FW.BornChildTime == 0.0 while incrementing FW.NumBirth
+        MARAS_CHECK_EQ(ClassifyBfUnbornReconciliation(1, 0, 0.0f, 10.0f, 25.0f, false, true),
+                       BfCycleStateAction::RecoveryDelivery);
         MARAS_CHECK_EQ(ClassifyBfUnbornReconciliation(1, 0, 5.0f, 10.0f, 10.2f, false),
                        BfCycleStateAction::None);
         MARAS_CHECK_EQ(ClassifyBfUnbornReconciliation(1, 0, 5.0f, 10.0f, 11.0f, false),
@@ -1855,6 +1858,45 @@ namespace MARAS::Tests {
         MARAS_CHECK_EQ(FindSyntheticInfantForSpawn(lineage, moddedMom, "DefaultBFName", dadB), twinB);
         MARAS_CHECK_EQ(FindSyntheticInfantForSpawn(lineage, moddedMom, "DefaultBFName", ActorId{}), twinA);
         MARAS_CHECK_EQ(FindSyntheticInfantForSpawn(lineage, ActorId{ 0x00033099u }, "DefaultBFName"), otherMomInfant);
+
+        // Native auto-aging Stage 1 infants are strictly isolated from external spawn/death matching
+        const ActorId playerMom = ActorId::Player();
+        const ChildId nativePlayerInfant{ 0xFF700213u };
+        lineage.UpsertChild(ChildRecord{
+            .childId = nativePlayerInfant, .name = "NativeBaby", .bioMother = playerMom,
+            .bioFather = dadA, .stage = ChildStage::Infant, .isNativeAutoAging = true });
+        MARAS_CHECK(FindSyntheticInfantForSpawn(lineage, playerMom, "Newborn").IsNull());
+        MARAS_CHECK(FindSyntheticInfantForSpawn(lineage, ActorId{}, "NativeBaby").IsNull());
+
+        // FMR wanderer (childIndex == -1) skips still-carrying mothers, native auto-aging infants, and unrelated town couples
+        WorldState fmrWs{};
+        const ActorId spouseMom{ 0x0001A69Au };
+        const ActorId townMom{ 0x0001A66Cu };
+        const ChildId playerCarriedNewborn{ 0xFF700220u };
+        const ChildId spouseMaturedNewborn{ 0xFF700221u };
+        const ChildId townCoupleNewborn{ 0xFF700222u };
+        fmrWs.relationships.Write().GetOrCreateEdge(ActorId::Player(), spouseMom).status =
+            RelationshipStatus::Married;
+        fmrWs.lineage.Write().UpsertChild(ChildRecord{
+            .childId = nativePlayerInfant, .name = "Newborn", .bioMother = playerMom,
+            .bioFather = dadA, .birthTimestamp = 1.0f, .stage = ChildStage::Infant, .isNativeAutoAging = true });
+        fmrWs.lineage.Write().UpsertChild(ChildRecord{
+            .childId = playerCarriedNewborn, .name = "Newborn", .bioMother = playerMom,
+            .bioFather = dadA, .birthTimestamp = 5.0f, .stage = ChildStage::Infant, .isNativeAutoAging = false });
+        fmrWs.lineage.Write().UpsertChild(ChildRecord{
+            .childId = spouseMaturedNewborn, .name = "Newborn", .bioMother = spouseMom,
+            .bioFather = dadB, .birthTimestamp = 4.0f, .stage = ChildStage::Infant, .isNativeAutoAging = false });
+        fmrWs.lineage.Write().UpsertChild(ChildRecord{
+            .childId = townCoupleNewborn, .name = "Newborn", .bioMother = townMom,
+            .bioFather = dadA, .birthTimestamp = 2.0f, .stage = ChildStage::Infant, .isNativeAutoAging = false });
+
+        const auto nbMothers = CollectExternalFertilityNewbornMothers(fmrWs.lineage.Read());
+        MARAS_REQUIRE_EQ(nbMothers.size(), std::size_t{ 3 });
+        const auto fmrSnap = fmrWs.Snapshot();
+        const std::array<ActorId, 1> playerStillCarrying{ playerMom };
+        MARAS_CHECK_EQ(FindFmrWandererInfantForSpawn(fmrSnap, playerStillCarrying), spouseMaturedNewborn);
+        const std::array<ActorId, 2> bothStillCarrying{ playerMom, spouseMom };
+        MARAS_CHECK(FindFmrWandererInfantForSpawn(fmrSnap, bothStillCarrying).IsNull());
 
         // 4. ClassifyFmrUnbornReconciliation covers visible pregnancy, missed birth, and stale clears
         MARAS_CHECK_EQ(ClassifyFmrUnbornReconciliation(true, 10.0f, 0.0f, 0.0f, 20, 10.0f, 15.0f),

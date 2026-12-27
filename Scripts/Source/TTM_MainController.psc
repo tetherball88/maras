@@ -339,8 +339,18 @@ Event OnMarasCheatingCaught(string eventName, string jsonPayload, float threadID
         else
             npcScenes.PartnerNoticedCheatingPlayer(victim)
         endif
-    elseif(cheater != player && victim != player && (affairPartner != player || !TTM_Data.GetHasSkyrimNet()))
-        npcScenes.StartCheatingScene(cheater, affairPartner, victim, threadID as int)
+    elseif(cheater != player && victim != player)
+        if(affairPartner == player)
+            if(!TTM_Data.GetHasSkyrimNet())
+                if(!MARAS.GetSettingBool("enableIntimateWalkIn_Cheating"))
+                    TTM_Debug.debug("OnMarasCheatingCaught: skipping non-SkyrimNet player affair walk-in scene (enableIntimateWalkIn_Cheating=false)")
+                else
+                    npcScenes.StartCheatingScene(cheater, affairPartner, victim, threadID as int)
+                endif
+            endif
+        else
+            npcScenes.StartCheatingScene(cheater, affairPartner, victim, threadID as int)
+        endif
     endif
 EndEvent
 

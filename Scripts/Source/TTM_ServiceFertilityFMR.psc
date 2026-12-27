@@ -206,6 +206,57 @@ Function OnChildGrewUpNpcNpc(Actor mother, Actor father) global
     MARAS.OnFertilityChildGrewUp(mother, "", -1, true, father)
 EndFunction
 
+;/
+  GetFmrMothersStillCarryingBabies: Returns external Newborn mothers whose FMR BabyAdded timer is
+  still active (< BabyDuration), so FMR wanderer spawn matching never steals an unhatched sibling/spouse baby.
+/;
+Actor[] Function GetFmrMothersStillCarryingBabies() global
+    Actor[] candidates = MARAS.GetExternalFertilityNewbornMothers()
+    if (candidates.Length == 0)
+        return PapyrusUtil.ActorArray(0)
+    endif
+    Quest storageQuest = Game.GetFormFromFile(0x000D62, "Fertility Mode.esm") as Quest
+    _JSW_BB_Storage fmrStorage = storageQuest as _JSW_BB_Storage
+    if (!fmrStorage)
+        return PapyrusUtil.ActorArray(0)
+    endif
+
+    float now = Utility.GetCurrentGameTime()
+    int babyDur = 1
+    if (fmrStorage.BabyDuration != none)
+        babyDur = fmrStorage.BabyDuration.GetValueInt()
+        if (babyDur < 1)
+            babyDur = 1
+        endif
+    endif
+
+    int cap = candidates.Length
+    if (cap > 64)
+        cap = 64
+    endif
+    Actor[] temp = PapyrusUtil.ActorArray(cap)
+    int count = 0
+    int i = 0
+    while (i < cap)
+        Actor m = candidates[i]
+        if (m != none)
+            int idx = fmrStorage.TrackedActors.Find(m)
+            if (idx >= 0 && idx < fmrStorage.BabyAdded.Length)
+                float added = fmrStorage.BabyAdded[idx]
+                if (added > 0.0 && ((now - added) as int) < babyDur)
+                    temp[count] = m
+                    count += 1
+                endif
+            endif
+        endif
+        i += 1
+    endWhile
+    if (count == 0)
+        return PapyrusUtil.ActorArray(0)
+    endif
+    return PapyrusUtil.ResizeActorArray(temp, count)
+EndFunction
+
 Function OnChildSpawned(Form childActor, int childIndex, string childName) global
     if (TTM_ServiceFertility.GetActiveEngine() != 1)
         return
@@ -223,19 +274,10 @@ Function OnChildSpawned(Form childActor, int childIndex, string childName) globa
         childID = MARAS.FindSyntheticChild(none, child.GetDisplayName())
     endif
     ; When both Adoption and Training are disabled in FMR, FMR spawns a wanderer child with childIndex == -1
-    ; without firing FMR_ChildGrewUpWithMother, leaving the synthetic record at Stage 1 ("Newborn").
+    ; without firing FMR_ChildGrewUpWithMother, leaving the player-involved synthetic record at Stage 1 ("Newborn").
     if (childID == 0 && childIndex < 0)
-        childID = MARAS.FindFertilityInfantForSpawn(TTM_Data.GetPlayer(), "Newborn")
-        if (childID == 0)
-            childID = MARAS.FindFertilityInfantForSpawn(none, "Newborn")
-        endif
-        if (childID != 0 && resolvedName != "")
-            MARAS.UpdateChildName(childID, resolvedName)
-            ActorBase cb = child.GetActorBase()
-            if (cb != none)
-                MARAS.SetChildGender(childID, cb.GetSex())
-            endif
-        endif
+        Actor[] stillCarrying = GetFmrMothersStillCarryingBabies()
+        childID = MARAS.PromoteFmrWandererInfantForSpawn(child, resolvedName, stillCarrying)
     endif
     if (childID == 0)
         return

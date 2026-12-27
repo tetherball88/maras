@@ -215,6 +215,7 @@ namespace MARAS {
         [[nodiscard]] bool HasFmr() const noexcept { return hasFmr_; }
         [[nodiscard]] bool HasLegacyFertilityMode() const noexcept { return hasLegacyFertilityMode_; }
         [[nodiscard]] bool HasBeeingFemale() const noexcept { return beeingFemaleMcmQuest_ != nullptr; }
+        [[nodiscard]] bool HasBeeingFemaleAdultActors() const noexcept { return hasBeeingFemaleAdultActors_; }
         [[nodiscard]] bool HasSupportedFertilityMod() const noexcept {
             return hasFmr_ || beeingFemaleMcmQuest_ != nullptr;
         }
@@ -459,6 +460,7 @@ namespace MARAS {
         RE::TESQuest* uiExtListMenuQuest_{ nullptr };
         bool hasFmr_{ false };
         bool hasLegacyFertilityMode_{ false };
+        bool hasBeeingFemaleAdultActors_{ false };
         bool hasOStim_{ false };
         bool hasSexLab_{ false };
         bool optionalMcmQuestsProbed_{ false };

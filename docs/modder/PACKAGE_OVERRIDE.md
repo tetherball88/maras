@@ -26,13 +26,14 @@ M.A.R.A.S hooks the Skyrim engine's AI package selection call site (`PackageStar
    - **Toggling Per-NPC**: Players can toggle **Stay at Home** on or off at any time in the **UI Dashboard** (`NPC Detail` or `My Household` page) or by telling the NPC through dialogue that they are free to return to their normal routine. When `Stay at Home` is disabled, the actor is unregistered from the override and resumes their vanilla/quest AI packages.
 2. **Household Pets & Critters (`0xC0` — Pet/Critter Home Sandbox Package, `0x6B` LinkedRef)**:
    - Keeps adopted child pets and wild critters sandboxing inside the family's assigned player home rather than wandering back to their original wild spawn cells.
-3. **Dynamic Non-Player Children (`0x376` — Follow/Sandbox Around Parent Package, `0x377` LinkedRef)**:
+3. **Dynamic Non-Player Children & In-World Stage 3 Trainees (`0x376` — Follow/Sandbox Package, `0x377` LinkedRef)**:
    - Unhoused / dynamically spawned (`0xFF`) Stage 2 (`Child`) children belonging to NPC-to-NPC couples or unmarried custodial parents are registered with package `0x376` so they follow and sandbox around their custodial parent or orphanage marker (`0x377`).
+   - Physical Stage 3 (`Training`) children enrolled at an in-world Skyrim academy with `sandboxMarkers:` in `childTraining.yaml` (`PackageRole::TrainingLocation`) also use `0x376` with `0x377` linked to their assigned guild-hall `trainingTargetMarker` (relocating loaded children directly when the destination marker sits in an unloaded interior cell).
 4. **Traveling Stage 4 Adult Children (`0xDD3` — Adult Child Travel Sandbox Package, `0x377` LinkedRef)**:
    - Spawned Stage 4 (`Adult`) offspring rotating between Skyrim's inns and family houses ([`TravelRules`](services/TravelRules.md) / [`HouseholdUseCases`](services/HouseholdUseCases.md)) are registered with package `0xDD3` targeting their assigned destination marker (`0x377`).
 
 ### Automatic Follower Exemption
-Whenever a registered actor is currently following the player (`ShouldSkipForFollower`), `PackageReconciler` **skips the registered package override completely**. Follower behavior is never blocked or interrupted.
+Whenever a registered actor is currently following the player (`ShouldSkipForFollower` — checking `IsPlayerTeammate()`, `CurrentFollowerFaction`, or a candidate AI package whose `packageRoot->targetSelector` directly targets `PlayerRef` `0x14` for unloaded custom-framework followers), `PackageReconciler` **skips the registered package override completely**. Follower behavior is never blocked or interrupted.
 
 ---
 
@@ -124,12 +125,12 @@ All patterns in `Whitelist`, `AllowedPlugins`, and `QuestWhitelist` are **case-i
 Whitelist=SkyrimNet*,WIGames*
 AllowedPlugins=nwsFollowerFramework.esp,IDE Hearthfire.esp
 ; QuestPriority=61
-QuestWhitelist=TTM_ChildrenSandbox,TTM_DialoguesChildrenScenes,TTM_NpcsScenes,DLC1RV06
+QuestWhitelist=DialogueFollower,TTM_ChildrenSandbox,TTM_DialoguesChildrenScenes,TTM_NpcsScenes,DLC1RV06
 ```
 
 - **`Whitelist=SkyrimNet*,WIGames*`**: Permits all SkyrimNet AI action/conversation packages and vanilla world interaction games (such as children playing Tag or Hide-and-Seek).
 - **`AllowedPlugins=nwsFollowerFramework.esp,IDE Hearthfire.esp`**: Permits all packages from Nether's Follower Framework and Immersive Dialogue Expansion - Hearthfire's child welcome-home forcegreet and sibling-banter travel packages.
-- **`QuestWhitelist=TTM_ChildrenSandbox,TTM_DialoguesChildrenScenes,TTM_NpcsScenes,DLC1RV06`**: Permits M.A.R.A.S's own scene and child-order quests (`Variable06` chores/games, `Variable07` forcegreets, and autonomous couple scenes) as well as Dawnguard's *"The Gift"* (`DLC1RV06`) spouse vampire-turn packages to override the default home sandbox whenever active.
+- **`QuestWhitelist=DialogueFollower,TTM_ChildrenSandbox,TTM_DialoguesChildrenScenes,TTM_NpcsScenes,DLC1RV06`**: Permits vanilla follower packages (`DialogueFollower`), M.A.R.A.S's own scene and child-order quests (`Variable06` chores/games, `Variable07` forcegreets, and autonomous couple scenes), and Dawnguard's *"The Gift"* (`DLC1RV06`) spouse vampire-turn packages to override the default home sandbox whenever active.
 
 ---
 

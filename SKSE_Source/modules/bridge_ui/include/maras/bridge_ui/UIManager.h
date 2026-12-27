@@ -62,6 +62,12 @@ namespace MARAS::Bridge::Ui {
         }
 
         [[nodiscard]] bool IsVisible() const noexcept { return isVisible_.load(std::memory_order_acquire); }
+        [[nodiscard]] bool IsOpenOrPendingForExternalMenu() const noexcept {
+            return !IsRenderDead() &&
+                   (IsVisible() ||
+                    pendingExternalOpen_.load(std::memory_order_acquire) ||
+                    openDashboardAfterJournalClose_.load(std::memory_order_acquire));
+        }
         [[nodiscard]] bool IsInitialized() const noexcept {
             return magelight_ != nullptr && modHandle_ != 0 && view_ != 0 && magelight_->IsViewValid &&
                    magelight_->IsViewValid(view_);
@@ -146,6 +152,7 @@ namespace MARAS::Bridge::Ui {
         std::atomic<bool> inputSinkRegistered_{ false };
         std::atomic<bool> menuSinkRegistered_{ false };
         std::atomic<bool> pendingShowAfterCreate_{ false };
+        std::atomic<bool> pendingExternalOpen_{ false };
         std::atomic<bool> openDashboardAfterJournalClose_{ false };
         std::atomic<bool> deferModalsUntilRaceMenuClosed_{ false };
         std::atomic<bool> pendingNewGameInitialScan_{ false };

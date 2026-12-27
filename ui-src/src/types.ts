@@ -405,6 +405,7 @@ export interface MarasSettings {
   hasLegacyFertilityMode?: boolean
   hasBeeingFemale?: boolean
   hasMorwha?: boolean
+  hasAdultChildSpawner?: boolean
   hasOStim?: boolean
   hasSexLab?: boolean
   dashboardTourCompleted?: boolean

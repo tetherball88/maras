@@ -43,7 +43,8 @@ namespace MARAS::App {
             std::int32_t currentState,
             std::int32_t bfNumChilds,
             float lastBornGameDay,
-            float currentGameDay);
+            float currentGameDay,
+            bool bfBirthCountIncreased = false);
 
         void ReconcileFmrUnbornState(
             RE::Actor* mother,
@@ -56,6 +57,13 @@ namespace MARAS::App {
             float currentGameDay);
 
         [[nodiscard]] std::vector<RE::Actor*> GetExternalFertilityUnbornMothers() const;
+
+        [[nodiscard]] std::vector<RE::Actor*> GetExternalFertilityNewbornMothers() const;
+
+        std::int32_t PromoteFmrWandererInfantForSpawn(
+            RE::Actor* childActor,
+            const std::string& childName,
+            const std::vector<RE::Actor*>& stillCarryingMothers);
 
         void TriggerExternalFertilityUnbornReconciliationIfNeeded() const;
 

@@ -1181,14 +1181,20 @@ Function OnFertilityConception(string provider, Actor mother, Actor[] bioFathers
 ;/ Handle pregnancy progression update (FMR faction rank or Beeing Female cycle state) /;
 Function OnFertilityProgressStatus(string provider, Actor mother, int stageOrRank, float currentGameDay = -1.0) global native
 
-;/ Reconcile Beeing Female NG unborn child state against FW.CurrentState / FW.NumChilds / FW.BornChildTime /;
-Function ReconcileBeeingFemaleUnbornState(Actor mother, int currentState, int bfNumChilds, float lastBornGameDay, float currentGameDay = -1.0) global native
+;/ Reconcile Beeing Female NG unborn child state against FW.CurrentState / FW.NumChilds / FW.BornChildTime / FW.NumBirth /;
+Function ReconcileBeeingFemaleUnbornState(Actor mother, int currentState, int bfNumChilds, float lastBornGameDay, float currentGameDay = -1.0, bool bfBirthCountIncreased = false) global native
 
 ;/ Reconcile Fertility Mode Reloaded unborn child state against _JSW_BB_Storage arrays /;
 Function ReconcileFmrUnbornState(Actor mother, bool isTrackedInFmr, float fmrLastConception, float fmrBabyAdded, float fmrLastBirth, int fmrImmersiveRank, Actor fmrLastFather = None, float currentGameDay = -1.0) global native
 
 ;/ Get all living mothers who currently hold non-native (FMR/BF) unborn child records /;
 Actor[] Function GetExternalFertilityUnbornMothers() global native
+
+;/ Get all living mothers who currently hold non-native Stage 1 Newborn synthetic infants /;
+Actor[] Function GetExternalFertilityNewbornMothers() global native
+
+;/ Resolve and promote a player-involved Stage 1 Newborn to Stage 2 Child for FMR wanderer spawn (childIndex == -1) /;
+int Function PromoteFmrWandererInfantForSpawn(Actor childActor, string childName, Actor[] stillCarryingMothers) global native
 
 ;/ Handle labor started notification (Beeing Female labor batch initialization) /;
 Function OnFertilityLaborStarted(Actor mother, int childCount = 1, Actor fallbackFather = None, float currentGameDay = -1.0) global native

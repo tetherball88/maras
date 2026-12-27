@@ -57,6 +57,8 @@ export const ChildProfileResidenceSection: React.FC<ChildProfileResidenceSection
   const stage: ChildStage = childRecord?.stage || npc?.stage || 'child'
   const hasRefID = childRecord?.hasRefID ?? npc?.hasRefID ?? !npcId.startsWith('FF7')
   const canSpawnChildActors = Boolean(settings.hasMorwha || settings.hasFmr || settings.hasBeeingFemale)
+  const canSpawnAdultActors =
+    settings.hasAdultChildSpawner ?? canSpawnChildActors
   const hasBeastblood = Boolean(childRecord?.hasBeastblood || npc?.hasBeastblood)
   const questProtectionReason =
     childRecord?.blockedFromAdoptionReason || npc?.blockedFromAdoptionReason || null
@@ -490,7 +492,7 @@ export const ChildProfileResidenceSection: React.FC<ChildProfileResidenceSection
                               : tp('npcDetail.childResidence.trainingCompletedDuration', durationDays)}
                           </div>
                           {hasRefID && (
-                            <div className="text-[0.625rem] text-emerald-300/90 mt-[0.125rem]">
+                            <div className="text-[0.625rem] text-status-success mt-[0.125rem]">
                               {t('npcDetail.childResidence.trainingVisitableInSkyrimNote', {
                                 location: trainLoc,
                               })}
@@ -534,15 +536,15 @@ export const ChildProfileResidenceSection: React.FC<ChildProfileResidenceSection
                 </div>
                 <AppTooltip
                   content={
-                    canSpawnChildActors
+                    canSpawnAdultActors
                       ? t('npcDetail.shell.spawnAdultTooltip')
-                      : t('npcDetail.shell.spawnChildRequiresModTooltip')
+                      : t('npcDetail.childResidence.trainingRequiresSpawnerTooltip')
                   }
                 >
                   <span className="inline-flex flex-shrink-0">
                     <button
                       type="button"
-                      disabled={!canSpawnChildActors}
+                      disabled={!canSpawnAdultActors}
                       onClick={() => spawnChild(npcId)}
                       className="text-xs font-semibold text-amber-100 bg-amber-600/30 hover:bg-amber-600/45 border border-amber-400/50 px-[0.75rem] py-[0.375rem] rounded transition-colors flex items-center gap-[0.375rem] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-amber-600/30"
                     >
@@ -714,7 +716,7 @@ export const ChildProfileResidenceSection: React.FC<ChildProfileResidenceSection
                         </button>
                       </span>
                     </AppTooltip>
-                  ) : !canSpawnChildActors ? (
+                  ) : !canSpawnAdultActors ? (
                     <AppTooltip content={t('npcDetail.childResidence.trainingRequiresSpawnerTooltip')}>
                       <span className="inline-flex flex-shrink-0">
                         <button
@@ -741,7 +743,7 @@ export const ChildProfileResidenceSection: React.FC<ChildProfileResidenceSection
 
                 {questProtectionReason ? (
                   <p className="text-[0.625rem] text-status-warning">{questProtectionReason}</p>
-                ) : !canSpawnChildActors ? (
+                ) : !canSpawnAdultActors ? (
                   <p className="text-[0.625rem] text-status-warning">
                     {t('npcDetail.childResidence.trainingRequiresSpawnerTooltip')}
                   </p>
@@ -751,13 +753,13 @@ export const ChildProfileResidenceSection: React.FC<ChildProfileResidenceSection
                   </p>
                 ) : null}
 
-                {!questProtectionReason && canSpawnChildActors && vanillaAutonomousOff && (
+                {!questProtectionReason && canSpawnAdultActors && vanillaAutonomousOff && (
                   <p className="text-[0.625rem] text-foreground-muted italic">
                     {t('npcDetail.childResidence.vanillaAutonomousOffNote')}
                   </p>
                 )}
 
-                {!questProtectionReason && canSpawnChildActors && childRecord && (
+                {!questProtectionReason && canSpawnAdultActors && childRecord && (
                   <ChildTrainingModal
                     isOpen={isTrainingModalOpen}
                     onClose={() => setIsTrainingModalOpen(false)}

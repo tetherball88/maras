@@ -123,6 +123,7 @@ Function OnConception(Form akMother, int childCount, Form akFather0, Form akFath
         i += 1
     endWhile
 
+    StorageUtil.SetIntValue(mother, "TTM_BF_ConceptionNumBirth", StorageUtil.GetIntValue(mother, "FW.NumBirth", 0))
     MARAS.OnFertilityConception("bf", mother, bioFathers, childCount, Utility.GetCurrentGameTime())
 EndFunction
 
@@ -143,6 +144,9 @@ Function OnBirth(Form akMother, Form akFather, Form akBaby, string asBabyName, i
     Actor mother = akMother as Actor
     if (mother)
         MARAS.OnFertilityBirth("bf", mother, akFather as Actor, asBabyName, aiBabySex, Utility.GetCurrentGameTime())
+        if (StorageUtil.GetIntValue(mother, "FW.NumChilds", 0) <= 0)
+            StorageUtil.UnsetIntValue(mother, "TTM_BF_ConceptionNumBirth")
+        endif
     endif
 EndFunction
 
@@ -373,6 +377,7 @@ Function OnAbort(Form akMother, Form akFather, int aiAbortusState, string asReas
     Actor mother = akMother as Actor
     if (mother)
         MARAS.OnFertilityPregnancyLoss("bf", mother, akFather as Actor, asReason, true)
+        StorageUtil.UnsetIntValue(mother, "TTM_BF_ConceptionNumBirth")
     endif
 EndFunction
 
@@ -383,6 +388,9 @@ Function OnStillbirth(Form akMother, Form akFather) global
     Actor mother = akMother as Actor
     if (mother)
         MARAS.OnFertilityPregnancyLoss("bf", mother, akFather as Actor, "stillbirth", true)
+        if (StorageUtil.GetIntValue(mother, "FW.NumChilds", 0) <= 0)
+            StorageUtil.UnsetIntValue(mother, "TTM_BF_ConceptionNumBirth")
+        endif
     endif
 EndFunction
 
@@ -396,12 +404,24 @@ Function ReconcileMotherUnbornState(Actor mother, float currentGameDay) global
     endif
     int currentState = StorageUtil.GetIntValue(mother, "FW.CurrentState", -1)
     int numChilds = StorageUtil.GetIntValue(mother, "FW.NumChilds", 0)
+    int currentNumBirth = StorageUtil.GetIntValue(mother, "FW.NumBirth", 0)
+    if (currentState >= 4 && currentState <= 7 && !StorageUtil.HasIntValue(mother, "TTM_BF_ConceptionNumBirth"))
+        StorageUtil.SetIntValue(mother, "TTM_BF_ConceptionNumBirth", currentNumBirth)
+    endif
+    bool birthCountIncreased = false
+    if (StorageUtil.HasIntValue(mother, "TTM_BF_ConceptionNumBirth"))
+        int baselineNumBirth = StorageUtil.GetIntValue(mother, "TTM_BF_ConceptionNumBirth", currentNumBirth)
+        birthCountIncreased = (currentNumBirth > baselineNumBirth)
+    endif
     float lastBornTime = 0.0
     int bornCount = StorageUtil.FloatListCount(mother, "FW.BornChildTime")
     if (bornCount > 0)
         lastBornTime = StorageUtil.FloatListGet(mother, "FW.BornChildTime", bornCount - 1)
     endif
-    MARAS.ReconcileBeeingFemaleUnbornState(mother, currentState, numChilds, lastBornTime, currentGameDay)
+    MARAS.ReconcileBeeingFemaleUnbornState(mother, currentState, numChilds, lastBornTime, currentGameDay, birthCountIncreased)
+    if (currentState >= 0 && currentState < 4 && numChilds <= 0)
+        StorageUtil.UnsetIntValue(mother, "TTM_BF_ConceptionNumBirth")
+    endif
 EndFunction
 
 ;/

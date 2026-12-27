@@ -127,6 +127,7 @@ namespace MARAS::App {
             lineage.UpdateChildName(childId, childName);
         }
         lineage.SetChildStage(childId, Foundation::ChildStage::Child);
+        PersonalHistoryRecorder::RecordChildMilestone(childId, "grew_child", childName);
 
         MARAS_LOG_DEBUG(
             "[Fertility] Child grew up from Newborn to '{}' (ID {:08X}, gender={})",
@@ -414,7 +415,8 @@ namespace MARAS::App {
         std::int32_t currentState,
         std::int32_t bfNumChilds,
         float lastBornGameDay,
-        float currentGameDay) {
+        float currentGameDay,
+        bool bfBirthCountIncreased) {
         if (!mother) {
             return;
         }
@@ -422,12 +424,8 @@ namespace MARAS::App {
         const RE::FormID motherId = mother->GetFormID();
         const State::ActorId motherActorId{ motherId };
         const auto snap = State::WorldStore::GetSingleton().Snapshot();
-        if (!snap || !snap->lineage) {
-            return;
-        }
-
-        const auto externalMothers = Domain::Lineage::CollectExternalFertilityUnbornMothers(*snap->lineage);
-        if (std::find(externalMothers.begin(), externalMothers.end(), motherActorId) == externalMothers.end()) {
+        if (!snap || !snap->lineage ||
+            !Domain::Lineage::HasExternalFertilityUnbornForMother(*snap->lineage, motherActorId)) {
             return;
         }
 
@@ -442,7 +440,8 @@ namespace MARAS::App {
             lastBornGameDay,
             earliestConception,
             currentGameDay,
-            hasActiveDeliveryBatch);
+            hasActiveDeliveryBatch,
+            bfBirthCountIncreased);
 
         switch (action) {
             case Domain::Lineage::BfCycleStateAction::VisibleTrimesterReveal:
@@ -450,14 +449,15 @@ namespace MARAS::App {
                 break;
             case Domain::Lineage::BfCycleStateAction::RecoveryDelivery:
                 MARAS_LOG_INFO(
-                    "[Fertility][BF] Reconciling completed pregnancy for {} ({:08X}) (state={}, numChilds={}, lastBorn={:.3f}, conception={:.3f}, batch={}).",
+                    "[Fertility][BF] Reconciling completed pregnancy for {} ({:08X}) (state={}, numChilds={}, lastBorn={:.3f}, conception={:.3f}, batch={}, birthCountUp={}).",
                     ActorSvc::GetName(motherId),
                     motherId,
                     currentState,
                     bfNumChilds,
                     lastBornGameDay,
                     earliestConception,
-                    hasActiveDeliveryBatch);
+                    hasActiveDeliveryBatch,
+                    bfBirthCountIncreased);
                 OnProgressStatus("bf", mother, 8, currentGameDay);
                 break;
             case Domain::Lineage::BfCycleStateAction::ClearStaleUnborn: {
@@ -498,12 +498,8 @@ namespace MARAS::App {
         const RE::FormID motherId = mother->GetFormID();
         const State::ActorId motherActorId{ motherId };
         const auto snap = State::WorldStore::GetSingleton().Snapshot();
-        if (!snap || !snap->lineage) {
-            return;
-        }
-
-        const auto externalMothers = Domain::Lineage::CollectExternalFertilityUnbornMothers(*snap->lineage);
-        if (std::find(externalMothers.begin(), externalMothers.end(), motherActorId) == externalMothers.end()) {
+        if (!snap || !snap->lineage ||
+            !Domain::Lineage::HasExternalFertilityUnbornForMother(*snap->lineage, motherActorId)) {
             return;
         }
 
@@ -569,6 +565,62 @@ namespace MARAS::App {
             }
         }
         return result;
+    }
+
+    std::vector<RE::Actor*> FertilityLifecycleCoordinator::GetExternalFertilityNewbornMothers() const {
+        std::vector<RE::Actor*> result;
+        const auto snap = State::WorldStore::GetSingleton().Snapshot();
+        if (!snap || !snap->lineage) {
+            return result;
+        }
+        const auto motherIds = Domain::Lineage::CollectExternalFertilityNewbornMothers(*snap->lineage);
+        result.reserve(motherIds.size());
+        for (const State::ActorId mid : motherIds) {
+            if (RE::Actor* actor = ResolveActorForm(mid.raw()); actor && !actor->IsDeleted()) {
+                result.push_back(actor);
+            }
+        }
+        return result;
+    }
+
+    std::int32_t FertilityLifecycleCoordinator::PromoteFmrWandererInfantForSpawn(
+        RE::Actor* childActor,
+        const std::string& childName,
+        const std::vector<RE::Actor*>& stillCarryingMothers) {
+        const auto snap = State::WorldStore::GetSingleton().Snapshot();
+        if (!snap || !snap->lineage) {
+            return 0;
+        }
+
+        std::vector<State::ActorId> excluded;
+        excluded.reserve(stillCarryingMothers.size());
+        for (RE::Actor* m : stillCarryingMothers) {
+            if (m && !m->IsDeleted()) {
+                excluded.emplace_back(m->GetFormID());
+            }
+        }
+
+        const State::ChildId infantCid =
+            Domain::Lineage::FindFmrWandererInfantForSpawn(*snap, excluded);
+        if (infantCid.IsNull()) {
+            return 0;
+        }
+
+        std::string resolvedName = childName;
+        if (resolvedName.empty() && childActor) {
+            if (const char* disp = childActor->GetDisplayFullName(); disp && *disp) {
+                resolvedName = disp;
+            }
+        }
+        std::int32_t sex = -1;
+        if (childActor) {
+            if (const auto* base = childActor->GetActorBase()) {
+                sex = (base->GetSex() == RE::SEX::kFemale) ? 1 : 0;
+            }
+        }
+
+        ApplyGrowUpTransition(infantCid.raw(), resolvedName, sex);
+        return static_cast<std::int32_t>(infantCid.raw());
     }
 
     void FertilityLifecycleCoordinator::TriggerExternalFertilityUnbornReconciliationIfNeeded() const {

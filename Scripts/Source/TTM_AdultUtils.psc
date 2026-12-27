@@ -103,6 +103,23 @@ Function EndThreadActor(Actor participant) global
     endif
 EndFunction
 
+Function StallThread(int ThreadID) global
+    if(ThreadID < 0)
+        return
+    endif
+    int engine = GetEngine()
+    if(engine == 2)
+        TTM_AdultUtilsSexLab.StallThread(ThreadID)
+    elseif(engine == 1)
+        TTM_AdultUtilsOStim.StallThread(ThreadID)
+    elseif(engine == 0)
+        if(TTM_AdultUtilsOStim.StallThread(ThreadID))
+            return
+        endif
+        TTM_AdultUtilsSexLab.StallThread(ThreadID)
+    endif
+EndFunction
+
 Function RestoreOriginalAutoMode(int ThreadID) global
     int engine = GetEngine()
     if(engine == 2)

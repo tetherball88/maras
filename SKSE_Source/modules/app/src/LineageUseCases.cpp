@@ -3299,6 +3299,64 @@ namespace MARAS::App {
         return rec ? rec->trainingLocation : "";
     }
 
+    namespace {
+        void ParkAndRekeyPhysicalChildForGraduation(
+            RE::FormID physId,
+            State::ChildRecord& mutableRec,
+            RE::FormID& outSynthId,
+            const char* logContext) {
+            const bool isPlacedPluginChild = !Foundation::IsDynamicPrefixRawId(physId);
+            const bool parkForMorwha = Domain::Lineage::ShouldParkPhysicalChildForTraining(
+                physId, MorwhaIntegrationService::GetSingleton().IsAvailable());
+            if (parkForMorwha || isPlacedPluginChild) {
+                mutableRec.trainingSourceChildId = State::FormRawId{ physId };
+                if (auto* baseNpc = ActorSvc::GetActorBase(physId)) {
+                    mutableRec.trainingSourceBaseNpcId = State::FormRawId{ baseNpc->GetFormID() };
+                } else if (const RE::FormID idxBase = SpatialWorldIndex::GetSingleton().GetBaseID(physId);
+                           idxBase != 0u) {
+                    mutableRec.trainingSourceBaseNpcId = State::FormRawId{ idxBase };
+                }
+                if (parkForMorwha && !mutableRec.isMorwhaManaged &&
+                    MorwhaIntegrationService::GetSingleton().IsMorwhaMortal(physId)) {
+                    mutableRec.isMorwhaManaged = true;
+                }
+                (void)ChildSpawnService::GetSingleton().DisableActorOnly(physId);
+                if (parkForMorwha) {
+                    MARAS_LOG_INFO(
+                        "[Training] Parked {} {:08X} (base {:08X}, morwha={}) for MORWHA GrowUpMortal",
+                        logContext,
+                        physId,
+                        mutableRec.trainingSourceBaseNpcId.raw(),
+                        mutableRec.isMorwhaManaged);
+                } else {
+                    Engine::NotifyTrackedActorSetShrank();
+                }
+            } else {
+                (void)ChildSpawnService::GetSingleton().DisableAndDeleteActor(physId);
+                Engine::NotifyTrackedActorSetShrank();
+            }
+
+            State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) {
+                RE::FormID allocated = ws.lineage.Write().AllocateSyntheticChildId().raw();
+                if (allocated == 0) {
+                    allocated = Foundation::kSyntheticChildMaxRawId;
+                }
+                outSynthId = allocated;
+                mutableRec.childId = State::ChildId{ outSynthId };
+                ws.lineage.Write().EraseChild(State::ChildId{ physId });
+                ws.lineage.Write().UpsertChild(mutableRec);
+                if (!ws.personalHistory->IsEmpty()) {
+                    ws.personalHistory.Write().RemapActorId(
+                        State::ActorId{ physId }, State::ActorId{ outSynthId });
+                }
+            });
+
+            if (parkForMorwha) {
+                FactionReconciler::GetSingleton().ReconcileActor(physId);
+            }
+        }
+    }  // namespace
+
     bool LineageUseCases::SendChildToTraining(
         RE::FormID childID,
         std::int32_t trainingClassIndex,
@@ -3307,7 +3365,7 @@ namespace MARAS::App {
         const auto* spec = loader.GetCatalog().FindClass(trainingClassIndex);
         if (!spec) {
             if (outReason) {
-                *outReason = "Invalid training class";
+                *outReason = MARAS::Tr("hud.training_blocked_invalid_class");
             }
             return false;
         }
@@ -3316,13 +3374,13 @@ namespace MARAS::App {
         const auto* existing = snap->lineage->FindChild(State::ChildId{ childID });
         if (!existing) {
             if (outReason) {
-                *outReason = "Child not found";
+                *outReason = MARAS::Tr("hud.training_blocked_child_not_found");
             }
             return false;
         }
         if (existing->stage != Foundation::ChildStage::Child) {
             if (outReason) {
-                *outReason = "Only Stage 2 (Young Child) children can be sent to training";
+                *outReason = MARAS::Tr("hud.training_blocked_invalid_stage");
             }
             MARAS_LOG_WARN(
                 "[Training] SendChildToTraining failed for child {:08X} ('{}'): invalid stage={} (expected Stage 2 Child)",
@@ -3335,7 +3393,7 @@ namespace MARAS::App {
                 *outReason = noSpawnerMsg;
             }
             MARAS_LOG_WARN(
-                "[Training] Blocked for child {:08X} ('{}'): no adult child spawner installed (requires MORWHA, FMR, or Beeing Female NG)",
+                "[Training] Blocked for child {:08X} ('{}'): no adult child spawner installed (requires MORWHA, FMR, or Beeing Female NG adult actor add-on)",
                 childID, existing->name);
             return false;
         }
@@ -3377,7 +3435,7 @@ namespace MARAS::App {
         }
         if (spec->requiresBeastblood && !allowBeastbloodTraining) {
             if (outReason) {
-                *outReason = "Requires child to carry Hircine's Beastblood (inherited Lycanthropy)";
+                *outReason = MARAS::Tr("hud.training_blocked_requires_beastblood");
             }
             MARAS_LOG_WARN("[Training] Blocked for child {:08X} ('{}'): classIdx={} requires Beastblood",
                            childID, rec.name, trainingClassIndex);
@@ -3391,7 +3449,12 @@ namespace MARAS::App {
             std::string eligReason;
             if (!IsPlayerEligibleForTrainingClass(trainingClassIndex, &eligReason)) {
                 if (outReason) {
-                    *outReason = eligReason;
+                    const auto& locSvc = Engine::LocalizationService::GetSingleton();
+                    const std::string localizedLabel =
+                        locSvc.ResolveTrainingRequirementLabel(spec->id, eligReason);
+                    *outReason = MARAS::TrFmt(
+                        "hud.training_blocked_requires_affiliation",
+                        { { "requirement", localizedLabel.empty() ? eligReason : localizedLabel } });
                 }
                 MARAS_LOG_WARN("[Training] Blocked for child {:08X} ('{}'): {}", childID, rec.name, eligReason);
                 return false;
@@ -3408,8 +3471,10 @@ namespace MARAS::App {
                 auto* goldForm = FormCache::GetSingleton().GetGoldBaseObject();
                 const std::int32_t playerGold = ActorSvc::GetGoldAmount(player);
                 if (!player || !goldForm || playerGold < cost) {
-                    const std::string goldMsg = std::format(
-                        "Not enough gold ({} required, {} available)", cost, playerGold);
+                    const std::string goldMsg = MARAS::TrFmt(
+                        "hud.training_blocked_not_enough_gold",
+                        { { "required", std::to_string(cost) },
+                          { "available", std::to_string(playerGold) } });
                     if (outReason) {
                         *outReason = goldMsg;
                     }
@@ -3441,55 +3506,6 @@ namespace MARAS::App {
         rec.trainingLocation = spec->locationName;
         rec.trainingStartGameDay = GetCurrentGameDays();
         rec.stage = Foundation::ChildStage::Training;
-
-        auto parkAndRekeyPhysicalChild = [&](RE::FormID physId, State::ChildRecord& mutableRec, RE::FormID& outSynthId) {
-            const bool isPlacedPluginChild = !Foundation::IsDynamicPrefixRawId(physId);
-            const bool parkForMorwha = Domain::Lineage::ShouldParkPhysicalChildForTraining(
-                physId, MorwhaIntegrationService::GetSingleton().IsAvailable());
-            if (parkForMorwha || isPlacedPluginChild) {
-                mutableRec.trainingSourceChildId = State::FormRawId{ physId };
-                if (auto* baseNpc = ActorSvc::GetActorBase(physId)) {
-                    mutableRec.trainingSourceBaseNpcId = State::FormRawId{ baseNpc->GetFormID() };
-                } else if (const RE::FormID idxBase = SpatialWorldIndex::GetSingleton().GetBaseID(physId);
-                           idxBase != 0u) {
-                    mutableRec.trainingSourceBaseNpcId = State::FormRawId{ idxBase };
-                }
-                if (parkForMorwha && !mutableRec.isMorwhaManaged &&
-                    MorwhaIntegrationService::GetSingleton().IsMorwhaMortal(physId)) {
-                    mutableRec.isMorwhaManaged = true;
-                }
-                (void)ChildSpawnService::GetSingleton().DisableActorOnly(physId);
-                if (parkForMorwha) {
-                    MARAS_LOG_INFO(
-                        "[Training] Parked physical child {:08X} (base {:08X}, morwha={}) for MORWHA GrowUpMortal at graduation",
-                        physId, mutableRec.trainingSourceBaseNpcId.raw(), mutableRec.isMorwhaManaged);
-                } else {
-                    Engine::NotifyTrackedActorSetShrank();
-                }
-            } else {
-                (void)ChildSpawnService::GetSingleton().DisableAndDeleteActor(physId);
-                Engine::NotifyTrackedActorSetShrank();
-            }
-
-            State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) {
-                RE::FormID allocated = ws.lineage.Write().AllocateSyntheticChildId().raw();
-                if (allocated == 0) {
-                    allocated = Foundation::kSyntheticChildMaxRawId;
-                }
-                outSynthId = allocated;
-                mutableRec.childId = State::ChildId{ outSynthId };
-                ws.lineage.Write().EraseChild(State::ChildId{ physId });
-                ws.lineage.Write().UpsertChild(mutableRec);
-                if (!ws.personalHistory->IsEmpty()) {
-                    ws.personalHistory.Write().RemapActorId(
-                        State::ActorId{ physId }, State::ActorId{ outSynthId });
-                }
-            });
-
-            if (parkForMorwha) {
-                FactionReconciler::GetSingleton().ReconcileActor(physId);
-            }
-        };
 
         RE::FormID targetChildID = childID;
         const bool wasPhysicalChild = !IsSyntheticId(childID);
@@ -3534,7 +3550,7 @@ namespace MARAS::App {
                     childID, rec.name, trainingMarkerId, rec.trainingLocation);
             } else {
                 PackageReconciler::GetSingleton().UnregisterActor(childID);
-                parkAndRekeyPhysicalChild(childID, rec, targetChildID);
+                ParkAndRekeyPhysicalChildForGraduation(childID, rec, targetChildID, "physical child");
 
                 if (!rec.guardians.slotA.IsNull()) {
                     UpdateSpouseChildrenFaction(rec.guardians.slotA.raw());
@@ -3632,53 +3648,7 @@ namespace MARAS::App {
             CaptureChildIdentityBeforeDespawn(childID, rec);
             RemoveChildSandboxAroundParentLinkedRef(childID);
             PackageReconciler::GetSingleton().UnregisterActor(childID);
-
-            const bool isPlacedPluginChild = !Foundation::IsDynamicPrefixRawId(childID);
-            const bool parkForMorwha = Domain::Lineage::ShouldParkPhysicalChildForTraining(
-                childID, MorwhaIntegrationService::GetSingleton().IsAvailable());
-            if (parkForMorwha || isPlacedPluginChild) {
-                rec.trainingSourceChildId = State::FormRawId{ childID };
-                if (auto* baseNpc = ActorSvc::GetActorBase(childID)) {
-                    rec.trainingSourceBaseNpcId = State::FormRawId{ baseNpc->GetFormID() };
-                } else if (const RE::FormID idxBase = SpatialWorldIndex::GetSingleton().GetBaseID(childID);
-                           idxBase != 0u) {
-                    rec.trainingSourceBaseNpcId = State::FormRawId{ idxBase };
-                }
-                if (parkForMorwha && !rec.isMorwhaManaged &&
-                    MorwhaIntegrationService::GetSingleton().IsMorwhaMortal(childID)) {
-                    rec.isMorwhaManaged = true;
-                }
-                (void)ChildSpawnService::GetSingleton().DisableActorOnly(childID);
-                if (parkForMorwha) {
-                    MARAS_LOG_INFO(
-                        "[Training] Parked graduated trainee {:08X} (base {:08X}, morwha={}) for MORWHA GrowUpMortal",
-                        childID, rec.trainingSourceBaseNpcId.raw(), rec.isMorwhaManaged);
-                } else {
-                    Engine::NotifyTrackedActorSetShrank();
-                }
-            } else {
-                (void)ChildSpawnService::GetSingleton().DisableAndDeleteActor(childID);
-                Engine::NotifyTrackedActorSetShrank();
-            }
-
-            State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) {
-                RE::FormID allocated = ws.lineage.Write().AllocateSyntheticChildId().raw();
-                if (allocated == 0) {
-                    allocated = Foundation::kSyntheticChildMaxRawId;
-                }
-                targetChildID = allocated;
-                rec.childId = State::ChildId{ targetChildID };
-                ws.lineage.Write().EraseChild(State::ChildId{ childID });
-                ws.lineage.Write().UpsertChild(rec);
-                if (!ws.personalHistory->IsEmpty()) {
-                    ws.personalHistory.Write().RemapActorId(
-                        State::ActorId{ childID }, State::ActorId{ targetChildID });
-                }
-            });
-
-            if (parkForMorwha) {
-                FactionReconciler::GetSingleton().ReconcileActor(childID);
-            }
+            ParkAndRekeyPhysicalChildForGraduation(childID, rec, targetChildID, "graduated trainee");
         } else {
             State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) {
                 ws.lineage.Write().UpsertChild(rec);

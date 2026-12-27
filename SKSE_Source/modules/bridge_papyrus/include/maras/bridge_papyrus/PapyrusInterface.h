@@ -236,7 +236,8 @@ namespace MARAS::PapyrusInterface {
                                           int32_t currentState,
                                           int32_t bfNumChilds,
                                           float lastBornGameDay,
-                                          float currentGameDay = -1.0f);
+                                          float currentGameDay = -1.0f,
+                                          bool bfBirthCountIncreased = false);
     void ReconcileFmrUnbornState(RE::StaticFunctionTag*,
                                  RE::Actor* mother,
                                  bool isTrackedInFmr,
@@ -247,6 +248,11 @@ namespace MARAS::PapyrusInterface {
                                  RE::Actor* fmrLastFather = nullptr,
                                  float currentGameDay = -1.0f);
     std::vector<RE::Actor*> GetExternalFertilityUnbornMothers(RE::StaticFunctionTag*);
+    std::vector<RE::Actor*> GetExternalFertilityNewbornMothers(RE::StaticFunctionTag*);
+    int32_t PromoteFmrWandererInfantForSpawn(RE::StaticFunctionTag*,
+                                             RE::Actor* childActor,
+                                             std::string childName,
+                                             std::vector<RE::Actor*> stillCarryingMothers);
     void OnFertilityLaborStarted(RE::StaticFunctionTag*,
                                  RE::Actor* mother,
                                  int32_t childCount = 1,

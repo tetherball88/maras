@@ -72,14 +72,10 @@ namespace MARAS::Bridge::Ui {
             return;
         }
 
-        std::uint32_t apiVersion = RisaMenuIntegrationAPI::kTypedInterfaceVersion;
-        const RisaMenuIntegrationAPI::InterfaceV1* api = getApi(apiVersion);
-        if (!api) {
-            apiVersion = RisaMenuIntegrationAPI::kInterfaceVersion;
-            api = getApi(apiVersion);
-        }
+        constexpr std::uint32_t kRequestedApiVersion = RisaMenuIntegrationAPI::kInterfaceVersion;
+        const RisaMenuIntegrationAPI::InterfaceV1* api = getApi(kRequestedApiVersion);
         if (!api || !api->RegisterMenu) {
-            MARAS_LOG_WARN("[RisaMenuIntegration] Risa integration API unavailable (v5/v1 returned null)");
+            MARAS_LOG_WARN("[RisaMenuIntegration] Risa integration API v1 unavailable");
             return;
         }
 
@@ -101,8 +97,7 @@ namespace MARAS::Bridge::Ui {
             UIManager::GetSingleton().RequestHideFromExternalMenu();
         };
         menu.IsMenuOpen = [](void*) -> bool {
-            const auto& ui = UIManager::GetSingleton();
-            return ui.IsVisible() && !ui.IsRenderDead();
+            return UIManager::GetSingleton().IsOpenOrPendingForExternalMenu();
         };
         menu.SetHotkeyEnabled = [](void*, bool enabled) {
             UIManager::GetSingleton().SetNativeHotkeyEnabled(enabled);
@@ -114,7 +109,7 @@ namespace MARAS::Bridge::Ui {
                 "[RisaMenuIntegration] Registered '{}' (id='{}', apiV={}, icon=0x{:04X}, nativeHotkey='{}')",
                 kRisaDisplayName,
                 kRisaMenuId,
-                apiVersion,
+                kRequestedApiVersion,
                 kRisaIconCodepoint,
                 nativeHotkeyLabel);
         } else {

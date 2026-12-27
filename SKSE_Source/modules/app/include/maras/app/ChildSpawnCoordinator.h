@@ -28,6 +28,8 @@ namespace MARAS {
 
         [[nodiscard]] bool IsMorwhaAvailable() const;
 
+        [[nodiscard]] bool HasChildSpawner() const;
+
         [[nodiscard]] bool HasAdultChildSpawner() const;
 
         [[nodiscard]] RE::Actor* TrySpawnYoungChildWithMorwha(RE::FormID syntheticId, RE::Actor* anchor);

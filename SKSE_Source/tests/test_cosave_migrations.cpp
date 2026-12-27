@@ -3187,4 +3187,50 @@ namespace MARAS::Tests {
         MARAS_CHECK(rollback.lineage->IsModQuestIgnoredForChildProtection("keep.esp|000100"));
     }
 
+    MARAS_TEST(CoSaveMigrations, PhysicalStage3TraineesRoundTripWhileOrphanedDynamicTraineePrunes) {
+        const ChildId placedTrainee{ 0x0003F52Eu };   // Unloaded placed Skyrim child training at Jorrvaskr
+        const ChildId liveDynTrainee{ 0xFF002100u };  // Persisted dynamic 0xFF child training at College
+        const ChildId deadDynTrainee{ 0xFF002101u };  // Deleted dynamic 0xFF trainee pruned on load
+
+        MockFormIdResolver resolver{};
+        resolver.missingDynamicRefs.insert(RefId{ deadDynTrainee.raw() });
+
+        WorldState src{};
+        auto makeTrainee = [](ChildId id, const char* name, std::int32_t cls, const char* loc) {
+            ChildRecord r{};
+            r.childId = id;
+            r.name = name;
+            r.guardians.Assign(ActorId::Player(), ActorId{ 0x0001A69Au });
+            r.stage = ChildStage::Training;
+            r.trainingClassIndex = cls;
+            r.trainingLocation = loc;
+            r.trainingStartGameDay = 18.25f;
+            return r;
+        };
+        src.lineage.Write().UpsertChild(makeTrainee(placedTrainee, "Lucia", 1, "Jorrvaskr"));
+        src.lineage.Write().UpsertChild(makeTrainee(liveDynTrainee, "Astrid Jr.", 0, "College of Winterhold"));
+        src.lineage.Write().UpsertChild(makeTrainee(deadDynTrainee, "OrphanDyn", 2, "The Cistern"));
+
+        InMemoryCoSaveWriter writer{};
+        MARAS_REQUIRE(SaveWorldState(src, writer));
+
+        WorldState dst{};
+        InMemoryCoSaveReader reader(writer.Records());
+        const CoSaveLoadReport rep = LoadWorldState(dst, reader, resolver);
+        MARAS_REQUIRE(rep.allChunksSucceeded);
+
+        const auto* loadedPlaced = dst.lineage->FindChild(placedTrainee);
+        MARAS_REQUIRE(loadedPlaced != nullptr);
+        MARAS_CHECK_EQ(loadedPlaced->stage, ChildStage::Training);
+        MARAS_CHECK_EQ(loadedPlaced->trainingLocation, "Jorrvaskr");
+        MARAS_CHECK_EQ(loadedPlaced->trainingClassIndex, 1);
+
+        const auto* loadedDyn = dst.lineage->FindChild(liveDynTrainee);
+        MARAS_REQUIRE(loadedDyn != nullptr);
+        MARAS_CHECK_EQ(loadedDyn->stage, ChildStage::Training);
+        MARAS_CHECK_EQ(loadedDyn->trainingLocation, "College of Winterhold");
+
+        MARAS_CHECK(dst.lineage->FindChild(deadDynTrainee) == nullptr);
+    }
+
 }  // namespace MARAS::Tests

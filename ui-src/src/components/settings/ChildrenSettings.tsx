@@ -36,7 +36,9 @@ export const ChildrenSettings: React.FC = () => {
   const [protectedListOpen, setProtectedListOpen] = useState(false)
   const trainingDays = settings.childTrainingDurationDays ?? 14
   const trainingCost = settings.childTrainingCost ?? 2000
-  const canSpawnChildActors = Boolean(settings.hasMorwha || settings.hasFmr || settings.hasBeeingFemale)
+  const canSpawnAdultActors =
+    settings.hasAdultChildSpawner ??
+    Boolean(settings.hasMorwha || settings.hasFmr || settings.hasBeeingFemale)
   const familyEnabled = settings.enableAutonomousFamilyLifecycle ?? true
   const allowVanillaChildren = settings.autonomousFamilyAllowVanillaChildren ?? true
   const allowAdoptFjotra = settings.allowAdoptFjotraAfterQuest ?? false
@@ -78,7 +80,7 @@ export const ChildrenSettings: React.FC = () => {
           label={t('settings.children.allowAutonomousTrainingLabel')}
           description={t('settings.children.allowAutonomousTrainingDesc')}
         >
-          {canSpawnChildActors ? (
+          {canSpawnAdultActors ? (
             <ToggleSwitch
               checked={settings.autonomousFamilyAllowTraining ?? true}
               onChange={(val) => updateSetting('autonomousFamilyAllowTraining', val)}
@@ -100,7 +102,7 @@ export const ChildrenSettings: React.FC = () => {
           label={t('settings.children.allowVanillaChildrenTrainingLabel')}
           description={t('settings.children.allowVanillaChildrenTrainingDesc')}
         >
-          {canSpawnChildActors ? (
+          {canSpawnAdultActors ? (
             <ToggleSwitch
               checked={allowVanillaChildren}
               onChange={(val) => updateSetting('autonomousFamilyAllowVanillaChildren', val)}

@@ -4,6 +4,12 @@
 #include "maras/engine/FormUtils.h"
 #include "maras/foundation/StringUtils.h"
 
+#include <charconv>
+#include <filesystem>
+#include <fstream>
+#include <string>
+#include <vector>
+
 namespace MARAS {
 
     namespace {
@@ -30,6 +36,166 @@ namespace MARAS {
                 }
             }
             return cache;
+        }
+
+        [[nodiscard]] bool IsModNameLoaded(RE::TESDataHandler* dh, std::string_view rawMod) {
+            if (!dh) {
+                return false;
+            }
+            const std::string trimmed = Foundation::StringUtils::TrimStd(rawMod);
+            if (trimmed.empty()) {
+                return false;
+            }
+            auto checkOne = [&](const std::string& candidate) -> bool {
+                return dh->LookupLoadedModByName(candidate) != nullptr ||
+                       dh->LookupLoadedLightModByName(candidate) != nullptr;
+            };
+            if (checkOne(trimmed)) {
+                return true;
+            }
+            if (trimmed.find('.') == std::string::npos) {
+                return checkOne(trimmed + ".esp") ||
+                       checkOne(trimmed + ".esm") ||
+                       checkOne(trimmed + ".esl");
+            }
+            return false;
+        }
+
+        [[nodiscard]] bool ResolveBfAddOnNpcToken(RE::TESDataHandler* dh, std::string_view rawToken) {
+            if (!dh) {
+                return false;
+            }
+            const std::string token = Foundation::StringUtils::TrimStd(rawToken);
+            const auto colon = token.find(':');
+            if (colon == std::string::npos || colon == 0 || colon + 1 >= token.size()) {
+                return false;
+            }
+            const std::string modPart = Foundation::StringUtils::TrimStd(token.substr(0, colon));
+            std::string_view hexPart = Foundation::StringUtils::TrimView(std::string_view(token).substr(colon + 1));
+            if (hexPart.size() >= 2 && hexPart[0] == '0' && (hexPart[1] == 'x' || hexPart[1] == 'X')) {
+                hexPart.remove_prefix(2);
+            }
+            RE::FormID localId = 0;
+            const auto [ptr, ec] = std::from_chars(hexPart.data(), hexPart.data() + hexPart.size(), localId, 16);
+            if (ec != std::errc{} || ptr != hexPart.data() + hexPart.size() || localId == 0) {
+                return false;
+            }
+            auto tryLookup = [&](const std::string& modName) -> bool {
+                return dh->LookupForm<RE::TESNPC>(localId, modName) != nullptr;
+            };
+            if (modPart.find('.') != std::string::npos) {
+                return tryLookup(modPart);
+            }
+            return tryLookup(modPart + ".esp") ||
+                   tryLookup(modPart + ".esm") ||
+                   tryLookup(modPart + ".esl");
+        }
+
+        [[nodiscard]] bool ProbeBeeingFemaleAdultActors(RE::TESDataHandler* dh) {
+            if (!dh) {
+                return false;
+            }
+            std::error_code ec;
+            const std::filesystem::path addOnDir("Data/BeeingFemale/AddOn");
+            if (!std::filesystem::exists(addOnDir, ec) || !std::filesystem::is_directory(addOnDir, ec)) {
+                return false;
+            }
+            for (const auto& entry : std::filesystem::directory_iterator(addOnDir, ec)) {
+                if (ec || !entry.is_regular_file(ec)) {
+                    continue;
+                }
+                const auto ext = Foundation::StringUtils::ToLowerStd(entry.path().extension().string());
+                if (ext != ".ini") {
+                    continue;
+                }
+                std::ifstream in(entry.path());
+                if (!in.is_open()) {
+                    continue;
+                }
+                bool inAddOnHeader = false;
+                bool enabled = false;
+                bool locked = false;
+                bool requiredOk = true;
+                std::vector<std::string> adultLines;
+                std::string line;
+                while (std::getline(in, line)) {
+                    const auto commentPos = line.find_first_of(";#");
+                    if (commentPos != std::string::npos) {
+                        line.erase(commentPos);
+                    }
+                    const std::string_view trimmed = Foundation::StringUtils::TrimView(line);
+                    if (trimmed.empty()) {
+                        continue;
+                    }
+                    if (trimmed.front() == '[' && trimmed.back() == ']') {
+                        const std::string sec =
+                            Foundation::StringUtils::ToLowerStd(trimmed.substr(1, trimmed.size() - 2));
+                        inAddOnHeader = (Foundation::StringUtils::TrimView(sec) == "addon");
+                        continue;
+                    }
+                    const auto eq = trimmed.find('=');
+                    if (eq == std::string_view::npos) {
+                        continue;
+                    }
+                    const std::string keyLower =
+                        Foundation::StringUtils::ToLowerStd(Foundation::StringUtils::TrimView(trimmed.substr(0, eq)));
+                    const std::string_view valView = Foundation::StringUtils::TrimView(trimmed.substr(eq + 1));
+                    if (inAddOnHeader) {
+                        if (keyLower == "enabled") {
+                            const std::string v = Foundation::StringUtils::ToLowerStd(valView);
+                            enabled = (v == "true" || v == "1");
+                        } else if (keyLower == "locked") {
+                            const std::string v = Foundation::StringUtils::ToLowerStd(valView);
+                            locked = (v == "true" || v == "1");
+                        } else if (keyLower == "required" && !valView.empty()) {
+                            std::size_t start = 0;
+                            while (start < valView.size()) {
+                                const auto comma = valView.find(',', start);
+                                const auto part = (comma == std::string_view::npos)
+                                                      ? valView.substr(start)
+                                                      : valView.substr(start, comma - start);
+                                if (!Foundation::StringUtils::TrimView(part).empty() &&
+                                    !IsModNameLoaded(dh, part)) {
+                                    requiredOk = false;
+                                    break;
+                                }
+                                if (comma == std::string_view::npos) {
+                                    break;
+                                }
+                                start = comma + 1;
+                            }
+                        }
+                    }
+                    if ((keyLower == "adultactor_male" || keyLower == "adultactor_female" ||
+                         keyLower == "adultactor_maleplayer" || keyLower == "adultactor_femaleplayer" ||
+                         keyLower == "global_adultactor_male" || keyLower == "global_adultactor_female" ||
+                         keyLower == "global_adultactor_maleplayer" || keyLower == "global_adultactor_femaleplayer") &&
+                        !valView.empty()) {
+                        adultLines.emplace_back(valView);
+                    }
+                }
+
+                if ((!enabled && !locked) || !requiredOk || adultLines.empty()) {
+                    continue;
+                }
+                for (const std::string& listStr : adultLines) {
+                    std::size_t start = 0;
+                    while (start < listStr.size()) {
+                        const auto comma = listStr.find(',', start);
+                        const std::string_view tok = (comma == std::string::npos)
+                                                         ? std::string_view(listStr).substr(start)
+                                                         : std::string_view(listStr).substr(start, comma - start);
+                        if (ResolveBfAddOnNpcToken(dh, tok)) {
+                            return true;
+                        }
+                        if (comma == std::string::npos) {
+                            break;
+                        }
+                        start = comma + 1;
+                    }
+                }
+            }
+            return false;
         }
 
         template <typename T>
@@ -331,6 +497,13 @@ namespace MARAS {
                     dataHandler->LookupLoadedLightModByName(BEEING_FEMALE_ESM) != nullptr) {
                     beeingFemaleMcmQuest_ = Utils::LookupForm<RE::TESQuest>(
                         0x001828, BEEING_FEMALE_ESM, "FWSystemConfig");
+                    if (beeingFemaleMcmQuest_ != nullptr) {
+                        hasBeeingFemaleAdultActors_ = ProbeBeeingFemaleAdultActors(dataHandler);
+                        MARAS_LOG_INFO(
+                            "FormCache: detected Beeing Female NG (mcmQuest={:08X}, hasAdultActors={})",
+                            beeingFemaleMcmQuest_->GetFormID(),
+                            hasBeeingFemaleAdultActors_);
+                    }
                 }
                 if (dataHandler->LookupModByName(UIEXTENSIONS_ESP) != nullptr) {
                     uiExtListMenuQuest_ = Utils::LookupForm<RE::TESQuest>(

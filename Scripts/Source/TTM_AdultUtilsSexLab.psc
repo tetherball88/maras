@@ -167,6 +167,29 @@ Function EndThreadActor(Actor participant) global
     endif
 EndFunction
 
+bool Function StallThread(int ThreadID) global
+    if(ThreadID < 0)
+        return false
+    endif
+    SexLabFramework sexLab = SexLabUtil.GetAPI()
+    if(!sexLab)
+        return false
+    endif
+    sslThreadController slController = sexLab.GetController(ThreadID)
+    if(!slController)
+        return false
+    endif
+    string storageKey = "TTM_IntimateScene_Thread"+ThreadID+"_OriginalAutoMode"
+    if(!StorageUtil.HasIntValue(none, storageKey))
+        StorageUtil.SetIntValue(none, storageKey, slController.AutoAdvance as int)
+    endif
+    slController.AutoAdvance = false
+    if(IsSexLabPPlus())
+        TTM_AdultUtilsSexLabPPlus.SetOrgasmDisabled(sexLab, ThreadID, slController.Positions, true)
+    endif
+    return true
+EndFunction
+
 Function RestoreOriginalAutoMode(int ThreadID) global
     if(ThreadID < 0)
         return

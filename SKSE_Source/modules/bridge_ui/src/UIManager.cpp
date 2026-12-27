@@ -269,6 +269,7 @@ namespace MARAS::Bridge::Ui {
     void UIManager::Revert() {
         isVisible_.store(false, std::memory_order_release);
         pendingShowAfterCreate_.store(false, std::memory_order_release);
+        pendingExternalOpen_.store(false, std::memory_order_release);
         openDashboardAfterJournalClose_.store(false, std::memory_order_release);
         modeState_.ResetModalRefuseRetries();
         ResetNewGameDeferral();
@@ -300,20 +301,26 @@ namespace MARAS::Bridge::Ui {
 
     void UIManager::ShowOnMainThread() {
         if (renderDead_.load(std::memory_order_acquire)) {
+            pendingExternalOpen_.store(false, std::memory_order_release);
             MARAS_LOG_WARN("[UIManager] Show ignored after Magelight RenderDead");
             return;
         }
 
         if (IsBlockingNativeMenuOpen()) {
+            pendingExternalOpen_.store(false, std::memory_order_release);
             MARAS_LOG_INFO("[UIManager] Show ignored while blocking native menu is open");
             return;
         }
 
-        if (auto* ui = RE::UI::GetSingleton(); ui && ui->IsMenuOpen(RE::JournalMenu::MENU_NAME)) {
-            MARAS_LOG_INFO("[UIManager] Show closing JournalMenu before opening Dashboard");
+        if (auto* ui = RE::UI::GetSingleton();
+            ui && (ui->IsMenuOpen(RE::JournalMenu::MENU_NAME) || ui->IsMenuOpen(RE::TweenMenu::MENU_NAME))) {
+            MARAS_LOG_INFO("[UIManager] Show closing JournalMenu/TweenMenu before opening Dashboard");
             openDashboardAfterJournalClose_.store(true, std::memory_order_release);
+            pendingExternalOpen_.store(false, std::memory_order_release);
             if (auto* queue = RE::UIMessageQueue::GetSingleton()) {
-                queue->AddMessage(RE::JournalMenu::MENU_NAME, RE::UI_MESSAGE_TYPE::kHide, nullptr);
+                if (ui->IsMenuOpen(RE::JournalMenu::MENU_NAME)) {
+                    queue->AddMessage(RE::JournalMenu::MENU_NAME, RE::UI_MESSAGE_TYPE::kHide, nullptr);
+                }
                 if (ui->IsMenuOpen(RE::TweenMenu::MENU_NAME)) {
                     queue->AddMessage(RE::TweenMenu::MENU_NAME, RE::UI_MESSAGE_TYPE::kHide, nullptr);
                 }
@@ -330,11 +337,13 @@ namespace MARAS::Bridge::Ui {
             Initialize();
             if (!IsInitialized()) {
                 pendingShowAfterCreate_.store(false, std::memory_order_release);
+                pendingExternalOpen_.store(false, std::memory_order_release);
             }
             return;
         }
 
         if (ModalManager::GetSingleton().HasActiveModal() && !IsModalDisplayBlocked()) {
+            pendingExternalOpen_.store(false, std::memory_order_release);
             MARAS_LOG_INFO("[UIManager] Deferring dashboard Show while modal dialog is active");
             SyncViewVisibilityAndFocus();
             return;
@@ -344,6 +353,7 @@ namespace MARAS::Bridge::Ui {
         const bool defaultPause = settingsSnap ? settingsSnap->autoPauseOnOpen : true;
         isPaused_.store(defaultPause, std::memory_order_release);
         isVisible_.store(true, std::memory_order_release);
+        pendingExternalOpen_.store(false, std::memory_order_release);
 
         SyncViewVisibilityAndFocus();
 
@@ -370,6 +380,7 @@ namespace MARAS::Bridge::Ui {
     void UIManager::HideOnMainThread() {
         isVisible_.store(false, std::memory_order_release);
         pendingShowAfterCreate_.store(false, std::memory_order_release);
+        pendingExternalOpen_.store(false, std::memory_order_release);
         openDashboardAfterJournalClose_.store(false, std::memory_order_release);
 
         if (isDomReady_.load(std::memory_order_acquire)) {
@@ -397,16 +408,27 @@ namespace MARAS::Bridge::Ui {
         if (renderDead_.load(std::memory_order_acquire) || !IsInitialized()) {
             return false;
         }
-        if (ModalManager::GetSingleton().HasActiveModal()) {
+        if (ModalManager::GetSingleton().HasActiveModal() ||
+            IsBlockingNativeMenuOpen() ||
+            IsDashboardToggleBlockedByGameState()) {
             return false;
         }
 
-        return AddCurrentEpochTask("UIManager::TryOpenFromExternalMenu", [this]() {
+        pendingExternalOpen_.store(true, std::memory_order_release);
+        const bool queued = AddCurrentEpochTask("UIManager::TryOpenFromExternalMenu", [this]() {
             std::lock_guard lock(MARAS::GetPapyrusMutex());
-            if (!IsDashboardToggleBlockedByGameState() && !ModalManager::GetSingleton().HasActiveModal()) {
+            if (!IsBlockingNativeMenuOpen() &&
+                !IsDashboardToggleBlockedByGameState() &&
+                !ModalManager::GetSingleton().HasActiveModal()) {
                 ShowOnMainThread();
+            } else {
+                pendingExternalOpen_.store(false, std::memory_order_release);
             }
         });
+        if (!queued) {
+            pendingExternalOpen_.store(false, std::memory_order_release);
+        }
+        return queued;
     }
 
     void UIManager::RequestHideFromExternalMenu() {
@@ -917,6 +939,7 @@ namespace MARAS::Bridge::Ui {
                 self->isDomReady_.store(false, std::memory_order_release);
                 self->domReadyBootstrapped_.store(false, std::memory_order_release);
                 self->pendingShowAfterCreate_.store(false, std::memory_order_release);
+                self->pendingExternalOpen_.store(false, std::memory_order_release);
                 self->openDashboardAfterJournalClose_.store(false, std::memory_order_release);
                 self->modeState_.ResetOnViewDestroyedOrRenderDead();
                 self->SyncModeAtomicMirrors();
@@ -1067,9 +1090,18 @@ namespace MARAS::Bridge::Ui {
             return RE::BSEventNotifyControl::kContinue;
         }
 
-        if (!a_event->opening && a_event->menuName == RE::JournalMenu::MENU_NAME) {
-            AddCurrentEpochTask("UIManager::JournalMenuClosed", [this]() {
+        if (!a_event->opening &&
+            (a_event->menuName == RE::JournalMenu::MENU_NAME ||
+             a_event->menuName == RE::TweenMenu::MENU_NAME)) {
+            AddCurrentEpochTask("UIManager::JournalOrTweenMenuClosed", [this]() {
                 std::lock_guard lock(MARAS::GetPapyrusMutex());
+                if (!openDashboardAfterJournalClose_.load(std::memory_order_acquire)) {
+                    return;
+                }
+                auto* ui = RE::UI::GetSingleton();
+                if (ui && (ui->IsMenuOpen(RE::JournalMenu::MENU_NAME) || ui->IsMenuOpen(RE::TweenMenu::MENU_NAME))) {
+                    return;
+                }
                 if (openDashboardAfterJournalClose_.exchange(false, std::memory_order_acq_rel)) {
                     ShowOnMainThread();
                 }

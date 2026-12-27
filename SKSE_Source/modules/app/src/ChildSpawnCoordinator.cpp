@@ -83,12 +83,20 @@ namespace MARAS {
         return MorwhaIntegrationService::GetSingleton().IsAvailable();
     }
 
-    bool ChildSpawnCoordinator::HasAdultChildSpawner() const {
+    bool ChildSpawnCoordinator::HasChildSpawner() const {
         if (IsMorwhaAvailable()) {
             return true;
         }
         const auto& fc = FormCache::GetSingleton();
         return fc.HasFmr() || fc.HasBeeingFemale();
+    }
+
+    bool ChildSpawnCoordinator::HasAdultChildSpawner() const {
+        if (IsMorwhaAvailable()) {
+            return true;
+        }
+        const auto& fc = FormCache::GetSingleton();
+        return fc.HasFmr() || fc.HasBeeingFemaleAdultActors();
     }
 
     RE::Actor* ChildSpawnCoordinator::TrySpawnYoungChildWithMorwha(RE::FormID syntheticId, RE::Actor* anchor) {

@@ -137,7 +137,8 @@ namespace MARAS::Domain::Lineage {
         float lastBornGameDay,
         float earliestConceptionGameDay,
         float currentGameDay,
-        bool hasActiveDeliveryBatch) noexcept;
+        bool hasActiveDeliveryBatch,
+        bool bfBirthCountIncreased = false) noexcept;
 
     [[nodiscard]] FmrUnbornReconciliationAction ClassifyFmrUnbornReconciliation(
         bool isTrackedInFmr,
@@ -151,9 +152,20 @@ namespace MARAS::Domain::Lineage {
     [[nodiscard]] std::vector<ActorId> CollectExternalFertilityUnbornMothers(
         const State::LineageTable& lineage);
 
+    [[nodiscard]] bool HasExternalFertilityUnbornForMother(
+        const State::LineageTable& lineage,
+        ActorId motherId) noexcept;
+
     [[nodiscard]] float GetEarliestExternalUnbornConceptionDay(
         const State::LineageTable& lineage,
         ActorId motherId) noexcept;
+
+    [[nodiscard]] std::vector<ActorId> CollectExternalFertilityNewbornMothers(
+        const State::LineageTable& lineage);
+
+    [[nodiscard]] ChildId FindFmrWandererInfantForSpawn(
+        const State::WorldStateSnapshot& snap,
+        std::span<const ActorId> stillCarryingMothers) noexcept;
 
     [[nodiscard]] std::optional<BlockedFertilityMcmClick> ClassifyBlockedFertilityMcmClick(
         std::string_view configScriptName,

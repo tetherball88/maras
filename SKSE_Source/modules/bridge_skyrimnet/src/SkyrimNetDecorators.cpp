@@ -514,8 +514,7 @@ namespace MARAS::Bridge::SkyrimNet {
                 }
                 const bool isEphemeral = !hasRealActor ||
                     (child.stage == MARAS::State::ChildStage::Unborn) ||
-                    (child.stage == MARAS::State::ChildStage::Infant) ||
-                    (child.stage == MARAS::State::ChildStage::Training);
+                    (child.stage == MARAS::State::ChildStage::Infant);
                 childObj["has_ref_id"] = hasRealActor;
                 childObj["is_ephemeral"] = isEphemeral;
                 if (!child.trainingLocation.empty()) {

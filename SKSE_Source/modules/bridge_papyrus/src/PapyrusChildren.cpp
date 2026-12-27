@@ -1313,11 +1313,12 @@ namespace MARAS::PapyrusInterface {
                                           int32_t currentState,
                                           int32_t bfNumChilds,
                                           float lastBornGameDay,
-                                          float currentGameDay) {
+                                          float currentGameDay,
+                                          bool bfBirthCountIncreased) {
         std::lock_guard<MARAS::PapyrusDomainMutex> lock(GetPapyrusMutex());
         const float effectiveGameDay = currentGameDay <= 0.0f ? GetCurrentGameDays() : currentGameDay;
         App::FertilityLifecycleCoordinator::GetSingleton().ReconcileBeeingFemaleUnbornState(
-            mother, currentState, bfNumChilds, lastBornGameDay, effectiveGameDay);
+            mother, currentState, bfNumChilds, lastBornGameDay, effectiveGameDay, bfBirthCountIncreased);
     }
 
     void ReconcileFmrUnbornState(RE::StaticFunctionTag*,
@@ -1345,6 +1346,20 @@ namespace MARAS::PapyrusInterface {
     std::vector<RE::Actor*> GetExternalFertilityUnbornMothers(RE::StaticFunctionTag*) {
         std::lock_guard<MARAS::PapyrusDomainMutex> lock(GetPapyrusMutex());
         return App::FertilityLifecycleCoordinator::GetSingleton().GetExternalFertilityUnbornMothers();
+    }
+
+    std::vector<RE::Actor*> GetExternalFertilityNewbornMothers(RE::StaticFunctionTag*) {
+        std::lock_guard<MARAS::PapyrusDomainMutex> lock(GetPapyrusMutex());
+        return App::FertilityLifecycleCoordinator::GetSingleton().GetExternalFertilityNewbornMothers();
+    }
+
+    int32_t PromoteFmrWandererInfantForSpawn(RE::StaticFunctionTag*,
+                                             RE::Actor* childActor,
+                                             std::string childName,
+                                             std::vector<RE::Actor*> stillCarryingMothers) {
+        std::lock_guard<MARAS::PapyrusDomainMutex> lock(GetPapyrusMutex());
+        return App::FertilityLifecycleCoordinator::GetSingleton().PromoteFmrWandererInfantForSpawn(
+            childActor, childName, stillCarryingMothers);
     }
 
     void OnFertilityLaborStarted(RE::StaticFunctionTag*,

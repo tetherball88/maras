@@ -1640,6 +1640,7 @@ namespace MARAS::Bridge::Ui {
             j["hasLegacyFertilityMode"] = formCache.HasLegacyFertilityMode();
             j["hasBeeingFemale"] = formCache.HasBeeingFemale();
             j["hasMorwha"] = MARAS::ChildSpawnCoordinator::GetSingleton().IsMorwhaAvailable();
+            j["hasAdultChildSpawner"] = MARAS::ChildSpawnCoordinator::GetSingleton().HasAdultChildSpawner();
             j["hasOStim"] = formCache.HasOStim();
             j["hasSexLab"] = formCache.HasSexLab();
             j["resolvedLanguage"] =
@@ -3155,15 +3156,23 @@ namespace MARAS::Bridge::Ui {
         if (childID == 0) {
             return;
         }
-        const bool canSpawn = MARAS::ChildSpawnCoordinator::GetSingleton().HasAdultChildSpawner();
+        const auto snap = MARAS::State::WorldStore::GetSingleton().Snapshot();
+        const auto* childRec = (snap && snap->lineage)
+                                   ? snap->lineage->FindChild(MARAS::State::ChildId{ childID })
+                                   : nullptr;
+        const bool isAdultSpawn = (childRec && childRec->stage == MARAS::Foundation::ChildStage::Adult);
+        const auto& spawnCoord = MARAS::ChildSpawnCoordinator::GetSingleton();
+        const bool canSpawn = isAdultSpawn ? spawnCoord.HasAdultChildSpawner() : spawnCoord.HasChildSpawner();
         if (!canSpawn) {
             MARAS_LOG_WARN(
-                "[UIDataBridge] Rejected spawnChild for {:08X}: neither MORWHA nor a supported fertility mod (FMR/Beeing Female NG) is installed",
-                childID);
+                "[UIDataBridge] Rejected spawnChild for {:08X} (adult={}): no compatible spawner installed",
+                childID,
+                isAdultSpawn);
             nlohmann::json rej;
             rej["action"] = "spawnChild";
             rej["actorA"] = FormIDToString(childID);
-            rej["reason"] = MARAS::Tr("hud.child_spawn_no_provider");
+            rej["reason"] = MARAS::Tr(
+                isAdultSpawn ? "hud.adult_child_spawn_no_provider" : "hud.child_spawn_no_provider");
             UIManager::GetSingleton().SendToUI("onActionRejected", DumpJsonSafe(rej));
             return;
         }

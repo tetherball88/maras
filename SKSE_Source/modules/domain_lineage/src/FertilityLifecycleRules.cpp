@@ -66,7 +66,8 @@ namespace MARAS::Domain::Lineage {
         float lastBornGameDay,
         float earliestConceptionGameDay,
         float currentGameDay,
-        bool hasActiveDeliveryBatch) noexcept {
+        bool hasActiveDeliveryBatch,
+        bool bfBirthCountIncreased) noexcept {
         if (const auto direct = ClassifyBfCycleState(currentState);
             direct != BfCycleStateAction::None) {
             return direct;
@@ -77,13 +78,14 @@ namespace MARAS::Domain::Lineage {
         }
 
         // Mother returned to a non-pregnant cycle state (0..3) with no active fetuses in BF.
-        // Promote to Infant if labor had started or BF recorded a birth on/after conception.
+        // Promote to Infant if labor had started, BF recorded a birth timestamp on/after conception,
+        // or BF's lifetime FW.NumBirth counter increased since conception (covers BabySpawn == 0).
         constexpr float kBirthClockToleranceDays = 0.05f;
         const bool birthRecordedSinceConception =
             lastBornGameDay > 0.0f &&
             (earliestConceptionGameDay <= 0.0f ||
              lastBornGameDay >= earliestConceptionGameDay - kBirthClockToleranceDays);
-        if (hasActiveDeliveryBatch || birthRecordedSinceConception) {
+        if (hasActiveDeliveryBatch || birthRecordedSinceConception || bfBirthCountIncreased) {
             return BfCycleStateAction::RecoveryDelivery;
         }
 
@@ -157,6 +159,20 @@ namespace MARAS::Domain::Lineage {
         return mothers;
     }
 
+    bool HasExternalFertilityUnbornForMother(
+        const State::LineageTable& lineage,
+        ActorId motherId) noexcept {
+        if (motherId.IsNull()) {
+            return false;
+        }
+        for (const auto& [cid, rec] : lineage.AllChildren()) {
+            if (rec.stage == ChildStage::Unborn && !rec.isNativeAutoAging && rec.bioMother == motherId) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     float GetEarliestExternalUnbornConceptionDay(
         const State::LineageTable& lineage,
         ActorId motherId) noexcept {
@@ -176,6 +192,89 @@ namespace MARAS::Domain::Lineage {
             }
         }
         return earliest;
+    }
+
+    std::vector<ActorId> CollectExternalFertilityNewbornMothers(
+        const State::LineageTable& lineage) {
+        std::vector<ActorId> mothers;
+        for (const auto& [cid, rec] : lineage.AllChildren()) {
+            if (!cid.IsSynthetic() || rec.stage != ChildStage::Infant ||
+                rec.isNativeAutoAging || rec.bioMother.IsNull()) {
+                continue;
+            }
+            if (!rec.name.empty() && !Foundation::StringUtils::CaseInsensitiveEquals(rec.name, "Newborn")) {
+                continue;
+            }
+            if (std::find(mothers.begin(), mothers.end(), rec.bioMother) == mothers.end()) {
+                mothers.push_back(rec.bioMother);
+            }
+        }
+        std::sort(mothers.begin(), mothers.end());
+        return mothers;
+    }
+
+    ChildId FindFmrWandererInfantForSpawn(
+        const State::WorldStateSnapshot& snap,
+        std::span<const ActorId> stillCarryingMothers) noexcept {
+        if (!snap.lineage) {
+            return ChildId{};
+        }
+        auto isStillCarrying = [&](ActorId motherId) noexcept -> bool {
+            return !motherId.IsNull() &&
+                   std::find(stillCarryingMothers.begin(), stillCarryingMothers.end(), motherId) !=
+                       stillCarryingMothers.end();
+        };
+        auto isPlayerInvolved = [&](const State::ChildRecord& rec) noexcept -> bool {
+            if (rec.bioMother.IsPlayer() || rec.bioFather.IsPlayer() ||
+                rec.presumedFather.IsPlayer() || rec.guardians.HasGuardian(ActorId::Player())) {
+                return true;
+            }
+            if (snap.relationships && !rec.bioMother.IsNull()) {
+                const auto status = snap.relationships->GetStatus(ActorId::Player(), rec.bioMother);
+                if (Foundation::IsRomanticOrExStatus(status)) {
+                    return true;
+                }
+            }
+            return false;
+        };
+
+        ChildId bestId{};
+        float bestBirthDay = 0.0f;
+        bool hasBestBirthDay = false;
+
+        for (const auto& [cid, rec] : snap.lineage->AllChildren()) {
+            if (!cid.IsSynthetic() || rec.stage != ChildStage::Infant || rec.isNativeAutoAging) {
+                continue;
+            }
+            if (!rec.name.empty() && !Foundation::StringUtils::CaseInsensitiveEquals(rec.name, "Newborn")) {
+                continue;
+            }
+            if (isStillCarrying(rec.bioMother) || !isPlayerInvolved(rec)) {
+                continue;
+            }
+
+            const bool hasDay = rec.birthTimestamp > 0.0f;
+            if (bestId.IsNull()) {
+                bestId = cid;
+                bestBirthDay = rec.birthTimestamp;
+                hasBestBirthDay = hasDay;
+                continue;
+            }
+            if (hasDay != hasBestBirthDay) {
+                if (hasDay) {
+                    bestId = cid;
+                    bestBirthDay = rec.birthTimestamp;
+                    hasBestBirthDay = true;
+                }
+                continue;
+            }
+            if ((hasDay && rec.birthTimestamp < bestBirthDay) ||
+                ((!hasDay || rec.birthTimestamp == bestBirthDay) && cid < bestId)) {
+                bestId = cid;
+                bestBirthDay = rec.birthTimestamp;
+            }
+        }
+        return bestId;
     }
 
     std::optional<BlockedFertilityMcmClick> ClassifyBlockedFertilityMcmClick(
@@ -564,24 +663,32 @@ namespace MARAS::Domain::Lineage {
         ActorId motherId,
         std::string_view name,
         ActorId bioFatherId) {
-        if (!motherId.IsNull()) {
-            if (!name.empty()) {
-                if (const ChildId byMotherAndName =
-                        FindSyntheticChildByName(lineage, motherId, name, ChildStage::Infant);
-                    !byMotherAndName.IsNull()) {
-                    return byMotherAndName;
-                }
-            }
-
-            std::vector<ChildId> motherInfants;
+        auto collectExternalInfants = [&](ActorId filterMother) {
+            std::vector<ChildId> out;
             for (const auto& [cid, rec] : lineage.AllChildren()) {
-                if (cid.IsSynthetic() && rec.stage == ChildStage::Infant &&
-                    RecordMatchesMother(rec, motherId)) {
-                    motherInfants.push_back(cid);
+                if (!cid.IsSynthetic() || rec.stage != ChildStage::Infant || rec.isNativeAutoAging) {
+                    continue;
+                }
+                if (!RecordMatchesMother(rec, filterMother)) {
+                    continue;
+                }
+                out.push_back(cid);
+            }
+            std::sort(out.begin(), out.end());
+            return out;
+        };
+
+        if (!motherId.IsNull()) {
+            const auto motherInfants = collectExternalInfants(motherId);
+            if (!name.empty()) {
+                for (const ChildId cid : motherInfants) {
+                    const auto* rec = lineage.FindChild(cid);
+                    if (rec && Foundation::StringUtils::CaseInsensitiveEquals(rec->name, name)) {
+                        return cid;
+                    }
                 }
             }
             if (!motherInfants.empty()) {
-                std::sort(motherInfants.begin(), motherInfants.end());
                 if (IsRealFatherId(bioFatherId)) {
                     for (const ChildId cid : motherInfants) {
                         if (const auto* rec = lineage.FindChild(cid); rec && rec->bioFather == bioFatherId) {
@@ -592,7 +699,16 @@ namespace MARAS::Domain::Lineage {
                 return motherInfants.front();
             }
         }
-        return FindSyntheticChildByName(lineage, ActorId{}, name, ChildStage::Infant);
+
+        if (!name.empty()) {
+            for (const ChildId cid : collectExternalInfants(ActorId{})) {
+                const auto* rec = lineage.FindChild(cid);
+                if (rec && Foundation::StringUtils::CaseInsensitiveEquals(rec->name, name)) {
+                    return cid;
+                }
+            }
+        }
+        return ChildId{};
     }
 
     bool HasDuplicateFmrNewbornInfant(const State::LineageTable& lineage, ActorId motherId) {

@@ -301,27 +301,32 @@ export const NpcDetailShell: React.FC = () => {
                 </AppTooltip>
               )}
 
-              {isChild && !hasRefID && stage === 'adult' && (
-                <AppTooltip
-                  content={
-                    settings.hasMorwha || settings.hasFmr || settings.hasBeeingFemale
-                      ? t('npcDetail.shell.spawnAdultTooltip')
-                      : t('npcDetail.shell.spawnChildRequiresModTooltip')
-                  }
-                >
-                  <span className="inline-flex">
-                    <button
-                      type="button"
-                      disabled={!(settings.hasMorwha || settings.hasFmr || settings.hasBeeingFemale)}
-                      onClick={() => spawnChild(npcId)}
-                      className="text-xs font-semibold text-foreground-onAccent bg-accent hover:bg-accent-bright border border-border-accent px-[0.625rem] py-[0.3125rem] rounded-sm transition-colors inline-flex items-center gap-[0.25rem] cursor-pointer shadow-glow disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-accent disabled:shadow-none"
-                    >
-                      <Swords className="w-[0.95em] h-[0.95em]" />
-                      <span>{t('npcDetail.shell.spawnAdult')}</span>
-                    </button>
-                  </span>
-                </AppTooltip>
-              )}
+              {isChild && !hasRefID && stage === 'adult' && (() => {
+                const canSpawnAdult =
+                  settings.hasAdultChildSpawner ??
+                  Boolean(settings.hasMorwha || settings.hasFmr || settings.hasBeeingFemale)
+                return (
+                  <AppTooltip
+                    content={
+                      canSpawnAdult
+                        ? t('npcDetail.shell.spawnAdultTooltip')
+                        : t('npcDetail.childResidence.trainingRequiresSpawnerTooltip')
+                    }
+                  >
+                    <span className="inline-flex">
+                      <button
+                        type="button"
+                        disabled={!canSpawnAdult}
+                        onClick={() => spawnChild(npcId)}
+                        className="text-xs font-semibold text-foreground-onAccent bg-accent hover:bg-accent-bright border border-border-accent px-[0.625rem] py-[0.3125rem] rounded-sm transition-colors inline-flex items-center gap-[0.25rem] cursor-pointer shadow-glow disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-accent disabled:shadow-none"
+                      >
+                        <Swords className="w-[0.95em] h-[0.95em]" />
+                        <span>{t('npcDetail.shell.spawnAdult')}</span>
+                      </button>
+                    </span>
+                  </AppTooltip>
+                )
+              })()}
 
               {settings.hasSkyrimNet && isChild && hasSecret && (
                 <AppTooltip

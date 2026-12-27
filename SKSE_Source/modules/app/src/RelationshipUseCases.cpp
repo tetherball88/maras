@@ -4741,8 +4741,7 @@ namespace MARAS::App {
                 }
                 cObj["hasRefID"] = hasRealActor;
                 cObj["isEphemeral"] = !hasRealActor ||
-                                      perceivedChild.stage == State::ChildStage::Infant ||
-                                      perceivedChild.stage == State::ChildStage::Training;
+                                      perceivedChild.stage == State::ChildStage::Infant;
                 childrenArray.push_back(std::move(cObj));
             }
             pairObj["children"] = std::move(childrenArray);
@@ -4868,8 +4867,7 @@ namespace MARAS::App {
             cObj["hasRefID"] = regHasRealActor;
             cObj["isEphemeral"] = !regHasRealActor ||
                                   perceived.stage == State::ChildStage::Unborn ||
-                                  perceived.stage == State::ChildStage::Infant ||
-                                  perceived.stage == State::ChildStage::Training;
+                                  perceived.stage == State::ChildStage::Infant;
 
             if (perceived.paternitySecret.has_value()) {
                 const auto& sec = *perceived.paternitySecret;

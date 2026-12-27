@@ -334,6 +334,9 @@ Function StartCheatingScene(Actor cheater, Actor affairPartner, Actor victim, in
     endif
     sceneIdx = idx
     sexThread = activeThreadID
+    if(sexThread >= 0)
+        TTM_AdultUtils.StallThread(sexThread)
+    endif
 
     MuteParticipants(cheater, affairPartner, victim, true)
 
@@ -354,6 +357,9 @@ Function StartCheatingScene(Actor cheater, Actor affairPartner, Actor victim, in
     if(!CheatingCaughtScene.IsPlaying())
         TTM_Debug.warn("TTM_NpcsScenes: StartCheatingScene: CheatingCaughtScene failed to enter IsPlaying; rolling back")
         ClearActiveSceneTracking()
+        if(sexThread >= 0)
+            TTM_AdultUtils.RestoreOriginalAutoMode(sexThread)
+        endif
         sexThread = -1
         UnMuteParticipants()
         npc1Alias.Clear()

@@ -57,6 +57,7 @@ interface ChildCardProps {
   onGrowInfant?: () => void
   onSpawnChild?: () => void
   canSpawnChildActors?: boolean
+  canSpawnAdultActors?: boolean
   onTeleportTo?: () => void
   onSummon?: () => void
   onRemove: () => void
@@ -80,6 +81,7 @@ export const ChildCard: React.FC<ChildCardProps> = React.memo(
     onGrowInfant,
     onSpawnChild,
     canSpawnChildActors = true,
+    canSpawnAdultActors,
     onTeleportTo,
     onSummon,
     onRemove,
@@ -322,21 +324,22 @@ export const ChildCard: React.FC<ChildCardProps> = React.memo(
         )
       }
       if (canSpawnAdultAction) {
+        const allowAdultSpawn = canSpawnAdultActors ?? canSpawnChildActors
         return (
           <AppTooltip
             content={
-              canSpawnChildActors
+              allowAdultSpawn
                 ? t('npcDetail.shell.spawnAdultTooltip')
-                : t('npcDetail.shell.spawnChildRequiresModTooltip')
+                : t('npcDetail.childResidence.trainingRequiresSpawnerTooltip')
             }
           >
             <span className="inline-flex" onClick={(e) => e.stopPropagation()}>
               <button
                 type="button"
-                disabled={!canSpawnChildActors}
+                disabled={!allowAdultSpawn}
                 onClick={(e) => {
                   e.stopPropagation()
-                  if (canSpawnChildActors) onSpawnChild?.()
+                  if (allowAdultSpawn) onSpawnChild?.()
                 }}
                 className="inline-flex items-center gap-[0.25rem] px-[0.5rem] py-[0.2rem] rounded-sm text-[0.6875rem] font-semibold text-foreground-onAccent bg-accent hover:bg-accent-bright border border-border-accent shadow-glow transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-accent disabled:shadow-none"
               >

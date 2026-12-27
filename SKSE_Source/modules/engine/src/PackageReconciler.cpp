@@ -675,6 +675,17 @@ namespace MARAS {
             return;
         }
 
+        // If a physical Stage 3 child was unloaded when enrolled in a safe indoor Skyrim guild hall,
+        // teleport them directly into the hall once loaded instead of making them walk across Skyrim.
+        if (plan.role == State::PackageRole::TrainingLocation && !plan.childFollowTargetId.IsNull()) {
+            if (auto* targetMarker = RE::TESForm::LookupByID<RE::TESObjectREFR>(plan.childFollowTargetId.raw())) {
+                auto* targetCell = targetMarker->GetParentCell();
+                if (targetCell && targetCell->IsInteriorCell() && actor->GetParentCell() != targetCell) {
+                    actor->MoveTo(targetMarker);
+                }
+            }
+        }
+
         // Home-city commuters evaluate their vanilla schedule naturally through PackageStartHook
         // rather than unconditionally forcing run-once 0x6A.
         if (isCommuteRole) {

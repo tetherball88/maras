@@ -151,6 +151,19 @@ Function EndThreadActor(Actor participant) global
     StorageUtil.UnsetIntValue(none, "TTM_IntimateScene_Thread"+ThreadID+"_OriginalAutoMode")
 EndFunction
 
+bool Function StallThread(int ThreadID) global
+    if(ThreadID < 0 || !OThread.IsRunning(ThreadID))
+        return false
+    endif
+    string storageKey = "TTM_IntimateScene_Thread"+ThreadID+"_OriginalAutoMode"
+    if(!StorageUtil.HasIntValue(none, storageKey))
+        StorageUtil.SetIntValue(none, storageKey, OThread.IsInAutoMode(ThreadID) as int)
+    endif
+    OThread.StopAutoMode(ThreadID)
+    OThread.StallClimax(ThreadID)
+    return true
+EndFunction
+
 Function RestoreOriginalAutoMode(int ThreadID) global
     if(ThreadID < 0 || !OThread.IsRunning(ThreadID))
         return
