@@ -75,10 +75,18 @@ namespace MARAS::Engine {
             std::string_view fallbackLocationName = {}) const;
 
     private:
+        struct ResolvedSandboxMarker {
+            RE::FormID markerId{ 0 };
+            RE::FormID requireQuestCompletedId{ 0 };
+            RE::FormID blockIfQuestStartedId{ 0 };
+            bool hasRequireQuestGuard{ false };
+        };
+
         TrainingCatalogLoader() = default;
         ~TrainingCatalogLoader() = default;
 
         MARAS::Domain::Lineage::TrainingCatalog catalog_;
+        std::vector<std::vector<ResolvedSandboxMarker>> resolvedSandboxMarkers_{};
         EngineParentAffiliationPort affiliationPort_;
         std::atomic<bool> loaded_{ false };
     };

@@ -1,7 +1,11 @@
 {
   "bridge": {
+    "actionBlockedTitle": "Aktion blockiert",
     "actionBlockedDefault": "Aktion konnte aufgrund der Beziehungsregeln nicht ausgeführt werden.",
     "actionBlockedStatus": "Aktion blockiert: {reason}",
+    "actionBlockedIntrigueHint": "{reason} (Der Intrigenmodus verbirgt derzeit unentdeckte geheime Affären.)",
+    "revealSecretsAction": "Geheimnisse aufdecken",
+    "dismissNoticeTooltip": "Meldung schließen",
     "localizationReloaded": "Lokalisierung neu geladen ({lang})."
   },
   "enums": {
@@ -502,7 +506,10 @@
       "cheatingBadge": "Untreue",
       "statusAssigned": "Status zugewiesen!",
       "applyStatusChange": "Statusänderung anwenden",
-      "removeRecord": "Beziehungseintrag entfernen"
+      "removeRecord": "Beziehungseintrag entfernen",
+      "intrigueSecretHint": "Der Intrigenmodus ist aktiv: Die Zuweisung als untreue/r Geliebte/r erzeugt eine geheime Affäre, die im Dashboard verborgen bleibt, bis sie im Spiel entdeckt oder \"Geheimnisse aufdecken\" aktiviert wird.",
+      "secretAffairRecordedTitle": "Geheime Affäre zugewiesen (durch Intrigenmodus verborgen)",
+      "secretAffairRecordedBody": "{nameA} und {nameB} sind nun heimliche Geliebte. Der Intrigenmodus hält unentdeckte Affären im Dashboard verdeckt, bis sie im Spiel entdeckt oder aufgedeckt werden."
     },
     "llm": {
       "actionNew": "Neu",
@@ -924,8 +931,10 @@
       "yourGold": "Dein Gold: {gold}",
       "close": "Schließen",
       "searchPlaceholder": "Ausbildungsort, Klasse oder Patron suchen...",
-      "despawnNotice_one": "Despawnt den Kind-Akteur und schaltet nach {count} Tag den erwachsenen Abenteurer frei",
-      "despawnNotice_other": "Despawnt den Kind-Akteur und schaltet nach {count} Tagen den erwachsenen Abenteurer frei",
+      "despawnNotice_one": "Gildenhallen in Himmelsrand verlegen das Kind, damit du es besuchen kannst; ferne/offene Orte despawnen es bis zum Abschluss ({count} Tag)",
+      "despawnNotice_other": "Gildenhallen in Himmelsrand verlegen das Kind, damit du es besuchen kannst; ferne/offene Orte despawnen es bis zum Abschluss ({count} Tage)",
+      "visitableInSkyrimBadge": "In Himmelsrand besuchbar",
+      "visitableInSkyrimTooltip": "Das Kind zieht während der Ausbildung in diese Halle in Himmelsrand um, sodass du es bis zum Abschluss besuchen und mit ihm sprechen kannst.",
       "noLocationsMatch": "Keine Ausbildungsorte passend zu \"{query}\" gefunden.",
       "requiresBeastbloodBadge": "🐺 Erfordert Bestienblut",
       "parentAffiliation": "Eltern-Zugehörigkeit",
@@ -1069,6 +1078,7 @@
       "trainingDaysRemaining_other": "Noch {count} Tage ({elapsed} / {duration} Tage)",
       "trainingCompletedDuration_one": "Ausbildungszeit abgeschlossen ({count} Tag)",
       "trainingCompletedDuration_other": "Ausbildungszeit abgeschlossen ({count} Tage)",
+      "trainingVisitableInSkyrimNote": "Derzeitige Unterkunft: {location} - bis zum Abschluss in Himmelsrand besuchbar.",
       "completeTrainingEarly": "Ausbildung vorzeitig beenden",
       "trainingCompleteReady": "Ausbildung abgeschlossen - Erwachsenes Kind bereit zum Spawnen",
       "trainingCompleteReadyWithClass": "Ausbildung abgeschlossen - Erwachsenes Kind bereit zum Spawnen ({className})",
@@ -1089,12 +1099,13 @@
       "trainingEnrollDesc_one": "Melde {name} für eine von {catalogCount} Ausbildungen bei Akademien, Gilden oder daedrischen Pakten an (Dauer: {count} Tag).",
       "trainingEnrollDesc_other": "Melde {name} für eine von {catalogCount} Ausbildungen bei Akademien, Gilden oder daedrischen Pakten an (Dauer: {count} Tage).",
       "despawnAndTrainBtn": "Kind despawnen & ausbilden",
-      "despawnTrainingHelp_one": "Wenn du ein gespawntes Kind zur Ausbildung schickst, wird sein Kind-Akteur despawnt, seine SkyrimNet-Kindheitsbiografie bleibt erhalten und du kannst nach {count} Tag seinen erwachsenen Akteur spawnen.",
-      "despawnTrainingHelp_other": "Wenn du ein gespawntes Kind zur Ausbildung schickst, wird sein Kind-Akteur despawnt, seine SkyrimNet-Kindheitsbiografie bleibt erhalten und du kannst nach {count} Tagen seinen erwachsenen Akteur spawnen.",
+      "despawnTrainingHelp_one": "Sichere Gildenhallen in Himmelsrand verlegen das Kind, damit du es während der Ausbildung besuchen kannst; ferne Orte oder Außenbereiche despawnen es. Nach dem Abschluss nach {count} Tag bleibt seine Kindheitsbiografie erhalten und du kannst den erwachsenen Akteur spawnen.",
+      "despawnTrainingHelp_other": "Sichere Gildenhallen in Himmelsrand verlegen das Kind, damit du es während der Ausbildung besuchen kannst; ferne Orte oder Außenbereiche despawnen es. Nach dem Abschluss nach {count} Tagen bleibt seine Kindheitsbiografie erhalten und du kannst den erwachsenen Akteur spawnen.",
       "questProtectedCalloutTitle": "Quest-Schutz aktiv",
       "questProtectionOverriddenTitle": "Quest-Schutz manuell aufgehoben",
       "questProtectedResidenceNote": "Der Umzug in ein Spielerhaus ist gesperrt, solange dieses Kind durch eine Quest geschützt ist.",
       "questProtectedTrainingBtn": "Durch Quest geschützt",
+      "trainingRequiresSpawnerTooltip": "Erfordert MORWHA, Fertility Mode Reloaded oder Beeing Female NG (mit einem Add-on für erwachsene Akteure), um Kinder zu erwachsenen Akteuren heranwachsen zu lassen.",
       "vanillaAutonomousOffNote": "Von automatischen Weltfamilien-Ausbildungsscans ausgeschlossen, solange \"Sichere Vanilla-Kinder in automatischer Ausbildung erlauben\" unter Einstellungen > Kinder & Haustiere deaktiviert ist."
     },
     "householdChildren": {

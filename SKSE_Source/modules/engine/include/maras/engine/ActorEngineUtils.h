@@ -73,6 +73,8 @@ namespace MARAS::Utils {
 
     [[nodiscard]] bool IsPackageTargetingPlayer(RE::TESPackage* pkg);
     [[nodiscard]] bool IsPlayerFollower(RE::Actor* actor);
+    [[nodiscard]] bool AreActorsInSameSpace(RE::Actor* a, RE::Actor* b) noexcept;
+    [[nodiscard]] bool HasOmnidirectionalLOS(RE::Actor* observer, RE::Actor* target) noexcept;
 
     [[nodiscard]] bool AreVanillaEngineFamily(
         RE::FormID actorA,

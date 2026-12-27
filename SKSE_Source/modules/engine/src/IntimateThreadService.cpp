@@ -870,21 +870,8 @@ namespace MARAS {
             sitSleep == RE::SIT_SLEEP_STATE::kWaitingForSleepAnim) {
             return false;
         }
-        auto* witnessCell = witnessActor->GetParentCell();
-        auto* targetCell = targetActor->GetParentCell();
-        if (!witnessCell || !targetCell) {
+        if (!Utils::AreActorsInSameSpace(witnessActor, targetActor)) {
             return false;
-        }
-        if (witnessCell->IsInteriorCell() || targetCell->IsInteriorCell()) {
-            if (witnessCell != targetCell) {
-                return false;
-            }
-        } else {
-            auto* witnessWorld = witnessActor->GetWorldspace();
-            auto* targetWorld = targetActor->GetWorldspace();
-            if (!witnessWorld || witnessWorld != targetWorld) {
-                return false;
-            }
         }
 
         const float dist = witnessActor->GetPosition().GetDistance(targetActor->GetPosition());
@@ -892,11 +879,8 @@ namespace MARAS {
             return true;
         }
 
-        if (dist <= kVisualDistance) {
-            if (witnessActor->CalculateLOS(targetActor, 2.0f * std::numbers::pi_v<float>) !=
-                RE::ACTOR_LOS_LOCATION::kNone) {
-                return true;
-            }
+        if (dist <= kVisualDistance && Utils::HasOmnidirectionalLOS(witnessActor, targetActor)) {
+            return true;
         }
         return false;
     }

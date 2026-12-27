@@ -1,6 +1,8 @@
 #include "maras/bridge_ui/SanityEngineProbe.h"
 
+#include "maras/app/ChildSpawnCoordinator.h"
 #include "maras/domain/household/TemporaryActorPersistenceRules.h"
+#include "maras/engine/ActorEngineUtils.h"
 #include "maras/engine/BedOwnershipReconciler.h"
 #include "maras/engine/BonusesConfigLoader.h"
 #include "maras/engine/ChildVisualReconciler.h"
@@ -12,6 +14,7 @@
 #include "maras/engine/PackageReconciler.h"
 #include "maras/engine/SpatialWorldIndex.h"
 #include "maras/engine/TemporaryActorPersistence.h"
+#include "maras/engine/TrainingCatalogLoader.h"
 #include "maras/foundation/StringUtils.h"
 #include "maras/foundation/StrongIds.h"
 #include "maras/state/WorldStore.h"
@@ -499,6 +502,7 @@ namespace MARAS::Bridge::Ui {
             j["isPersistent"] = actor ? actor->IsPersistent() : false;
             j["hasPromotedRefExtra"] = actor ? actor->extraList.HasType(RE::ExtraDataType::kPromotedRef) : false;
             j["needsTemporaryPersistence"] = actor ? MARAS::Engine::NeedsTemporaryPersistence(actor, false) : false;
+            j["isPlayerFollower"] = (actor != nullptr && MARAS::Utils::IsPlayerFollower(actor));
             j["currentPackageHex"] =
                 (actor && actor->GetCurrentPackage()) ? FormatHex(actor->GetCurrentPackage()->GetFormID()) : "";
 
@@ -620,7 +624,8 @@ namespace MARAS::Bridge::Ui {
             0x000A2C94,  // Lydia
             0x0001A66B,  // Braith
             0x0001B11C,  // Niranye
-            0x0001992A,  // Arob (persistent unloaded S4 fallback for Main Menu coc)
+            0x0001992A,  // Arob (persistent unloaded S4/S8 probe)
+            0x00013485,  // Delphine (persistent unloaded S8 fallback probe)
             0x0001A675,  // Carlotta Valentia
             0x0001A671,  // Mikael
             0x0001A66D,  // Arcadia (native Whiterun merchant for S7 CommuteOffWork check)
@@ -689,6 +694,32 @@ namespace MARAS::Bridge::Ui {
 
         // 7. Property System, City POIs & Custom Child Sandbox Quest Probes
         root["propertySystem"] = BuildPropertySystemProbe();
+
+        // 7b. Training Guild-Hall Markers, Spawner Capabilities & Follower Whitelist Probes
+        {
+            const auto& spawnCoord = MARAS::ChildSpawnCoordinator::GetSingleton();
+            const auto& trainLoader = MARAS::Engine::TrainingCatalogLoader::GetSingleton();
+            auto* db10Quest = RE::TESForm::LookupByID<RE::TESQuest>(0x0003CEDAu);
+            const bool db10Completed = (db10Quest != nullptr && db10Quest->IsCompleted());
+            const bool db10Started =
+                (db10Quest != nullptr &&
+                 (db10Completed || db10Quest->IsRunning() || db10Quest->GetCurrentStageID() > 0));
+            root["trainingAndSpawners"] = {
+                { "hasChildSpawner", spawnCoord.HasChildSpawner() },
+                { "hasAdultChildSpawner", spawnCoord.HasAdultChildSpawner() },
+                { "hasBeeingFemaleAdultActors", fc.HasBeeingFemaleAdultActors() },
+                { "dialogueFollowerQuestWhitelisted",
+                  MARAS::PackageReconciler::GetSingleton().IsQuestWhitelisted("DialogueFollower") },
+                { "collegeMarkerHex",
+                  FormatHex(trainLoader.ResolveTrainingSandboxMarker(0, "College of Winterhold")) },
+                { "jorrvaskrMarkerHex",
+                  FormatHex(trainLoader.ResolveTrainingSandboxMarker(1, "Jorrvaskr")) },
+                { "sanctuaryMarkerHex",
+                  FormatHex(trainLoader.ResolveTrainingSandboxMarker(3, "The Sanctuary")) },
+                { "db10Started", db10Started },
+                { "db10Completed", db10Completed }
+            };
+        }
 
         // 8. Temporary Actor Persistence, Children Welcome-Home Pacing & IDE Hearthfire Runtime Patch Probes
         {

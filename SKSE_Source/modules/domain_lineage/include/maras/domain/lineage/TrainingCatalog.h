@@ -72,10 +72,6 @@ namespace MARAS::Domain::Lineage {
         std::vector<TrainingSandboxMarkerSpec> sandboxMarkers{};
 
         std::string imagePath{};
-
-        [[nodiscard]] bool HasPhysicalTrainingLocation() const noexcept {
-            return !sandboxMarkers.empty();
-        }
     };
 
     struct DaedricBlessingSpec {

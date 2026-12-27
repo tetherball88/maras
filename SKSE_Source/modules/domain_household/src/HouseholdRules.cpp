@@ -180,6 +180,10 @@ namespace MARAS::Domain::Household {
         std::vector<ChildId> candidateChildren;
 
         const auto* anchorChild = ws.lineage.Read().FindChild(ChildId{ anchorRawId });
+        if (anchorChild != nullptr && anchorChild->stage == Foundation::ChildStage::Training) {
+            out.skippedChildCustody.push_back(anchorRawId);
+            return out;
+        }
         const bool isAnchorChild =
             (anchorChild != nullptr && anchorChild->stage != Foundation::ChildStage::Adult);
         if (isAnchorChild) {
@@ -215,6 +219,7 @@ namespace MARAS::Domain::Household {
             groupFamilyUnit && !coParent.IsNull() && !coParent.IsPlayer() && !coParent.IsUnknownFather();
         for (const auto& [cid, rec] : ws.lineage.Read().AllChildren()) {
             if (rec.stage == Foundation::ChildStage::Adult ||
+                rec.stage == Foundation::ChildStage::Training ||
                 rec.stage == Foundation::ChildStage::Unborn) {
                 continue;
             }

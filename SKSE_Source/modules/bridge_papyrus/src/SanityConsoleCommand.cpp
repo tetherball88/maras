@@ -114,6 +114,7 @@ namespace MARAS::PapyrusInterface {
                 if (rec.name == "SanityAdultFF" || rec.name == "SanityOrphanFF" || rec.name == "SanityTrainee" ||
                     rec.name == "SanityBornFF" || rec.name == "SanityFollowFF" ||
                     rec.name == "SanityUnpersistedFollowFF" || rec.name == "SanityThirdKidFF" ||
+                    rec.name == "SanityGuildTraineeFF" ||
                     rec.name == "SanityNativeChild" || rec.name == "SanityNativeInfant") {
                     toRemove.push_back(cid.raw());
                 }

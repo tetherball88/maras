@@ -99,6 +99,7 @@ namespace MARAS {
         void ClearActorCityOuting(RE::FormID actorId);
         [[nodiscard]] RE::FormID GetActorCityOutingMarker(RE::FormID actorId) const;
         [[nodiscard]] bool IsCommuteRegistered(RE::FormID actorId) const;
+        [[nodiscard]] bool IsQuestWhitelisted(std::string_view questEditorId) const;
         void Revert();
 
     private:

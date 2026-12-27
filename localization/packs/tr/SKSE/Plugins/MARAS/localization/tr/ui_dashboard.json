@@ -1,7 +1,11 @@
 {
   "bridge": {
+    "actionBlockedTitle": "İşlem Engellendi",
     "actionBlockedDefault": "İlişki kuralları nedeniyle işlem gerçekleştirilemedi.",
     "actionBlockedStatus": "İşlem Engellendi: {reason}",
+    "actionBlockedIntrigueHint": "{reason} (Entrika Modu şu anda keşfedilmemiş gizli ilişkileri gizliyor.)",
+    "revealSecretsAction": "Sırları Göster",
+    "dismissNoticeTooltip": "Bildirimi kapat",
     "localizationReloaded": "Yerelleştirme yeniden yüklendi ({lang})."
   },
   "enums": {
@@ -492,7 +496,10 @@
       "cheatingBadge": "Aldatma",
       "statusAssigned": "Durum Atandı!",
       "applyStatusChange": "Durum Değişikliğini Uygula",
-      "removeRecord": "İlişki Kaydını Kaldır"
+      "removeRecord": "İlişki Kaydını Kaldır",
+      "intrigueSecretHint": "Entrika Modu etkin: aldatan bir Sevgili atamak, oyun içinde keşfedilene veya Sırları Göster açılana kadar panelde gizli kalan bir yasak ilişki oluşturur.",
+      "secretAffairRecordedTitle": "Gizli İlişki Atandı (Entrika Modu ile Gizlendi)",
+      "secretAffairRecordedBody": "{nameA} ve {nameB} artık gizli sevgili. Entrika Modu, keşfedilmemiş yasak ilişkileri oyun içinde ortaya çıkana veya görünür yapılana kadar panelde gizli tutar."
     },
     "llm": {
       "actionNew": "Yeni",
@@ -909,7 +916,9 @@
       "yourGold": "Altının: {gold}",
       "close": "Kapat",
       "searchPlaceholder": "Eğitim yeri, sınıf veya hami ara...",
-      "despawnNotice_other": "Çocuk karakteri dünyadan kaldırır ve {count} gün sonra yetişkin maceracı halini açar",
+      "despawnNotice_other": "Skyrim lonca salonları ziyaret edebilmeniz için çocuğu oraya taşır; uzak/açık hava rotaları mezuniyete kadar dünyadan kaldırır ({count} gün)",
+      "visitableInSkyrimBadge": "Skyrim'de Ziyaret Edilebilir",
+      "visitableInSkyrimTooltip": "Çocuk eğitim süresince Skyrim'deki bu iç mekan salonuna yerleşir; mezun olana kadar onu ziyaret edip konuşabilirsiniz.",
       "noLocationsMatch": "\"{query}\" ile eşleşen eğitim yeri bulunamadı.",
       "requiresBeastbloodBadge": "🐺 Canavar Kanı Gerektirir",
       "parentAffiliation": "Ebeveyn Mensubiyeti",
@@ -1051,6 +1060,7 @@
       "trainingAsAt": "{className} eğitimi görüyor ({location})",
       "trainingDaysRemaining_other": "{count} gün kaldı ({elapsed} / {duration} gün)",
       "trainingCompletedDuration_other": "Eğitim süresi tamamlandı ({count} gün)",
+      "trainingVisitableInSkyrimNote": "Şu anki konumu: {location} - mezuniyete kadar Skyrim'de ziyaret edilebilir.",
       "completeTrainingEarly": "Eğitimi Erken Tamamla",
       "trainingCompleteReady": "Eğitim Tamamlandı - Yetişkin Karakter Oluşturulmaya Hazır",
       "trainingCompleteReadyWithClass": "Eğitim Tamamlandı - Yetişkin Karakter Oluşturulmaya Hazır ({className})",
@@ -1070,11 +1080,12 @@
       "trainingSectionTitle": "Gençlik Eğitimi ve Sınıf Yolu",
       "trainingEnrollDesc_other": "{name} için {catalogCount} akademi, lonca veya Daedrik ahit arasından bir eğitim seç ({count} günlük program).",
       "despawnAndTrainBtn": "Çocuğu Kaldır ve Eğitime Gönder",
-      "despawnTrainingHelp_other": "Dünyadaki bir çocuğu eğitime göndermek, çocuk karakterini dünyadan kaldırır, SkyrimNet çocukluk biyografisini korur ve {count} gün sonra yetişkin karakterini dünyaya getirmene olanak tanır.",
+      "despawnTrainingHelp_other": "Güvenli Skyrim lonca salonları eğitim sırasında ziyaret edebilmeniz için çocuğu oraya taşır; uzak veya açık hava bölgeleri dünyadan kaldırır. {count} gün sonra mezun olduğunda çocukluk geçmişi korunur ve yetişkin karakterini oluşturabilirsiniz.",
       "questProtectedCalloutTitle": "Görev Koruması Etkin",
       "questProtectionOverriddenTitle": "Görev Koruması Manuel Olarak Kaldırıldı",
       "questProtectedResidenceNote": "Bu çocuk bir görev tarafından korunduğu sürece oyuncu evine taşınması kilitlidir.",
       "questProtectedTrainingBtn": "Görev Korumalı",
+      "trainingRequiresSpawnerTooltip": "Çocukları yetişkin karakterlere dönüştürmek için MORWHA, Fertility Mode Reloaded veya Beeing Female NG (yetişkin karakter eklentisiyle birlikte) gereklidir.",
       "vanillaAutonomousOffNote": "Ayarlar > Çocuklar ve Evcil Hayvanlar bölümünde \"Özerk Eğitimde Güvenli Ana Oyun Çocuklarına İzin Ver\" ayarı kapalıyken otomatik dünya aile eğitimi taramalarının dışında tutulur."
     },
     "householdChildren": {

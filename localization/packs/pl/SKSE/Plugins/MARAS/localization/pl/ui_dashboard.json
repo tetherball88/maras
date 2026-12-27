@@ -1,7 +1,11 @@
 {
   "bridge": {
+    "actionBlockedTitle": "Akcja zablokowana",
     "actionBlockedDefault": "Nie można wykonać tej operacji ze względu na zasady relacji.",
     "actionBlockedStatus": "Akcja zablokowana: {reason}",
+    "actionBlockedIntrigueHint": "{reason} (Tryb intrygi ukrywa obecnie nieodkryte potajemne romanse.)",
+    "revealSecretsAction": "Ujawnij sekrety",
+    "dismissNoticeTooltip": "Zamknij powiadomienie",
     "localizationReloaded": "Przeładowano tłumaczenie ({lang})."
   },
   "enums": {
@@ -522,7 +526,10 @@
       "cheatingBadge": "Zdrada",
       "statusAssigned": "Przypisano status!",
       "applyStatusChange": "Zastosuj zmianę statusu",
-      "removeRecord": "Usuń wpis relacji"
+      "removeRecord": "Usuń wpis relacji",
+      "intrigueSecretHint": "Tryb intrygi jest aktywny: przypisanie zdradzającego Kochanka tworzy potajemny romans, który pozostaje ukryty w panelu aż do wykrycia w grze lub włączenia opcji Ujawnij sekrety.",
+      "secretAffairRecordedTitle": "Przypisano potajemny romans (ukryty przez Tryb intrygi)",
+      "secretAffairRecordedBody": "{nameA} i {nameB} mają teraz potajemny romans. Tryb intrygi maskuje nieodkryte zdrady w panelu, dopóki nie wyjdą na jaw w grze lub nie zostaną ujawnione."
     },
     "llm": {
       "actionNew": "Nowa para",
@@ -954,10 +961,12 @@
       "yourGold": "Twoje złoto: {gold}",
       "close": "Zamknij",
       "searchPlaceholder": "Szukaj miejsca szkolenia, klasy lub patrona...",
-      "despawnNotice_one": "Usuwa ze świata postać dziecka i odblokowuje dorosłego poszukiwacza przygód po {count} dniu",
-      "despawnNotice_other": "Usuwa ze świata postać dziecka i odblokowuje dorosłego poszukiwacza przygód po {count} dniach",
-      "despawnNotice_few": "Usuwa ze świata postać dziecka i odblokowuje dorosłego poszukiwacza przygód po {count} dniach",
-      "despawnNotice_many": "Usuwa ze świata postać dziecka i odblokowuje dorosłego poszukiwacza przygód po {count} dniach",
+      "despawnNotice_one": "Siedziby gildii w Skyrim przenoszą dziecko, byś mógł je odwiedzać; odległe/otwarte miejsca ukrywają je do ukończenia ({count} dzień)",
+      "despawnNotice_other": "Siedziby gildii w Skyrim przenoszą dziecko, byś mógł je odwiedzać; odległe/otwarte miejsca ukrywają je do ukończenia ({count} dnia)",
+      "despawnNotice_few": "Siedziby gildii w Skyrim przenoszą dziecko, byś mógł je odwiedzać; odległe/otwarte miejsca ukrywają je do ukończenia ({count} dni)",
+      "despawnNotice_many": "Siedziby gildii w Skyrim przenoszą dziecko, byś mógł je odwiedzać; odległe/otwarte miejsca ukrywają je do ukończenia ({count} dni)",
+      "visitableInSkyrimBadge": "Można odwiedzać w Skyrim",
+      "visitableInSkyrimTooltip": "Na czas szkolenia dziecko przenosi się do tej siedziby w Skyrim, dzięki czemu możesz je odwiedzać i rozmawiać z nim aż do ukończenia nauki.",
       "noLocationsMatch": "Żadne miejsce szkolenia nie pasuje do \"{query}\".",
       "requiresBeastbloodBadge": "🐺 Wymaga krwi bestii",
       "parentAffiliation": "Przynależność rodzica",
@@ -1105,6 +1114,7 @@
       "trainingCompletedDuration_other": "Czas szkolenia dobiegł końca ({count} dni)",
       "trainingCompletedDuration_few": "Czas szkolenia dobiegł końca ({count} dni)",
       "trainingCompletedDuration_many": "Czas szkolenia dobiegł końca ({count} dni)",
+      "trainingVisitableInSkyrimNote": "Obecne miejsce pobytu: {location} - można odwiedzać w Skyrim aż do ukończenia szkolenia.",
       "completeTrainingEarly": "Zakończ szkolenie wcześniej",
       "trainingCompleteReady": "Szkolenie ukończone - dorosła postać gotowa",
       "trainingCompleteReadyWithClass": "Szkolenie ukończone - dorosła postać gotowa ({className})",
@@ -1127,14 +1137,15 @@
       "trainingEnrollDesc_few": "Zapisz dziecko ({name}) do jednej z {catalogCount} placówek: akademii, gildii lub daedrycznych przymierzy (program: {count} dni).",
       "trainingEnrollDesc_many": "Zapisz dziecko ({name}) do jednej z {catalogCount} placówek: akademii, gildii lub daedrycznych przymierzy (program: {count} dni).",
       "despawnAndTrainBtn": "Usuń ze świata i wyślij na szkolenie",
-      "despawnTrainingHelp_one": "Wysłanie dziecka obecnego w świecie na szkolenie usunie jego dziecięcą postać ze świata gry, zachowa jego biografię z dzieciństwa w SkyrimNet i pozwoli przywołać jego dorosłą postać po {count} dniu.",
-      "despawnTrainingHelp_other": "Wysłanie dziecka obecnego w świecie na szkolenie usunie jego dziecięcą postać ze świata gry, zachowa jego biografię z dzieciństwa w SkyrimNet i pozwoli przywołać jego dorosłą postać po {count} dniach.",
-      "despawnTrainingHelp_few": "Wysłanie dziecka obecnego w świecie na szkolenie usunie jego dziecięcą postać ze świata gry, zachowa jego biografię z dzieciństwa w SkyrimNet i pozwoli przywołać jego dorosłą postać po {count} dniach.",
-      "despawnTrainingHelp_many": "Wysłanie dziecka obecnego w świecie na szkolenie usunie jego dziecięcą postać ze świata gry, zachowa jego biografię z dzieciństwa w SkyrimNet i pozwoli przywołać jego dorosłą postać po {count} dniach.",
+      "despawnTrainingHelp_one": "Bezpieczne siedziby gildii w Skyrim przenoszą dziecko na miejsce, byś mógł je odwiedzać podczas nauki; odległe lub otwarte lokacje usuwają jego postać ze świata. Po ukończeniu szkolenia po {count} dniu biografia z dzieciństwa zostaje zachowana i możesz przywołać dorosłą postać.",
+      "despawnTrainingHelp_other": "Bezpieczne siedziby gildii w Skyrim przenoszą dziecko na miejsce, byś mógł je odwiedzać podczas nauki; odległe lub otwarte lokacje usuwają jego postać ze świata. Po ukończeniu szkolenia po {count} dnia biografia z dzieciństwa zostaje zachowana i możesz przywołać dorosłą postać.",
+      "despawnTrainingHelp_few": "Bezpieczne siedziby gildii w Skyrim przenoszą dziecko na miejsce, byś mógł je odwiedzać podczas nauki; odległe lub otwarte lokacje usuwają jego postać ze świata. Po ukończeniu szkolenia po {count} dniach biografia z dzieciństwa zostaje zachowana i możesz przywołać dorosłą postać.",
+      "despawnTrainingHelp_many": "Bezpieczne siedziby gildii w Skyrim przenoszą dziecko na miejsce, byś mógł je odwiedzać podczas nauki; odległe lub otwarte lokacje usuwają jego postać ze świata. Po ukończeniu szkolenia po {count} dniach biografia z dzieciństwa zostaje zachowana i możesz przywołać dorosłą postać.",
       "questProtectedCalloutTitle": "Aktywna ochrona zadania",
       "questProtectionOverriddenTitle": "Ochrona zadania ręcznie wyłączona",
       "questProtectedResidenceNote": "Przeprowadzka do domu gracza jest zablokowana, dopóki dziecko podlega ochronie zadania.",
       "questProtectedTrainingBtn": "Chronione zadaniem",
+      "trainingRequiresSpawnerTooltip": "Wymaga moda MORWHA, Fertility Mode Reloaded lub Beeing Female NG (z dodatkiem dorosłych postaci), aby dzieci mogły dorastać do dorosłych postaci.",
       "vanillaAutonomousOffNote": "Wykluczone z automatycznych skanów szkolenia rodzin w świecie, dopóki opcja \"Zezwalaj bezpiecznym podstawowym dzieciom na autonomiczne szkolenie\" jest wyłączona w: Ustawienia > Dzieci i zwierzaki."
     },
     "householdChildren": {

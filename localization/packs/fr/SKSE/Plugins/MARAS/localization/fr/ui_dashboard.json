@@ -1,7 +1,11 @@
 {
   "bridge": {
+    "actionBlockedTitle": "Action bloquée",
     "actionBlockedDefault": "Impossible d'effectuer cette opération en raison des règles relationnelles.",
     "actionBlockedStatus": "Action bloquée : {reason}",
+    "actionBlockedIntrigueHint": "{reason} (Le Mode intrigue masque actuellement les liaisons secrètes non découvertes.)",
+    "revealSecretsAction": "Révéler les secrets",
+    "dismissNoticeTooltip": "Fermer la notification",
     "localizationReloaded": "Localisation rechargée ({lang})."
   },
   "enums": {
@@ -502,7 +506,10 @@
       "cheatingBadge": "Infidélité",
       "statusAssigned": "Statut attribué !",
       "applyStatusChange": "Appliquer le statut",
-      "removeRecord": "Supprimer la relation"
+      "removeRecord": "Supprimer la relation",
+      "intrigueSecretHint": "Le Mode intrigue est actif : assigner un/e Amant/e infidèle crée une liaison secrète qui reste masquée dans le tableau de bord jusqu'à sa découverte en jeu ou l'activation de Révéler les secrets.",
+      "secretAffairRecordedTitle": "Liaison secrète assignée (masquée par le Mode intrigue)",
+      "secretAffairRecordedBody": "{nameA} et {nameB} entretiennent désormais une liaison secrète. Le Mode intrigue garde les liaisons non découvertes masquées dans le tableau de bord jusqu'à ce qu'elles soient découvertes en jeu ou révélées."
     },
     "llm": {
       "actionNew": "Nouveau",
@@ -924,8 +931,10 @@
       "yourGold": "Votre or : {gold}",
       "close": "Fermer",
       "searchPlaceholder": "Rechercher un lieu, une classe ou un protecteur...",
-      "despawnNotice_one": "Retire l'enfant du monde et débloque l'aventurier adulte après {count} jour",
-      "despawnNotice_other": "Retire l'enfant du monde et débloque l'aventurier adulte après {count} jours",
+      "despawnNotice_one": "Les salles de guilde en Bordeciel accueillent l'enfant pour vos visites ; les lieux lointains/extérieurs le retirent jusqu'à la fin ({count} jour)",
+      "despawnNotice_other": "Les salles de guilde en Bordeciel accueillent l'enfant pour vos visites ; les lieux lointains/extérieurs le retirent jusqu'à la fin ({count} jours)",
+      "visitableInSkyrimBadge": "Visitable en Bordeciel",
+      "visitableInSkyrimTooltip": "L'enfant s'installe dans cet intérieur de Bordeciel pendant sa formation afin que vous puissiez lui rendre visite et lui parler jusqu'à la fin de son apprentissage.",
       "noLocationsMatch": "Aucun lieu de formation ne correspond à \"{query}\".",
       "requiresBeastbloodBadge": "🐺 Sang de la bête requis",
       "parentAffiliation": "Affiliation parentale",
@@ -1069,6 +1078,7 @@
       "trainingDaysRemaining_other": "{count} jours restants ({elapsed} / {duration} jours)",
       "trainingCompletedDuration_one": "Durée de formation achevée ({count} jour)",
       "trainingCompletedDuration_other": "Durée de formation achevée ({count} jours)",
+      "trainingVisitableInSkyrimNote": "Réside actuellement à {location} - visitable en Bordeciel jusqu'à la fin de sa formation.",
       "completeTrainingEarly": "Terminer en avance",
       "trainingCompleteReady": "Formation terminée - Prêt à faire apparaître l'adulte",
       "trainingCompleteReadyWithClass": "Formation terminée - Prêt à faire apparaître l'adulte ({className})",
@@ -1089,12 +1099,13 @@
       "trainingEnrollDesc_one": "Inscrivez {name} dans l'un des {catalogCount} lieux proposés : académies, guildes ou pactes daedriques (formation de {count} jour).",
       "trainingEnrollDesc_other": "Inscrivez {name} dans l'un des {catalogCount} lieux proposés : académies, guildes ou pactes daedriques (formation de {count} jours).",
       "despawnAndTrainBtn": "Retirer et envoyer en formation",
-      "despawnTrainingHelp_one": "Envoyer en formation un enfant présent en jeu retirera son personnage enfant du monde, conservera sa biographie d'enfance SkyrimNet et vous permettra de faire apparaître sa version adulte après {count} jour.",
-      "despawnTrainingHelp_other": "Envoyer en formation un enfant présent en jeu retirera son personnage enfant du monde, conservera sa biographie d'enfance SkyrimNet et vous permettra de faire apparaître sa version adulte après {count} jours.",
+      "despawnTrainingHelp_one": "Les salles de guilde sûres en Bordeciel accueillent l'enfant pour que vous puissiez lui rendre visite pendant sa formation ; les lieux lointains ou extérieurs le retirent du monde. Une fois diplômé au bout de {count} jour, sa biographie d'enfance est conservée et vous pourrez faire apparaître sa version adulte.",
+      "despawnTrainingHelp_other": "Les salles de guilde sûres en Bordeciel accueillent l'enfant pour que vous puissiez lui rendre visite pendant sa formation ; les lieux lointains ou extérieurs le retirent du monde. Une fois diplômé au bout de {count} jours, sa biographie d'enfance est conservée et vous pourrez faire apparaître sa version adulte.",
       "questProtectedCalloutTitle": "Protection de quête active",
       "questProtectionOverriddenTitle": "Protection de quête contournée manuellement",
       "questProtectedResidenceNote": "Le déménagement dans une maison du joueur est verrouillé tant que cet enfant est protégé par une quête.",
       "questProtectedTrainingBtn": "Protégé par quête",
+      "trainingRequiresSpawnerTooltip": "Requiert MORWHA, Fertility Mode Reloaded ou Beeing Female NG (avec une extension d'acteurs adultes) pour faire grandir les enfants en acteurs adultes.",
       "vanillaAutonomousOffNote": "Exclu des analyses automatiques de formation familiale tant que \"Autoriser les enfants vanilla sans risque en formation autonome\" est désactivé dans Paramètres > Enfants & animaux."
     },
     "householdChildren": {

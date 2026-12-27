@@ -946,8 +946,8 @@ namespace MARAS::State {
             return result;
         }
 
-        // Stage 4 Adult Children live/travel independently and never occupy young-child household slots
-        if (child->stage == ChildStage::Adult) {
+        // Stage 3 Trainees and Stage 4 Adult Children reside/train away from home and never occupy young-child household slots
+        if (child->stage == ChildStage::Adult || child->stage == ChildStage::Training) {
             if (household.Write().EvictTenant(childId.raw())) {
                 result.changed = true;
             }

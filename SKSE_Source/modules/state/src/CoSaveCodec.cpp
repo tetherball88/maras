@@ -4370,7 +4370,7 @@ namespace MARAS::State {
                 }
                 if (Foundation::IsSyntheticChildRawId(tid)) {
                     const auto* cRec = state.lineage->FindChild(ChildId{ tid });
-                    if (!cRec || cRec->stage == ChildStage::Adult) {
+                    if (!cRec || cRec->stage == ChildStage::Adult || cRec->stage == ChildStage::Training) {
                         tenantsToEvict.push_back(tid);
                     } else if (!assignment.stayAtHome) {
                         youngChildTenantsToPinHome.push_back(tid);
@@ -4382,9 +4382,14 @@ namespace MARAS::State {
                     tenantsToEvict.push_back(tid);
                     continue;
                 }
-                if (const auto* cRec = state.lineage->FindChild(ChildId{ tid });
-                    cRec != nullptr && cRec->stage != ChildStage::Adult && !assignment.stayAtHome) {
-                    youngChildTenantsToPinHome.push_back(tid);
+                if (const auto* cRec = state.lineage->FindChild(ChildId{ tid }); cRec != nullptr) {
+                    if (cRec->stage == ChildStage::Training) {
+                        tenantsToEvict.push_back(tid);
+                        continue;
+                    }
+                    if (cRec->stage != ChildStage::Adult && !assignment.stayAtHome) {
+                        youngChildTenantsToPinHome.push_back(tid);
+                    }
                 }
             }
             for (const std::uint32_t tid : tenantsToEvict) {
@@ -4410,11 +4415,16 @@ namespace MARAS::State {
                 if (cId.IsNull() || cId.raw() == Foundation::kPlayerRefRawId) {
                     shouldPrune = true;
                 } else if (cId.IsSynthetic()) {
-                    shouldPrune = (cRec == nullptr || cRec->stage == ChildStage::Adult);
+                    shouldPrune = (cRec == nullptr ||
+                                   cRec->stage == ChildStage::Adult ||
+                                   cRec->stage == ChildStage::Training);
                 } else if (isOrphanedDynamicRaw(cId.raw()) ||
                            state.deceased->IsDeceased(cId.AsActorId()) ||
                            !resolver.IsAliveAndValid(cId.AsActorId()) ||
-                           (cRec != nullptr && (cRec->stage == ChildStage::Adult || cRec->stage == ChildStage::Unborn))) {
+                           (cRec != nullptr &&
+                            (cRec->stage == ChildStage::Adult ||
+                             cRec->stage == ChildStage::Training ||
+                             cRec->stage == ChildStage::Unborn))) {
                     shouldPrune = true;
                 }
 

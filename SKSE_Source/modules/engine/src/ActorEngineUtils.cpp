@@ -20,6 +20,7 @@
 #include <REL/Relocation.h>
 
 #include <format>
+#include <numbers>
 #include <unordered_set>
 
 namespace MARAS::Utils {
@@ -555,6 +556,31 @@ namespace MARAS::Utils {
         auto& runtimeData = actor->GetActorRuntimeData();
         RE::AIProcess* ai = runtimeData.currentProcess;
         return CheckPackageTargetsPlayer(pkg, actor, player, ai);
+    }
+
+    bool AreActorsInSameSpace(RE::Actor* a, RE::Actor* b) noexcept {
+        if (!a || !b) {
+            return false;
+        }
+        auto* cellA = a->GetParentCell();
+        auto* cellB = b->GetParentCell();
+        if (!cellA || !cellB) {
+            return false;
+        }
+        if (cellA->IsInteriorCell() || cellB->IsInteriorCell()) {
+            return cellA == cellB;
+        }
+        auto* worldA = a->GetWorldspace();
+        auto* worldB = b->GetWorldspace();
+        return worldA != nullptr && worldA == worldB;
+    }
+
+    bool HasOmnidirectionalLOS(RE::Actor* observer, RE::Actor* target) noexcept {
+        if (!observer || !target) {
+            return false;
+        }
+        return observer->CalculateLOS(target, 2.0f * std::numbers::pi_v<float>) !=
+               RE::ACTOR_LOS_LOCATION::kNone;
     }
 
     bool AreVanillaEngineFamily(

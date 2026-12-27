@@ -1133,6 +1133,14 @@ namespace MARAS {
         return snap->commuteActors.contains(actorId);
     }
 
+    bool PackageReconciler::IsQuestWhitelisted(std::string_view questEditorId) const {
+        if (questEditorId.empty()) {
+            return false;
+        }
+        const auto snap = snapshot_.load(std::memory_order_acquire);
+        return MatchesPatternList(questEditorId, snap->questWhitelistPatterns);
+    }
+
     void PackageReconciler::Revert() {
         pendingWorldReconcile_.store(false, std::memory_order_release);
         {

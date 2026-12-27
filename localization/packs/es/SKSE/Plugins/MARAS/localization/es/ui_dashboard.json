@@ -1,7 +1,11 @@
 {
   "bridge": {
+    "actionBlockedTitle": "Acción bloqueada",
     "actionBlockedDefault": "No se pudo completar la operación debido a las reglas de relación.",
     "actionBlockedStatus": "Acción bloqueada: {reason}",
+    "actionBlockedIntrigueHint": "{reason} (El Modo intriga está ocultando actualmente las aventuras secretas no descubiertas.)",
+    "revealSecretsAction": "Revelar secretos",
+    "dismissNoticeTooltip": "Cerrar aviso",
     "localizationReloaded": "Localización recargada ({lang})."
   },
   "enums": {
@@ -502,7 +506,10 @@
       "cheatingBadge": "Infidelidad",
       "statusAssigned": "¡Estado asignado!",
       "applyStatusChange": "Aplicar cambio de estado",
-      "removeRecord": "Eliminar registro de relación"
+      "removeRecord": "Eliminar registro de relación",
+      "intrigueSecretHint": "El Modo intriga está activo: asignar un Amante infiel crea una aventura secreta que permanece oculta en el panel hasta que se descubra en el juego o se active Revelar secretos.",
+      "secretAffairRecordedTitle": "Aventura secreta asignada (oculta por el Modo intriga)",
+      "secretAffairRecordedBody": "{nameA} y {nameB} ahora son amantes en secreto. El Modo intriga mantiene ocultas en el panel las aventuras no descubiertas hasta que salgan a la luz en el juego o se revelen."
     },
     "llm": {
       "actionNew": "Nueva",
@@ -924,8 +931,10 @@
       "yourGold": "Tu oro: {gold}",
       "close": "Cerrar",
       "searchPlaceholder": "Buscar lugar de adiestramiento, clase o patrono...",
-      "despawnNotice_one": "Retira al actor infantil del mundo y desbloquea al aventurero adulto tras {count} día",
-      "despawnNotice_other": "Retira al actor infantil del mundo y desbloquea al aventurero adulto tras {count} días",
+      "despawnNotice_one": "Las sedes de gremios de Skyrim trasladan al niño para que puedas visitarlo; los destinos lejanos o al aire libre lo retiran hasta graduarse ({count} día)",
+      "despawnNotice_other": "Las sedes de gremios de Skyrim trasladan al niño para que puedas visitarlo; los destinos lejanos o al aire libre lo retiran hasta graduarse ({count} días)",
+      "visitableInSkyrimBadge": "Visitable en Skyrim",
+      "visitableInSkyrimTooltip": "El niño se traslada a este recinto interior de Skyrim durante su instrucción para que puedas visitarlo y hablar con él hasta su graduación.",
       "noLocationsMatch": "Ningún lugar de adiestramiento coincide con \"{query}\".",
       "requiresBeastbloodBadge": "🐺 Requiere sangre de bestia",
       "parentAffiliation": "Afiliación parental",
@@ -1069,6 +1078,7 @@
       "trainingDaysRemaining_other": "{count} días restantes ({elapsed} / {duration} días)",
       "trainingCompletedDuration_one": "Duración del adiestramiento completada ({count} día)",
       "trainingCompletedDuration_other": "Duración del adiestramiento completada ({count} días)",
+      "trainingVisitableInSkyrimNote": "Reside actualmente en {location} - visitable en Skyrim hasta su graduación.",
       "completeTrainingEarly": "Completar adiestramiento ahora",
       "trainingCompleteReady": "Adiestramiento completado - Listo para generar adulto",
       "trainingCompleteReadyWithClass": "Adiestramiento completado - Listo para generar adulto ({className})",
@@ -1089,12 +1099,13 @@
       "trainingEnrollDesc_one": "Inscribe a {name} eligiendo entre {catalogCount} academias, gremios y pactos daédricos (programa de {count} día).",
       "trainingEnrollDesc_other": "Inscribe a {name} eligiendo entre {catalogCount} academias, gremios y pactos daédricos (programa de {count} días).",
       "despawnAndTrainBtn": "Retirar niño y enviar a adiestramiento",
-      "despawnTrainingHelp_one": "Al enviar a adiestramiento a un niño generado, se retirará su actor infantil del mundo, se conservará su biografía infantil de SkyrimNet y podrás generar su actor adulto tras {count} día.",
-      "despawnTrainingHelp_other": "Al enviar a adiestramiento a un niño generado, se retirará su actor infantil del mundo, se conservará su biografía infantil de SkyrimNet y podrás generar su actor adulto tras {count} días.",
+      "despawnTrainingHelp_one": "Las sedes seguras de gremios en Skyrim trasladan al niño para que puedas visitarlo durante su instrucción; los lugares lejanos o al aire libre lo retiran del mundo. Al graduarse tras {count} día, su biografía infantil se conserva y podrás generar su actor adulto.",
+      "despawnTrainingHelp_other": "Las sedes seguras de gremios en Skyrim trasladan al niño para que puedas visitarlo durante su instrucción; los lugares lejanos o al aire libre lo retiran del mundo. Al graduarse tras {count} días, su biografía infantil se conserva y podrás generar su actor adulto.",
       "questProtectedCalloutTitle": "Protección de misión activa",
       "questProtectionOverriddenTitle": "Protección de misión anulada manualmente",
       "questProtectedResidenceNote": "El traslado a casas del jugador está bloqueado mientras este niño esté protegido por una misión.",
       "questProtectedTrainingBtn": "Protegido por misión",
+      "trainingRequiresSpawnerTooltip": "Requiere MORWHA, Fertility Mode Reloaded o Beeing Female NG (con un complemento de actores adultos) para convertir a los niños en actores adultos.",
       "vanillaAutonomousOffNote": "Excluido de los análisis automáticos de adiestramiento familiar mientras \"Permitir niños vanilla seguros en el adiestramiento autónomo\" esté desactivado en Ajustes > Hijos y mascotas."
     },
     "householdChildren": {

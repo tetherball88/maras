@@ -1,7 +1,11 @@
 {
   "bridge": {
+    "actionBlockedTitle": "操作受阻",
     "actionBlockedDefault": "受关系规则限制，无法执行此操作。",
     "actionBlockedStatus": "操作受阻：{reason}",
+    "actionBlockedIntrigueHint": "{reason}（暗流模式当前正隐藏尚未败露的秘密私情。）",
+    "revealSecretsAction": "显示秘密",
+    "dismissNoticeTooltip": "关闭通知",
     "localizationReloaded": "本地化已重新加载（{lang}）。"
   },
   "enums": {
@@ -492,7 +496,10 @@
       "cheatingBadge": "出轨",
       "statusAssigned": "状态已设置！",
       "applyStatusChange": "应用状态变更",
-      "removeRecord": "移除关系记录"
+      "removeRecord": "移除关系记录",
+      "intrigueSecretHint": "暗流模式已开启：指派构成背叛的“情人”会创建一段秘密私情，在游戏内败露或开启“显示秘密”前，该私情在面板中保持隐藏。",
+      "secretAffairRecordedTitle": "已建立秘密私情（已被暗流模式隐藏）",
+      "secretAffairRecordedBody": "{nameA} 与 {nameB} 现已成为秘密情人。暗流模式会在面板中隐去尚未败露的私情，直至其在游戏内被发现或手动显示。"
     },
     "llm": {
       "actionNew": "新建",
@@ -909,7 +916,9 @@
       "yourGold": "你的金币：{gold}",
       "close": "关闭",
       "searchPlaceholder": "搜索历练地点、职业或庇护者...",
-      "despawnNotice_other": "将移除幼年角色，并在 {count} 天后解锁成年冒险者",
+      "despawnNotice_other": "天际省内的公会驻地会将孩子迁往当地供你探望；远方或野外路线则会暂离世界直至结业（{count} 天）",
+      "visitableInSkyrimBadge": "可在天际探望",
+      "visitableInSkyrimTooltip": "历练期间孩子会迁入这处天际室内驻地，结业前你都可以随时前往探望并交谈。",
       "noLocationsMatch": "没有匹配「{query}」的历练地点。",
       "requiresBeastbloodBadge": "🐺 需要野兽之血",
       "parentAffiliation": "父母所属势力",
@@ -1051,6 +1060,7 @@
       "trainingAsAt": "正在 {location} 接受{className}历练",
       "trainingDaysRemaining_other": "剩余 {count} 天（已完成 {elapsed} / {duration} 天）",
       "trainingCompletedDuration_other": "历练周期已完成（共 {count} 天）",
+      "trainingVisitableInSkyrimNote": "当前暂居于 {location} - 结业前可在天际前往探望。",
       "completeTrainingEarly": "提前完成历练",
       "trainingCompleteReady": "历练完成 - 可生成成年角色",
       "trainingCompleteReadyWithClass": "历练完成 - 可生成成年角色（{className}）",
@@ -1070,11 +1080,12 @@
       "trainingSectionTitle": "子女历练与职业路线",
       "trainingEnrollDesc_other": "从 {catalogCount} 处学院、公会或魔神契约中任选其一，安排 {name} 前往历练（共 {count} 天课程）。",
       "despawnAndTrainBtn": "移除幼年角色并派遣历练",
-      "despawnTrainingHelp_other": "将已生成的子女送去历练会移除其幼年角色，保留其 SkyrimNet 童年履历，并允许你在 {count} 天后生成其成年角色。",
+      "despawnTrainingHelp_other": "安全的天际公会驻地会将孩子迁往当地，方便你在历练期间前往探望；远方或野外地点则会让其暂时退场。{count} 天后结业时，其童年履历将被完整保留，并可生成成年角色。",
       "questProtectedCalloutTitle": "任务保护生效中",
       "questProtectionOverriddenTitle": "任务保护已被手动绕过",
       "questProtectedResidenceNote": "该儿童受任务保护期间，已锁定玩家房产迁入功能。",
       "questProtectedTrainingBtn": "受任务保护",
+      "trainingRequiresSpawnerTooltip": "需要安装 MORWHA、Fertility Mode Reloaded 或 Beeing Female NG（含成年角色扩展），才能让子女成长为成年角色。",
       "vanillaAutonomousOffNote": "在「设置 -> 子女与宠物」中关闭「允许安全原版儿童参与自主历练」期间，该子女将被排除在自动世界家庭历练扫描之外。"
     },
     "householdChildren": {

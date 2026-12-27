@@ -1,7 +1,11 @@
 {
   "bridge": {
+    "actionBlockedTitle": "操作不可",
     "actionBlockedDefault": "関係のルールにより、この操作を実行できませんでした。",
     "actionBlockedStatus": "操作不可：{reason}",
+    "actionBlockedIntrigueHint": "{reason}（陰謀モードにより、未発覚の密通は現在非表示になっています。）",
+    "revealSecretsAction": "秘密を表示",
+    "dismissNoticeTooltip": "通知を閉じる",
     "localizationReloaded": "言語データを再読み込みしました（{lang}）。"
   },
   "enums": {
@@ -492,7 +496,10 @@
       "cheatingBadge": "浮気",
       "statusAssigned": "関係を設定しました！",
       "applyStatusChange": "関係の変更を適用",
-      "removeRecord": "関係記録を削除"
+      "removeRecord": "関係記録を削除",
+      "intrigueSecretHint": "陰謀モードが有効です：不貞関係となる「愛人」を割り当てると密通として記録され、ゲーム内で発覚するか「秘密を表示」を有効にするまでダッシュボード上では隠されます。",
+      "secretAffairRecordedTitle": "密通を設定しました（陰謀モードにより非表示）",
+      "secretAffairRecordedBody": "{nameA}と{nameB}は秘密の愛人関係になりました。陰謀モード中は、ゲーム内で発覚するか秘密を表示するまで未発覚の浮気はダッシュボードに表示されません。"
     },
     "llm": {
       "actionNew": "新規",
@@ -909,7 +916,9 @@
       "yourGold": "所持ゴールド：{gold}",
       "close": "閉じる",
       "searchPlaceholder": "修行先・クラス・後援勢力を検索...",
-      "despawnNotice_other": "子供アクターをデスポーンし、{count}日後に成人した冒険者を解放",
+      "despawnNotice_other": "スカイリム内のギルド拠点へは子供が移動して面会可能になります。遠方・屋外の修練先では卒業まで一時退去します（{count}日間）",
+      "visitableInSkyrimBadge": "スカイリム内で面会可能",
+      "visitableInSkyrimTooltip": "修練中、子供はこのスカイリム内の屋内拠点へ移動するため、卒業するまで現地を訪ねて会話できます。",
       "noLocationsMatch": "「{query}」に一致する修行先は見つかりませんでした。",
       "requiresBeastbloodBadge": "🐺 獣の血が必要",
       "parentAffiliation": "親の所属",
@@ -1051,6 +1060,7 @@
       "trainingAsAt": "{location}で{className}として修行中",
       "trainingDaysRemaining_other": "残り{count}日（{elapsed} / {duration}日経過）",
       "trainingCompletedDuration_other": "修行期間を完了しました（{count}日間）",
+      "trainingVisitableInSkyrimNote": "現在は{location}に滞在中 - 卒業までスカイリム内で面会できます。",
       "completeTrainingEarly": "修行を早期完了",
       "trainingCompleteReady": "修行完了 - 成人スポーン可能",
       "trainingCompleteReadyWithClass": "修行完了 - 成人スポーン可能（{className}）",
@@ -1070,11 +1080,12 @@
       "trainingSectionTitle": "子供の修行・クラス進路",
       "trainingEnrollDesc_other": "{name}を全{catalogCount}箇所の学院・ギルド・デイドラの契約のいずれかに入門させます（{count}日間の修行課程）。",
       "despawnAndTrainBtn": "デスポーンして修行へ送る",
-      "despawnTrainingHelp_other": "スポーン済みの子供を修行へ送り出すと、子供のアクターがデスポーンされ、SkyrimNetの幼少期プロフィールを保持したまま、{count}日後に成人アクターをスポーンできるようになります。",
+      "despawnTrainingHelp_other": "スカイリム内の安全なギルド拠点では修練中も現地へ移動した子供に会いに行けます（遠方や屋外の修練先では一時退去します）。{count}日後に卒業すると幼少期の経歴を引き継いだまま成人の姿をスポーンできます。",
       "questProtectedCalloutTitle": "クエスト保護が有効です",
       "questProtectionOverriddenTitle": "クエスト保護が手動で解除されています",
       "questProtectedResidenceNote": "この子供がクエスト保護の対象である間、プレイヤーの自宅への引っ越しはロックされます。",
       "questProtectedTrainingBtn": "クエストにより保護中",
+      "trainingRequiresSpawnerTooltip": "子供を成人アクターへ成長させるには、MORWHA、Fertility Mode Reloaded、またはBeeing Female NG（成人アクター用アドオン導入済み）が必要です。",
       "vanillaAutonomousOffNote": "「設定 > 子供・ペット」の「安全なバニラの子供の自律修行を許可」が無効のため、自動ワールド家族修行スキャンの対象外です。"
     },
     "householdChildren": {

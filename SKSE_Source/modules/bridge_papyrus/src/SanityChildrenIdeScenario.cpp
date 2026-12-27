@@ -4,12 +4,15 @@
 
 #include "maras/app/AppContext.h"
 #include "maras/app/ChildInteractionCoordinator.h"
+#include "maras/app/ChildSpawnCoordinator.h"
 #include "maras/app/HouseholdUseCases.h"
 #include "maras/app/LineageUseCases.h"
 #include "maras/app/PropertyCoordinator.h"
 #include "maras/app/RelationshipUseCases.h"
+#include "maras/engine/ActorEngineUtils.h"
 #include "maras/engine/ChildSpawnService.h"
 #include "maras/engine/EngineLogging.h"
+#include "maras/engine/FactionReconciler.h"
 #include "maras/engine/FormCache.h"
 #include "maras/engine/GlobalVarReconciler.h"
 #include "maras/engine/IdeHearthfireRuntimePatch.h"
@@ -47,6 +50,46 @@ namespace MARAS::PapyrusInterface {
         constexpr RE::FormID kBraithRefId = 0x0001A66Bu;         // BraithREF (adopted child #1)
         constexpr RE::FormID kBraithBaseNpcId = 0x00013BA9u;     // Braith TESNPC (FemaleChild voice 0x013AE9)
         constexpr RE::FormID kFarmerAdultBaseId = 0x001034E4u;   // WEFarmerMale non-unique adult TESNPC
+        constexpr RE::FormID kArobRefId = 0x0001992Au;           // ArobREF (persistent unloaded follower probe)
+        constexpr RE::FormID kDelphineRefId = 0x00013485u;       // DelphineREF (persistent unloaded fallback)
+
+        class ScopedUnloadedFollowerProbe {
+        public:
+            void Arm() {
+                auto* fac = FormCache::GetSingleton().GetCurrentFollowerFaction();
+                if (!fac) {
+                    return;
+                }
+                for (const RE::FormID candidateId : { kArobRefId, kDelphineRefId }) {
+                    auto* actor = RE::TESForm::LookupByID<RE::Actor>(candidateId);
+                    if (actor && !actor->IsDeleted() && !actor->IsDead() &&
+                        !actor->Is3DLoaded() && !actor->IsInFaction(fac)) {
+                        (void)Utils::AddToFaction(actor, fac, 0);
+                        armedActorId_ = candidateId;
+                        return;
+                    }
+                }
+            }
+
+            void Restore() {
+                if (armedActorId_ == 0) {
+                    return;
+                }
+                const RE::FormID id = armedActorId_;
+                armedActorId_ = 0;
+                if (auto* fac = FormCache::GetSingleton().GetCurrentFollowerFaction()) {
+                    (void)Utils::RemoveFromFaction(id, fac);
+                    (void)Utils::PurgeNegativeFactionChange(id, fac);
+                }
+            }
+
+            [[nodiscard]] RE::FormID ArmedActorId() const noexcept { return armedActorId_; }
+
+            ~ScopedUnloadedFollowerProbe() { Restore(); }
+
+        private:
+            RE::FormID armedActorId_{ 0 };
+        };
 
         class ScopedMemoryMute {
         public:
@@ -126,6 +169,18 @@ namespace MARAS::PapyrusInterface {
                 }
 
                 auto& lineage = App::LineageUseCases::GetSingleton();
+                if (const auto snap = State::WorldStore::GetSingleton().Snapshot(); snap && snap->lineage) {
+                    std::vector<RE::FormID> synthGraduates;
+                    for (const auto& [cid, rec] : snap->lineage->AllChildren()) {
+                        if (rec.name == "SanityGuildTraineeFF") {
+                            synthGraduates.push_back(cid.raw());
+                        }
+                    }
+                    for (const RE::FormID gid : synthGraduates) {
+                        MARAS::ChildSpawnCoordinator::GetSingleton().CleanupParkedTrainingSource(gid);
+                        (void)lineage.RemoveChild(gid);
+                    }
+                }
                 for (const RE::FormID dynId : dynamicActors_) {
                     (void)lineage.RemoveChild(dynId);
                 }
@@ -269,14 +324,16 @@ namespace MARAS::PapyrusInterface {
         auto* unpersistedFollowChild = SpawnTemporaryTestActor(kBraithBaseNpcId, "SanityUnpersistedFollowFF");
         auto* tempParent = SpawnTemporaryTestActor(kFarmerAdultBaseId, "SanityTempParentFF");
         auto* thirdChild = SpawnTemporaryTestActor(kBraithBaseNpcId, "SanityThirdKidFF");
+        auto* guildTrainee = SpawnTemporaryTestActor(kBraithBaseNpcId, "SanityGuildTraineeFF");
 
         if (bornChild) restoreOnExit.TrackDynamicActor(bornChild->GetFormID());
         if (followChild) restoreOnExit.TrackDynamicActor(followChild->GetFormID());
         if (unpersistedFollowChild) restoreOnExit.TrackDynamicActor(unpersistedFollowChild->GetFormID());
         if (tempParent) restoreOnExit.TrackDynamicActor(tempParent->GetFormID());
         if (thirdChild) restoreOnExit.TrackDynamicActor(thirdChild->GetFormID());
+        if (guildTrainee) restoreOnExit.TrackDynamicActor(guildTrainee->GetFormID());
 
-        if (!bornChild || !followChild || !unpersistedFollowChild || !tempParent || !thirdChild) {
+        if (!bornChild || !followChild || !unpersistedFollowChild || !tempParent || !thirdChild || !guildTrainee) {
             MARAS_LOG_ERROR("[SanityScenario8] Failed to spawn temporary 0xFF test actors");
             return result;
         }
@@ -354,19 +411,84 @@ namespace MARAS::PapyrusInterface {
             /*moveParents=*/false);
         PackageReconciler::GetSingleton().ReconcileActor(unpersistedFollowChild->GetFormID());
 
-        // Exercise CollectTrackedTemporaryActors directly to verify temporary 0xFF child is collected
+        // F. Physical Stage 3 guild-hall trainee: SanityGuildTraineeFF -> Jorrvaskr (0x0001F896 via 0x377 LinkedRef)
+        const RE::FormID guildTraineeId = guildTrainee->GetFormID();
+        (void)lineage.RegisterChildActor(
+            guildTraineeId,
+            Foundation::kPlayerRefRawId,
+            kCarlottaRefId,
+            kBreezehomeLocId,
+            /*bioMotherID=*/kCarlottaRefId,
+            /*bioFatherID=*/Foundation::kPlayerRefRawId,
+            /*syntheticID=*/0,
+            static_cast<std::uint8_t>(Foundation::ChildStage::Child),
+            /*explicitIsAdopted=*/std::nullopt,
+            /*sendEvent=*/false,
+            /*moveParents=*/false);
+
+        if (MARAS::ChildSpawnCoordinator::GetSingleton().HasAdultChildSpawner()) {
+            std::string trainReject;
+            if (!lineage.SendChildToTraining(guildTraineeId, 1, &trainReject)) {
+                MARAS_LOG_ERROR(
+                    "[SanityScenario8] SendChildToTraining(SanityGuildTraineeFF -> Jorrvaskr) failed with spawner present: {}",
+                    trainReject);
+            }
+        } else {
+            std::string trainReject;
+            if (lineage.SendChildToTraining(guildTraineeId, 1, &trainReject) || trainReject.empty()) {
+                MARAS_LOG_ERROR(
+                    "[SanityScenario8] Expected SendChildToTraining to block with localized message when HasAdultChildSpawner()==false");
+            }
+            const float trainDay = GetCurrentGameDaySafe();
+            State::WorldStore::GetSingleton().Modify([guildTraineeId, trainDay](State::WorldState& ws) {
+                const State::ChildId cid{ guildTraineeId };
+                if (auto* rec = ws.lineage.Write().FindChildMutable(cid)) {
+                    rec->stage = Foundation::ChildStage::Training;
+                    rec->trainingClassIndex = 1;
+                    rec->trainingLocation = "Jorrvaskr";
+                    rec->trainingStartGameDay = trainDay;
+                }
+                (void)ws.SyncChildHouseholdState(cid);
+            });
+            FactionReconciler::GetSingleton().ReconcileActor(guildTraineeId);
+            PackageReconciler::GetSingleton().ReconcileActor(guildTraineeId);
+        }
+
+        // G. Unloaded persistent follower probe (verifies Utils::IsPlayerFollower succeeds while !Is3DLoaded())
+        ScopedUnloadedFollowerProbe unloadedFollowerProbe;
+        unloadedFollowerProbe.Arm();
+        if (const RE::FormID armedId = unloadedFollowerProbe.ArmedActorId(); armedId != 0) {
+            auto* armedActor = RE::TESForm::LookupByID<RE::Actor>(armedId);
+            if (!armedActor || armedActor->Is3DLoaded() || !Utils::IsPlayerFollower(armedActor)) {
+                MARAS_LOG_ERROR(
+                    "[SanityScenario8] Unloaded persistent follower probe failed on {:08X}",
+                    armedId);
+            }
+        }
+
+        // Exercise CollectTrackedTemporaryActors directly to verify temporary 0xFF child & physical Stage 3 trainee are collected
         if (const auto preSnap = State::WorldStore::GetSingleton().Snapshot()) {
             const auto tempList = Engine::CollectTrackedTemporaryActors(*preSnap, {});
             const bool hasBornInTempList =
                 std::find(tempList.begin(), tempList.end(), bornChild) != tempList.end();
-            if (!hasBornInTempList) {
+            const bool hasTraineeInTempList =
+                std::find(tempList.begin(), tempList.end(), guildTrainee) != tempList.end();
+            if (!hasBornInTempList || !hasTraineeInTempList) {
                 MARAS_LOG_ERROR(
-                    "[SanityScenario8] Expected non-persistent player-household child {:08X} in CollectTrackedTemporaryActors",
-                    bornChild->GetFormID());
+                    "[SanityScenario8] Expected non-persistent bornChild ({}) & guildTrainee ({}) in CollectTrackedTemporaryActors",
+                    hasBornInTempList, hasTraineeInTempList);
             }
         }
 
         result.preGreetDumpPath = ui.DumpStoredData("s8_pre_greet");
+        unloadedFollowerProbe.Restore();
+
+        // Graduate physical Stage 3 SanityGuildTraineeFF -> parks/deletes physical 0xFF ref & re-keys to synthetic Stage 4 Adult
+        if (!lineage.CompleteChildTraining(guildTraineeId)) {
+            MARAS_LOG_ERROR(
+                "[SanityScenario8] CompleteChildTraining failed for physical Stage 3 SanityGuildTraineeFF ({:08X})",
+                guildTraineeId);
+        }
 
         // 3. Exercise Welcome-Home Forcegreet lifecycle:
         //    Call 1: Newly adopted + chest intro (Event 2 on Braith, never player-born SanityBornFF)

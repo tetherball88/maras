@@ -226,13 +226,7 @@ namespace MARAS::Engine {
                 } else if (elem.is_object()) {
                     MARAS::Domain::Lineage::TrainingSandboxMarkerSpec spec{};
                     spec.markerKey = ReadTrimmedString(elem, "marker");
-                    if (spec.markerKey.empty()) {
-                        spec.markerKey = ReadTrimmedString(elem, "markerKey");
-                    }
                     spec.locationKey = ReadTrimmedString(elem, "location");
-                    if (spec.locationKey.empty()) {
-                        spec.locationKey = ReadTrimmedString(elem, "locationKey");
-                    }
                     spec.requireQuestCompletedKey = ReadTrimmedString(elem, "requireQuestCompleted");
                     spec.blockIfQuestStartedKey = ReadTrimmedString(elem, "blockIfQuestStarted");
                     if (!spec.markerKey.empty() || !spec.locationKey.empty()) {
@@ -245,8 +239,6 @@ namespace MARAS::Engine {
                 for (const auto& elem : val) {
                     appendOne(elem);
                 }
-            } else {
-                appendOne(val);
             }
             return out;
         }
@@ -429,10 +421,8 @@ namespace MARAS::Engine {
             if (obj.contains("spells") && obj["spells"].is_array()) target->spellKeys = ParseStringOrArrayKeys(obj, "spells");
             if (obj.contains("perks") && obj["perks"].is_array()) target->perkKeys = ParseStringOrArrayKeys(obj, "perks");
             if (obj.contains("items") && obj["items"].is_array()) target->items = ParseItemsArrayJson(obj["items"]);
-            if (obj.contains("sandboxMarkers")) {
+            if (obj.contains("sandboxMarkers") && obj["sandboxMarkers"].is_array()) {
                 target->sandboxMarkers = ParseSandboxMarkersJson(obj["sandboxMarkers"]);
-            } else if (obj.contains("sandboxMarker")) {
-                target->sandboxMarkers = ParseSandboxMarkersJson(obj["sandboxMarker"]);
             }
         }
 
@@ -728,17 +718,62 @@ namespace MARAS::Engine {
             }
         }
 
+        auto* centerType = MARAS::FormCache::GetSingleton().GetLocationCenterMarkerRefType();
+        std::vector<std::vector<ResolvedSandboxMarker>> resolvedMarkers(classes.size());
         for (std::size_t i = 0; i < classes.size(); ++i) {
             classes[i].index = static_cast<std::int32_t>(i);
+            auto& classResolved = resolvedMarkers[i];
+            for (const auto& entry : classes[i].sandboxMarkers) {
+                RE::FormID markerId = 0;
+                if (!entry.markerKey.empty()) {
+                    if (auto* ref = ResolveFormFromKeyString<RE::TESObjectREFR>(
+                            entry.markerKey, "training sandbox marker")) {
+                        markerId = ref->GetFormID();
+                    }
+                }
+                if (markerId == 0 && !entry.locationKey.empty() && centerType) {
+                    if (auto* loc = ResolveFormFromKeyString<RE::BGSLocation>(
+                            entry.locationKey, "training sandbox location")) {
+                        for (const auto& sp : loc->specialRefs) {
+                            if (sp.type == centerType && sp.refData.refID != 0) {
+                                markerId = sp.refData.refID;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (markerId == 0) {
+                    continue;
+                }
+
+                ResolvedSandboxMarker resolved{};
+                resolved.markerId = markerId;
+                if (!entry.requireQuestCompletedKey.empty()) {
+                    resolved.hasRequireQuestGuard = true;
+                    if (auto* reqQuest = ResolveFormFromKeyString<RE::TESQuest>(
+                            entry.requireQuestCompletedKey, "training sandbox requireQuestCompleted")) {
+                        resolved.requireQuestCompletedId = reqQuest->GetFormID();
+                    }
+                }
+                if (!entry.blockIfQuestStartedKey.empty()) {
+                    if (auto* blockQuest = ResolveFormFromKeyString<RE::TESQuest>(
+                            entry.blockIfQuestStartedKey, "training sandbox blockIfQuestStarted")) {
+                        resolved.blockIfQuestStartedId = blockQuest->GetFormID();
+                    }
+                }
+                classResolved.push_back(resolved);
+            }
         }
 
         catalog_.SetData(std::move(classes), std::move(blessings));
+        resolvedSandboxMarkers_ = std::move(resolvedMarkers);
         loaded_.store(loadedAny, std::memory_order_release);
         return loadedAny;
     }
 
     void TrainingCatalogLoader::Clear() noexcept {
         catalog_.Clear();
+        resolvedSandboxMarkers_.clear();
         loaded_.store(false, std::memory_order_release);
     }
 
@@ -746,51 +781,31 @@ namespace MARAS::Engine {
         std::int32_t classIndex,
         std::string_view fallbackLocationName) const {
         const auto* spec = catalog_.ResolveClassSpec(classIndex, fallbackLocationName);
-        if (!spec || spec->sandboxMarkers.empty()) {
+        if (!spec || spec->index < 0 ||
+            static_cast<std::size_t>(spec->index) >= resolvedSandboxMarkers_.size()) {
             return 0u;
         }
 
-        auto& fc = MARAS::FormCache::GetSingleton();
-        auto* centerType = fc.GetLocationCenterMarkerRefType();
-
-        for (const auto& entry : spec->sandboxMarkers) {
-            if (!entry.requireQuestCompletedKey.empty()) {
-                auto* reqQuest = ResolveFormFromKeyString<RE::TESQuest>(
-                    entry.requireQuestCompletedKey, "training sandbox requireQuestCompleted");
+        for (const auto& entry : resolvedSandboxMarkers_[static_cast<std::size_t>(spec->index)]) {
+            if (entry.hasRequireQuestGuard) {
+                auto* reqQuest = entry.requireQuestCompletedId != 0
+                    ? RE::TESForm::LookupByID<RE::TESQuest>(entry.requireQuestCompletedId)
+                    : nullptr;
                 if (!reqQuest || !reqQuest->IsCompleted()) {
                     continue;
                 }
             }
-            if (!entry.blockIfQuestStartedKey.empty()) {
-                auto* blockQuest = ResolveFormFromKeyString<RE::TESQuest>(
-                    entry.blockIfQuestStartedKey, "training sandbox blockIfQuestStarted");
-                if (blockQuest &&
+            if (entry.blockIfQuestStartedId != 0) {
+                if (auto* blockQuest = RE::TESForm::LookupByID<RE::TESQuest>(entry.blockIfQuestStartedId);
+                    blockQuest &&
                     (blockQuest->IsCompleted() || blockQuest->IsRunning() || blockQuest->GetCurrentStageID() > 0)) {
                     continue;
                 }
             }
 
-            if (!entry.markerKey.empty()) {
-                if (auto* ref = ResolveFormFromKeyString<RE::TESObjectREFR>(
-                        entry.markerKey, "training sandbox marker")) {
-                    if (!ref->IsDeleted() && !ref->IsDisabled() && ref->IsPersistent()) {
-                        return ref->GetFormID();
-                    }
-                }
-            }
-
-            if (!entry.locationKey.empty() && centerType) {
-                if (auto* loc = ResolveFormFromKeyString<RE::BGSLocation>(
-                        entry.locationKey, "training sandbox location")) {
-                    for (const auto& sp : loc->specialRefs) {
-                        if (sp.type == centerType && sp.refData.refID != 0) {
-                            if (auto* ref = RE::TESForm::LookupByID<RE::TESObjectREFR>(sp.refData.refID)) {
-                                if (!ref->IsDeleted() && !ref->IsDisabled() && ref->IsPersistent()) {
-                                    return ref->GetFormID();
-                                }
-                            }
-                        }
-                    }
+            if (auto* ref = RE::TESForm::LookupByID<RE::TESObjectREFR>(entry.markerId)) {
+                if (!ref->IsDeleted() && !ref->IsDisabled() && ref->IsPersistent()) {
+                    return ref->GetFormID();
                 }
             }
         }

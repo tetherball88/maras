@@ -1,6 +1,7 @@
 #include "TestHarness.h"
 
 #include "maras/domain/household/DeceasedQueries.h"
+#include "maras/domain/household/HouseholdRules.h"
 #include "maras/foundation/IRng.h"
 #include "maras/state/WorldState.h"
 
@@ -867,6 +868,75 @@ namespace MARAS::Tests {
             MARAS_CHECK(!ws.personalHistory->HasActor(unbornFetus.AsActorId()));
             MARAS_CHECK(ws.personalHistory->HasActor(livingChild.AsActorId()));
         }
+    }
+
+    MARAS_TEST(CustodyAndDeath, PhysicalStage3TraineeDeathAndCustodyRelocationIsolation) {
+        const ActorId spouseA{ 0x00085001u };
+        const ActorId spouseB{ 0x00085002u };
+        const HouseId house1{ 0x00086001u };
+        const HouseId house2{ 0x00086002u };
+        const ChildId trainee{ 0xFF801501u };
+
+        MockFormIdResolver meta{};
+        meta.sexes[ActorId::Player()] = ActorSex::Male;
+        meta.sexes[spouseA] = ActorSex::Female;
+        meta.sexes[spouseB] = ActorSex::Female;
+        meta.names[spouseA] = "SpouseA";
+        meta.names[spouseB] = "SpouseB";
+        meta.names[trainee.AsActorId()] = "PhysicalTrainee";
+        Foundation::DeterministicRng rng{ 1337u };
+
+        WorldState ws{};
+        ws.settings.Write().enablePlayerPolygamy = true;
+        ws.settings.Write().childCustodyPlayerPolicy = ChildCustodyPlayerPolicy::AlwaysWithPlayer;
+        ws.household.Write().RegisterHouse(house1, RefId{ 0x00086101u }, true);
+        ws.household.Write().RegisterHouse(house2, RefId{ 0x00086102u }, true);
+        (void)ws.PromoteToMarried(ActorId::Player(), spouseA, 2.0f, ActorId::Player(), meta);
+        (void)ws.PromoteToMarried(ActorId::Player(), spouseB, 3.0f, ActorId::Player(), meta);
+        ws.household.Write().AssignTenant(spouseA.raw(), house1, true, false);
+        ws.household.Write().AssignTenant(spouseB.raw(), house1, true, false);
+
+        ChildRecord rec{};
+        rec.childId = trainee;
+        rec.name = "PhysicalTrainee";
+        rec.stage = ChildStage::Training;
+        rec.trainingClassIndex = 1;
+        rec.trainingLocation = "Jorrvaskr";
+        rec.trainingStartGameDay = 10.0f;
+        rec.bioMother = spouseA;
+        rec.bioFather = ActorId::Player();
+        rec.guardians.Assign(ActorId::Player(), spouseA);
+        ws.lineage.Write().UpsertChild(rec);
+        ws.household.Write().UpsertChildFactionSnapshot(
+            trainee, ChildFactionSnapshotRecord{ .crimeFactionId = FormRawId{ 0x000267EAu } });
+
+        // 1. Relocating guardian spouseA to house2 must NOT pull physical Stage 3 trainee back into a house
+        const auto reloc = Domain::Household::ApplyRelocateFamilyUnit(ws, spouseA.raw(), house2, true, meta);
+        MARAS_CHECK(reloc.movedChildren.empty());
+        MARAS_CHECK_EQ(ws.household->GetTenantHouse(spouseA.raw()), house2);
+        MARAS_CHECK(ws.household->GetTenantHouse(trainee.raw()).IsNull());
+        MARAS_CHECK(ws.household->FindChildState(trainee) == nullptr);
+
+        // 2. Guardian spouseA death reassigns guardianship to surviving spouseB without housing the trainee
+        (void)ws.RecordActorDeath(spouseA, 15.0f, false, ActorId{}, meta);
+        const auto* afterGuardianDeath = ws.lineage->FindChild(trainee);
+        MARAS_REQUIRE(afterGuardianDeath != nullptr);
+        MARAS_CHECK(afterGuardianDeath->guardians.HasSameSet(ActorId::Player(), spouseB));
+        MARAS_CHECK_EQ(afterGuardianDeath->stage, ChildStage::Training);
+        MARAS_CHECK(ws.household->GetTenantHouse(trainee.raw()).IsNull());
+        MARAS_CHECK(ws.household->FindChildState(trainee) == nullptr);
+
+        // 3. Direct death of physical Stage 3 trainee archives DeceasedActorRecord (isChild=true) & clears lineage/CFSN
+        const auto dTrainee = ws.RecordActorDeath(trainee.AsActorId(), 18.0f, false, ActorId{}, meta);
+        MARAS_CHECK(dTrainee.changed);
+        MARAS_CHECK(ws.lineage->FindChild(trainee) == nullptr);
+        MARAS_CHECK(ws.household->AllChildFactionSnapshots().find(trainee) ==
+                    ws.household->AllChildFactionSnapshots().end());
+        const auto* deadRec = ws.deceased->FindByActor(trainee.AsActorId(), BaseId{ trainee.raw() });
+        MARAS_REQUIRE(deadRec != nullptr);
+        MARAS_CHECK(deadRec->isChild);
+        MARAS_REQUIRE(deadRec->childInfo.has_value());
+        MARAS_CHECK_EQ(deadRec->name, std::string("PhysicalTrainee"));
     }
 
 }  // namespace MARAS::Tests
