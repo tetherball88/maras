@@ -695,7 +695,21 @@ namespace MARAS::App {
                 wasAlreadyAdopted = rec.isAdopted;
                 rec.childId = State::ChildId{ childID };
                 rec.stage = childStage;
-                if (!childName.empty()) {
+                std::string templateBaseName;
+                if (const auto* baseNpc = ActorSvc::GetActorBase(childID)) {
+                    if (const char* bFull = baseNpc->GetFullName(); bFull && bFull[0] != '\0') {
+                        templateBaseName = bFull;
+                    }
+                }
+                const bool hasChosenSynthName =
+                    !synthRec->name.empty() &&
+                    !Foundation::StringUtils::CaseInsensitiveEquals(synthRec->name, "Newborn");
+                const bool childNameIsUnrenamedTemplate =
+                    hasChosenSynthName &&
+                    !templateBaseName.empty() &&
+                    childName == templateBaseName &&
+                    synthRec->name != templateBaseName;
+                if (!childName.empty() && !childNameIsUnrenamedTemplate) {
                     rec.name = childName;
                 }
                 if (guardianAID != 0 || guardianBID != 0) {

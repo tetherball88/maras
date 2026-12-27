@@ -11,6 +11,7 @@
 #include "maras/state/WorldStore.h"
 
 #include <RE/E/ExtraFactionChanges.h>
+#include <algorithm>
 #include <optional>
 #include <unordered_map>
 #include <vector>
@@ -19,17 +20,45 @@ namespace MARAS {
 
     namespace {
 
-        [[nodiscard]] bool IsPlayerHouseholdFaction(RE::TESFaction* faction) {
+        [[nodiscard]] bool IsPlayerHouseholdFaction(const RE::Actor* actor, RE::TESFaction* faction) {
             if (!faction) {
                 return false;
             }
             auto& fc = FormCache::GetSingleton();
-            return faction == fc.GetPlayerChildFaction() ||
-                   faction == fc.GetBYOHRelationshipAdoptionChildOwnedFaction() ||
-                   faction == fc.GetBYOHRelationshipAdoptionFaction() ||
-                   faction == fc.GetPlayerFaction() ||
-                   faction == fc.GetBYOHRelationshipAdoptableFaction() ||
-                   faction == fc.GetPlayerChildBothParentsFaction();
+            const auto* facFile = faction->GetFile(0);
+            if (facFile != nullptr &&
+                ((fc.GetTrackedFaction() && facFile == fc.GetTrackedFaction()->GetFile(0)) ||
+                 (fc.GetIdeHearthfirePensiveFaction() && facFile == fc.GetIdeHearthfirePensiveFaction()->GetFile(0)))) {
+                return true;
+            }
+            if (faction == fc.GetBYOHRelationshipAdoptionChildOwnedFaction() ||
+                faction == fc.GetBYOHRelationshipAdoptionFaction() ||
+                faction == fc.GetPlayerFaction() ||
+                faction == fc.GetBYOHRelationshipAdoptableFaction() ||
+                faction == fc.GetAwwwRelationshipFaction() ||
+                faction == fc.GetSkyrimNetFilterFaction()) {
+                return true;
+            }
+            return faction == fc.GetIvarsteadKlimmekHouseFaction() && actor != nullptr &&
+                   fc.GetIdeHearthfirePensiveFaction() != nullptr &&
+                   actor->IsInFaction(fc.GetIdeHearthfirePensiveFaction());
+        }
+
+        [[nodiscard]] bool IsChildExternalFaction(const RE::Actor* actor, RE::TESFaction* faction) {
+            if (!actor || !faction || IsPlayerHouseholdFaction(actor, faction)) {
+                return false;
+            }
+            const auto* facFile = faction->GetFile(0);
+            if (!facFile) {
+                return false;
+            }
+            if (!facFile->IsLight() && facFile->compileIndex <= 0x04u) {
+                return true;
+            }
+            const auto hasSource = [facFile](const RE::TESForm* form) {
+                return form && form->sourceFiles.array && std::ranges::contains(*form->sourceFiles.array, facFile);
+            };
+            return hasSource(actor->GetActorBase()) || hasSource(actor);
         }
 
     }  // namespace
@@ -130,6 +159,44 @@ namespace MARAS {
         return true;
     }
 
+    std::vector<State::FactionRankSnapshotEntry> PlayerChildrenEngineOps::CollectActiveExternalFactions(
+        const RE::Actor* actor) const {
+        std::vector<State::FactionRankSnapshotEntry> active;
+        if (!actor) {
+            return active;
+        }
+
+        std::unordered_map<RE::TESFaction*, std::int8_t> effectiveFactions;
+        if (const auto* base = actor->GetActorBase()) {
+            for (const auto& fData : base->factions) {
+                if (fData.faction && fData.rank >= 0 && IsChildExternalFaction(actor, fData.faction)) {
+                    effectiveFactions[fData.faction] = fData.rank;
+                }
+            }
+        }
+
+        if (const auto* extra = actor->extraList.GetByType<RE::ExtraFactionChanges>()) {
+            for (const auto& fData : extra->factionChanges) {
+                if (fData.faction && IsChildExternalFaction(actor, fData.faction)) {
+                    if (fData.rank < 0) {
+                        effectiveFactions.erase(fData.faction);
+                    } else {
+                        effectiveFactions[fData.faction] = fData.rank;
+                    }
+                }
+            }
+        }
+
+        active.reserve(effectiveFactions.size());
+        for (const auto& [faction, rank] : effectiveFactions) {
+            if (faction && rank >= 0) {
+                active.push_back(State::FactionRankSnapshotEntry{
+                    State::FormRawId{ faction->GetFormID() }, rank });
+            }
+        }
+        return active;
+    }
+
     void PlayerChildrenEngineOps::SnapshotChildFactions(RE::FormID childId) {
         if (!HasPhysicalActor(childId)) {
             return;
@@ -155,34 +222,7 @@ namespace MARAS {
         } else if (auto* base = actor->GetActorBase(); base && base->crimeFaction) {
             snapshot.crimeFactionId = State::FormRawId{ base->crimeFaction->GetFormID() };
         }
-
-        std::unordered_map<RE::TESFaction*, std::int8_t> effectiveFactions;
-        if (auto* base = actor->GetActorBase()) {
-            for (const auto& fData : base->factions) {
-                if (fData.faction && !IsPlayerHouseholdFaction(fData.faction)) {
-                    effectiveFactions[fData.faction] = fData.rank;
-                }
-            }
-        }
-
-        if (auto* extra = actor->extraList.GetByType<RE::ExtraFactionChanges>()) {
-            for (const auto& fData : extra->factionChanges) {
-                if (fData.faction && !IsPlayerHouseholdFaction(fData.faction)) {
-                    if (fData.rank < 0) {
-                        effectiveFactions.erase(fData.faction);
-                    } else {
-                        effectiveFactions[fData.faction] = fData.rank;
-                    }
-                }
-            }
-        }
-
-        for (const auto& [faction, rank] : effectiveFactions) {
-            if (faction && rank >= 0) {
-                snapshot.factions.push_back(State::FactionRankSnapshotEntry{
-                    State::FormRawId{ faction->GetFormID() }, rank });
-            }
-        }
+        snapshot.factions = CollectActiveExternalFactions(actor);
 
         const std::size_t factionCount = snapshot.factions.size();
         const RE::FormID crimeId = snapshot.crimeFactionId.raw();
@@ -212,13 +252,19 @@ namespace MARAS {
         const auto& snaps = snap->household->AllChildFactionSnapshots();
         const auto it = snaps.find(State::ChildId{ childId });
         if (it != snaps.end()) {
+            std::size_t clearedCount = 0;
             for (const auto& entry : it->second.factions) {
                 if (auto* faction = RE::TESForm::LookupByID<RE::TESFaction>(entry.factionId.raw())) {
-                    Utils::RemoveFromFaction(actor, faction);
+                    if (IsChildExternalFaction(actor, faction) && actor->IsInFaction(faction)) {
+                        Utils::RemoveFromFaction(actor, faction);
+                        ++clearedCount;
+                    }
                 }
             }
-            MARAS_LOG_INFO("PlayerChildrenEngineOps::ClearChildExternalFactions: cleared {} external factions from child {:08X}",
-                           it->second.factions.size(), childId);
+            if (clearedCount > 0) {
+                MARAS_LOG_INFO("PlayerChildrenEngineOps::ClearChildExternalFactions: cleared {} external factions from child {:08X}",
+                               clearedCount, childId);
+            }
         }
     }
 
@@ -247,9 +293,13 @@ namespace MARAS {
         }
 
         if (foundSnap.has_value()) {
+            std::size_t restoredCount = 0;
             for (const auto& entry : foundSnap->factions) {
                 if (auto* faction = RE::TESForm::LookupByID<RE::TESFaction>(entry.factionId.raw())) {
-                    Utils::AddToFaction(actor, faction, entry.rank);
+                    if (IsChildExternalFaction(actor, faction)) {
+                        Utils::AddToFaction(actor, faction, entry.rank);
+                        ++restoredCount;
+                    }
                 }
             }
             if (!foundSnap->crimeFactionId.IsNull()) {
@@ -258,7 +308,7 @@ namespace MARAS {
                 }
             }
             MARAS_LOG_INFO("PlayerChildrenEngineOps::RestoreChildFactions: restored {} factions and crime {:08X} for child {:08X}",
-                           foundSnap->factions.size(), foundSnap->crimeFactionId.raw(), childId);
+                           restoredCount, foundSnap->crimeFactionId.raw(), childId);
             if (wasInStore) {
                 State::WorldStore::GetSingleton().Modify([childId](State::WorldState& ws) {
                     ws.household.Write().EraseChildFactionSnapshot(State::ChildId{ childId });

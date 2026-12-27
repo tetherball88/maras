@@ -3,6 +3,8 @@
 #include "maras/engine/EngineLogging.h"
 #include "maras/state/WorldTables.h"
 
+#include <vector>
+
 namespace MARAS {
 
     // Skyrim engine operations for Player's adopted/household children:
@@ -19,6 +21,8 @@ namespace MARAS {
         bool MoveChildAndMarkerToHouse(RE::FormID childId, RE::FormID houseId, bool moveChild) const;
 
         // Custody faction snapshotting & restoration (around non-household external factions).
+        [[nodiscard]] std::vector<State::FactionRankSnapshotEntry> CollectActiveExternalFactions(
+            const RE::Actor* actor) const;
         void SnapshotChildFactions(RE::FormID childId);
         void ClearChildExternalFactions(RE::FormID childId);
         void RestoreChildFactions(

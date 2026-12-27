@@ -5,6 +5,7 @@
 #include "maras/engine/SpatialWorldIndex.h"
 #include "maras/state/WorldStore.h"
 
+#include <RE/E/ExtraTextDisplayData.h>
 #include <cstring>
 
 namespace MARAS::ActorSvc {
@@ -16,6 +17,19 @@ namespace MARAS::ActorSvc {
 
         constexpr bool CanLookupEngineForm(RE::FormID formID) noexcept {
             return formID != 0 && formID != kUnknownFatherFormID && !IsSyntheticChildID(formID);
+        }
+
+        [[nodiscard]] std::string TryGetExtraDisplayName(RE::TESObjectREFR* refr) {
+            if (!refr || refr->IsDeleted()) {
+                return {};
+            }
+            if (const auto* xText = refr->extraList.GetByType<RE::ExtraTextDisplayData>()) {
+                if (const char* customName = xText->displayName.c_str();
+                    customName && customName[0] != '\0' && std::strcmp(customName, "None") != 0) {
+                    return std::string(customName);
+                }
+            }
+            return {};
         }
 
         const State::ChildRecord* FindChildRecord(RE::FormID formID) {
@@ -222,12 +236,16 @@ namespace MARAS::ActorSvc {
             }
         }
 
-        if (CanLookupEngineForm(lookupRefID) && onMainThread) {
+        if (CanLookupEngineForm(lookupRefID)) {
             if (auto* form = RE::TESForm::LookupByID(lookupRefID); form && !form->IsDeleted()) {
                 if (auto* refr = form->As<RE::TESObjectREFR>()) {
-                    if (const char* name = refr->GetDisplayFullName();
-                        name && *name && std::strcmp(name, "None") != 0) {
-                        return std::string(name);
+                    if (onMainThread) {
+                        if (const char* name = refr->GetDisplayFullName();
+                            name && *name && std::strcmp(name, "None") != 0) {
+                            return std::string(name);
+                        }
+                    } else if (std::string customName = TryGetExtraDisplayName(refr); !customName.empty()) {
+                        return customName;
                     }
                 }
             }
@@ -280,6 +298,8 @@ namespace MARAS::ActorSvc {
                         name && *name && std::strcmp(name, "None") != 0) {
                         return std::string(name);
                     }
+                } else if (std::string customName = TryGetExtraDisplayName(refr); !customName.empty()) {
+                    return customName;
                 }
                 if (const auto* baseObj = refr->GetBaseObject()) {
                     if (const auto* baseFull = baseObj->As<RE::TESFullName>()) {

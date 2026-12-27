@@ -11,6 +11,7 @@
 #include "maras/engine/EngineLogging.h"
 #include "maras/engine/FormCache.h"
 #include "maras/engine/NpcCompatibilityService.h"
+#include "maras/engine/PlayerChildrenEngineOps.h"
 #include "maras/engine/SpatialWorldIndex.h"
 #include "maras/engine/TaskDispatcher.h"
 #include "maras/engine/TrainingCatalogLoader.h"
@@ -420,6 +421,10 @@ namespace MARAS {
             if (auto* adoptableFac = fc.GetBYOHRelationshipAdoptableFaction()) {
                 (void)SyncActorFaction(actor, adoptableFac, plan.DesiredAdoptableRank(), false);
             }
+        }
+
+        if (plan.inPlayerHousehold) {
+            PlayerChildrenEngineOps::GetSingleton().ClearChildExternalFactions(actor->GetFormID());
         }
 
         if (plan.restoreSavedCrimeFaction) {

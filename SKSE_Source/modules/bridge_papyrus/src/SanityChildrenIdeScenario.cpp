@@ -104,6 +104,8 @@ namespace MARAS::PapyrusInterface {
             bool enablePlayerPolygamy{ false };
             bool simulateNoSkyrimNet{ false };
             bool revealSecretsInUI{ false };
+            int childTrainingCost{ 2000 };
+            bool childTrainingRequireFaction{ true };
             bool childChestIntroduced{ false };
             bool nameCallingUsedLast{ false };
             std::int32_t lastGenericForcegreetEvent{ 0 };
@@ -128,6 +130,8 @@ namespace MARAS::PapyrusInterface {
                     settings.enablePlayerPolygamy = saved_.enablePlayerPolygamy;
                     settings.simulateNoSkyrimNet = saved_.simulateNoSkyrimNet;
                     settings.revealSecretsInUI = saved_.revealSecretsInUI;
+                    settings.childTrainingCost = saved_.childTrainingCost;
+                    settings.childTrainingRequireFaction = saved_.childTrainingRequireFaction;
 
                     auto& hh = ws.household.Write();
                     hh.SetChildChestIntroduced(saved_.childChestIntroduced);
@@ -267,6 +271,8 @@ namespace MARAS::PapyrusInterface {
             saved.enablePlayerPolygamy = initSnap->settings->enablePlayerPolygamy;
             saved.simulateNoSkyrimNet = initSnap->settings->simulateNoSkyrimNet;
             saved.revealSecretsInUI = initSnap->settings->revealSecretsInUI;
+            saved.childTrainingCost = initSnap->settings->childTrainingCost;
+            saved.childTrainingRequireFaction = initSnap->settings->childTrainingRequireFaction;
         }
         if (initSnap && initSnap->household) {
             saved.childChestIntroduced = initSnap->household->IsChildChestIntroduced();
@@ -284,6 +290,8 @@ namespace MARAS::PapyrusInterface {
             settings.enablePlayerPolygamy = true;
             settings.simulateNoSkyrimNet = true;
             settings.revealSecretsInUI = false;
+            settings.childTrainingCost = 0;
+            settings.childTrainingRequireFaction = false;
         });
 
         auto& hh = App::HouseholdUseCases::GetSingleton();
