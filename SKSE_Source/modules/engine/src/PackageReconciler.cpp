@@ -1267,15 +1267,19 @@ namespace MARAS {
             const char* questEdid = (rawQuestEdid && rawQuestEdid[0] != '\0') ? rawQuestEdid : nullptr;
             if (quest && questEdid && !snap->questWhitelistPatterns.empty() &&
                 MatchesPatternList(questEdid, snap->questWhitelistPatterns)) {
-                bool blockedForPhysicalInfant = false;
+                bool blockedHouseholdSandboxPkg = false;
                 if (const auto worldSnap = State::WorldStore::GetSingleton().Snapshot();
                     worldSnap && worldSnap->lineage) {
                     if (const auto* childRec = worldSnap->lineage->FindChild(State::ChildId{ actorID })) {
-                        blockedForPhysicalInfant =
-                            Domain::Lineage::ShouldBlockQuestPackageForPhysicalInfant(childRec->stage, questEdid);
+                        const bool isHousedPlayerChild =
+                            worldSnap->household != nullptr &&
+                            !worldSnap->household->GetTenantHouse(actorID).IsNull();
+                        blockedHouseholdSandboxPkg =
+                            Domain::Lineage::ShouldBlockHouseholdSandboxQuestPackage(
+                                childRec->stage, isHousedPlayerChild, questEdid);
                     }
                 }
-                if (!blockedForPhysicalInfant) {
+                if (!blockedHouseholdSandboxPkg) {
                     CheckAndLog(actorID, candidateID, candidateID, PackageDecision::QuestWhitelist, [&]() {
                         const std::string candidateName = GetPackageDesc(candidate);
                         MARAS_LOG_DEBUG("PackageStartHook: evaluating actor {:08X}, candidate='{}' ({:08X})",

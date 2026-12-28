@@ -152,6 +152,22 @@ namespace MARAS::Domain::Lineage {
         return 2.0f;
     }
 
+    bool ResolveRegisteredChildIsAdopted(
+        std::optional<bool> explicitIsAdopted,
+        bool hasSyntheticSourceId,
+        bool hasPreExistingSyntheticRecord,
+        bool preExistingIsAdopted,
+        bool hasAnyGuardian,
+        bool anyGuardianIsBioParent) noexcept {
+        if (explicitIsAdopted.has_value()) {
+            return *explicitIsAdopted;
+        }
+        if (hasSyntheticSourceId) {
+            return hasPreExistingSyntheticRecord ? preExistingIsAdopted : false;
+        }
+        return hasAnyGuardian && !anyGuardianIsBioParent;
+    }
+
     ChildGuardianMutationOutcome ApplyRegisterChild(
         State::WorldState& ws,
         const ChildRegistrationInput& input,

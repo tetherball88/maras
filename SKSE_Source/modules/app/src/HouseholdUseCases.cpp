@@ -699,6 +699,12 @@ namespace MARAS::App {
                     ChildSpawnService::GetSingleton().RemoveChildSandboxAroundParentLinkedRef(cid.raw());
                 }
                 const bool shouldMove = changedChildSet.contains(cid.raw());
+                if (shouldMove && preSnap && preSnap->household) {
+                    const RE::FormID prevHouseId = preSnap->household->GetTenantHouse(cid.raw()).raw();
+                    if (prevHouseId != 0 && prevHouseId != playerHouseFormID) {
+                        childOps.SyncActiveHouseSandboxAfterChildChange(cid.raw(), prevHouseId);
+                    }
+                }
                 childOps.MoveChildAndMarkerToHouse(cid.raw(), playerHouseFormID, shouldMove);
                 ReconcileTenantEngineAdded(cid.raw(), playerHouseFormID, true);
                 if (isNewlyHoused) {
@@ -862,7 +868,11 @@ namespace MARAS::App {
             (postSnap->household->FindChildState(State::ChildId{ childID }) != nullptr ||
              !postSnap->household->GetTenantHouse(childID).IsNull() ||
              postSnap->household->AllChildFactionSnapshots().contains(State::ChildId{ childID }))) {
-            LineageUseCases::GetSingleton().OnChildRemovedFromHousehold(childID);
+            LineageUseCases::GetSingleton().OnChildRemovedFromHousehold(
+                childID, nullptr, /*restoreExternalFactions=*/false);
+            State::WorldStore::GetSingleton().Modify([childID](State::WorldState& ws) {
+                ws.household.Write().EraseChildFactionSnapshot(State::ChildId{ childID });
+            });
         }
         PackageReconciler::GetSingleton().ReconcileActor(childID);
 

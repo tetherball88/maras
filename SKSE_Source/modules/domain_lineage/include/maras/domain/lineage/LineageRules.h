@@ -104,6 +104,14 @@ namespace MARAS::Domain::Lineage {
 
     [[nodiscard]] float CalculateChildInteractionFamilyAffection(Temperament temperament) noexcept;
 
+    [[nodiscard]] bool ResolveRegisteredChildIsAdopted(
+        std::optional<bool> explicitIsAdopted,
+        bool hasSyntheticSourceId,
+        bool hasPreExistingSyntheticRecord,
+        bool preExistingIsAdopted,
+        bool hasAnyGuardian,
+        bool anyGuardianIsBioParent) noexcept;
+
     ChildGuardianMutationOutcome ApplyRegisterChild(
         State::WorldState& ws,
         const ChildRegistrationInput& input,

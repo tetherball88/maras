@@ -423,7 +423,7 @@ namespace MARAS {
             }
         }
 
-        if (plan.inPlayerHousehold) {
+        if (plan.suppressExternalChildFactions) {
             PlayerChildrenEngineOps::GetSingleton().ClearChildExternalFactions(actor->GetFormID());
         }
 

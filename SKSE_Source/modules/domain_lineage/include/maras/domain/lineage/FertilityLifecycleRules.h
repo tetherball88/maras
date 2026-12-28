@@ -205,8 +205,9 @@ namespace MARAS::Domain::Lineage {
 
     [[nodiscard]] bool ShouldPromotePhysicalInfantToChild(float actorRefScale) noexcept;
 
-    [[nodiscard]] bool ShouldBlockQuestPackageForPhysicalInfant(
+    [[nodiscard]] bool ShouldBlockHouseholdSandboxQuestPackage(
         ChildStage stage,
+        bool isHousedPlayerChild,
         std::string_view questEditorId) noexcept;
 
     [[nodiscard]] bool ShouldPromptBeeingFemaleChildNaming(

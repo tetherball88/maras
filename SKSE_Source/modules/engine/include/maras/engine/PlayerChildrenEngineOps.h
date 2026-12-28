@@ -43,6 +43,9 @@ namespace MARAS {
         // Dispatches mod event notifying scripts when child chest state/intro changes.
         void SendChildChestEvent(RE::FormID childOrHouseId, bool introduced) const;
 
+        // Stops or refreshes TTM_ChildrenSandbox immediately when a child leaves an active house.
+        void SyncActiveHouseSandboxAfterChildChange(RE::FormID childId, RE::FormID affectedHouseId) const;
+
     private:
         PlayerChildrenEngineOps() = default;
         ~PlayerChildrenEngineOps() = default;

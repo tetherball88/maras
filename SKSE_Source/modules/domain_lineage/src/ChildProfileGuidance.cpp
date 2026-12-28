@@ -187,11 +187,17 @@ namespace MARAS::Domain::Lineage {
 
         if (d.stage == Foundation::ChildStage::Adult) {
             ss << "IMPORTANT: " << d.childName << " is a GROWN YOUNG ADULT " << relWord
-               << " who was born and raised in this playthrough and has now completed training and come of age as an adult follower/citizen in Skyrim. "
+               << (d.isAdopted
+                       ? " who was adopted and raised in this playthrough"
+                       : " who was born and raised in this playthrough")
+               << " and has now completed training and come of age as an adult follower/citizen in Skyrim. "
                << "Do NOT describe " << d.childName << " as a small child.\n";
         } else {
             ss << "IMPORTANT: " << d.childName << " is a YOUNG CHILD (" << relWord
-               << ", roughly 8-11 years old) who was born in this playthrough and has just grown from infancy into a young child living at home. "
+               << ", roughly 8-11 years old) "
+               << (d.isAdopted
+                       ? "who was adopted into this household and is living at home. "
+                       : "who was born in this playthrough and has just grown from infancy into a young child living at home. ")
                << "Write the profile, occupation, skills, aspirations, and speech_style specifically for a young child in Skyrim, NOT an adult.\n";
         }
 
@@ -253,7 +259,9 @@ namespace MARAS::Domain::Lineage {
             std::vector<std::string> gNames;
             if (!d.guardianAName.empty()) gNames.push_back(d.guardianAName);
             if (!d.guardianBName.empty() && d.guardianBName != d.guardianAName) gNames.push_back(d.guardianBName);
-            ss << "- **Custodial Household Guardians (Upbringing)**: " << JoinNamesForProse(gNames) << ".\n";
+            ss << "- **Custodial Household Guardians ("
+               << (d.isAdopted ? "Adoptive Upbringing" : "Upbringing")
+               << ")**: " << JoinNamesForProse(gNames) << ".\n";
         }
 
         if (!d.siblingNames.empty()) {
@@ -315,24 +323,38 @@ namespace MARAS::Domain::Lineage {
         ss << "- **Exclude Uninvolved Ex-Partners**: Any other former spouse, ex-partner, or past lover of a parent mentioned in pre-birth `Recent Events` (such as arguments, breakups, or divorces before " << d.childName << " was born) or in a parent's un-regenerated character bio prose who is **NOT** listed under `## Involved Parties at the Moment of Bio Generation/Update` had **ZERO** role in " << d.childName << "'s birth or upbringing, was **NEVER** " << d.childName << "'s stepfather, stepmother, or guardian, and must **NOT** be mentioned in " << d.childName << "'s `relationships`, `summary`, `interject_summary`, or `background`.\n"
            << "- **Stale Parent Bio Warning**: A parent's stored `Summary`, `Background`, `Personality`, or `Occupation` blocks below may not yet have regenerated after a recent marriage or divorce and may still mention an outdated spouse, ex-partner, or prior faction ties. Always treat `## Involved Parties at the Moment of Bio Generation/Update` and each parent's `Current Family & Household Status` as authoritative, ignoring conflicting marital claims or uninvolved ex-partners' factions.\n";
 
+        const bool hasKnownBioParents = !d.motherName.empty() || !d.bioFatherName.empty();
+        int nextRuleNumber = 1;
+
         ss << "\n## Biological Inheritance vs. Household Upbringing Rules\n";
-        ss << "1. **Genetic & Supernatural Inheritance (Strictly from True Biological Parents)**:\n";
-        if (!d.motherName.empty() || !d.bioFatherName.empty()) {
-            ss << "   - " << d.childName << "'s biological, physical, and innate heritage comes strictly from ";
-            if (!d.motherName.empty() && !d.bioFatherName.empty()) {
-                ss << "**" << d.motherName << "** (Biological Mother) and **" << d.bioFatherName << "** (True Biological Father)";
-            } else if (!d.motherName.empty()) {
-                ss << "**" << d.motherName << "** (Biological Mother)";
-            } else {
-                ss << "**" << d.bioFatherName << "** (True Biological Father)";
+        if (d.isAdopted && !hasKnownBioParents) {
+            ss << nextRuleNumber++
+               << ". **Pre-Adoption Origins & Physical Appearance (Adopted Child — No Known Biological Parents in Scope)**:\n"
+               << "   - " << d.childName << " is **adopted**; none of the adults rendered below are " << d.childName << "'s biological parents.\n"
+               << "   - Do **NOT** treat adoptive guardian profiles below as genetic donors or attribute an adoptive guardian's bloodline or supernatural traits (such as vampirism or lycanthropy) to " << d.childName << "'s birth lineage.\n"
+               << "   - Preserve " << d.childName << "'s own physical traits"
+               << (!d.raceName.empty() ? " (" + d.raceName + ")" : "")
+               << " and pre-adoption childhood history from `Current Dynamic Bio` (if present), evolving them naturally into "
+               << (d.stage == Foundation::ChildStage::Adult ? "young adulthood" : "household life") << ".\n";
+        } else {
+            ss << nextRuleNumber++ << ". **Genetic & Supernatural Inheritance (Strictly from True Biological Parents)**:\n";
+            if (hasKnownBioParents) {
+                ss << "   - " << d.childName << "'s biological, physical, and innate heritage comes strictly from ";
+                if (!d.motherName.empty() && !d.bioFatherName.empty()) {
+                    ss << "**" << d.motherName << "** (Biological Mother) and **" << d.bioFatherName << "** (True Biological Father)";
+                } else if (!d.motherName.empty()) {
+                    ss << "**" << d.motherName << "** (Biological Mother)";
+                } else {
+                    ss << "**" << d.bioFatherName << "** (True Biological Father)";
+                }
+                if (d.hasPresumedFather && !d.presumedFatherName.empty()) {
+                    ss << " — NEVER genetically from the non-biological presumed father (" << d.presumedFatherName << ")";
+                }
+                ss << ".\n";
+                ss << "   - Carefully inspect the full rendered character profiles of the biological parents below—especially their **Background**, **Appearance**, **Occupation**, **Skills & Abilities**, and **Personality** sections (do NOT rely solely on a parent's brief `Summary`, which conceals hidden traits such as vampirism, lycanthropy, or secret practices due to the Stranger Test; account for any supernatural nature, bloodline, or magical/martial lineage present in their Background, Occupation, and Skills).\n";
+                ss << "   - Reflect inherited physical traits (eye color, hair, complexion, facial structure, build, subtle vampiric/elven/beast/bloodline traits), innate temperament, and latent magical or martial affinities in " << d.childName << "'s `appearance`, `personality`, `background`, and `skills`.\n";
             }
-            if (d.hasPresumedFather && !d.presumedFatherName.empty()) {
-                ss << " — NEVER genetically from the non-biological presumed father (" << d.presumedFatherName << ")";
-            }
-            ss << ".\n";
         }
-        ss << "   - Carefully inspect the full rendered character profiles of the biological parents below—especially their **Background**, **Appearance**, **Occupation**, **Skills & Abilities**, and **Personality** sections (do NOT rely solely on a parent's brief `Summary`, which conceals hidden traits such as vampirism, lycanthropy, or secret practices due to the Stranger Test; account for any supernatural nature, bloodline, or magical/martial lineage present in their Background, Occupation, and Skills).\n";
-        ss << "   - Reflect inherited physical traits (eye color, hair, complexion, facial structure, build, subtle vampiric/elven/beast/bloodline traits), innate temperament, and latent magical or martial affinities in " << d.childName << "'s `appearance`, `personality`, `background`, and `skills`.\n";
         if (d.hasPhenotypeMismatch && !d.visualDiscrepancyDescription.empty()) {
             ss << "   - **CRITICAL PHENOTYPE DISCREPANCY**: " << d.visualDiscrepancyDescription
                << " Ensure " << d.childName << "'s `appearance` accurately reflects this biological heritage.\n";
@@ -401,26 +423,30 @@ namespace MARAS::Domain::Lineage {
         const std::string bioMotherLabel = d.motherName.empty() ? "the biological mother" : d.motherName;
         const bool bioFatherUnaware = !d.bioFatherKnowsPaternity || d.isSingleMotherSecretFromBioFather;
 
-        ss << "2. **Biological Father's Impact (" << bioFatherLabel << ")**:\n"
-           << "   - **Innate Traits**: " << d.childName << " inherits genetic appearance, bloodline/supernatural traits, and innate temperament tendencies from "
-           << bioFatherLabel << " and " << bioMotherLabel << ".\n";
-        if (bioFatherUnaware) {
-            ss << "   - **Behavioral & Mentorship Impact**: Because " << bioFatherLabel << " does **NOT** know he is " << d.childName << "'s father, he has **NOT** mentored or shaped " << d.childName << "'s learned habits, speech style, or upbringing; his contribution is strictly genetic and innate.\n";
-        } else if (d.hasPaternitySecret && !d.partnerKnowsPaternity) {
-            ss << "   - **Behavioral & Mentorship Impact**: Because " << bioFatherLabel << " secretly knows " << d.childName << " is his biological " << relWord << " while " << d.presumedFatherName << " remains unaware, " << bioFatherLabel << " subtly influences " << d.childName << " from the sidelines (quiet protectiveness, gifts, occasional advice, or watchful interest consistent with his rendered personality) without exposing the secret.\n";
-        } else if (d.hasPaternitySecret) {
-            ss << "   - **Behavioral & Mentorship Impact**: Because " << bioFatherLabel << " is known to be " << d.childName << "'s biological father"
-               << (d.bioFatherIsGuardian ? " and is raising " + d.childName + " as a household guardian" : "")
-               << ", his personality, mentorship, and example in his rendered profile directly shape " << d.childName << "'s behavior, learned skills, speech style, aspirations, and self-identity.\n";
-        } else if (d.bioFatherIsGuardian) {
-            ss << "   - **Behavioral & Mentorship Impact**: " << bioFatherLabel << " is actively raising " << d.childName << " in the household; his personality, mentorship, trade, and speech patterns in his rendered profile directly shape " << d.childName << "'s behavior, learned skills, speech style, aspirations, and values.\n";
-        } else {
-            ss << "   - **Behavioral & Mentorship Impact**: " << bioFatherLabel << " is " << d.childName << "'s known non-custodial biological father; reflect how his identity and example in his rendered profile influence " << d.childName << "'s self-identity, aspirations, and relationship with him.\n";
+        if (!d.bioFatherName.empty() || (!d.isAdopted && hasKnownBioParents)) {
+            ss << nextRuleNumber++ << ". **Biological Father's Impact (" << bioFatherLabel << ")**:\n"
+               << "   - **Innate Traits**: " << d.childName << " inherits genetic appearance, bloodline/supernatural traits, and innate temperament tendencies from "
+               << bioFatherLabel << " and " << bioMotherLabel << ".\n";
+            if (bioFatherUnaware) {
+                ss << "   - **Behavioral & Mentorship Impact**: Because " << bioFatherLabel << " does **NOT** know he is " << d.childName << "'s father, he has **NOT** mentored or shaped " << d.childName << "'s learned habits, speech style, or upbringing; his contribution is strictly genetic and innate.\n";
+            } else if (d.hasPaternitySecret && !d.partnerKnowsPaternity) {
+                ss << "   - **Behavioral & Mentorship Impact**: Because " << bioFatherLabel << " secretly knows " << d.childName << " is his biological " << relWord << " while " << d.presumedFatherName << " remains unaware, " << bioFatherLabel << " subtly influences " << d.childName << " from the sidelines (quiet protectiveness, gifts, occasional advice, or watchful interest consistent with his rendered personality) without exposing the secret.\n";
+            } else if (d.hasPaternitySecret) {
+                ss << "   - **Behavioral & Mentorship Impact**: Because " << bioFatherLabel << " is known to be " << d.childName << "'s biological father"
+                   << (d.bioFatherIsGuardian ? " and is raising " + d.childName + " as a household guardian" : "")
+                   << ", his personality, mentorship, and example in his rendered profile directly shape " << d.childName << "'s behavior, learned skills, speech style, aspirations, and self-identity.\n";
+            } else if (d.bioFatherIsGuardian) {
+                ss << "   - **Behavioral & Mentorship Impact**: " << bioFatherLabel << " is actively raising " << d.childName << " in the household; his personality, mentorship, trade, and speech patterns in his rendered profile directly shape " << d.childName << "'s behavior, learned skills, speech style, aspirations, and values.\n";
+            } else {
+                ss << "   - **Behavioral & Mentorship Impact**: " << bioFatherLabel << " is " << d.childName << "'s known non-custodial biological father; reflect how his identity and example in his rendered profile influence " << d.childName << "'s self-identity, aspirations, and relationship with him.\n";
+            }
         }
 
-        ss << "3. **Custodial Guardians & Presumed Father's Impact on Raising " << d.childName << "**:\n"
+        ss << nextRuleNumber << ". **Custodial Guardians & Presumed Father's Impact on Raising " << d.childName << "**:\n"
            << "   - " << d.childName << "'s daily habits, manners, speech style, childhood memories, values, and household relationships are shaped by the adults who actually raised "
-           << pronounObj << " and by post-birth household interactions with " << d.childName << " and " << pronounPoss << " guardians.\n";
+           << pronounObj << " and by "
+           << (d.isAdopted ? "adoptive" : "post-birth")
+           << " household interactions with " << d.childName << " and " << pronounPoss << " guardians.\n";
         if (d.hasPresumedFather && !d.presumedFatherName.empty()) {
             ss << "   - **Presumed Father (" << d.presumedFatherName << ") Upbringing Impact**: ";
             if (!d.partnerKnowsPaternity) {

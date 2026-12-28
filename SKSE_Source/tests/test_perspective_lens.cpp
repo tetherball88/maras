@@ -1449,7 +1449,7 @@ MARAS_TEST(PerspectiveLens, EventDispatchPlan_ChildMilestoneSecretRoutingAndSpea
             assertActorAbsent(*planPtr, playerBio);
         }
         MARAS_CHECK_EQ(grewPlan.legs[1].audience.size(), 2u);   // { husband, childActor }
-        MARAS_CHECK_EQ(trainPlan.legs[1].audience.size(), 1u);  // { husband }
+        MARAS_CHECK_EQ(trainPlan.legs[1].audience.size(), 2u);  // { husband, childActor }
         MARAS_CHECK_EQ(adultPlan.legs[1].audience.size(), 2u);  // { husband, childActor }
     }
 
@@ -1495,11 +1495,50 @@ MARAS_TEST(PerspectiveLens, EventDispatchPlan_ChildMilestoneSecretRoutingAndSpea
         const auto trainPlan =
             PlanChildSentToTraining(worldSnap, spatialSnap, physicalChild, alwaysTrigger);
         MARAS_REQUIRE(trainPlan.shouldEmit);
-        MARAS_REQUIRE_EQ(trainPlan.legs.size(), 1u);
+        MARAS_REQUIRE_EQ(trainPlan.legs.size(), 2u);
         MARAS_CHECK(trainPlan.legs[0].maskMode == DispatchMaskMode::Unmasked);
         MARAS_CHECK_EQ(trainPlan.legs[0].audience.size(), 2u);
+        MARAS_CHECK(trainPlan.legs[1].maskMode == DispatchMaskMode::MaskForChildOnly);
+        MARAS_CHECK_EQ(trainPlan.legs[1].originator, ActorId{ physicalChild.raw() });
+        MARAS_CHECK(trainPlan.legs[1].skipTrigger);
         assertOriginatorInExactAudience(trainPlan);
         assertActorAbsent(trainPlan, playerBio);
+    }
+
+    // 3. Single-parent adopted child (Player + physical Lucia vs synthetic off-map trainee)
+    {
+        WorldState ws{};
+        const ChildId physTrainee{ 0x03003F5Eu };
+        const ChildId synthTrainee{ 0xFF700009u };
+
+        ChildRecord phys{};
+        phys.childId = physTrainee;
+        phys.name = "Lucia";
+        phys.stage = ChildStage::Training;
+        phys.isAdopted = true;
+        phys.guardians.Assign(ActorId::Player(), ActorId{});
+        ws.lineage.Write().UpsertChild(phys);
+
+        ChildRecord synth = phys;
+        synth.childId = synthTrainee;
+        ws.lineage.Write().UpsertChild(synth);
+
+        auto worldSnap = std::make_shared<MARAS::State::WorldStateSnapshot>(ws.Snapshot());
+        auto spatialSnap = std::make_shared<SpatialActorSnapshot>();
+        spatialSnap->AddSample(MakeBasicSample(RefId{ physTrainee.raw() }, 0, 0, 0));
+        spatialSnap->FinalizeSortAndDedupe();
+
+        const auto physPlan = PlanChildSentToTraining(worldSnap, spatialSnap, physTrainee, alwaysTrigger);
+        MARAS_REQUIRE(physPlan.shouldEmit);
+        MARAS_REQUIRE_EQ(physPlan.legs.size(), 1u);
+        MARAS_CHECK_EQ(physPlan.legs[0].originator, ActorId::Player());
+        MARAS_CHECK_EQ(physPlan.legs[0].target, ActorId{ physTrainee.raw() });
+
+        const auto synthPlan = PlanChildSentToTraining(worldSnap, spatialSnap, synthTrainee, alwaysTrigger);
+        MARAS_REQUIRE(synthPlan.shouldEmit);
+        MARAS_REQUIRE_EQ(synthPlan.legs.size(), 1u);
+        MARAS_CHECK_EQ(synthPlan.legs[0].originator, ActorId::Player());
+        MARAS_CHECK_EQ(synthPlan.legs[0].target, ActorId{});
     }
 }
 

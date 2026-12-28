@@ -6,6 +6,7 @@
 #include "maras/engine/FactionReconciler.h"
 #include "maras/engine/FormCache.h"
 #include "maras/engine/HouseholdEngineOps.h"
+#include "maras/engine/IdeHearthfireRuntimePatch.h"
 #include "maras/engine/PackageReconciler.h"
 #include "maras/engine/TaskDispatcher.h"
 #include "maras/state/WorldStore.h"
@@ -442,6 +443,75 @@ namespace MARAS {
     void PlayerChildrenEngineOps::SendChildChestEvent(RE::FormID childOrHouseId, bool introduced) const {
         EmitModCallbackEvent("maras_child_chest_event", introduced ? "introduced" : "reset",
                              introduced ? 1.0f : 0.0f, childOrHouseId);
+    }
+
+    void PlayerChildrenEngineOps::SyncActiveHouseSandboxAfterChildChange(
+        RE::FormID childId,
+        RE::FormID affectedHouseId) const {
+        if (!HasPhysicalActor(childId)) {
+            return;
+        }
+        if (!DeferredActorResolver::GetSingleton().CanSyncEngineInline()) {
+            AddCurrentEpochTask(
+                "PlayerChildrenEngineOps::SyncActiveHouseSandboxAfterChildChange",
+                [childId, affectedHouseId]() {
+                    std::lock_guard lock(GetPapyrusMutex());
+                    PlayerChildrenEngineOps::GetSingleton().SyncActiveHouseSandboxAfterChildChange(
+                        childId, affectedHouseId);
+                });
+            return;
+        }
+
+        auto* sandboxQ = FormCache::GetSingleton().GetChildrenSandboxQuest();
+        if (!sandboxQ || !sandboxQ->IsEnabled() || !sandboxQ->IsRunning()) {
+            return;
+        }
+
+        bool childBoundInSandbox = false;
+        for (const auto* alias : sandboxQ->aliases) {
+            if (!alias) {
+                continue;
+            }
+            if (const auto refPtr = sandboxQ->GetAliasedRef(alias->aliasID).get();
+                refPtr && refPtr->GetFormID() == childId) {
+                childBoundInSandbox = true;
+                break;
+            }
+        }
+        if (!childBoundInSandbox) {
+            return;
+        }
+
+        std::size_t remainingStage2 = 0;
+        if (affectedHouseId != 0) {
+            const auto snap = State::WorldStore::GetSingleton().Snapshot();
+            if (snap && snap->household && snap->lineage) {
+                if (const auto* house = snap->household->FindHouse(State::HouseId{ affectedHouseId })) {
+                    for (const std::uint32_t tenantRaw : house->tenantOrder) {
+                        if (tenantRaw == 0 || tenantRaw == childId) {
+                            continue;
+                        }
+                        if (const auto* rec = snap->lineage->FindChild(State::ChildId{ tenantRaw });
+                            rec && rec->stage == State::ChildStage::Child) {
+                            ++remainingStage2;
+                        }
+                    }
+                }
+            }
+        }
+
+        if (remainingStage2 == 0) {
+            sandboxQ->Stop();
+            Engine::IdeHearthfireRuntimePatch::GetSingleton().RefreshActiveHouseChildBindings(false);
+            MARAS_LOG_INFO(
+                "PlayerChildrenEngineOps::SyncActiveHouseSandboxAfterChildChange: stopped TTM_ChildrenSandbox after child {:08X} left house {:08X}",
+                childId, affectedHouseId);
+        } else if (affectedHouseId != 0) {
+            EmitModCallbackEvent("maras_player_house_cell_changed", "refresh_roster", 1.0f, affectedHouseId);
+            MARAS_LOG_INFO(
+                "PlayerChildrenEngineOps::SyncActiveHouseSandboxAfterChildChange: requested TTM_ChildrenSandbox roster refresh for house {:08X} after child {:08X} left ({} Stage 2 sibling(s) remain)",
+                affectedHouseId, childId, remainingStage2);
+        }
     }
 
 }  // namespace MARAS

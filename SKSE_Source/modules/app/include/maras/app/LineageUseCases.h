@@ -160,7 +160,8 @@ namespace MARAS::App {
         bool OnChildAddedToHousehold(RE::FormID childID, RE::FormID houseID = 0, bool moveParents = true);
         bool OnChildRemovedFromHousehold(
             RE::FormID childID,
-            const State::ChildFactionSnapshotRecord* fallbackSnapshot = nullptr);
+            const State::ChildFactionSnapshotRecord* fallbackSnapshot = nullptr,
+            bool restoreExternalFactions = true);
         bool MoveChildToHouse(RE::FormID childID, RE::FormID houseID, bool moveActor = true);
 
         bool IssueOrder(RE::FormID childID, float orderValue, float durationGameHours = 24.0f);

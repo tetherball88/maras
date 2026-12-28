@@ -424,11 +424,13 @@ namespace MARAS::Domain::Lineage {
         return std::isfinite(actorRefScale) && actorRefScale >= kPhysicalInfantFullScaleThreshold;
     }
 
-    bool ShouldBlockQuestPackageForPhysicalInfant(
+    bool ShouldBlockHouseholdSandboxQuestPackage(
         ChildStage stage,
+        bool isHousedPlayerChild,
         std::string_view questEditorId) noexcept {
         constexpr std::string_view kSandboxPrefix = "TTM_ChildrenSandbox";
-        if (stage != ChildStage::Infant || questEditorId.size() < kSandboxPrefix.size()) {
+        if ((stage == ChildStage::Child && isHousedPlayerChild) ||
+            questEditorId.size() < kSandboxPrefix.size()) {
             return false;
         }
         return Foundation::StringUtils::CaseInsensitiveEquals(

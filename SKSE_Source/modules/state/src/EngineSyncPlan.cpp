@@ -447,6 +447,7 @@ namespace MARAS::State {
         plan.inPlayerHousehold = inPlayerHousehold;
 
         if (inPlayerHousehold) {
+            plan.suppressExternalChildFactions = true;
             plan.restoreSavedCrimeFaction = true;
             plan.playerChildRank = std::int8_t{ 0 };
             plan.byohChildOwnedRank = std::int8_t{ 0 };
@@ -457,6 +458,8 @@ namespace MARAS::State {
         } else if (rec->stage == ChildStage::Training) {
             plan.adoptableOp = FactionMembershipOp::EnsureAbsent;
             if (rec->guardians.HasGuardian(ActorId::Player())) {
+                plan.suppressExternalChildFactions = true;
+                plan.restoreSavedCrimeFaction = true;
                 plan.playerFactionRank = std::int8_t{ 0 };
             }
         } else if (childId.IsDynamicRuntimeActor() && isPhysicalChildOrInfant) {

@@ -756,20 +756,19 @@ namespace MARAS::App {
             }
         }
 
-        if (explicitIsAdopted.has_value()) {
-            rec.isAdopted = *explicitIsAdopted;
-        } else if (syntheticID != 0) {
-            rec.isAdopted = false;
-        } else {
-            const bool hasAnyGuardian = rec.guardians.HasAnyGuardian();
-            const bool gAIsBio = !rec.guardians.slotA.IsNull() &&
-                                 (Utils::MatchesActor(rec.guardians.slotA.raw(), rec.bioMother.raw()) ||
-                                  Utils::MatchesActor(rec.guardians.slotA.raw(), rec.bioFather.raw()));
-            const bool gBIsBio = !rec.guardians.slotB.IsNull() &&
-                                 (Utils::MatchesActor(rec.guardians.slotB.raw(), rec.bioMother.raw()) ||
-                                  Utils::MatchesActor(rec.guardians.slotB.raw(), rec.bioFather.raw()));
-            rec.isAdopted = hasAnyGuardian && !gAIsBio && !gBIsBio;
-        }
+        const bool gAIsBio = !rec.guardians.slotA.IsNull() &&
+                             (Utils::MatchesActor(rec.guardians.slotA.raw(), rec.bioMother.raw()) ||
+                              Utils::MatchesActor(rec.guardians.slotA.raw(), rec.bioFather.raw()));
+        const bool gBIsBio = !rec.guardians.slotB.IsNull() &&
+                             (Utils::MatchesActor(rec.guardians.slotB.raw(), rec.bioMother.raw()) ||
+                              Utils::MatchesActor(rec.guardians.slotB.raw(), rec.bioFather.raw()));
+        rec.isAdopted = Domain::Lineage::ResolveRegisteredChildIsAdopted(
+            explicitIsAdopted,
+            /*hasSyntheticSourceId=*/syntheticID != 0,
+            /*hasPreExistingSyntheticRecord=*/hasSynthErase,
+            /*preExistingIsAdopted=*/wasAlreadyAdopted,
+            /*hasAnyGuardian=*/rec.guardians.HasAnyGuardian(),
+            /*anyGuardianIsBioParent=*/gAIsBio || gBIsBio);
 
         if (rec.stage != Foundation::ChildStage::Unborn && rec.stage != Foundation::ChildStage::Adult &&
             rec.guardians.Count() == 2 &&
@@ -1587,7 +1586,10 @@ namespace MARAS::App {
             return;
         }
         if (rec->stage == Foundation::ChildStage::Adult) {
-            OnChildRemovedFromHousehold(childID);
+            OnChildRemovedFromHousehold(childID, nullptr, /*restoreExternalFactions=*/false);
+            State::WorldStore::GetSingleton().Modify([childID](State::WorldState& ws) {
+                ws.household.Write().EraseChildFactionSnapshot(State::ChildId{ childID });
+            });
             if (!IsSyntheticId(childID)) {
                 if (!HouseholdUseCases::GetSingleton().AssignOrUpdateDestination(childID, false)) {
                     RemoveChildSandboxAroundParentLinkedRef(childID);
@@ -2490,7 +2492,8 @@ namespace MARAS::App {
 
     bool LineageUseCases::OnChildRemovedFromHousehold(
         RE::FormID childID,
-        const State::ChildFactionSnapshotRecord* fallbackSnapshot) {
+        const State::ChildFactionSnapshotRecord* fallbackSnapshot,
+        bool restoreExternalFactions) {
         if (childID == 0) {
             return false;
         }
@@ -2498,12 +2501,17 @@ namespace MARAS::App {
         (void)RemoveCritter(childID);
 
         bool hadState = false;
+        RE::FormID oldHouseId = 0;
         Foundation::RefId transientCritterId{};
         State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) {
             auto& hh = ws.household.Write();
             const State::ChildId cid{ childID };
+            oldHouseId = hh.GetTenantHouse(childID).raw();
             if (const auto* st = hh.FindChildState(cid)) {
                 hadState = true;
+                if (oldHouseId == 0) {
+                    oldHouseId = st->currentHouseId.raw();
+                }
                 transientCritterId = st->transientCritterId;
             }
             hh.EvictTenant(childID);
@@ -2521,7 +2529,12 @@ namespace MARAS::App {
         }
 
         auto& ops = PlayerChildrenEngineOps::GetSingleton();
-        ops.RestoreChildFactions(childID, fallbackSnapshot);
+        if (!IsSyntheticId(childID)) {
+            ops.SyncActiveHouseSandboxAfterChildChange(childID, oldHouseId);
+        }
+        if (restoreExternalFactions) {
+            ops.RestoreChildFactions(childID, fallbackSnapshot);
+        }
         if (!IsSyntheticId(childID)) {
             PackageReconciler::GetSingleton().UnregisterActor(childID);
             FactionReconciler::GetSingleton().ReconcileActor(childID);
@@ -2546,6 +2559,7 @@ namespace MARAS::App {
         if (!snap->household->FindHouse(State::HouseId{ houseID })) {
             return false;
         }
+        const RE::FormID prevHouseId = snap->household->GetTenantHouse(childID).raw();
         State::WorldStore::GetSingleton().Modify([&](State::WorldState& ws) {
             auto& hh = ws.household.Write();
             hh.AssignTenant(childID, State::HouseId{ houseID }, /*stayAtHome=*/true, /*isChildTenant=*/true);
@@ -2557,6 +2571,9 @@ namespace MARAS::App {
             hh.UpsertChildState(std::move(rec));
         });
         if (!IsSyntheticId(childID)) {
+            if (prevHouseId != 0 && prevHouseId != houseID) {
+                PlayerChildrenEngineOps::GetSingleton().SyncActiveHouseSandboxAfterChildChange(childID, prevHouseId);
+            }
             (void)PlayerChildrenEngineOps::GetSingleton().MoveChildAndMarkerToHouse(childID, houseID, moveActor);
             FactionReconciler::GetSingleton().ReconcileActor(childID);
             PackageReconciler::GetSingleton().ReconcileActor(childID);
@@ -3359,6 +3376,7 @@ namespace MARAS::App {
                 mutableRec.childId = State::ChildId{ outSynthId };
                 ws.lineage.Write().EraseChild(State::ChildId{ physId });
                 ws.lineage.Write().UpsertChild(mutableRec);
+                ws.household.Write().EraseChildFactionSnapshot(State::ChildId{ physId });
                 if (!ws.personalHistory->IsEmpty()) {
                     ws.personalHistory.Write().RemapActorId(
                         State::ActorId{ physId }, State::ActorId{ outSynthId });
@@ -3535,7 +3553,9 @@ namespace MARAS::App {
             if (GetPet(childID) != 0) {
                 RemovePet(childID);
             }
-            OnChildRemovedFromHousehold(childID);
+            // Release young-child house tenancy & sandbox aliases without restoring pre-adoption
+            // beggar/urchin/town factions onto an adopted child entering Stage 3 training.
+            OnChildRemovedFromHousehold(childID, nullptr, /*restoreExternalFactions=*/false);
             RemoveChildSandboxAroundParentLinkedRef(childID);
 
             if (trainingMarkerId != 0u) {
@@ -4007,7 +4027,10 @@ namespace MARAS::App {
         }
 
         if (wasAdultChild) {
-            OnChildRemovedFromHousehold(victimId);
+            OnChildRemovedFromHousehold(victimId, nullptr, /*restoreExternalFactions=*/false);
+            State::WorldStore::GetSingleton().Modify([victimId](State::WorldState& ws) {
+                ws.household.Write().EraseChildFactionSnapshot(State::ChildId{ victimId });
+            });
             HouseholdUseCases::GetSingleton().UnregisterAdultChild(victimId);
             if (!IsSyntheticId(victimId)) {
                 ChildVisualReconciler::GetSingleton().ReleaseRuntimeBaseForActor(victimId);

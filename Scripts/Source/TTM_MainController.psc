@@ -456,7 +456,11 @@ Event OnMarasPlayerHouseCellChanged(string eventName, string strArg, float numAr
         if (sender != None)
             houseId = sender.GetFormID()
         endif
-        childrenLogicQst.OnPlayerCustomHouseCellChanged(houseId, numArg > 0.5)
+        if (strArg == "refresh_roster" && houseId != 0)
+            childrenLogicQst.SyncHouseSandbox(houseId, Game.GetPlayer().GetCurrentLocation(), false, false, true)
+        else
+            childrenLogicQst.OnPlayerCustomHouseCellChanged(houseId, numArg > 0.5)
+        endif
     endif
 EndEvent
 

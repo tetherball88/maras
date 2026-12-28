@@ -2400,9 +2400,11 @@ namespace MARAS::Bridge::SkyrimNet {
             childName = "the child";
         }
 
-        // Only placed Stage 2 children (!IsSyntheticChildID && stage == Child) generate their own child memories
+        // Placed Stage 2-4 children (!IsSyntheticChildID && stage >= Child) generate their own child memories
         const bool childCanGenerate = (!MARAS::IsSyntheticChildID(childID)) &&
-                                      (!childOpt.has_value() || childOpt->stage == MARAS::State::ChildStage::Child) &&
+                                      (!childOpt.has_value() ||
+                                       (childOpt->stage != MARAS::State::ChildStage::Unborn &&
+                                        childOpt->stage != MARAS::State::ChildStage::Infant)) &&
                                       CanActorGenerateMemory(childID);
 
         const std::string nameGA = guardianAID != 0 ? MARAS::ResolveActorNameSafe(guardianAID, *worldSnap, *spatialSnap) : "";
@@ -2557,6 +2559,37 @@ namespace MARAS::Bridge::SkyrimNet {
                         std::format("You are no longer a guardian of {}.", childName),
                         true));
                 }
+            }
+        } else if (eventType == "sent_to_training") {
+            const std::string destination = !reason.empty() ? reason : "an academy";
+            std::string guardiansStr = (!nameGA.empty() && !nameGB.empty())
+                                           ? std::format("{} and {}", nameGA, nameGB)
+                                           : (!nameGA.empty() ? nameGA : nameGB);
+            ev.eventHeadline = !guardiansStr.empty()
+                ? std::format("{} sent {} to train at {}.", guardiansStr, childName, destination)
+                : std::format("{} left home to begin training at {}.", childName, destination);
+
+            ev.participants.push_back(MakeParticipant(
+                childID, "trainee",
+                !guardiansStr.empty()
+                    ? std::format("{} enrolled you to train at {}.", guardiansStr, destination)
+                    : std::format("You left home to begin training at {}.", destination),
+                childCanGenerate));
+            if (guardianAID != 0) {
+                ev.participants.push_back(MakeParticipant(
+                    guardianAID, "parent_guardian",
+                    !nameGB.empty()
+                        ? std::format("You and {} sent {} to train at {}.", nameGB, childName, destination)
+                        : std::format("You sent {} to train at {}.", childName, destination),
+                    true));
+            }
+            if (guardianBID != 0 && guardianBID != guardianAID) {
+                ev.participants.push_back(MakeParticipant(
+                    guardianBID, "parent_guardian",
+                    !nameGA.empty()
+                        ? std::format("You and {} sent {} to train at {}.", nameGA, childName, destination)
+                        : std::format("You sent {} to train at {}.", childName, destination),
+                    true));
             }
         } else {
             return;

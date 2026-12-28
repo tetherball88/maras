@@ -136,6 +136,7 @@ namespace MARAS::State {
         bool isYoungChild{ false };
         bool isPhysicalInfant{ false };
         bool inPlayerHousehold{ false };
+        bool suppressExternalChildFactions{ false };
         bool restoreSavedCrimeFaction{ false };
 
         std::optional<std::int8_t> playerChildRank{};

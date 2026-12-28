@@ -1675,12 +1675,16 @@ namespace MARAS::Tests {
         MARAS_CHECK(ShouldPromotePhysicalInfantToChild(RefScaleRawToFloat(100)));
         MARAS_CHECK(!ShouldPromotePhysicalInfantToChild(std::numeric_limits<float>::quiet_NaN()));
 
-        // 2. Physical infants must never receive TTM_ChildrenSandbox (ForceGreet / Stage 2 routines)
-        MARAS_CHECK(ShouldBlockQuestPackageForPhysicalInfant(ChildStage::Infant, "TTM_ChildrenSandbox"));
-        MARAS_CHECK(ShouldBlockQuestPackageForPhysicalInfant(ChildStage::Infant, "ttm_childrensandbox"));
-        MARAS_CHECK(!ShouldBlockQuestPackageForPhysicalInfant(ChildStage::Child, "TTM_ChildrenSandbox"));
-        MARAS_CHECK(!ShouldBlockQuestPackageForPhysicalInfant(ChildStage::Adult, "TTM_ChildrenSandbox"));
-        MARAS_CHECK(!ShouldBlockQuestPackageForPhysicalInfant(ChildStage::Infant, "MQ101"));
+        // 2. Only housed Stage 2 children may run TTM_ChildrenSandbox packages (Infants, Stage 3 trainees,
+        //    Stage 4 adults, and unhoused Stage 2 children are blocked synchronously in PackageStartHook).
+        MARAS_CHECK(ShouldBlockHouseholdSandboxQuestPackage(ChildStage::Infant, true, "TTM_ChildrenSandbox"));
+        MARAS_CHECK(ShouldBlockHouseholdSandboxQuestPackage(ChildStage::Infant, false, "ttm_childrensandbox"));
+        MARAS_CHECK(!ShouldBlockHouseholdSandboxQuestPackage(ChildStage::Child, true, "TTM_ChildrenSandbox"));
+        MARAS_CHECK(ShouldBlockHouseholdSandboxQuestPackage(ChildStage::Child, false, "TTM_ChildrenSandbox"));
+        MARAS_CHECK(ShouldBlockHouseholdSandboxQuestPackage(ChildStage::Training, false, "TTM_ChildrenSandbox"));
+        MARAS_CHECK(ShouldBlockHouseholdSandboxQuestPackage(ChildStage::Training, true, "TTM_ChildrenSandbox"));
+        MARAS_CHECK(ShouldBlockHouseholdSandboxQuestPackage(ChildStage::Adult, false, "TTM_ChildrenSandbox"));
+        MARAS_CHECK(!ShouldBlockHouseholdSandboxQuestPackage(ChildStage::Training, false, "MQ101"));
 
         // 2. Player-household naming prompt eligibility (respecting bio-father secrecy)
         WorldState ws{};
@@ -2794,6 +2798,56 @@ namespace MARAS::Tests {
             MARAS_CHECK_EQ(playerMotherPlan.action, FmrGrowUpTargetAction::CreateFallbackChild);
             MARAS_CHECK_EQ(playerMotherPlan.bioFather, ActorId::UnknownFather());
         }
+    }
+
+    MARAS_TEST(DomainLineage, ResolveRegisteredChildIsAdoptedPreservesGraduatedAdoptedSynthetic) {
+        // Graduated adopted child (FF700xxx -> spawned adult): preserves preExistingIsAdopted == true
+        MARAS_CHECK(ResolveRegisteredChildIsAdopted(
+            std::nullopt, /*hasSyntheticSourceId=*/true, /*hasPreExistingSyntheticRecord=*/true,
+            /*preExistingIsAdopted=*/true, /*hasAnyGuardian=*/true, /*anyGuardianIsBioParent=*/false));
+
+        // Biological synthetic child promoted to Stage 2 / Stage 4: preserves preExistingIsAdopted == false
+        // even when current custodial guardians are non-biological step-guardians
+        MARAS_CHECK(!ResolveRegisteredChildIsAdopted(
+            std::nullopt, /*hasSyntheticSourceId=*/true, /*hasPreExistingSyntheticRecord=*/true,
+            /*preExistingIsAdopted=*/false, /*hasAnyGuardian=*/true, /*anyGuardianIsBioParent=*/false));
+
+        // Unmatched synthetic source ID from fertility spawner defaults to biological (false)
+        MARAS_CHECK(!ResolveRegisteredChildIsAdopted(
+            std::nullopt, /*hasSyntheticSourceId=*/true, /*hasPreExistingSyntheticRecord=*/false,
+            /*preExistingIsAdopted=*/true, /*hasAnyGuardian=*/true, /*anyGuardianIsBioParent=*/false));
+
+        // Explicit override always wins
+        MARAS_CHECK(ResolveRegisteredChildIsAdopted(true, true, true, false, false, true));
+        MARAS_CHECK(!ResolveRegisteredChildIsAdopted(false, false, false, true, true, false));
+
+        // Direct non-synthetic registration infers adoption iff guarded by non-bio parents
+        MARAS_CHECK(ResolveRegisteredChildIsAdopted(std::nullopt, false, false, false, true, false));
+        MARAS_CHECK(!ResolveRegisteredChildIsAdopted(std::nullopt, false, false, false, true, true));
+        MARAS_CHECK(!ResolveRegisteredChildIsAdopted(std::nullopt, false, false, false, false, false));
+
+        // Adopted orphan graduated to Stage 4 Adult: profile guidance frames adoptive upbringing and
+        // omits phantom biological-parent profile inspection / biological-father impact rules
+        ChildProfileGuidanceInput adoptedAdult{};
+        adoptedAdult.stage = ChildStage::Adult;
+        adoptedAdult.childName = "Lucia";
+        adoptedAdult.raceName = "Imperial";
+        adoptedAdult.isFemale = true;
+        adoptedAdult.isAdopted = true;
+        adoptedAdult.isBiologicalChild = false;
+        adoptedAdult.hasInheritedChildhoodIdentity = true;
+        adoptedAdult.guardianAName = "Leif";
+        adoptedAdult.homeLocationName = "Breezehome";
+        adoptedAdult.trainingLocation = "Jorrvaskr";
+        adoptedAdult.trainingClassName = "Shield-Brother Vanguard";
+
+        const std::string adoptedGuidance = BuildChildProfileGenerationGuidance(adoptedAdult);
+        MARAS_CHECK(adoptedGuidance.find("who was adopted and raised in this playthrough") != std::string::npos);
+        MARAS_CHECK(adoptedGuidance.find("who was born and raised in this playthrough") == std::string::npos);
+        MARAS_CHECK(adoptedGuidance.find("Custodial Household Guardians (Adoptive Upbringing)**: Leif") != std::string::npos);
+        MARAS_CHECK(adoptedGuidance.find("Pre-Adoption Origins & Physical Appearance (Adopted Child") != std::string::npos);
+        MARAS_CHECK(adoptedGuidance.find("rendered character profiles of the biological parents below") == std::string::npos);
+        MARAS_CHECK(adoptedGuidance.find("Biological Father's Impact") == std::string::npos);
     }
 
 }  // namespace MARAS::Tests

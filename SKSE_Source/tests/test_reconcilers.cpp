@@ -1115,10 +1115,13 @@ MARAS_TEST(Reconcilers, PhysicalStage3Trainee_UsesTrainingLocationPackageAndStri
     const auto pkgNoMarker = ComputeActorPackagePlan(*snap, RefId{ playerTrainee.raw() });
     MARAS_CHECK_EQ(pkgNoMarker.role, PackageRole::None);
 
-    // Faction plan strips household/BYOH/adoptable factions while keeping PlayerFaction for player's trainee
+    // Faction plan strips household/BYOH/adoptable factions while keeping PlayerFaction and suppressing
+    // pre-adoption external town/urchin factions for player's trainee
     const auto playerFac = ComputeChildFactionPlan(*snap, playerTrainee, ActorSex::Female);
     MARAS_CHECK(playerFac.isYoungChild);
     MARAS_CHECK(!playerFac.inPlayerHousehold);
+    MARAS_CHECK(playerFac.suppressExternalChildFactions);
+    MARAS_CHECK(playerFac.restoreSavedCrimeFaction);
     MARAS_CHECK(!playerFac.playerChildRank.has_value());
     MARAS_CHECK(!playerFac.byohAdoptionRank.has_value());
     MARAS_CHECK_EQ(playerFac.adoptableOp, FactionMembershipOp::EnsureAbsent);
@@ -1128,6 +1131,8 @@ MARAS_TEST(Reconcilers, PhysicalStage3Trainee_UsesTrainingLocationPackageAndStri
     const auto npcFac = ComputeChildFactionPlan(*snap, npcTrainee, ActorSex::Unknown);
     MARAS_CHECK(npcFac.isYoungChild);
     MARAS_CHECK(!npcFac.inPlayerHousehold);
+    MARAS_CHECK(!npcFac.suppressExternalChildFactions);
+    MARAS_CHECK(!npcFac.restoreSavedCrimeFaction);
     MARAS_CHECK_EQ(npcFac.adoptableOp, FactionMembershipOp::EnsureAbsent);
     MARAS_CHECK(!npcFac.playerFactionRank.has_value());
 }

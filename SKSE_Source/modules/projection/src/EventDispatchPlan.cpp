@@ -132,9 +132,19 @@ namespace MARAS::Projection {
             const bool unmaskedSkip = !shouldTrigger;
 
             // Never fall back to an unaware Player bioFather as event speaker.
+            const State::ChildRecord* rawRec =
+                world->lineage ? world->lineage->FindChild(childId) : nullptr;
             State::ActorId speaker = sec.mother;
             if (speaker.IsNull()) {
                 speaker = sec.presumedFather;
+            }
+            if (speaker.IsNull() && rawRec != nullptr) {
+                for (const State::ActorId g : rawRec->guardians.AsArray()) {
+                    if (g.HasPhysicalActor() && !(sec.isSecretForBio && g == sec.bioFather)) {
+                        speaker = g;
+                        break;
+                    }
+                }
             }
             if (speaker.IsNull()) {
                 speaker = childActor;
@@ -201,9 +211,20 @@ namespace MARAS::Projection {
                     });
                 }
             } else if (!speaker.IsNull()) {
+                State::ActorId publicTarget{};
+                if (!childActor.IsNull() && childActor != speaker) {
+                    publicTarget = childActor;
+                } else if (!sec.presumedFather.IsNull() && sec.presumedFather != speaker) {
+                    publicTarget = sec.presumedFather;
+                } else if (rawRec != nullptr) {
+                    const State::ActorId otherGuardian = rawRec->guardians.OtherGuardian(speaker);
+                    if (otherGuardian.HasPhysicalActor() && otherGuardian != speaker) {
+                        publicTarget = otherGuardian;
+                    }
+                }
                 plan.legs.push_back(EventDeliveryLeg{
                     .originator = speaker,
-                    .target = childActor,
+                    .target = publicTarget,
                     .exactAudience = false,
                     .audience = {},
                     .skipTrigger = unmaskedSkip,
@@ -730,81 +751,7 @@ namespace MARAS::Projection {
         std::shared_ptr<const State::SpatialActorSnapshot> spatial,
         State::ChildId childId,
         const NarrationProximityFn& canTrigger) {
-        EventDispatchPlan plan{};
-        plan.kind = SkyrimNetEventKind::ChildSentToTraining;
-        if (!world || !spatial) {
-            return plan;
-        }
-
-        const ResolvedChildSecrecy sec = ResolveChildSecrecy(world, spatial, childId);
-        if (!sec.found) {
-            return plan;
-        }
-
-        const bool unmaskedSkip = sec.mother.IsNull() || !SafeCanTrigger(canTrigger, sec.mother, {});
-
-        State::ActorId speaker = sec.mother;
-        if (speaker.IsNull()) {
-            speaker = sec.presumedFather;
-        }
-        if (speaker.IsNull() && !(sec.isSecretForBio && sec.bioFather.IsPlayer())) {
-            speaker = State::ActorId::Player();
-        }
-
-        const State::ActorId awareBio = !sec.isSecretForBio ? sec.bioFather : State::ActorId{};
-
-        if (sec.isSecretForAssumed && !sec.presumedFather.IsNull()) {
-            if (!sec.mother.IsNull() || !awareBio.IsNull()) {
-                std::vector<State::ActorId> aud1{};
-                AppendUniquePhysical(aud1, sec.mother);
-                AppendUniquePhysical(aud1, awareBio);
-                const State::ActorId leg1Speaker =
-                    !sec.mother.IsNull() ? sec.mother : awareBio;
-                plan.legs.push_back(EventDeliveryLeg{
-                    .originator = leg1Speaker,
-                    .target = {},
-                    .exactAudience = true,
-                    .audience = std::move(aud1),
-                    .skipTrigger = unmaskedSkip,
-                    .maskMode = DispatchMaskMode::Unmasked
-                });
-            }
-            plan.legs.push_back(EventDeliveryLeg{
-                .originator = sec.presumedFather,
-                .target = {},
-                .exactAudience = true,
-                .audience = { sec.presumedFather },
-                .skipTrigger = true,
-                .maskMode = DispatchMaskMode::MaskForPartner
-            });
-        } else if (sec.isSecretForBio) {
-            if (!sec.mother.IsNull() || !sec.presumedFather.IsNull()) {
-                std::vector<State::ActorId> aud1{};
-                AppendUniquePhysical(aud1, sec.mother);
-                AppendUniquePhysical(aud1, sec.presumedFather);
-                const State::ActorId leg1Speaker = !sec.mother.IsNull() ? sec.mother : sec.presumedFather;
-                plan.legs.push_back(EventDeliveryLeg{
-                    .originator = leg1Speaker,
-                    .target = {},
-                    .exactAudience = true,
-                    .audience = std::move(aud1),
-                    .skipTrigger = unmaskedSkip,
-                    .maskMode = DispatchMaskMode::Unmasked
-                });
-            }
-        } else if (!speaker.IsNull()) {
-            plan.legs.push_back(EventDeliveryLeg{
-                .originator = speaker,
-                .target = sec.presumedFather,
-                .exactAudience = false,
-                .audience = {},
-                .skipTrigger = unmaskedSkip,
-                .maskMode = DispatchMaskMode::Unmasked
-            });
-        }
-
-        plan.shouldEmit = !plan.legs.empty();
-        return plan;
+        return PlanChildMilestone(SkyrimNetEventKind::ChildSentToTraining, world, spatial, childId, canTrigger);
     }
 
     EventDispatchPlan PlanPaternitySecretResolved(
