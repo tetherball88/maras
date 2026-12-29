@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.12.0 - 2026-12-29
+
+### Added
+- **Visitable Guild-Hall Academy Training in Skyrim**: Children enrolled at Skyrim's 11 safe local academies (*College of Winterhold*, *Jorrvaskr*, *Thieves Guild Cistern*, *Dark Brotherhood Sanctuary* — relocating automatically to Dawnstar after *Death Incarnate* — *Bards College*, *Palace of the Kings*, *Castle Dour*, *Sky Haven Temple*, *Fort Dawnguard*, *Temple of Kynareth*, and *Nightingale Hall*) now stay physically present and sandboxing on-site instead of disappearing off-map. Visit them in person during training (highlighted with **Visitable in Skyrim** badges in the Dashboard and training modal) while keeping trainees cleanly isolated from player-house tenant assignments, family relocations, and house-chore factions—and preserving adopted family ties and SkyrimNet childhood-to-adulthood profile guidance on graduation.
+- **Risa's All In One Menu Integration**: Added native C++ integration for **Risa's All In One Menu** (`v7.2.7+`), registering the M.A.R.A.S Dashboard directly inside Risa's unified menu (supporting both standalone and Journal/TweenMenu launches) and automatically freeing your native `Alt + B` hotkey when Risa suppresses individual mod hotkeys.
+- **Dashboard Action Rejection Banners & Intrigue Mode Matchmaking Feedback**: Added dismissible Dashboard notice banners surfacing localized reasons whenever a UI action or training request is rejected, along with clearer Intrigue Mode feedback when hidden relationships affect matchmaking choices.
+- **Translations Sync**: Updated all 9 translation packs (`de`, `es`, `fr`, `ja`, `ko`, `pl`, `tr`, `uk`, `zh-CN`) to 100% coverage across all new physical guild-hall training, spawner-guard, and Dashboard feedback strings.
+
+### Changed
+- **Adolescent Training Adult-Spawner Guard**: Split child-spawner detection from adult-offspring spawner detection (including probing *Beeing Female NG* AddOn INIs for valid adult actor forms) and locked adolescent training in the Dashboard and autonomous world family scans with clear tooltips whenever no compatible adult child spawner (*M.O.R.W.H.A*, *Fertility Mode Reloaded*, or a *Beeing Female NG* adult add-on) is installed.
+
+### Fixed
+- **Fertility Mode Reloaded & Beeing Female NG Lifecycle Reconciliation**: Fixed *Beeing Female NG* postpartum unborn reconciliation (including `BabySpawn == 0` birth tracking and actor-spawn infant matching), handled *Fertility Mode Reloaded* baby death, wanderer infant recovery, and Dashboard infant growth milestones, and isolated built-in native auto-aging infants from external fertility spawn and death hooks.
+- **Intimate Walk-In Confrontations, Witness Exposure & Banter Proximity Checks**: Fixed a Phase 6 deadlock in caught-cheating confrontations, paused active OStim/SexLab threads during non-SkyrimNet caught confrontations, honored the **Cheating Walk-In Confrontations** toggle for non-SkyrimNet player-affair walk-ins, and unified same-worldspace/interior and omnidirectional line-of-sight checks across witness exposure and NPC banter proximity interrupts.
+- **Follower Teleport Suppression During Cell Unload**: Fixed an AI package hook edge case that could suppress follower teleportation while cells were unloading.
+- **Dynamic Child Display Names & Scoped Child Factions**: Fixed off-thread display-name resolution for dynamic (`0xFF`) spawned children and scoped custom-follower-framework child faction handling cleanly to their source plugins.
+
 ## 2.11.6 - 2026-12-24
 
 ### Added
