@@ -1,5 +1,6 @@
 #include "maras/engine/ActorService.h"
 
+#include "maras/domain/lineage/ChildGrowthRules.h"
 #include "maras/engine/DeferredActorResolver.h"
 #include "maras/engine/FormCache.h"
 #include "maras/engine/SpatialWorldIndex.h"
@@ -43,9 +44,9 @@ namespace MARAS::ActorSvc {
             return worldSnap->lineage->FindChild(State::ChildId{ formID });
         }
 
-        std::string GetRaceNameImpl(RE::FormID formID, int depth) {
-            if (formID == 0 || formID == kUnknownFatherFormID) {
-                return "Nord";
+        [[nodiscard]] std::string TryGetDirectRaceName(RE::FormID formID) {
+            if (!CanLookupEngineForm(formID)) {
+                return {};
             }
 
             if (IsPlayerFormID(formID)) {
@@ -59,32 +60,12 @@ namespace MARAS::ActorSvc {
                         }
                     }
                 }
+                return {};
             }
 
             if (const auto entry = SpatialWorldIndex::GetSingleton().FindByFormID(formID)) {
                 if (!entry->raceName.empty()) {
                     return entry->raceName;
-                }
-            }
-
-            if (depth < 2) {
-                if (const auto* child = FindChildRecord(formID)) {
-                    const auto isValidParentID = [&](RE::FormID pid) noexcept {
-                        return CanLookupEngineForm(pid) && pid != formID;
-                    };
-
-                    const RE::FormID candidates[] = {
-                        child->bioMother.raw(),
-                        child->bioFather.raw(),
-                        child->guardians.slotA.raw(),
-                        child->guardians.slotB.raw()
-                    };
-
-                    for (const RE::FormID candidateID : candidates) {
-                        if (isValidParentID(candidateID)) {
-                            return GetRaceNameImpl(candidateID, depth + 1);
-                        }
-                    }
                 }
             }
 
@@ -98,7 +79,56 @@ namespace MARAS::ActorSvc {
                     }
                 }
             }
-            return "Nord";
+            return {};
+        }
+
+        [[nodiscard]] std::string TryGetVanillaRaceNameByLocalId(std::uint32_t localId) {
+            if (localId == 0u) {
+                return {};
+            }
+            if (const auto* race = RE::TESForm::LookupByID<RE::TESRace>(localId)) {
+                if (const char* name = race->GetFullName(); name && *name) {
+                    return std::string(name);
+                }
+                if (const char* edid = race->GetFormEditorID(); edid && *edid) {
+                    return std::string(edid);
+                }
+            }
+            return {};
+        }
+
+        std::string TryGetRaceNameImpl(RE::FormID formID, int depth) {
+            if (formID == 0 || formID == kUnknownFatherFormID) {
+                return {};
+            }
+
+            if (auto direct = TryGetDirectRaceName(formID); !direct.empty()) {
+                return direct;
+            }
+
+            if (depth < 2) {
+                if (const auto* child = FindChildRecord(formID)) {
+                    const auto plan = Domain::Lineage::PlanChildRaceFallback(*child);
+                    for (std::uint8_t i = 0u; i < plan.sourceActorCount; ++i) {
+                        if (auto resolved = TryGetRaceNameImpl(plan.sourceActorIds[i].raw(), depth + 1);
+                            !resolved.empty()) {
+                            return resolved;
+                        }
+                    }
+                    if (auto savedRace = TryGetVanillaRaceNameByLocalId(plan.savedVanillaRaceLocalId);
+                        !savedRace.empty()) {
+                        return savedRace;
+                    }
+                    for (std::uint8_t i = 0u; i < plan.parentActorCount; ++i) {
+                        if (auto resolved = TryGetRaceNameImpl(plan.parentActorIds[i].raw(), depth + 1);
+                            !resolved.empty()) {
+                            return resolved;
+                        }
+                    }
+                }
+            }
+
+            return {};
         }
     }  // namespace
 
@@ -337,7 +367,8 @@ namespace MARAS::ActorSvc {
     }
 
     std::string GetRaceName(RE::FormID formID) {
-        return GetRaceNameImpl(formID, 0);
+        auto name = TryGetRaceNameImpl(formID, 0);
+        return !name.empty() ? name : "Nord";
     }
 
     RE::TESRace* GetRace(RE::FormID formID) {
@@ -487,14 +518,17 @@ namespace MARAS {
                 }
                 return nullptr;
             }
-            if (const auto* form = RE::TESForm::LookupByID(id)) {
+            if (const auto* form = RE::TESForm::LookupByID(id); form && !form->IsDeleted()) {
                 if (const auto* npc = form->As<RE::TESNPC>()) {
                     return npc;
                 }
             }
             const RE::FormID baseID = ResolveBaseFormIDSafe(id, spatial);
             if (CanLookupStaticEngineForm(baseID) && baseID != id) {
-                return RE::TESForm::LookupByID<RE::TESNPC>(baseID);
+                if (const auto* baseNpc = RE::TESForm::LookupByID<RE::TESNPC>(baseID);
+                    baseNpc && !baseNpc->IsDeleted()) {
+                    return baseNpc;
+                }
             }
             return nullptr;
         }
@@ -512,13 +546,11 @@ namespace MARAS {
             return {};
         }
 
-        [[nodiscard]] std::string ResolveActorRaceSafeImpl(
+        [[nodiscard]] std::string TryResolveDirectRaceSafe(
             RE::FormID id,
-            const State::WorldStateSnapshot& world,
-            const State::SpatialActorSnapshot& spatial,
-            int depth) {
-            if (id == 0 || id == kUnknownFatherFormID) {
-                return "Nord";
+            const State::SpatialActorSnapshot& spatial) {
+            if (!CanLookupStaticEngineForm(id)) {
+                return {};
             }
 
             if (const auto* sample = spatial.Find(State::RefId{ id }); sample != nullptr && !sample->raceId.IsNull()) {
@@ -540,23 +572,7 @@ namespace MARAS {
                         return name;
                     }
                 }
-                return "Nord";
-            }
-
-            if (depth < 2 && world.lineage) {
-                if (const auto* child = world.lineage->FindChild(State::ChildId{ id })) {
-                    const RE::FormID candidates[] = {
-                        child->bioMother.raw(),
-                        child->bioFather.raw(),
-                        child->guardians.slotA.raw(),
-                        child->guardians.slotB.raw()
-                    };
-                    for (const RE::FormID candidateID : candidates) {
-                        if (CanLookupStaticEngineForm(candidateID) && candidateID != id) {
-                            return ResolveActorRaceSafeImpl(candidateID, world, spatial, depth + 1);
-                        }
-                    }
-                }
+                return {};
             }
 
             if (const auto* base = LookupStaticNPCBase(id, spatial)) {
@@ -565,7 +581,50 @@ namespace MARAS {
                 }
             }
 
-            return "Nord";
+            return {};
+        }
+
+        [[nodiscard]] std::string TryResolveActorRaceSafeImpl(
+            RE::FormID id,
+            const State::WorldStateSnapshot& world,
+            const State::SpatialActorSnapshot& spatial,
+            int depth) {
+            if (id == 0 || id == kUnknownFatherFormID) {
+                return {};
+            }
+
+            if (auto direct = TryResolveDirectRaceSafe(id, spatial); !direct.empty()) {
+                return direct;
+            }
+
+            if (depth < 2 && world.lineage) {
+                if (const auto* child = world.lineage->FindChild(State::ChildId{ id })) {
+                    const auto plan = Domain::Lineage::PlanChildRaceFallback(*child);
+                    for (std::uint8_t i = 0u; i < plan.sourceActorCount; ++i) {
+                        if (auto resolved = TryResolveActorRaceSafeImpl(
+                                plan.sourceActorIds[i].raw(), world, spatial, depth + 1);
+                            !resolved.empty()) {
+                            return resolved;
+                        }
+                    }
+                    if (plan.savedVanillaRaceLocalId != 0u) {
+                        if (const auto* race = RE::TESForm::LookupByID<RE::TESRace>(plan.savedVanillaRaceLocalId)) {
+                            if (auto name = ExtractRaceDisplayName(race); !name.empty()) {
+                                return name;
+                            }
+                        }
+                    }
+                    for (std::uint8_t i = 0u; i < plan.parentActorCount; ++i) {
+                        if (auto resolved = TryResolveActorRaceSafeImpl(
+                                plan.parentActorIds[i].raw(), world, spatial, depth + 1);
+                            !resolved.empty()) {
+                            return resolved;
+                        }
+                    }
+                }
+            }
+
+            return {};
         }
 
     }  // namespace
@@ -829,7 +888,8 @@ namespace MARAS {
         RE::FormID id,
         const State::WorldStateSnapshot& world,
         const State::SpatialActorSnapshot& spatial) {
-        return ResolveActorRaceSafeImpl(id, world, spatial, 0);
+        auto name = TryResolveActorRaceSafeImpl(id, world, spatial, 0);
+        return !name.empty() ? name : "Nord";
     }
 
     RE::FormID ResolveBaseFormIDSafe(

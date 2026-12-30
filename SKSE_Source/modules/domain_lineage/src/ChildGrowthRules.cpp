@@ -318,6 +318,72 @@ namespace MARAS::Domain::Lineage {
         }
     }
 
+    ChildRaceFallbackPlan PlanChildRaceFallback(const State::ChildRecord& record) noexcept {
+        ChildRaceFallbackPlan plan{};
+        const std::uint32_t selfRaw = record.childId.raw();
+
+        auto isValidCandidate = [selfRaw](std::uint32_t raw) noexcept -> bool {
+            return Foundation::HasPhysicalActorRawId(raw) && raw != 0xFFFFFFFFu && raw != selfRaw;
+        };
+
+        auto pushSource = [&](std::uint32_t raw) noexcept {
+            if (!isValidCandidate(raw) || plan.sourceActorCount >= plan.sourceActorIds.size()) {
+                return;
+            }
+            for (std::uint8_t i = 0u; i < plan.sourceActorCount; ++i) {
+                if (plan.sourceActorIds[i].raw() == raw) {
+                    return;
+                }
+            }
+            plan.sourceActorIds[plan.sourceActorCount++] = Foundation::FormRawId{ raw };
+        };
+
+        auto pushParent = [&](std::uint32_t raw) noexcept {
+            if (!isValidCandidate(raw) || plan.parentActorCount >= plan.parentActorIds.size()) {
+                return;
+            }
+            for (std::uint8_t i = 0u; i < plan.parentActorCount; ++i) {
+                if (plan.parentActorIds[i].raw() == raw) {
+                    return;
+                }
+            }
+            plan.parentActorIds[plan.parentActorCount++] = Foundation::FormRawId{ raw };
+        };
+
+        pushSource(record.trainingSourceChildId.raw());
+        pushSource(record.trainingSourceBaseNpcId.raw());
+        plan.savedVanillaRaceLocalId = FmrRaceIndexToVanillaSkyrimRaceLocalId(record.savedRaceIndex);
+
+        const auto& sec = record.paternitySecret;
+        const bool isBioSameAsPresumed =
+            (!record.presumedFather.IsNull() && !record.bioFather.IsNull() &&
+             record.presumedFather == record.bioFather);
+        const bool secretFromPartnerActive =
+            !sec.discovered &&
+            (sec.isSecretForPartner ||
+             (record.stage == Foundation::ChildStage::Unborn && sec.isPregnancySecretForPartner)) &&
+            !sec.discoveredByPartner;
+        const bool secretFromBioFatherActive =
+            !sec.discovered && sec.isSecretForBioFather && !sec.discoveredByBioFather;
+        const bool hideBioFather =
+            !isBioSameAsPresumed && sec.HasActiveSecret() &&
+            (secretFromPartnerActive || secretFromBioFatherActive);
+
+        pushParent(record.bioMother.raw());
+        if (!hideBioFather) {
+            pushParent(record.bioFather.raw());
+        }
+        if (!record.isAdopted) {
+            if (hideBioFather) {
+                pushParent(record.presumedFather.raw());
+            }
+            pushParent(record.guardians.slotA.raw());
+            pushParent(record.guardians.slotB.raw());
+        }
+
+        return plan;
+    }
+
     bool ShouldParkPhysicalChildForTraining(
         std::uint32_t childRefId,
         bool morwhaAvailable) noexcept {

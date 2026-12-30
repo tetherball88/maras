@@ -2187,18 +2187,6 @@ namespace MARAS::Bridge::Ui {
                 if ((currentName.empty() || currentName.rfind("NPC_", 0) == 0) && !child.name.empty()) {
                     childObj["name"] = child.name;
                 }
-                const std::string currentRace = GetJsonString(childObj, "race");
-                if (currentRace.empty() || currentRace == "Nord") {
-                    const RE::FormID motherID = child.bioMother.raw();
-                    const RE::FormID validPerceivedFather =
-                        (!child.perceivedBioFather.IsNull() && !child.perceivedBioFather.IsUnknownFather())
-                            ? child.perceivedBioFather.raw()
-                            : 0;
-                    const RE::FormID parentFormID = (motherID != 0) ? motherID : validPerceivedFather;
-                    if (parentFormID != 0) {
-                        childObj["race"] = MARAS::ActorSvc::GetRaceName(parentFormID);
-                    }
-                }
                 if (isChild) {
                     if (child.stage == MARAS::Foundation::ChildStage::Unborn || child.gender == 2) {
                         childObj["gender"] = "unknown";

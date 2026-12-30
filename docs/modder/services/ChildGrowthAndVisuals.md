@@ -35,6 +35,7 @@ Two immutable skill bonus snapshots (`'CHD2'` in `'NPCR'`) lock heritage before 
 - **Biological Parent Snapshot (`EvaluateChildBioLineageAtBirth`)**: Captured once at birth (`bioLineageEvaluated = true`). Each biological parent contributes `round(2 + 6 * clamp((level - 1) / 49, 0, 1))` (`2..8` pts) across their top `4` signature skills (`ResolveSignatureSkillsFromArray` / `GetSignatureSkillsForSkillType`), capped at `32` per skill.
 - **Guardian Mentorship Snapshot (`EvaluateChildGuardianLineageAtGraduation`)**: Captured once at graduation (`guardianLineageEvaluated = true`). Each living guardian contributes `round(2 + 5 * clamp((level - 1) / 49, 0, 1))` (`2..7` pts) across their signature skills, capped at `30` per skill.
 - **Deterministic Daedric Blessing**: If the Player is a biological parent or custodial guardian and any configured Daedric quests are completed, selects one blessing deterministically using a seed hashed from `(childId, bioMother, bioFather, name)`.
+- **Synthetic & Parked Child Race Fallback (`PlanChildRaceFallback`)**: When a child record has no live direct actor race (e.g., synthetic `Unborn`/`Infant` records or `Training`/`Adult` records parked and re-keyed for graduation), race resolution prioritizes `trainingSourceChildId` → `trainingSourceBaseNpcId` → `savedRaceIndex` (`Skyrim.esm` vanilla race mapping `0..9`) → `bioMother` → `bioFather` (masked to `presumedFather` whenever an undiscovered paternity secret is active) → non-adoptive `guardians`, excluding adoptive guardians whenever `isAdopted` is true.
 
 ---
 

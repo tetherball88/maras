@@ -99,6 +99,16 @@ namespace MARAS::Domain::Lineage {
         bool operator==(const MorwhaSpawnPlan&) const = default;
     };
 
+    struct ChildRaceFallbackPlan {
+        std::array<Foundation::FormRawId, 2> sourceActorIds{};
+        std::uint32_t savedVanillaRaceLocalId{ 0u };
+        std::array<Foundation::FormRawId, 4> parentActorIds{};
+        std::uint8_t sourceActorCount{ 0u };
+        std::uint8_t parentActorCount{ 0u };
+
+        bool operator==(const ChildRaceFallbackPlan&) const = default;
+    };
+
     [[nodiscard]] std::optional<SkillIndex> ParseSkillIndex(std::string_view rawSkillName);
 
     [[nodiscard]] std::array<SkillIndex, 4> GetSignatureSkillsForSkillType(SkillType skillType) noexcept;
@@ -131,6 +141,8 @@ namespace MARAS::Domain::Lineage {
         bool isAdultStage = false) noexcept;
 
     [[nodiscard]] std::uint32_t FmrRaceIndexToVanillaSkyrimRaceLocalId(std::uint8_t fmrRaceIndex) noexcept;
+
+    [[nodiscard]] ChildRaceFallbackPlan PlanChildRaceFallback(const State::ChildRecord& record) noexcept;
 
     [[nodiscard]] bool ShouldParkPhysicalChildForTraining(
         std::uint32_t childRefId,

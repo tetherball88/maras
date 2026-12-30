@@ -2850,4 +2850,80 @@ namespace MARAS::Tests {
         MARAS_CHECK(adoptedGuidance.find("Biological Father's Impact") == std::string::npos);
     }
 
+    MARAS_TEST(DomainLineage, PlanChildRaceFallbackPrioritizesSourceAndSavedRaceAndExcludesAdoptiveGuardians) {
+        // 1. Adopted child parked/re-keyed to synthetic ID (e.g. Lucia Imperial adopted by Argonian + Altmer):
+        //    resolves from trainingSourceChildId -> trainingSourceBaseNpcId -> savedRaceIndex,
+        //    and NEVER falls back to adoptive guardians.
+        ChildRecord adoptedLucia{};
+        adoptedLucia.childId = ChildId{ 0xFF700001u };
+        adoptedLucia.isAdopted = true;
+        adoptedLucia.guardians.Assign(ActorId::Player(), ActorId{ 0x0001A693u });
+        adoptedLucia.trainingSourceChildId = FormRawId{ 0x03003F5Eu };
+        adoptedLucia.trainingSourceBaseNpcId = FormRawId{ 0x03003F5Du };
+        adoptedLucia.savedRaceIndex = 4u;  // Imperial
+
+        const auto adoptedPlan = PlanChildRaceFallback(adoptedLucia);
+        MARAS_REQUIRE_EQ(adoptedPlan.sourceActorCount, 2u);
+        MARAS_CHECK_EQ(adoptedPlan.sourceActorIds[0].raw(), 0x03003F5Eu);
+        MARAS_CHECK_EQ(adoptedPlan.sourceActorIds[1].raw(), 0x03003F5Du);
+        MARAS_CHECK_EQ(adoptedPlan.savedVanillaRaceLocalId, 0x00013744u);
+        MARAS_CHECK_EQ(adoptedPlan.parentActorCount, 0u);
+
+        // 2. Adopted child with no parked source and no savedRaceIndex still excludes adoptive guardians
+        ChildRecord adoptedNoSource{};
+        adoptedNoSource.childId = ChildId{ 0xFF700002u };
+        adoptedNoSource.isAdopted = true;
+        adoptedNoSource.guardians.Assign(ActorId::Player(), ActorId{ 0x0001A693u });
+        adoptedNoSource.savedRaceIndex = 255u;
+
+        const auto emptyAdoptedPlan = PlanChildRaceFallback(adoptedNoSource);
+        MARAS_CHECK_EQ(emptyAdoptedPlan.sourceActorCount, 0u);
+        MARAS_CHECK_EQ(emptyAdoptedPlan.savedVanillaRaceLocalId, 0u);
+        MARAS_CHECK_EQ(emptyAdoptedPlan.parentActorCount, 0u);
+
+        // 3. Biological child keeps bioMother -> bioFather -> deduped non-adopted guardians
+        //    after sourceActorIds and savedRaceIndex, skipping UnknownFather & self
+        ChildRecord bioChild{};
+        bioChild.childId = ChildId{ 0xFF700003u };
+        bioChild.isAdopted = false;
+        bioChild.isBiologicalChild = true;
+        bioChild.bioMother = ActorId{ 0x0001A697u };
+        bioChild.bioFather = ActorId::UnknownFather();
+        bioChild.guardians.Assign(ActorId{ 0x0001A697u }, ActorId::Player());
+        bioChild.savedRaceIndex = 3u;  // High Elf
+
+        const auto bioPlan = PlanChildRaceFallback(bioChild);
+        MARAS_CHECK_EQ(bioPlan.sourceActorCount, 0u);
+        MARAS_CHECK_EQ(bioPlan.savedVanillaRaceLocalId, 0x00013743u);
+        MARAS_REQUIRE_EQ(bioPlan.parentActorCount, 2u);
+        MARAS_CHECK_EQ(bioPlan.parentActorIds[0].raw(), 0x0001A697u);
+        MARAS_CHECK_EQ(bioPlan.parentActorIds[1].raw(), Foundation::kPlayerRefRawId);
+
+        // 4. Active undiscovered paternity secret masks bioFather and falls back to presumedFather / guardians;
+        //    once discovered, bioFather is restored.
+        ChildRecord secretChild{};
+        secretChild.childId = ChildId{ 0xFF700004u };
+        secretChild.isAdopted = false;
+        secretChild.isBiologicalChild = true;
+        secretChild.stage = ChildStage::Unborn;
+        secretChild.bioMother = ActorId{ 0xFF001111u };
+        secretChild.bioFather = ActorId{ 0x0001B07Du };       // Secret affair paramour
+        secretChild.presumedFather = ActorId{ 0x0001A693u };  // Deceived husband
+        secretChild.guardians.Assign(ActorId{ 0xFF001111u }, ActorId{ 0x0001A693u });
+        secretChild.paternitySecret.isSecret = true;
+        secretChild.paternitySecret.isSecretForPartner = true;
+
+        const auto maskedPlan = PlanChildRaceFallback(secretChild);
+        MARAS_REQUIRE_EQ(maskedPlan.parentActorCount, 2u);
+        MARAS_CHECK_EQ(maskedPlan.parentActorIds[0].raw(), 0xFF001111u);
+        MARAS_CHECK_EQ(maskedPlan.parentActorIds[1].raw(), 0x0001A693u);
+
+        secretChild.paternitySecret.discoveredByPartner = true;
+        const auto discoveredPlan = PlanChildRaceFallback(secretChild);
+        MARAS_REQUIRE_EQ(discoveredPlan.parentActorCount, 3u);
+        MARAS_CHECK_EQ(discoveredPlan.parentActorIds[0].raw(), 0xFF001111u);
+        MARAS_CHECK_EQ(discoveredPlan.parentActorIds[1].raw(), 0x0001B07Du);
+        MARAS_CHECK_EQ(discoveredPlan.parentActorIds[2].raw(), 0x0001A693u);
+    }
+
 }  // namespace MARAS::Tests
