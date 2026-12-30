@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.12.1-actionsv2 - 2026-12-29
+
+### Added
+- **SkyrimNet Actions v2.0 Support (`action_contract_version: 2`, SkyrimNet v1.4.2+)**: Migrated all 19 M.A.R.A.S custom dialogue actions (`ProposeLover`, `ProposeDating`, `ProposeEngagement`, `ConsiderLoverProposal`, `ConsiderDatingProposal`, `ConsiderEngagementProposal`, `BreakupLover`, `BreakupDating`, `CallOffEngagement`, `Divorce`, `ResolveEstrangedMarriage`, `OpenRelationship`, `CloseRelationship`, `ConfessAffair`, `ExposeAffair`, `ResolveAffair`, `AnnouncePregnancy`, `RevealChildSecret`, and `DiscoverChildPaternity`) to the **SkyrimNet Actions v2.0** contract (`version: 2`) with `category: relationships`, structured `group`/`exclusive`/`risk` commitment metadata, inline Jinja descriptions, and native C++ `choicesFrom` decorators in `MARAS.dll` honoring SkyrimNet `perception.respectStealth` (`game.yaml`) stealth-detection gating—retiring the legacy v1 `ManageRelationships` category wrapper and `maras_action_*.prompt` files.
+
+### Changed
+- **Rebased onto M.A.R.A.S v2.12.1**: Incorporates all features and fixes through `v2.12.1`, including visitable guild-hall academy training across 11 Skyrim locations, **Risa's All In One Menu** (`v7.2.7+`) integration, *Fertility Mode Reloaded* & *Beeing Female NG* lifecycle reconciliation, the **Move Spouse & Assigned Children Together** housing toggle, the Skyrim VR pointer-handle lookup crash fix, and adopted/parked/secret-paternity child race resolution.
+
 ## 2.12.1 - 2026-12-29
 
 ### Fixed

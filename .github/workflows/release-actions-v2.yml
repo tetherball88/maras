@@ -1,0 +1,158 @@
+name: Actions v2 Release
+
+on:
+  push:
+    tags:
+      - "v*-actionsv2"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Version tag to test (e.g. v2.12.1-actionsv2)"
+        required: true
+        default: "v2.12.1-actionsv2"
+        type: string
+      dry_run:
+        description: "Dry run (skip GitHub Pre-release creation)"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  make-release:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.changelog.outputs.tag }}
+      clean_version: ${{ steps.changelog.outputs.clean_version }}
+      base_version: ${{ steps.changelog.outputs.base_version }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Extract changelog
+        id: changelog
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          python3 - <<'PY'
+          import os, re, uuid
+
+          tag = (os.environ.get("INPUT_TAG") or os.environ["GITHUB_REF_NAME"]).strip()
+          clean_version = tag[1:] if tag.startswith("v") else tag
+          base_version = re.sub(r"-actionsv2$", "", clean_version)
+
+          def extract_section(lines, candidates):
+              capturing = False
+              buf = []
+              for line in lines:
+                  m = re.match(r"^##\s+(.+?)\s*$", line)
+                  if m:
+                      if capturing:
+                          break
+                      header = m.group(1).strip()
+                      if header in candidates or any(header.startswith(f"{c} ") for c in candidates):
+                          capturing = True
+                          continue
+                  elif capturing:
+                      buf.append(line)
+              while buf and (not buf[0].strip() or buf[0].strip() == "---"):
+                  buf.pop(0)
+              while buf and (not buf[-1].strip() or buf[-1].strip() == "---"):
+                  buf.pop()
+              return "\n".join(buf)
+
+          section = ""
+          if os.path.exists("CHANGELOG.md"):
+              with open("CHANGELOG.md", "r", encoding="utf-8") as f:
+                  lines = f.read().splitlines()
+              exact_candidates = {tag, clean_version, f"v{clean_version}"}
+              base_candidates = {base_version, f"v{base_version}"}
+              section = extract_section(lines, exact_candidates) or extract_section(lines, base_candidates)
+
+          if not section:
+              section = f"Automated Actions v2 release for {tag}"
+
+          banner_md = (
+              "> **SkyrimNet Actions v2.0 Build** — Requires **SkyrimNet v1.4.2+** with Actions v2.0 "
+              "(`action_contract_version: 2`) support. For standard SkyrimNet builds, use the main M.A.R.A.S release.\n\n"
+          )
+
+          changelog_md = banner_md + section
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out_f:
+              out_f.write(f"tag={tag}\n")
+              out_f.write(f"clean_version={clean_version}\n")
+              out_f.write(f"base_version={base_version}\n")
+              delim = f"EOF_{uuid.uuid4().hex}"
+              out_f.write(f"changelog_md<<{delim}\n{changelog_md}\n{delim}\n")
+          PY
+
+      - name: Create selective zip
+        env:
+          TAG: ${{ steps.changelog.outputs.tag }}
+        run: |
+          mkdir -p out
+          printf '%s\n' "${TAG}" > SKSE/Plugins/MARAS/version.txt
+          # Exclude non-English packs & DSD from the main archive so DSD never leaks into English setups
+          zip -r "out/MARAS_${TAG}.zip" \
+            interface/ \
+            Magelight/ \
+            Scripts/ \
+            SKSE/ \
+            Seq/ \
+            sound/ \
+            Strings/ \
+            TT_MARAS.esp \
+            *.ini \
+            -x ".github/*" \
+            -x "*.pdb" \
+            -x "SKSE/Plugins/DynamicStringDistributor*" \
+            -x "SKSE/Plugins/MARAS/localization/*"
+          zip -r "out/MARAS_${TAG}.zip" \
+            SKSE/Plugins/MARAS/localization/en/ \
+            -x "*_todo.json" -x "*.todo.json"
+
+      - name: Upload release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-zip-actions-v2
+          path: out/MARAS_${{ steps.changelog.outputs.tag }}.zip
+
+      - name: Clean up existing releases or orphan drafts for tag
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.changelog.outputs.tag }}
+        run: |
+          gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/releases" > /tmp/releases.json
+          python3 - <<'PY'
+          import json, os, subprocess
+
+          tag = os.environ["TAG"]
+          repo = os.environ["GITHUB_REPOSITORY"]
+          with open("/tmp/releases.json", "r", encoding="utf-8") as f:
+              pages = json.load(f)
+
+          for page in pages:
+              for rel in page:
+                  if rel.get("tag_name") == tag or rel.get("name") == f"{tag} (Actions v2)":
+                      rid = rel["id"]
+                      print(f"Deleting existing/draft release {rid} (draft={rel.get('draft')}) for {tag}...")
+                      subprocess.run(["gh", "api", "-X", "DELETE", f"repos/{repo}/releases/{rid}"], check=True)
+          PY
+
+      - name: Create GitHub Pre-release
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.changelog.outputs.tag }}
+          name: "${{ steps.changelog.outputs.tag }} (Actions v2)"
+          body: ${{ steps.changelog.outputs.changelog_md }}
+          prerelease: true
+          make_latest: false
+          files: |
+            out/MARAS_${{ steps.changelog.outputs.tag }}.zip
