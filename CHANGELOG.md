@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.12.1 - 2026-12-29
+
+### Fixed
+- **Adopted, Parked & Secret-Paternity Child Race Resolution**: Fixed adopted and off-map/graduating children falling back to an adoptive guardian's race (and unloaded placed children falling back to a parent's race) by resolving direct actor/base races first, prioritizing parked training child/base forms and saved birth races ahead of biological parents, excluding adoptive guardians for adopted children, masking hidden biological fathers behind active paternity secrets, and removing a stale `"Nord"` fallback override in the Dashboard NPC list that could overwrite a Nord child's race with their non-Nord mother's race.
+
 ## 2.12.0 - 2026-12-29
 
 ### Added
